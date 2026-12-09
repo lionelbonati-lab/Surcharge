@@ -293,6 +293,14 @@ function powerWhyNot(i) {
   if (p.target && !targetsOf(p.target, i).length) return 'Aucune cible valable';
   return '';
 }
+/* Reste-t-il quelque chose à jouer ce tour ? Sert à la fin de tour automatique. */
+function hasAction(i) {
+  const s = B.p[i];
+  if (s.hand.some((id, hi) => !whyNot(i, hi))) return true;
+  if (s.board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(i, u, MOVES[m])))) return true;
+  const p = powerOf(i);
+  return !powerWhyNot(i) && (!p.target || targetsOf(p.target, i).length > 0);
+}
 function usePower(i, tuid) {
   if (powerWhyNot(i)) return false;
   const s = B.p[i], p = powerOf(i);

@@ -8,7 +8,7 @@ Sans Firebase, tout fonctionne quand même : l'histoire, les quêtes, le duel co
 
 ## Fichiers à mettre dans le dépôt
 
-`index.html`, `style.css`, `art.js`, `data.js`, `core.js`, `content.js`, `ui.js`, `battle.js`, `firebase-config.js`, `net-firebase.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `README.md`.
+`index.html`, `style.css`, `art.js`, `data.js`, `core.js`, `content.js`, `content2.js`, `ui.js`, `battle.js`, `firebase-config.js`, `net-firebase.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `README.md`.
 
 N'y mets pas `_sim.html` : c'est un outil de test.
 
@@ -35,7 +35,7 @@ Sur téléphone, ouvre l'adresse puis **Ajouter à l'écran d'accueil**. Le jeu 
    1. Ouvre **Créer › Realtime Database › Créer une base de données**.
    2. Choisis la région, par exemple Europe (belgique).
    3. Choisis **mode verrouillé**.
-3. Ouvre l'onglet **Règles** de la base, remplace tout par le bloc ci-dessous, puis clique **Publier** :
+3. Ouvre l'onglet **Règles** de la base, remplace tout par le bloc ci-dessous, puis clique **Publier**. La partie `rooms` sert aux duels en ligne, la partie `saves` à la sauvegarde en ligne (chaque partie est rangée sous un code de 10 caractères que seul le joueur connaît) :
 
 ```json
 {
@@ -52,6 +52,13 @@ Sur téléphone, ouvre l'adresse puis **Ajouter à l'écran d'accueil**. Le jeu 
             ".validate": "newData.hasChildren(['t', 'j']) && newData.child('t').val() === 'duel' && newData.child('j').isString() && newData.child('j').val().length < 60000"
           }
         }
+      }
+    },
+    "saves": {
+      "$code": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$code.matches(/^[a-z0-9]{10}$/) && newData.hasChildren(['j', 't']) && newData.child('j').isString() && newData.child('j').val().length < 400000 && newData.child('t').isNumber()"
       }
     }
   }

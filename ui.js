@@ -3,19 +3,72 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true });
 let META = DEF();
 function load() {
-  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 3) META = Object.assign(DEF(), o); } catch (e) {}
-  if (META.fac) { let n = 0; ['brasier', 'givre'].forEach(f => { if (!META.decks[f]) { grantDeck(STARTER[f]); META.decks[f] = STARTER[f].slice(); n++; } }); if (n) { META.bo += 1; save(); } }   // extension Feu & Givre
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && raw.v === 3) META = Object.assign(DEF(), raw); } catch (e) {}
+  // Ancienne sauvegarde : les factions qu'elle avait déjà restent débloquées.
+  if (META.fac && raw && !raw.fu) { META.fu = {}; Object.keys(META.decks).forEach(f => { META.fu[f] = 1; }); if (META.done.s8) META.fu.neon = 1; save(); }
+  if (META.fac && syncUnlocks().length) save();
   SFX.on = META.sfx !== false;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {} }
+function save() { META.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {} cloudSoon(); }
+
+/* ---------- Sauvegarde en ligne (site autonome avec Firebase) ---------- */
+let CLOUD_T = 0, CLOUD_ST = '', PENDING = null;
+const cloudOn = () => !!window.SC_CLOUD;
+const fmtCode = c => (c || '').toUpperCase().replace(/^(.{5})/, '$1-');
+function cloudSoon() { if (!META.cloud || !cloudOn()) return; clearTimeout(CLOUD_T); CLOUD_T = setTimeout(cloudPush, 2500); }
+async function cloudPush() {
+  if (!META.cloud || !cloudOn()) return false;
+  try { await window.SC_CLOUD.put(META.cloud, JSON.stringify(META)); CLOUD_ST = 'ok'; return true; } catch (e) { CLOUD_ST = 'err'; return false; }
+}
+function parseSave(text) {
+  try { const o = JSON.parse(text); if (o && o.v === 3 && o.fac && FACTIONS[o.fac] && typeof o.col === 'object') return Object.assign(DEF(), o); } catch (e) {}
+  return null;
+}
+/* Au démarrage : si la sauvegarde en ligne est plus récente (jouée sur un autre appareil), on la reprend. */
+async function cloudBoot() {
+  if (!META.cloud || !cloudOn()) return;
+  try {
+    const r = await window.SC_CLOUD.get(META.cloud);
+    if (!r) { cloudPush(); return; }
+    const o = parseSave(r.text);
+    if (o && (o.t || 0) > (META.t || 0) + 1000 && CUR !== 'battle') { const code = META.cloud; META = o; META.cloud = code; localStorage.setItem(KEY, JSON.stringify(META)); load(); CLOUD_ST = 'ok'; toast('Progression mise à jour depuis ta sauvegarde en ligne.'); draw(); }
+    else if ((META.t || 0) > (o && o.t || 0) + 1000) cloudPush();
+    else CLOUD_ST = 'ok';
+  } catch (e) { CLOUD_ST = 'err'; }
+}
+function cloudHTML(note) {
+  const st = CLOUD_ST === 'ok' ? 'Synchronisée' : CLOUD_ST === 'err' ? 'Échec de la dernière synchronisation (pas de réseau ?)' : 'En attente';
+  const body = !cloudOn() ? '<p>La sauvegarde en ligne fonctionne sur le site du jeu, une fois le duel en ligne configuré. Ici, ta progression reste dans ce navigateur.</p>'
+    : META.cloud ? `<p>Ta partie est sauvegardée en ligne et se met à jour toute seule après chaque combat.</p>
+        <p>Ton code de sauvegarde :</p><div class="bigcode">${fmtCode(META.cloud)}</div><p class="muted">${st}. Garde ce code : il permet de reprendre ta partie sur n’importe quel appareil. Ne le donne pas, il donne accès à ta partie.</p>
+        <button class="btn" data-act="cloudsync">Synchroniser maintenant</button>`
+      : `<p>Pour l’instant, ta progression est enregistrée seulement dans ce navigateur.</p><button class="btn primary" data-act="cloudnew">Sauvegarder en ligne</button>`;
+  const join = cloudOn() ? `<h3>Reprendre une partie</h3><p>Sur un autre appareil, entre ici ton code de sauvegarde. La partie de cet appareil sera remplacée.</p>
+    <div class="row"><input id="ccode" class="codein" maxlength="11" placeholder="XXXXX-XXXXX" autocomplete="off" spellcheck="false"><button class="btn" data-act="cloudget">Récupérer</button></div>` : '';
+  return `${mhead('Sauvegarde')}${note ? `<p class="note">${note}</p>` : ''}${body}${join}
+    <h3>Recommencer</h3><p>Efface toute la progression de cet appareil et repart du choix de la première faction.</p><button class="btn alt" data-act="resetask">Recommencer à zéro</button>`;
+}
 
 /* ---------- Collection et progression ---------- */
 const owned = id => META.col[id] || 0;
 const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
-const unlocked = f => f === 'neutre' || f !== 'neon' || !!META.done.s8;
+/* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Éclats. */
+const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 400;
+const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's13', givre: 's14' };
+const canDeck = (id, f) => { const c = CARDS[id]; return c.rar !== 'T' && (!c.ex || c.f === f); };
+const unlocked = f => f === 'neutre' || !!(META.fu && META.fu[f]);
+function lockText(f) { const s = STORY.find(x => x.id === FUNLOCK[f]); return `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) pour recruter cette faction, ou recrute-la tout de suite pour ${RECRUIT} Éclats.`; }
+function unlockFac(f) {
+  if (unlocked(f)) return false;
+  META.fu[f] = 1;
+  if (!META.decks[f]) { grantDeck(STARTER[f]); META.decks[f] = STARTER[f].slice(); }
+  return true;
+}
+function syncUnlocks() { const out = []; for (const f in FUNLOCK) if (META.done[FUNLOCK[f]] && unlockFac(f)) out.push(f); return out; }
 const facs = () => PLAYABLE.filter(unlocked);
 const avgLv = () => { const v = Object.values(META.hl); return v.length ? v.reduce((n, x) => n + x.lv, 0) / v.length : 1; };
 const myName = () => META.name || 'Recrue';
@@ -36,8 +89,8 @@ function grantDeck(deck) {
   deck.forEach(id => { n[id] = (n[id] || 0) + 1; });
   for (const id in n) while (owned(id) < Math.min(n[id], maxCopies(CARDS[id]))) addCopy(id);
 }
-function firstSetup() {
-  ['foudre', 'acier', 'psy', 'brasier', 'givre'].forEach(f => { grantDeck(STARTER[f]); META.decks[f] = STARTER[f].slice(); });
+function firstSetup(f) {
+  META.fu = {}; unlockFac(f);
   META.bo = 1;
 }
 const deckOf = f => META.decks[f] || [];
@@ -102,6 +155,7 @@ const qready = () => QUESTS.filter(q => qshown(q) && !META.claimed[q.id] && qval
 const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal');
 const tyChip = ty => `<span class="tchip" style="--tc:${TYPES[ty].c}">${icon(TYPES[ty].i)}${TYPES[ty].n}</span>`;
 const rarChip = r => `<span class="tchip" style="--tc:${RAR[r].c}">${RAR[r].n}</span>`;
+const RSTARS = { C: '★', R: '★★', E: '★★★', L: '★★★★' };
 function cardHTML(id, o) {
   o = o || {};
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
@@ -111,9 +165,9 @@ function cardHTML(id, o) {
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
   return `<${tag} class="card rar-${c.rar} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
-    <span class="c-cost">${c.cost}</span>
+    <span class="c-cost">${c.cost}</span>${RSTARS[c.rar] ? `<span class="c-rar" title="${RAR[c.rar].n}">${RSTARS[c.rar]}</span>` : ''}
     <span class="c-name${c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
-    <span class="c-art">${hero ? figure(c.art) : icon(c.icon)}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : 'Objet'}</span></span>
+    <span class="c-art">${hero ? figure(heroArt(c)) : icon(c.icon)}${c.rar === 'L' || c.rar === 'E' ? '<i class="holo"></i>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
     ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
     <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>
     ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}
@@ -174,23 +228,30 @@ SCR.title = el => {
     <div class="cover-actions">
       <button class="btn primary big" data-act="start">${META.fac ? 'Continuer' : 'Jouer'}</button>
       <button class="btn alt" data-act="help">Règles</button>
+      ${cloudOn() && !META.cloud ? '<button class="btn alt" data-act="cloud">Reprendre une partie en ligne</button>' : ''}
       <claude-share></claude-share>
     </div>
   </div>`;
 };
 function ficheHTML(f) {
-  const F = FACTIONS[f], ch = CHEFS[F.chef], p = POWERS[ch.pw], lock = !unlocked(f), l = plvOf(F.chef), on = META.fac === f;
+  const F = FACTIONS[f], ch = CHEFS[F.chef], p = POWERS[ch.pw], l = plvOf(F.chef), on = META.fac === f;
+  const fresh = !META.fac, lock = fresh ? !BASE_FAC.includes(f) : !unlocked(f);
+  const why = fresh ? 'Se recrute plus tard, en avançant dans l’histoire.' : lockText(f);
+  const btn = !lock ? `<button class="btn${on ? ' primary' : ''}" data-act="choose" data-f="${f}">${on ? 'Faction active' : fresh ? 'Commencer avec elle' : 'Mener cette faction'}</button>`
+    : fresh ? '' : `<button class="btn${META.sh >= RECRUIT ? '' : ' alt'}" data-act="recruit" data-f="${f}">${icon('lock')} Recruter · ${RECRUIT} ${icon('star')}</button>`;
   return `<div class="panel fiche${lock ? ' locked' : ''}" style="--hc:${F.c}">
-    <div class="fiche-top">${figure(ch.art)}<div><h2>${F.n}</h2><p>${ch.n}, ${ch.alias.toLowerCase()}</p></div></div>
+    <div class="fiche-top">${figure(ch.art)}<div><h2 style="font-size:${Math.min(2.1, 16 / Math.max(...F.n.split(/[ ’]/).map(w => w.length))).toFixed(2)}rem">${F.n}</h2><p>${ch.n}, ${ch.alias.toLowerCase()}</p></div></div>
     <dl><dt>Style</dt><dd>${F.d}</dd>
-    <dt>Pouvoir du chef · ${p.n}${lock ? '' : ' · niveau ' + l}</dt><dd>${lock ? F.lock : p.text(l, kOf(deckOk(f) ? deckLv(f) : 1)) + ' <span class="muted">(2 Énergie, une fois par tour)</span>'}</dd></dl>
-    ${lock ? '' : `<button class="btn${on ? ' primary' : ''}" data-act="choose" data-f="${f}">${on ? 'Faction active' : 'Mener cette faction'}</button>`}
+    <dt>Pouvoir du chef · ${p.n}${lock ? '' : ' · niveau ' + l}</dt><dd>${lock ? why : p.text(l, kOf(deckOk(f) ? deckLv(f) : 1)) + ' <span class="muted">(2 Énergie, une fois par tour)</span>'}</dd></dl>
+    ${btn}
   </div>`;
 }
 SCR.pick = el => {
+  const fresh = !META.fac;
   el.innerHTML = `<div class="page">
-    <h2 class="caption">Choisis ta faction</h2>
-    <p class="narr">L’Onde a frappé Néo-Lutèce : des pouvoirs pour les uns, le chaos pour tous. Tu possèdes déjà les héros de base des cinq premières factions. Choisis celle que tu mènes au combat : tu pourras en changer avant chaque affrontement.</p>
+    <h2 class="caption">${fresh ? 'Choisis ta première faction' : 'Tes factions'}</h2>
+    <p class="narr">${fresh ? 'L’Onde a frappé Néo-Lutèce : des pouvoirs pour les uns, le chaos pour tous. Choisis la faction avec laquelle tu commences. Les autres te rejoindront au fil de l’histoire, quand tu auras battu leurs rivaux, ou plus tôt contre des Éclats.'
+      : `Tu as recruté ${facs().length} faction${facs().length > 1 ? 's' : ''} sur ${PLAYABLE.length}. Change de faction avant chaque combat ; les autres se recrutent dans l’histoire ou contre ${RECRUIT} Éclats.`}</p>
     <label class="namebox">Ton nom de code <input id="pname" maxlength="14" value="${esc(META.name)}" placeholder="Recrue" autocomplete="off" spellcheck="false"></label>
     <div class="fiches">${PLAYABLE.map(ficheHTML).join('')}</div>
   </div>`;
@@ -211,6 +272,7 @@ SCR.hub = el => {
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
       ${tile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
       ${tile('boosters', 'star', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun pour l’instant', META.bo || '')}
+      <button class="tile" data-act="cloud">${icon('up')}<b>Sauvegarde</b><span>${META.cloud ? 'En ligne · ' + fmtCode(META.cloud) : cloudOn() ? 'Seulement sur cet appareil' : 'Sur cet appareil'}</span></button>
     </div>
   </div>`;
 };
@@ -228,6 +290,7 @@ SCR.story = el => {
 };
 const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '' };
 SCR.duel = el => {
+  if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
   const rule = `<div class="row"><span class="lbl">Niveaux</span><button class="pill${DU.rule === 'arena' ? ' on' : ''}" data-act="durule" data-f="arena">Arène : tous au niveau ${ARENA_LV}</button><button class="pill${DU.rule === 'free' ? ' on' : ''}" data-act="durule" data-f="free">Libre : niveaux réels</button></div>`;
   el.innerHTML = `<div class="page">
@@ -272,14 +335,14 @@ SCR.deck = (el, f) => {
   deck.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
   const order = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
   const inDeck = Object.keys(cnt).sort(order);
-  const pool = Object.keys(META.col).filter(id => owned(id) > (cnt[id] || 0) && (CARDS[id].f === f || CARDS[id].f === 'neutre') && CARDS[id].rar !== 'T').sort(order);
+  const pool = Object.keys(META.col).filter(id => owned(id) > (cnt[id] || 0) && canDeck(id, f)).sort(order);
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
   el.innerHTML = `<div class="page">
     <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
     <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes pour combattre.'}</span></div>
     <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
     <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"`, badge: '×' + cnt[id] })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
-    <h3 class="sub">Réserve <small>touche une carte pour l’ajouter</small></h3>
+    <h3 class="sub">Réserve <small>touche une carte pour l’ajouter · tous les héros et objets se jouent dans n’importe quelle faction, sauf les objets « Réservé »</small></h3>
     <div class="cards small">${pool.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"`, badge: '×' + (owned(id) - (cnt[id] || 0)) })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
   </div>`;
 };
@@ -354,7 +417,12 @@ function sheetHTML(id) {
     <div class="mlist">${ls.map((m, i) => {
       const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);
       return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
-    }).join('')}</div>`;
+    }).join('')}</div>
+    <h3 class="sub">Aperçu des niveaux <small>stats et attaques gagnées</small></h3>
+    <div class="lvtab"><table><tr><th>Niv.</th><th>PV</th><th>ATQ</th><th>TIR</th><th>Nouvelle attaque</th></tr>${[1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(L => {
+      const s = heroStats(c, L), nm = L === 1 ? ls.slice(0, 2) : ls[L / 5 + 1] ? [ls[L / 5 + 1]] : [];
+      return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td><td>${s.atq}</td><td>${s.tir}</td><td>${nm.map(m => MOVES[m] ? `<span class="tchip" style="--tc:${TYPES[MOVES[m].t].c}">${MOVES[m].n}</span>` : '').join(' ') || '—'}</td></tr>`;
+    }).join('')}</table></div>`;
 }
 function helpHTML() {
   const ty = Object.keys(TYPES).filter(t => TYPES[t].beats.length);
@@ -381,14 +449,53 @@ function helpHTML() {
 Object.assign(ACT, {
   go: el => { SFX.play('click'); if (CUR === 'result' || CUR === 'battle') netReset(); go(el.dataset.to, el.dataset.arg); },
   close: () => closeModal(),
+  cloud: () => openModal(cloudHTML(), true),
+  cloudnew: async () => {
+    const A = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let c = ''; const r = new Uint32Array(10); crypto.getRandomValues(r); r.forEach(x => { c += A[x % A.length]; });
+    META.cloud = c; save(); clearTimeout(CLOUD_T);
+    openModal(cloudHTML('Envoi en cours…'), true);
+    const ok = await cloudPush();
+    if (!ok) { META.cloud = ''; save(); }
+    openModal(cloudHTML(ok ? 'Partie sauvegardée en ligne !' : 'Impossible de joindre le serveur. Vérifie ta connexion et réessaie.'), true); drawHud(); if (CUR === 'hub') draw();
+  },
+  cloudsync: async () => { const ok = await cloudPush(); openModal(cloudHTML(ok ? 'Synchronisé.' : 'Échec : pas de réseau ?'), true); },
+  cloudget: async () => {
+    const c = (($('#ccode') || {}).value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (c.length !== 10) { toast('Le code compte 10 caractères.'); return; }
+    let r = null;
+    try { r = await window.SC_CLOUD.get(c); } catch (e) { openModal(cloudHTML('Impossible de joindre le serveur.'), true); return; }
+    const o = r && parseSave(r.text);
+    if (!o) { openModal(cloudHTML('Aucune partie trouvée avec ce code.'), true); return; }
+    PENDING = { o, c };
+    openModal(`${mhead('Reprendre cette partie ?')}<p><b>${esc(o.name || 'Recrue')}</b> · ${FACTIONS[o.fac].n} · ${Object.keys(o.done || {}).length} combats d’histoire gagnés.</p>
+      <p>La partie de cet appareil sera remplacée.</p><div class="row"><button class="btn primary" data-act="cloudapply">Reprendre</button><button class="btn alt" data-act="cloud">Annuler</button></div>`, true);
+  },
+  cloudapply: () => {
+    if (!PENDING) return;
+    META = PENDING.o; META.cloud = PENDING.c; PENDING = null;
+    try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {}
+    load(); CLOUD_ST = 'ok'; SFX.on = META.sfx !== false; toast('Partie récupérée !'); go('hub');
+  },
+  resetask: () => openModal(`${mhead('Tout effacer ?')}<p>Toute la progression de cet appareil sera effacée : cartes, niveaux, histoire, Éclats.${META.cloud ? ' Ta sauvegarde en ligne reste récupérable avec ton code ' + fmtCode(META.cloud) + '.' : ''}</p>
+    <div class="row"><button class="btn primary" data-act="resetgo">Oui, tout effacer</button><button class="btn alt" data-act="cloud">Annuler</button></div>`, true),
+  resetgo: () => { clearTimeout(CLOUD_T); META = DEF(); try { localStorage.removeItem(KEY); } catch (e) {} closeModal(); go('title'); },
   help: () => openModal(helpHTML()),
   sound: () => { SFX.on = !SFX.on; META.sfx = SFX.on; save(); SFX.play('click'); drawHud(); },
   start: () => { SFX.play('click'); go(META.fac ? 'hub' : 'pick'); },
   choose: el => {
     const inp = $('#pname');
     if (inp) META.name = inp.value.trim().slice(0, 14);
-    if (!META.fac) firstSetup();
+    if (!META.fac) { if (!BASE_FAC.includes(el.dataset.f)) return; firstSetup(el.dataset.f); }
+    if (!unlocked(el.dataset.f)) return;
     META.fac = el.dataset.f; save(); SFX.play('buff'); go('hub');
+  },
+  recruit: el => {
+    const f = el.dataset.f;
+    if (unlocked(f)) return;
+    if (META.sh < RECRUIT) { toast(`Il te faut ${RECRUIT} Éclats (tu en as ${META.sh}).`); return; }
+    META.sh -= RECRUIT; unlockFac(f); save(); SFX.play('coin');
+    toast(`${FACTIONS[f].n} rejoint ta collection !`); draw();
   },
   tab: el => { TAB = el.dataset.f; draw(); },
   sheet: el => openModal(sheetHTML(el.dataset.id)),

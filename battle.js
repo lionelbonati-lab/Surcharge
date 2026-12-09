@@ -66,7 +66,7 @@ ACT.playai = () => {
   });
 };
 ACT.playlocal = () => {
-  const f = META.fac, g = DU.p2, arena = DU.rule === 'arena';
+  const f = META.fac, g = unlocked(DU.p2) ? DU.p2 : META.fac, arena = DU.rule === 'arena';
   if (!needDeck(f) || !needDeck(g)) return;
   const s2 = mySide(g, arena);
   s2.name = 'Joueur 2';
@@ -107,9 +107,9 @@ function chipsHTML(u) {
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
   const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : ''].filter(Boolean).join(' ');
-  return `<button class="${cls}" data-act="unit" data-uid="${u.uid}" style="--tc:${T.c}">
+  return `<button class="${cls} rar-${c.rar}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
-    <span class="u-fig">${figure(c.art)}</span>
+    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c))}</span>
     <span class="u-name">${esc(c.name)}</span>
     <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
     <span class="u-st"><b>${icon('fist')}${u.atq}</b><b>${icon('target')}${u.tir}</b></span>
@@ -135,6 +135,7 @@ function stripHTML(i, mine, tg) {
     <span class="pile dk">Deck<b>${s.deck.length}</b></span>
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>2</i></button>
     <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>
+    <button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button>
     <button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></div>`;
 }
 function midHTML() {
@@ -309,11 +310,117 @@ function moveFx(e) {
     if (m.aoe === 2) later(300, shake);
     return 470;
   }
-  const hit = m.k === 'm' ? 150 : 260;
-  if (m.k === 'm') { lungeTo(src, t); later(hit, () => { slash(t, col); sparks(t, col, 8, 55); }); if (m.hits > 1) later(hit + 120, () => slash(t, '#ffffff', true)); }
-  else { bump(src, 'lunge'); proj(src, t, col, hit, big); later(hit, () => sparks(t, col, 9, 60)); }
+  const sg = sigOf(src);
+  const hit = m.k === 'm' ? meleeFx(sg ? sg.m : 'xslash', src, t, col) : distFx(sg ? sg.d : 'shards', src, t, col, big);
+  if (m.k === 'm' && m.hits > 1) later(hit + 120, () => slash(t, '#ffffff', true));
+  if (sg && (big || (m.k === 'm' && sg.m === 'pow'))) later(hit, () => burstAt(t, sg.word));
   if (m.spl) later(hit + 20, () => { ring(t, col, true); shake(); });
-  return big ? 430 : 350;
+  return Math.max(big ? 430 : 350, hit + 140);
+}
+/* ---------- Signatures : chaque héros a son effet de tir, son coup, son entrée et sa façon de bouger ---------- */
+function sigOf(uid) {
+  const el = uid && SCREEN.querySelector(`[data-uid="${uid}"]`), id = el && el.dataset.cid;
+  return id && CARDS[id] ? heroSig(CARDS[id]) : null;
+}
+function projXY(ax, ay, bx, by, cls, color, ms, delay) {
+  const d = fxDiv(cls, ax, ay), ang = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+  d.style.setProperty('--c', color);
+  try {
+    const a = d.animate([{ transform: `translate(-50%, -50%) rotate(${ang}deg) scale(.5)` }, { transform: `translate(calc(-50% + ${bx - ax}px), calc(-50% + ${by - ay}px)) rotate(${ang}deg) scale(1.15)` }],
+      { duration: ms, delay: delay || 0, easing: 'cubic-bezier(.45, 0, .9, .55)', fill: 'both' });
+    a.onfinish = () => d.remove();
+  } catch (e) { setTimeout(() => d.remove(), ms + (delay || 0)); }
+  return d;
+}
+function meleeFx(style, src, t, col) {
+  const el = SCREEN.querySelector(`[data-uid="${src}"]`);
+  if (style === 'spin') {
+    try { if (el && !CALM) el.animate([{ transform: 'none' }, { transform: 'rotate(360deg) scale(1.12)' }], { duration: 260, easing: 'ease-in' }); } catch (e) {}
+    later(200, () => lungeTo(src, t));
+    later(330, () => { ring(t, col); sparks(t, col, 12, 70); slash(t, col); });
+    return 330;
+  }
+  if (style === 'quake') {
+    bump(src, 'lunge');
+    later(170, () => { shake(); const p = at(t), d = fxDiv('crack', p.x, p.y + p.h * .45); d.style.setProperty('--c', col); anim(d, [{ transform: 'translate(-50%, -50%) scaleX(0)', opacity: 1 }, { transform: 'translate(-50%, -50%) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'translate(-50%, -50%) scaleX(1.1)', opacity: 0 }], 520); sparks(t, '#8a6a4a', 10, 60); });
+    return 170;
+  }
+  lungeTo(src, t);
+  later(150, () => { slash(t, col); sparks(t, col, 9, 55); if (style === 'xslash') later(80, () => slash(t, '#ffffff', true)); if (style === 'pow') ring(t, '#ffffff'); });
+  return 150;
+}
+function distFx(style, src, t, col, big) {
+  const a = at(src), b = at(t);
+  bump(src, 'lunge');
+  if (style === 'zap') {
+    const n = 7, pts = [];
+    for (let j = 0; j <= n; j++) { const f = j / n, jit = j && j < n ? (Math.random() - .5) * 46 : 0; pts.push(`${a.x + (b.x - a.x) * f + jit},${a.y + (b.y - a.y) * f + jit * .4}`); }
+    const d = fxDiv('zapb', 0, 0);
+    d.innerHTML = `<svg width="100%" height="100%"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${big ? 11 : 8}" stroke-linejoin="bevel"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
+    anim(d, [{ opacity: 1 }, { opacity: .2, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 300);
+    later(90, () => { sparks(t, col, 10, 60); flashScreen('#ffffff', 120); });
+    return 140;
+  }
+  if (style === 'laser') {
+    const len = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, d = fxDiv('beam' + (big ? ' big' : ''), a.x, a.y);
+    d.style.setProperty('--c', col); d.style.width = len + 'px';
+    anim(d, [{ transform: `translateY(-50%) rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `translateY(-50%) rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .35 }, { transform: `translateY(-50%) rotate(${ang}deg) scaleX(1) scaleY(.2)`, opacity: 0 }], 360);
+    later(130, () => { ring(t, col); sparks(t, col, 8, 50); });
+    return 160;
+  }
+  if (style === 'orbs') {
+    [0, 70, 140].forEach((dl, j) => projXY(a.x + (j - 1) * 16, a.y - 14, b.x + (j - 1) * 10, b.y, 'proj orb', col, 230, dl));
+    later(320, () => sparks(t, col, 10, 60));
+    return 330;
+  }
+  if (style === 'meteor') {
+    projXY(b.x + 90, b.y - Math.min(320, b.y + 40), b.x, b.y, 'proj fire big', col, 300);
+    later(300, () => { ring(t, col, true); sparks(t, col, 12, 75); shake(); });
+    return 300;
+  }
+  if (style === 'fireball') {
+    projXY(a.x, a.y, b.x, b.y, 'proj fire' + (big ? ' big' : ''), col, 300);
+    for (let j = 1; j < 5; j++) later(j * 60, () => { const f = j / 5, d = fxDiv('spark', a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); d.style.background = '#ffb300'; anim(d, [{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(.1)', opacity: 0 }], 360); });
+    later(300, () => { ring(t, '#ff5a36'); sparks(t, '#ffb300', 12, 70); });
+    return 300;
+  }
+  if (style === 'lance') {
+    projXY(a.x, a.y, b.x, b.y, 'proj lance' + (big ? ' big' : ''), col, 220);
+    later(220, () => { sparks(t, '#bfefff', 10, 55); ring(t, '#ffffff'); });
+    return 220;
+  }
+  if (style === 'rings') {
+    [0, 80, 160].forEach(dl => { const d = fxDiv('ring', a.x, a.y); d.style.borderColor = col; d.style.color = col; try { const an = d.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(1)`, opacity: .2 }], { duration: 300, delay: dl, fill: 'both' }); an.onfinish = () => d.remove(); } catch (e) { d.remove(); } });
+    later(360, () => sparks(t, col, 9, 50));
+    return 360;
+  }
+  [-14, -7, 0, 7, 14].forEach((o, j) => projXY(a.x, a.y, b.x + o * 2, b.y + o, 'proj shard', col, 230, j * 30));
+  later(300, () => sparks(t, col, 9, 60));
+  return 300;
+}
+function enterFx(uid) {
+  const sg = sigOf(uid), el = SCREEN.querySelector(`[data-uid="${uid}"]`);
+  if (!sg || !el) { bump(uid, 'pop'); ring(uid, '#ffffff'); return 130; }
+  const go = (frames, ms, ease) => { if (CALM) return; try { el.animate(frames, { duration: ms, easing: ease || 'ease-out' }); } catch (e) {} };
+  const col = el.style.getPropertyValue('--tc') || '#ffffff';
+  if (sg.enter === 'legend') {
+    const c = CARDS[el.dataset.cid];
+    flashScreen('#ffd21f', 420); banner(c.name + ' !', '#ffb300');
+    go([{ transform: 'translateY(-160%) scale(1.3)', opacity: 0 }, { transform: 'translateY(6%) scale(1.05)', opacity: 1, offset: .7 }, { transform: 'none' }], 520, 'cubic-bezier(.3, 1.4, .6, 1)');
+    later(380, () => { ring(uid, '#ffd21f', true); sparks(uid, '#ffd21f', 16, 90); shake(); SFX.play('ult'); });
+    return 700;
+  }
+  if (sg.enter === 'drop') { go([{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'translateY(4%)', opacity: 1, offset: .75 }, { transform: 'none' }], 340, 'ease-in'); later(260, () => { sparks(uid, '#ffffff', 8, 50); }); return 300; }
+  if (sg.enter === 'rise') { go([{ transform: 'translateY(50%) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320); later(150, () => ring(uid, col)); return 260; }
+  if (sg.enter === 'spin') { go([{ transform: 'rotateY(90deg) scale(.6)', opacity: 0 }, { transform: 'rotateY(-360deg) scale(1)', opacity: 1 }], 420); return 280; }
+  if (sg.enter === 'glitch') {
+    go([{ transform: 'translateX(-10px) skewX(14deg)', opacity: 0, filter: 'hue-rotate(90deg)' }, { transform: 'translateX(8px)', opacity: 1, offset: .25 }, { transform: 'translateX(-6px) skewX(-8deg)', opacity: .3, offset: .45 },
+      { transform: 'translateX(4px)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1, filter: 'none' }], 380, 'steps(6)');
+    return 280;
+  }
+  go([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: .7 }, { transform: 'none' }], 320);
+  later(200, () => ring(uid, col));
+  return 260;
 }
 function playFx(e) {
   SFX.play('card');
@@ -355,7 +462,7 @@ function showEv(e) {
     SFX.play('hurt');
     return 330;
   }
-  if (k === 'sum') { bump(e[1], 'pop'); ring(e[1], '#ffffff'); return 130; }
+  if (k === 'sum') return enterFx(e[1]);
   if (k === 'gone') return 120;
   if (k === 'turn') {
     SFX.play('draw');
@@ -400,6 +507,21 @@ async function after() {
   if (B.mode === 'local' && VIEW !== B.turn) { PASSING = true; SEL = null; draw(); return; }
   if (B.p[B.turn].ai) return aiLoop();
   draw();
+  autoNext();
+}
+/* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
+let AUTO_T = 0;
+function autoNext() {
+  clearTimeout(AUTO_T);
+  if (!canPlay() || CUR !== 'battle') return;
+  const ok = () => canPlay() && CUR === 'battle' && !SEL && MODAL.hidden;
+  if (META.auto) {
+    AUTO_T = setTimeout(() => { if (ok() && META.auto) doAct(() => { if (!aiAct(VIEW)) endTurn(VIEW); return true; }); else autoNext(); }, 450);
+    return;
+  }
+  if (META.aet !== false && !hasAction(VIEW)) {
+    AUTO_T = setTimeout(() => { if (ok() && !META.auto && !hasAction(VIEW)) { toast('Plus rien à jouer : fin du tour.'); doAct(() => endTurn(VIEW)); } }, 1100);
+  }
 }
 async function aiLoop() {
   BUSY = true; draw();
@@ -431,8 +553,10 @@ function settle() {
       META.done[s.id] = 1; r.sh = s.rw.sh; r.bo = s.rw.b;
       r.sub = s.id === 's12' ? 'Entropie se dissipe. L’Onde retombe sur la ville comme une pluie tiède : Néo-Lutèce respire.'
         : s.id === 's16' ? 'La faille se referme dans un long craquement. Le port fume, puis se tait : le feu et le givre retournent dormir.' : `${ch.n} est hors d’état de nuire.`;
-      if (s.id === 's8') { grantDeck(STARTER.neon); META.decks.neon = STARTER.neon.slice(); r.unlock = 'Le Syndicat Néon rejoint ta collection !'; }
-      if (s.rw.c) { s.rw.c.forEach(id => grant(id)); r.unlock = 'Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'; }
+      const nf = syncUnlocks(), msg = [];
+      if (nf.length) msg.push(nf.map(f => FACTIONS[f].n).join(' et ') + (nf.length > 1 ? ' rejoignent' : ' rejoint') + ' ta collection !');
+      if (s.rw.c) { s.rw.c.forEach(id => grant(id)); msg.push('Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'); }
+      r.unlock = msg.join(' ');
     }
   } else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
@@ -464,10 +588,12 @@ function applyTarget(uid) {
   if (s.kind === 'power') return doAct(() => usePower(VIEW, uid));
 }
 function nope(el) { SFX.play('nope'); if (!el) return; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
-function battleBlank() { if (SEL && !BUSY) { SEL = null; draw(); } }
+function battleBlank() { if (SEL && !BUSY) { SEL = null; draw(); autoNext(); } }
 Object.assign(ACT, {
-  ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); },
-  unsel: () => { SEL = null; draw(); },
+  ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); autoNext(); },
+  unsel: () => { SEL = null; draw(); autoNext(); },
+  auto: () => { META.auto = !META.auto; save(); SFX.play('click'); toast(META.auto ? 'Mode auto : l’IA joue pour toi.' : 'Mode auto coupé : à toi de jouer.'); SEL = null; draw(); autoNext(); },
+  baet: () => { META.aet = META.aet === false; save(); ACT.bmenu(); autoNext(); },
   hand: el => {
     if (!canPlay()) return;
     const hi = +el.dataset.hi, id = B.p[VIEW].hand[hi], why = whyNot(VIEW, hi);
@@ -508,7 +634,7 @@ Object.assign(ACT, {
     draw();
   },
   endturn: () => doAct(() => endTurn(VIEW)),
-  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
+  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
   claimwin: () => {
     closeModal();
     if (!B || B.over || CUR !== 'battle' || B.mode !== 'net' || !netAway()) return;
@@ -723,7 +849,7 @@ Object.assign(ACT, {
 /* ---------- Démarrage (et reprise après une mise à jour de la page) ---------- */
 window.addEventListener('resize', () => { if (CUR === 'battle') layoutHand(); });
 (function boot() {
-  load();
+  load(); setTimeout(cloudBoot, 400);
   const hot = window.claude && window.claude.hot;
   const start = data => {
     if (data && typeof data.scr === 'string' && SCR[data.scr] && META.fac && data.scr !== 'battle' && data.scr !== 'result') { CUR = data.scr; ARG = data.arg || null; TAB = data.tab || null; }

@@ -159,7 +159,7 @@ button.card { cursor: pointer; }
 .fiche-top { display: flex; gap: 10px; align-items: flex-end; background: var(--dots) 0 0 / 7px 7px, var(--hc); border: 3px solid var(--ink); padding: 8px 8px 0; margin: -4px -4px 0; }
 .fiche-top .fig { height: 130px; width: auto; flex: none; }
 .fiche-top > div { min-width: 0; }
-.fiche-top h2 { font-size: clamp(1.6rem, 2.1rem, 2.3rem); line-height: .9; overflow-wrap: break-word; hyphens: auto; }
+.fiche-top h2 { line-height: .9; overflow-wrap: normal; }
 .fiche-top p { font-weight: 700; font-style: italic; padding-bottom: 8px; }
 .fiche dl { margin: 0; display: grid; gap: 6px; }
 .fiche dt { font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .8rem; opacity: .7; }
@@ -570,3 +570,64 @@ claude-share { display: inline-flex; }
 .tyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tyrow .arrow { font-size: .85em; font-weight: 700; font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .unit.burn::before { animation: none; } .unit.ko { animation-duration: .01s; } }
+
+/* ---------- Raretés : cadre, étoiles, reflet ---------- */
+.c-rar { position: absolute; right: .35em; top: 1.95em; z-index: 2; font-size: 1.05em; letter-spacing: -.05em; line-height: 1; color: #fff; -webkit-text-stroke: .1em var(--ink); paint-order: stroke fill; }
+.card.rar-C .c-rar { color: #d8d2c4; }
+.card.rar-R { border-color: #0f4f8a; box-shadow: 0 0 0 .22em #8fd0ff, .35em .35em 0 rgba(0, 0, 0, .6); }
+.card.rar-R .c-rar { color: #5ab8ff; }
+.card.rar-E { border-color: #3a1670; box-shadow: 0 0 0 .22em #c69cff, 0 0 1.1em .2em rgba(138, 63, 252, .75), .35em .35em 0 rgba(0, 0, 0, .6); }
+.card.rar-E .c-rar { color: #c69cff; }
+.card.rar-L { border-color: #6b4a00; background: linear-gradient(160deg, #fff6c9, var(--paper) 40%, #ffe7a0); box-shadow: 0 0 0 .26em #ffd21f, 0 0 1.4em .35em rgba(255, 179, 0, .85), .35em .35em 0 rgba(0, 0, 0, .6); animation: legglow 2.4s ease-in-out infinite alternate; }
+.card.rar-L .c-rar { color: #ffd21f; }
+.card.rar-L .c-name { background: linear-gradient(100deg, #ffb300, #fff6c9 45%, #ffd21f 60%, #ff8a3d); }
+@keyframes legglow { from { box-shadow: 0 0 0 .26em #ffd21f, 0 0 .9em .2em rgba(255, 179, 0, .6), .35em .35em 0 rgba(0, 0, 0, .6); } to { box-shadow: 0 0 0 .26em #fff6c9, 0 0 1.8em .5em rgba(255, 179, 0, .95), .35em .35em 0 rgba(0, 0, 0, .6); } }
+.c-art .holo { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .7) 45%, rgba(255, 79, 216, .35) 50%, rgba(110, 243, 255, .35) 55%, transparent 70%); background-size: 250% 100%; mix-blend-mode: screen; animation: holo 3.2s linear infinite; }
+.card.rar-E .c-art .holo { opacity: .55; animation-duration: 4.5s; }
+@keyframes holo { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+.unit.rar-R { border-color: #0f4f8a; }
+.unit.rar-E { border-color: #3a1670; box-shadow: 0 0 0 2px #c69cff, 3px 3px 0 rgba(0, 0, 0, .6); }
+.unit.rar-L { border-color: #6b4a00; background: linear-gradient(160deg, #fff6c9, var(--paper) 50%); box-shadow: 0 0 0 2px #ffd21f, 0 0 12px 2px rgba(255, 179, 0, .8), 3px 3px 0 rgba(0, 0, 0, .6); }
+.unit.rar-L .u-name { color: #8a5a00; }
+
+/* ---------- Héros vivants : chacun sa façon de bouger ---------- */
+.u-fig .fig { transform-origin: 50% 80%; }
+.u-fig.idle-bob .fig { animation: ibob 1.9s ease-in-out infinite; }
+.u-fig.idle-sway .fig { animation: isway 2.6s ease-in-out infinite; }
+.u-fig.idle-pulse .fig { animation: ipulse 1.6s ease-in-out infinite; }
+.u-fig.idle-float .fig { animation: ifloat 3s ease-in-out infinite; }
+.unit.foe .u-fig .fig { scale: -1 1; transform: none; }
+@keyframes ibob { 50% { translate: 0 3%; } }
+@keyframes isway { 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
+@keyframes ipulse { 50% { scale: 1.05; } }
+@keyframes ifloat { 50% { translate: 0 -4%; rotate: 1.5deg; } }
+.unit.foe .u-fig.idle-pulse .fig { animation-name: ipulsef; }
+@keyframes ipulsef { 0%, 100% { scale: -1 1; } 50% { scale: -1.05 1.05; } }
+.unit.idle .u-fig .fig { animation-play-state: paused; }
+
+/* ---------- Effets signatures ---------- */
+.zapb { position: fixed; left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; pointer-events: none; filter: drop-shadow(0 0 6px #fff); }
+.zapb svg { display: block; }
+.beam { position: fixed; height: 12px; transform-origin: 0 50%; border-radius: 8px; background: linear-gradient(0deg, var(--c), #fff 45%, #fff 55%, var(--c)); box-shadow: 0 0 14px 4px var(--c); }
+.beam.big { height: 20px; }
+.proj.orb { width: 22px; height: 22px; border-radius: 50%; }
+.proj.fire { width: 46px; height: 32px; border-radius: 50% 40% 40% 50%; background: radial-gradient(circle at 70% 50%, #fff 0 15%, #ffe14a 30%, #ff5a36 70%); box-shadow: 0 0 18px 6px #ff8a3d; }
+.proj.fire.big { width: 74px; height: 50px; }
+.proj.lance { width: 70px; height: 10px; border-radius: 2px 50% 50% 2px; background: linear-gradient(90deg, #bfefff, #fff 70%, var(--c)); }
+.proj.lance.big { width: 100px; height: 14px; }
+.proj.shard { width: 20px; height: 9px; border-radius: 1px 60% 60% 1px; }
+.crack { position: fixed; width: 130px; height: 10px; background: repeating-linear-gradient(90deg, var(--ink) 0 9px, var(--c) 9px 13px); clip-path: polygon(0 50%, 12% 0, 25% 100%, 40% 10%, 55% 90%, 70% 0, 85% 100%, 100% 50%, 85% 70%, 70% 30%, 55% 100%, 40% 40%, 25% 80%, 12% 30%); }
+@media (prefers-reduced-motion: reduce) { .u-fig .fig, .card.rar-L, .c-art .holo { animation: none !important; } }
+
+/* ---------- Aperçu des niveaux, sauvegarde en ligne ---------- */
+.lvtab { overflow-x: auto; margin: 6px 0 14px; flex-shrink: 0; }
+.lvtab table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 2px solid var(--ink, #16131f); }
+.lvtab th, .lvtab td { padding: 4px 6px; border-bottom: 1px solid #0002; text-align: center; }
+.lvtab th { background: var(--ink, #16131f); color: #fff; font-family: inherit; }
+.lvtab td:last-child, .lvtab th:last-child { text-align: left; }
+.lvtab tr.got td { background: #fff6c9; }
+.lvtab tr.cur td { background: #ffd21f; font-weight: 700; }
+.lvtab .tchip { font-size: 11px; padding: 1px 6px; }
+.bigcode { font: 700 28px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 3px; background: #fff6c9; border: 3px solid var(--ink, #16131f); padding: 8px 12px; text-align: center; margin: 6px 0; user-select: all; }
+.codein { font: 700 18px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; padding: 8px; border: 3px solid var(--ink, #16131f); width: 12em; max-width: 100%; }
+.note { background: #ffd21f; border: 2px solid var(--ink, #16131f); padding: 6px 10px; font-weight: 700; }

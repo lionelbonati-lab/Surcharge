@@ -19,6 +19,23 @@
     return { db: db.getDatabase(a), f: db };
   }));
 
+  /* Sauvegarde en ligne : la partie est rangée sous un code personnel, à recopier sur un autre appareil. */
+  const okCode = c => /^[a-z0-9]{10}$/.test(c);
+  window.SC_CLOUD = {
+    async put(code, text) {
+      if (!okCode(code) || typeof text !== 'string' || text.length > 400000) throw new Error('bad');
+      const { db, f } = await load();
+      await f.set(f.ref(db, 'saves/' + code), { j: text, t: Date.now() });
+    },
+    async get(code) {
+      if (!okCode(code)) throw new Error('bad');
+      const { db, f } = await load();
+      const s = await f.get(f.ref(db, 'saves/' + code));
+      const v = s.val();
+      return v && typeof v.j === 'string' ? { text: v.j, t: +v.t || 0 } : null;
+    },
+  };
+
   window.SC_ROOM = {
     async join(name) {
       if (navigator.onLine === false) throw new Error('offline');
