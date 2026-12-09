@@ -143,12 +143,15 @@ function statusText(u) {
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
   const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : ''].filter(Boolean).join(' ');
+  const bc = (v, b) => (v > b ? ' bup' : v < b ? ' bdn' : '');
   return `<button class="${cls} rar-${c.rar}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
-    <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
-    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>
-    <span class="u-name">${esc(c.name)}</span>
+    <span class="u-port">
+      <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${u.brn ? '<span class="fx fx-burn"></span>' : ''}${u.frz ? '<span class="fx fx-ice"></span>' : ''}${fxHTML(u)}</span>
+      <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
+      <b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>
+    </span>
     <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
-    <span class="u-st"><b class="${effA(u) > u.atq ? "bup" : effA(u) < u.atq ? "bdn" : ""}">${icon('fist')}${effA(u)}</b><b class="${effT(u) > u.tir ? "bup" : effT(u) < u.tir ? "bdn" : ""}">${icon('target')}${effT(u)}</b></span>
+    <span class="u-name">${esc(c.name)}</span>
     ${prev ? `<span class="u-prev">${prev}</span>` : ''}
   </button>`;
 }
