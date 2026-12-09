@@ -254,13 +254,13 @@ function floatAt(uid, text, cls) {
   d.className = 'float ' + cls; d.textContent = text;
   d.style.left = clamp(p.x + (Math.random() * 30 - 15), 70, innerWidth - 70) + 'px';
   d.style.top = (p.y - (cls.startsWith('txt') ? p.h * 0.28 : 0) + (Math.random() * 14 - 7)) + 'px';
-  FXL.appendChild(d); setTimeout(() => d.remove(), 980);
+  FXL.appendChild(d); setTimeout(() => d.remove(), 980 / SPD());
 }
 function burstAt(uid, text, cls) {
   const p = at(uid), w = document.createElement('div');
   w.className = 'burstw ' + (cls || ''); w.innerHTML = `<div class="burst">${esc(text)}</div>`;
   w.style.left = p.x + 'px'; w.style.top = p.y + 'px';
-  FXL.appendChild(w); setTimeout(() => w.remove(), 640);
+  FXL.appendChild(w); setTimeout(() => w.remove(), 640 / SPD());
 }
 function bump(uid, cls) { const el = SCREEN.querySelector(`[data-uid="${uid}"]`); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function shake() { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
@@ -292,7 +292,7 @@ function anim(el, frames, ms, ease) {
   try { const a = el.animate(frames, { duration: ms, easing: ease || 'ease-out', fill: 'forwards' }); a.onfinish = () => el.remove(); }
   catch (e) { setTimeout(() => el.remove(), ms); }
 }
-const later = (ms, f) => setTimeout(() => { if (CUR === 'battle') f(); }, ms);
+const later = (ms, f) => setTimeout(() => { if (CUR === 'battle') f(); }, ms / SPD());
 function sparks(uid, color, n, spread) {
   if (CALM) return;
   const p = at(uid);
@@ -354,7 +354,11 @@ function knock(uid, dx, dy) {
   const el = uid && SCREEN.querySelector(`[data-uid="${uid}"]`);
   if (!el || CALM) return;
   const n = Math.hypot(dx, dy) || 1;
-  try { el.animate([{ transform: 'none' }, { transform: `translate(${dx / n * 14}px, ${dy / n * 14}px) rotate(${dx > 0 ? 5 : -5}deg)`, offset: .3 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); } catch (e) {}
+  // Recul amorti comme un ressort : le héros encaisse, revient trop loin, puis se stabilise.
+  const ux = dx / n, uy = dy / n, r = (dx > 0 ? 1 : -1) * (4 + Math.random() * 3), k = 16 + Math.random() * 6;
+  try { el.animate([{ transform: 'none' }, { transform: `translate(${ux * k}px, ${uy * k}px) rotate(${r}deg) scale(.96, 1.03)`, offset: .18 },
+    { transform: `translate(${-ux * k * .35}px, ${-uy * k * .35}px) rotate(${-r * .45}deg) scale(1.02, .98)`, offset: .45 },
+    { transform: `translate(${ux * k * .12}px, ${uy * k * .12}px) rotate(${r * .15}deg)`, offset: .7 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2, .7, .3, 1)' }); } catch (e) {}
 }
 /* Recul du tireur et éclair au départ du tir. */
 function recoil(uid, tuid, col) {
@@ -488,27 +492,69 @@ function distFx(style, src, t, col, big) {
 }
 function enterFx(uid) {
   const sg = sigOf(uid), el = SCREEN.querySelector(`[data-uid="${uid}"]`);
-  if (!sg || !el) { bump(uid, 'pop'); ring(uid, '#ffffff'); return 130; }
-  const go = (frames, ms, ease) => { if (CALM) return; try { el.animate(frames, { duration: ms, easing: ease || 'ease-out' }); } catch (e) {} };
-  const col = el.style.getPropertyValue('--tc') || '#ffffff';
-  if (sg.enter === 'legend') {
+  if (!el) return 130;
+  /* Entrées organiques : élan, écrasement à l'atterrissage, petit rebond, puis le héros se pose. Légère variation à chaque fois. */
+  const go = (frames, ms, ease) => { if (CALM) return; try { el.style.zIndex = 15; el.animate(frames, { duration: ms * (0.92 + Math.random() * .16), easing: ease || 'cubic-bezier(.22, .9, .3, 1)' }).onfinish = () => { el.style.zIndex = ''; }; } catch (e) {} };
+  const col = el.style.getPropertyValue('--tc') || '#ffffff', tilt = (Math.random() * 6 - 3).toFixed(1), en = sg ? sg.enter : '';
+  const settle = [{ transform: 'translateY(3%) scale(1.09, .9)', offset: .55 }, { transform: `translateY(-3%) scale(.96, 1.05) rotate(${-tilt / 2}deg)`, offset: .72 }, { transform: 'translateY(1%) scale(1.02, .98)', offset: .86 }, { transform: 'none' }];
+  if (en === 'legend') {
     const c = CARDS[el.dataset.cid];
-    flashScreen('#ffd21f', 420); banner(c.name + ' !', '#ffb300');
-    go([{ transform: 'translateY(-160%) scale(1.3)', opacity: 0 }, { transform: 'translateY(6%) scale(1.05)', opacity: 1, offset: .7 }, { transform: 'none' }], 520, 'cubic-bezier(.3, 1.4, .6, 1)');
-    later(380, () => { ring(uid, '#ffd21f', true); sparks(uid, '#ffd21f', 16, 90); shake(); SFX.play('ult'); });
-    return 700;
+    flashScreen('#ffd21f', 520); banner(c.name + ' !', '#ffb300');
+    go([{ transform: 'translateY(-120%) scale(1.25)', opacity: 0, filter: 'brightness(3)' }, { transform: 'translateY(-10%) scale(1.12)', opacity: 1, filter: 'brightness(1.8)', offset: .4 }, ...settle], 980);
+    later(520, () => { ring(uid, '#ffd21f', true); dust(uid, '#ffd21f', 14); sparks(uid, '#ffd21f', 16, 90); shake(); SFX.play('ult'); });
+    return 900;
   }
-  if (sg.enter === 'drop') { go([{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'translateY(4%)', opacity: 1, offset: .75 }, { transform: 'none' }], 340, 'ease-in'); later(260, () => { sparks(uid, '#ffffff', 8, 50); }); return 300; }
-  if (sg.enter === 'rise') { go([{ transform: 'translateY(50%) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320); later(150, () => ring(uid, col)); return 260; }
-  if (sg.enter === 'spin') { go([{ transform: 'rotateY(90deg) scale(.6)', opacity: 0 }, { transform: 'rotateY(-360deg) scale(1)', opacity: 1 }], 420); return 280; }
-  if (sg.enter === 'glitch') {
-    go([{ transform: 'translateX(-10px) skewX(14deg)', opacity: 0, filter: 'hue-rotate(90deg)' }, { transform: 'translateX(8px)', opacity: 1, offset: .25 }, { transform: 'translateX(-6px) skewX(-8deg)', opacity: .3, offset: .45 },
-      { transform: 'translateX(4px)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1, filter: 'none' }], 380, 'steps(6)');
-    return 280;
+  if (en === 'drop') {
+    go([{ transform: `translateY(-110%) scale(.92, 1.12) rotate(${tilt}deg)`, opacity: 0 }, { transform: 'translateY(-4%) scale(.94, 1.08)', opacity: 1, offset: .42 }, ...settle], 760, 'cubic-bezier(.5, 0, .3, 1)');
+    later(330, () => { dust(uid, '#d9cfb8', 10); shake(); });
+    return 600;
   }
-  go([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.92)', opacity: 1, offset: .7 }, { transform: 'none' }], 320);
-  later(200, () => ring(uid, col));
-  return 260;
+  if (en === 'rise') {
+    go([{ transform: 'translateY(30%) scale(.55, .3)', opacity: 0 }, { transform: 'translateY(-8%) scale(.92, 1.14)', opacity: 1, offset: .45 }, { transform: 'translateY(2%) scale(1.06, .95)', offset: .68 }, { transform: 'translateY(-1%) scale(.99, 1.02)', offset: .85 }, { transform: 'none' }], 760);
+    later(260, () => { ring(uid, col); dust(uid, col, 7); });
+    return 560;
+  }
+  if (en === 'spin') {
+    go([{ transform: `perspective(600px) rotateY(80deg) translateX(-20%) scale(.7)`, opacity: 0 }, { transform: 'perspective(600px) rotateY(-12deg) scale(1.05)', opacity: 1, offset: .55 }, { transform: 'perspective(600px) rotateY(5deg)', offset: .78 }, { transform: 'none' }], 780);
+    later(300, () => sparks(uid, col, 8, 55));
+    return 560;
+  }
+  if (en === 'glitch') {
+    go([{ transform: 'translateX(-10px) skewX(12deg)', opacity: 0, filter: 'hue-rotate(90deg)' }, { transform: 'translateX(7px)', opacity: 1, offset: .2 }, { transform: 'translateX(-5px) skewX(-6deg)', opacity: .4, offset: .38 },
+      { transform: 'translateX(3px)', opacity: 1, offset: .58 }, { transform: 'translateX(-1px) skewX(2deg)', offset: .78 }, { transform: 'none', opacity: 1, filter: 'none' }], 640, 'ease-in-out');
+    return 480;
+  }
+  go([{ transform: `translateY(-45%) scale(.85, 1.12) rotate(${tilt}deg)`, opacity: 0 }, { transform: 'translateY(-6%) scale(.97, 1.04)', opacity: 1, offset: .38 }, ...settle], 720);
+  later(300, () => { ring(uid, col); dust(uid, '#e8dfc8', 7); });
+  return 520;
+}
+/* Petit nuage de poussière au sol : particules qui s'écartent en glissant puis retombent. */
+function dust(uid, col, n) {
+  if (CALM) return;
+  const p = at(uid);
+  for (let j = 0; j < n; j++) {
+    const s = j % 2 ? 1 : -1, dx = s * (18 + Math.random() * 46), dy = -6 - Math.random() * 18, d = fxDiv('dust', p.x + s * 8, p.y + p.h * .42);
+    d.style.background = col; const sz = 7 + Math.random() * 9; d.style.width = d.style.height = sz + 'px';
+    anim(d, [{ transform: 'translate(-50%, -50%) scale(.5)', opacity: .9 }, { transform: `translate(calc(-50% + ${dx * .7}px), calc(-50% + ${dy}px)) scale(1.1)`, opacity: .7, offset: .5 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy * .4}px)) scale(1.5)`, opacity: 0 }], 560 + Math.random() * 300, 'cubic-bezier(.2, .7, .4, 1)');
+  }
+}
+/* K.O. : le héros vacille, s'affaisse et se disloque en éclats qui retombent. */
+function koFx(uid) {
+  const el = SCREEN.querySelector(`[data-uid="${uid}"]`), p = at(uid), side = Math.random() < .5 ? -1 : 1;
+  if (el) {
+    el.classList.add('ko');
+    if (!CALM) try { el.animate([{ transform: 'none', filter: 'none' }, { transform: `translateX(${side * 4}px) rotate(${side * 3}deg)`, filter: 'brightness(2)', offset: .12 }, { transform: `translateX(${-side * 3}px) rotate(${-side * 2}deg)`, offset: .24 },
+      { transform: `translateY(4%) rotate(${side * 6}deg) scale(.97)`, filter: 'grayscale(.6) brightness(1.2)', offset: .45 }, { transform: `translateY(28%) rotate(${side * 14}deg) scale(.82)`, opacity: 0, filter: 'grayscale(1) brightness(1.6)' }], { duration: 900, easing: 'cubic-bezier(.45, 0, .7, 1)', fill: 'forwards' }); } catch (e) {}
+  }
+  if (CALM) return;
+  later(380, () => {
+    for (let j = 0; j < 12; j++) {
+      const d = fxDiv('shard', p.x + (Math.random() - .5) * 40, p.y + (Math.random() - .5) * p.h * .5), dx = (Math.random() - .5) * 140, up = -30 - Math.random() * 50, fall = 70 + Math.random() * 90, r = (Math.random() - .5) * 540;
+      d.style.background = j % 3 ? '#16131f' : (el && el.style.getPropertyValue('--tc')) || '#e8392f';
+      anim(d, [{ transform: 'translate(-50%, -50%) rotate(0)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${up}px)) rotate(${r / 2}deg)`, opacity: 1, offset: .35 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${fall}px)) rotate(${r}deg)`, opacity: 0 }], 800 + Math.random() * 300, 'cubic-bezier(.3, .1, .6, 1)');
+    }
+    dust(uid, '#9c95a8', 10);
+  });
 }
 function playFx(e) {
   SFX.play('card');
@@ -523,15 +569,45 @@ function playFx(e) {
   } catch (x) { el.style.visibility = 'hidden'; }
   return 260;
 }
+/* Auteur des effets en cours : le héros qui vient d'entrer (son effet d'entrée), ou le chef qui joue un objet.
+   Ses dégâts, soins et altérations sont alors portés en personne, cible après cible. */
+let ACTOR = null;
+function actorCol() { const el = ACTOR && SCREEN.querySelector(`[data-uid="${ACTOR.uid}"]`); return (el && el.style.getPropertyValue('--tc')) || '#ffd21f'; }
+/* Renvoie le délai avant le contact : le héros bondit sur la cible, ou un tir part du chef. */
+function deliver(t, kind) {
+  if (!ACTOR || t === ACTOR.uid || CALM) return 0;
+  const col = kind === 'heal' ? '#6df09a' : actorCol();
+  if (ACTOR.hero && kind === 'dmg') { lungeTo(ACTOR.uid, t); return 240; }
+  const a = at(ACTOR.uid), b = at(t);
+  if (!a || !b) return 0;
+  if (ACTOR.hero) bump(ACTOR.uid, 'cast');
+  projXY(a.x, a.y, b.x, b.y, 'proj orb' + (kind === 'dmg' ? ' big' : ''), col, 300);
+  return 300;
+}
+function showDmg(e) {
+  floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 35 ? ' huge' : e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', e[2] >= 20 ? 10 : 5, e[2] >= 20 ? 70 : 40); hitFx(e[1], e[2]);
+  SFX.play(e[1][0] === 'c' ? 'hurt' : 'hit'); if (e[1][0] === 'c' && e[2] >= 8) shake();
+}
 /* Montre un événement du moteur et renvoie le temps à attendre avant le suivant. */
 function showEv(e) {
   const k = e[0];
   if (k === 'dmg') {
-    floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 35 ? ' huge' : e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', e[2] >= 20 ? 10 : 5, e[2] >= 20 ? 70 : 40); hitFx(e[1], e[2]);
-    SFX.play(e[1][0] === 'c' ? 'hurt' : 'hit'); if (e[1][0] === 'c' && e[2] >= 8) shake();
+    // Pas de dégâts affichés sur un héros déjà détruit : il a quitté le terrain.
+    if (e[1][0] !== 'c' && SCREEN.querySelector(`.unit.ko[data-uid="${e[1]}"]`)) return 0;
+    const w = deliver(e[1], 'dmg');
+    if (w) { later(w, () => showDmg(e)); return w + 380; }
+    showDmg(e);
     return e[2] >= 35 ? 270 : e[2] >= 20 ? 210 : 160;
   }
-  if (k === 'heal') { floatAt(e[1], '+' + e[2], 'heal'); ring(e[1], '#6df09a'); SFX.play('buff'); return 120; }
+  if (k === 'heal') {
+    const w = deliver(e[1], 'heal'), f = () => { floatAt(e[1], '+' + e[2], 'heal'); ring(e[1], '#6df09a'); SFX.play('buff'); };
+    if (w) { later(w, f); return w + 260; }
+    f(); return 120;
+  }
+  if (k === 'txt' && ACTOR && e[1] !== ACTOR.uid && (e[3] === 'deb' || e[3] === 'buff' || e[3] === 'blk')) {
+    const w = deliver(e[1], e[3]);
+    if (w) { later(w, () => { floatAt(e[1], e[2], 'txt ' + e[3]); ring(e[1], e[3] === 'deb' ? '#c86bff' : '#6df09a'); }); return w + 240; }
+  }
   if (k === 'txt') {
     floatAt(e[1], e[2], 'txt ' + (e[3] || ''));
     if (e[3] === 'sup') { burstAt(e[1], pick(ONO)); impact(e[1]); }
@@ -545,10 +621,9 @@ function showEv(e) {
     return 560;
   }
   if (k === 'die') {
-    burstAt(e[1], 'K.O. !', 'ko'); sparks(e[1], '#16131f', 14, 90); ring(e[1], '#e8392f', true); hitFx(e[1], 40, '#e8392f');
-    const el = SCREEN.querySelector(`[data-uid="${e[1]}"]`); if (el) el.classList.add('ko');
+    burstAt(e[1], 'K.O. !', 'ko'); ring(e[1], '#e8392f', true); hitFx(e[1], 40, '#e8392f'); koFx(e[1]);
     SFX.play('hurt');
-    return 330;
+    return 600;
   }
   if (k === 'sum') return enterFx(e[1]);
   if (k === 'gone') return 120;
@@ -558,6 +633,19 @@ function showEv(e) {
     return 320;
   }
   return 0;
+}
+/* Redessine le terrain en faisant glisser les héros vers leur nouvelle place (après un K.O. ou une arrivée) au lieu de les téléporter. */
+function drawFlip() {
+  const old = {};
+  $$('.unit[data-uid]', SCREEN).forEach(el => { if (!el.classList.contains('ko')) old[el.dataset.uid] = el.getBoundingClientRect(); });
+  draw();
+  if (CALM) return;
+  $$('.unit[data-uid]', SCREEN).forEach(el => {
+    const o = old[el.dataset.uid]; if (!o) return;
+    const n = el.getBoundingClientRect(), dx = o.left - n.left, dy = o.top - n.top;
+    if (Math.abs(dx) + Math.abs(dy) < 2) return;
+    try { el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${-dx * .05}px, 0) rotate(${dx > 0 ? -2 : 2}deg)`, offset: .7 }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.3, .8, .3, 1)' }); } catch (e) {}
+  });
 }
 async function flush(evs) {
   evs = evs || LOG; LOG = [];
@@ -569,12 +657,16 @@ async function flush(evs) {
   $$('.u-prev', SCREEN).forEach(el => el.remove());
   let t = 0, fresh = false;
   for (const e of evs) {
-    if (CUR !== 'battle' || t > 7000) break;
-    if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) { fresh = true; draw(); snap(); }
+    if (CUR !== 'battle' || t > 9000) break;
+    if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) { fresh = true; drawFlip(); snap(); }
+    if (e[0] === 'play') ACTOR = CARDS[e[2]] && CARDS[e[2]].type !== 'hero' ? { uid: 'c' + e[1], hero: false } : null;
+    else if (e[0] === 'sum') ACTOR = { uid: e[1], hero: true };
+    else if (e[0] === 'mv' || e[0] === 'turn' || e[0] === 'pow') ACTOR = null;
     const d = showEv(e);
     if (d) { fastAnims(); await sleep(d / SPD()); t += d; }
   }
-  if (CUR === 'battle') { draw(); snap(); }
+  ACTOR = null;
+  if (CUR === 'battle') { drawFlip(); snap(); }
 }
 
 /* ---------- Déroulement ---------- */
@@ -622,7 +714,7 @@ const tipClear = () => { const el = document.querySelector('.tipbox'); if (el) e
 /* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
 let AUTO_T = 0;
 /* Rythme des effets : un peu plus lent que les durées de base, pour bien voir chaque attaque. */
-const SPD = () => 0.7;
+const SPD = () => 0.55;
 /* Accélère les animations du combat (pas les mouvements de repos des héros). */
 function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card')) a.playbackRate = s; }); }
 function autoNext() {

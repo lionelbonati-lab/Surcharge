@@ -1042,3 +1042,18 @@ claude-share { display: inline-flex; }
   .mv-i em.mv-t { display: none; }
   .mv-n { font-size: 1rem; }
 }
+/* ========== v24 : animations plus organiques ========== */
+.unit.ko { animation: none; pointer-events: none; }
+.dust { position: fixed; z-index: 59; border-radius: 50%; pointer-events: none; filter: blur(.5px); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .15); }
+.shard { position: fixed; z-index: 61; width: 9px; height: 7px; pointer-events: none; clip-path: polygon(0 20%, 60% 0, 100% 70%, 30% 100%); }
+@keyframes hit { 0% { transform: none; filter: none; } 15% { transform: translateX(-7px) rotate(-3deg) scale(.97, 1.02); filter: brightness(2); } 40% { transform: translateX(5px) rotate(2deg); filter: brightness(1.2); } 65% { transform: translateX(-2px) rotate(-.6deg); } 100% { transform: none; filter: none; } }
+.unit.hit, .pface.hit { animation: hit .55s cubic-bezier(.2, .7, .3, 1); }
+@keyframes hitjolt { 0% { translate: 0 0; } 15% { translate: -5% 2%; } 40% { translate: 4% -1%; } 65% { translate: -1.5% 0; } 100% { translate: 0 0; } }
+.unit.hitflash .u-fig .fig { animation: hitjolt .5s cubic-bezier(.2, .7, .3, 1); }
+@keyframes hitwhite { 0% { background: rgba(255, 255, 255, .9); } 25% { background: rgba(255, 70, 50, .5); } 100% { background: transparent; } }
+.unit.hitflash .u-fig::after, .unit.hitflash .u-port .u-fig::after { animation: hitwhite .55s ease-out; }
+#app.shake { animation: shake .45s cubic-bezier(.36, .07, .19, .97); }
+#app.bigshake { animation-duration: .6s; }
+@keyframes floatup { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.4) rotate(-8deg); } 14% { opacity: 1; transform: translate(-50%, -62%) scale(1.3) rotate(4deg); } 28% { transform: translate(-50%, -72%) scale(.95) rotate(-2deg); } 40% { transform: translate(-48%, -78%) scale(1.03) rotate(1deg); } 100% { opacity: 0; transform: translate(-44%, -150%) scale(.92) rotate(3deg); } }
+.unit.cast { animation: ucast .5s cubic-bezier(.3, .7, .3, 1); }
+@keyframes ucast { 0% { transform: none; } 30% { transform: translateY(-9px) scale(1.06, .96); } 60% { transform: translateY(2px) scale(.98, 1.02); } 100% { transform: none; } }
