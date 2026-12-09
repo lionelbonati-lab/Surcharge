@@ -109,7 +109,7 @@ function unitHTML(u, tg, mine, ok) {
   const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : ''].filter(Boolean).join(' ');
   return `<button class="${cls} rar-${c.rar}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
-    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c))}</span>
+    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv))}</span>
     <span class="u-name">${esc(c.name)}</span>
     <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
     <span class="u-st"><b>${icon('fist')}${u.atq}</b><b>${icon('target')}${u.tir}</b></span>
@@ -135,7 +135,6 @@ function stripHTML(i, mine, tg) {
     <span class="pile dk">Deck<b>${s.deck.length}</b></span>
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>2</i></button>
     <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>
-    <button class="btn small spdb${(META.spd || 1) > 1 ? ' on' : ''}" data-act="spd" title="Vitesse des animations">×${META.spd || 1}</button>
     <button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button>
     <button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></div>`;
 }
@@ -516,7 +515,7 @@ const TIPS = [
   { id: 'atk', t: 'Attaquer', d: 'Touche un de tes héros sur le terrain pour choisir une de ses attaques, puis touche la cible.', ok: () => B.p[VIEW].board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(VIEW, u, MOVES[m]))) },
   { id: 'pow', t: 'Pouvoir du chef', d: 'Le bouton de ton chef lance son pouvoir : 2 Énergie, une fois par tour.', ok: () => !powerWhyNot(VIEW) },
   { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
-  { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus rien à jouer, le tour passe tout seul. « Auto » fait jouer l’IA pour toi, « ×2 » accélère les animations.', ok: () => B.round >= 3 },
+  { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus rien à jouer, le tour passe tout seul. « Auto » fait jouer l’IA pour toi.', ok: () => B.round >= 3 },
 ];
 function tipNext() {
   const old = document.querySelector('.tipbox');
@@ -534,7 +533,8 @@ function tipNext() {
 const tipClear = () => { const el = document.querySelector('.tipbox'); if (el) el.remove(); };
 /* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
 let AUTO_T = 0;
-const SPD = () => (B && B.mode === 'net' ? 1 : META.spd || 1);
+/* Rythme des effets : un peu plus lent que les durées de base, pour bien voir chaque attaque. */
+const SPD = () => 0.7;
 /* Accélère les animations du combat (pas les mouvements de repos des héros). */
 function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card')) a.playbackRate = s; }); }
 function autoNext() {
@@ -620,7 +620,6 @@ function battleBlank() { if (SEL && !BUSY) { SEL = null; draw(); autoNext(); } }
 Object.assign(ACT, {
   ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); autoNext(); },
   unsel: () => { SEL = null; draw(); autoNext(); },
-  spd: () => { META.spd = (META.spd || 1) % 3 + 1; save(); SFX.play('click'); toast(`Vitesse ×${META.spd}`); draw(); },
   auto: () => { META.auto = !META.auto; save(); SFX.play('click'); toast(META.auto ? 'Mode auto : l’IA joue pour toi.' : 'Mode auto coupé : à toi de jouer.'); SEL = null; draw(); autoNext(); },
   baet: () => { META.aet = META.aet === false; save(); ACT.bmenu(); autoNext(); },
   hand: el => {

@@ -186,10 +186,10 @@ function cardHTML(id, o) {
   const txt = [kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : '');
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
-  return `<${tag} class="card rar-${c.rar} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
+  return `<${tag} class="card rar-${c.rar}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>${RSTARS[c.rar] ? `<span class="c-rar" title="${RAR[c.rar].n}">${RSTARS[c.rar]}</span>` : ''}
     <span class="c-name${c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
-    <span class="c-art">${hero ? figure(heroArt(c)) : icon(c.icon)}${c.rar === 'L' || c.rar === 'E' ? '<i class="holo"></i>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
+    <span class="c-art">${hero ? figure(heroArt(c, lv)) : icon(c.icon)}${hero && evoOf(lv) ? `<span class="c-evo e${evoOf(lv)}">${EVO_N[evoOf(lv)]}</span>` : ""}${c.rar === 'L' || c.rar === 'E' ? '<i class="holo"></i>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
     ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
     <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>
     ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}
@@ -278,6 +278,51 @@ SCR.pick = el => {
     <div class="fiches">${PLAYABLE.map(ficheHTML).join('')}</div>
   </div>`;
 };
+/* ---------- Succès et titres ---------- */
+const cardTotal = () => Object.values(CARDS).filter(c => c.rar !== 'T' && released(c)).length;
+const ACH = [
+  { id: 'w1', t: 'Débutant prometteur', d: 'Remporte ton premier combat.', v: () => META.cnt.wins || 0, g: 1 },
+  { id: 'w25', t: 'Vétéran', d: 'Remporte 25 combats.', v: () => META.cnt.wins || 0, g: 25 },
+  { id: 'w100', t: 'Légende de Néo-Lutèce', d: 'Remporte 100 combats.', v: () => META.cnt.wins || 0, g: 100 },
+  { id: 'k50', t: 'Briseur de héros', d: 'Mets 50 héros adverses K.O.', v: () => META.cnt.kills || 0, g: 50 },
+  { id: 'k500', t: 'Fléau des capes', d: 'Mets 500 héros adverses K.O.', v: () => META.cnt.kills || 0, g: 500 },
+  { id: 'd5', t: 'Duelliste', d: 'Remporte 5 duels contre d’autres joueurs.', v: () => META.cnt.duelwins || 0, g: 5 },
+  { id: 'd25', t: 'Champion de l’arène', d: 'Remporte 25 duels contre d’autres joueurs.', v: () => META.cnt.duelwins || 0, g: 25 },
+  { id: 's12', t: 'Sauveur de la ville', d: 'Bats Entropie (fin du chapitre 3).', v: () => (META.done.s12 ? 1 : 0), g: 1 },
+  { id: 's16', t: 'Briseur de glace', d: 'Bats l’Hiver Éternel (fin du chapitre 4).', v: () => (META.done.s16 ? 1 : 0), g: 1 },
+  { id: 's20', t: 'Vainqueur du Tournoi', d: 'Bats le Commissaire Oméga (fin du chapitre 5).', v: () => (META.done.s20 ? 1 : 0), g: 1 },
+  { id: 'fac', t: 'Unificateur', d: 'Recrute les six factions.', v: () => PLAYABLE.filter(unlocked).length, g: () => PLAYABLE.length },
+  { id: 'col60', t: 'Collectionneur', d: 'Possède 60 cartes différentes.', v: colSize, g: 60 },
+  { id: 'colall', t: 'Archiviste ultime', d: 'Possède toutes les cartes sorties.', v: colSize, g: cardTotal },
+  { id: 'lv25', t: 'Éveilleur', d: 'Fais évoluer un héros au niveau 25 (Éveillé).', v: () => Math.max(1, ...Object.values(META.hl).map(h => h.lv)), g: 25 },
+  { id: 'lv50', t: 'Maître ultime', d: 'Monte un héros au niveau 50 (Ultime).', v: () => Math.max(1, ...Object.values(META.hl).map(h => h.lv)), g: 50 },
+  { id: 'log7', t: 'Fidèle au poste', d: 'Récupère la récompense du jour 7 jours d’affilée.', v: () => ((META.login && META.login.n) || 0) + 1, g: 7 },
+];
+const ACH_SH = 50;
+const achG = a => (typeof a.g === 'function' ? a.g() : a.g);
+const achDone = a => !!(META.ach && META.ach[a.id]);
+const myTitle = () => { const a = ACH.find(x => x.id === META.title && achDone(x)); return a ? a.t : 'Recrue de l’Onde'; };
+/* Vérifie les succès : chaque nouveau succès rapporte des Éclats et débloque un titre. */
+function achCheck() {
+  if (!META.fac) return;
+  META.ach = META.ach || {};
+  const news = ACH.filter(a => !META.ach[a.id] && a.v() >= achG(a));
+  if (!news.length) return;
+  news.forEach(a => { META.ach[a.id] = 1; META.sh += ACH_SH; });
+  save(); SFX.play('buff');
+  toast(news.length > 1 ? `${news.length} succès débloqués ! +${news.length * ACH_SH} Éclats` : `Succès : ${news[0].t} ! +${ACH_SH} Éclats`);
+}
+SCR.ach = el => {
+  achCheck();
+  const n = ACH.filter(achDone).length;
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Succès · ${n} / ${ACH.length}</h2>
+    <p class="narr">Chaque succès rapporte ${ACH_SH} Éclats et débloque un titre, affiché sous ton nom. Touche un titre débloqué pour le porter.</p>
+    ${ACH.map(a => { const v = Math.min(a.v(), achG(a)), ok = achDone(a), on = META.title === a.id;
+      return `<div class="panel quest${ok ? ' ready' : ''}"><div class="q-main"><b>${a.t}</b><span>${a.d}</span><div class="track"><i style="width:${v / achG(a) * 100}%"></i></div></div>
+      <div class="q-side">${ok ? `<button class="btn small${on ? ' primary' : ''}" data-act="title" data-id="${a.id}">${on ? 'Titre porté' : 'Porter'}</button>` : `<span class="muted">${v} / ${achG(a)}</span>`}</div></div>`; }).join('')}
+  </div>`;
+};
 /* ---------- Récompense de connexion quotidienne (7 jours d'affilée) ---------- */
 const LOGIN_RW = [{ sh: 30 }, { sh: 40 }, { b: 1 }, { sh: 60 }, { sh: 80 }, { sh: 50, b: 1 }, { sh: 100, b: 2 }];
 const rwText = r => [r.sh ? `${r.sh} Éclats` : '', r.b ? `${r.b} booster${r.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
@@ -298,20 +343,21 @@ SCR.hub = el => {
   el.innerHTML = `<div class="page">
     <div class="panel hubtop" style="--hc:${F.c}">
       <div class="hubfig">${figure(ch.art)}</div>
-      <div><h2>${esc(myName())}</h2><p>Tu mènes <b>${F.n}</b> avec ${ch.n}. Deck de niveau ${deckLv(META.fac)}.</p>
+      <div><h2>${esc(myName())}</h2><p class="ptitle" data-act="go" data-to="ach">« ${myTitle()} »</p><p>Tu mènes <b>${F.n}</b> avec ${ch.n}. Deck de niveau ${deckLv(META.fac)}.</p>
       <div class="row"><button class="btn small alt" data-act="go" data-to="pick">Changer de faction</button></div></div>
     </div>
     <div class="tiles">
       ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
       ${tile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
       ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
+      ${tile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
       ${tile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
       ${tile('boosters', 'star', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun pour l’instant', META.bo || '')}
       <button class="tile" data-act="cloud">${icon('up')}<b>Sauvegarde</b><span>${META.g && gUser() ? 'Compte Google' : META.cloud ? 'En ligne · ' + fmtCode(META.cloud) : cloudOn() ? 'Seulement sur cet appareil' : 'Sur cet appareil'}</span></button>
     </div>
   </div>`;
-  setTimeout(loginPop, 500);
+  setTimeout(() => { achCheck(); loginPop(); }, 500);
 };
 SCR.story = el => {
   const next = STORY.find(s => !META.done[s.id]);
@@ -449,7 +495,7 @@ SCR.result = (el, r) => {
       <tr><td>Expérience des héros en réserve</td><td>+${Math.round(r.xp / 2)}</td></tr>
     </table></div>
     ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
-    ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
+    ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}${evoOf(u.to) > evoOf(u.from) ? ` · <b class="evotag">évolue : ${EVO_N[evoOf(u.to)]} !</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
     <div class="row center"><button class="btn primary big" data-act="go" data-to="${r.back}">Continuer</button>${r.retry ? `<button class="btn" data-act="fight" data-id="${r.retry}">Revanche</button>` : ''}</div>
   </div>`;
 };
@@ -478,7 +524,7 @@ function sheetHTML(id) {
     <h3 class="sub">Aperçu des niveaux <small>stats et attaques gagnées</small></h3>
     <div class="lvtab"><table><tr><th>Niv.</th><th>PV</th><th>ATQ</th><th>TIR</th><th>Nouvelle attaque</th></tr>${[1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(L => {
       const s = heroStats(c, L), nm = L === 1 ? ls.slice(0, 2) : ls[L / 5 + 1] ? [ls[L / 5 + 1]] : [];
-      return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td><td>${s.atq}</td><td>${s.tir}</td><td>${nm.map(m => MOVES[m] ? `<span class="tchip" style="--tc:${TYPES[MOVES[m].t].c}">${MOVES[m].n}</span>` : '').join(' ') || '—'}</td></tr>`;
+      return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td><td>${s.atq}</td><td>${s.tir}</td><td>${nm.map(m => MOVES[m] ? `<span class="tchip" style="--tc:${TYPES[MOVES[m].t].c}">${MOVES[m].n}</span>` : '').join(' ') || (evoOf(L) && !evoOf(L - 1) ? '' : '—')}${evoOf(L) && !evoOf(L - 1) ? ` <b class="evotag">Évolution : ${EVO_N[evoOf(L)]}</b>` : ''}</td></tr>`;
     }).join('')}</table></div>`;
 }
 function helpHTML() {
@@ -601,6 +647,7 @@ Object.assign(ACT, {
     META.login = { d: today(), n }; META.sh += r.sh || 0; META.bo += r.b || 0; save(); SFX.play('coin');
     toast(`+${rwText(r)} !`); closeModal(); if (CUR === 'hub') draw();
   },
+  title: el => { META.title = el.dataset.id; save(); SFX.play('click'); toast(`Titre : « ${myTitle()} »`); draw(); },
   df: el => { DF[el.dataset.k] = el.dataset.v; SFX.play('click'); draw(); },
   deckfill: el => { const f = el.dataset.f, n = deckOf(f).length, d = autoFill(f); META.decks[f] = d; save(); SFX.play('buff'); toast(d.length > n ? `${d.length - n} carte${d.length - n > 1 ? 's' : ''} ajoutée${d.length - n > 1 ? 's' : ''}.` : 'Plus aucune carte à ajouter.'); draw(); },
   deckadd: el => {

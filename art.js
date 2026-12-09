@@ -77,7 +77,9 @@ function weapon(ty, x, y, col, v) {
   return `<path d="M${x - 4} ${y - 4}h22v9h-14v8h-8z" fill="#3d404a" ${o}/>` + hand;
 }
 /* Dessin d'un héros : son costume, plus son identité (id, rôle, type, rareté) pour les variantes. */
-const heroArt = c => Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar }, c.art);
+const evoOf = lv => (lv >= 50 ? 2 : lv >= 25 ? 1 : 0);
+const EVO_N = ["", "Éveillé", "Ultime"];
+const heroArt = (c, lv) => Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar, evo: evoOf(lv || 1) }, c.art);
 /* Signature de chaque héros : son effet de tir, son coup au contact, son cri, sa façon de bouger et d'entrer en jeu.
    Tirée de son identifiant (une carte peut la fixer avec sig: {...}). */
 const SIG_D = { foudre: ['zap', 'laser', 'orbs', 'meteor'], neon: ['laser', 'shards', 'orbs', 'zap'], psy: ['rings', 'orbs', 'laser', 'shards'], acier: ['shards', 'meteor', 'laser', 'rings'],
@@ -188,6 +190,19 @@ function figure(a, cls) {
     if (a.crown) s += S('M38 36V16L49 27 60 10 71 27 82 16V36Z', a.crown);
     if (a.scar) s += S('M71 44L78 72', 'none', 3);
     if (a.rar === 'E' || a.rar === 'L') s += `<path d="M98 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+  }
+  /* Évolution : Éveillé au niveau 25 (halo du type, insigne), Ultime au niveau 50 (rayons dorés, insigne d'or). */
+  if (a.evo) {
+    const col = (typeof TYPES !== 'undefined' && TYPES[a.ty]) ? TYPES[a.ty].c : '#ffd21f';
+    let back = `<circle cx="60" cy="74" r="56" fill="${col}" opacity=".28"/><circle cx="60" cy="74" r="56" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="2 6"/>`;
+    if (a.evo > 1) {
+      let rays = '';
+      for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, u = t + 0.13; rays += `M60 74L${(60 + 80 * Math.cos(t)).toFixed(1)} ${(74 + 80 * Math.sin(t)).toFixed(1)}L${(60 + 80 * Math.cos(u)).toFixed(1)} ${(74 + 80 * Math.sin(u)).toFixed(1)}Z`; }
+      back = `<path d="${rays}" fill="#ffd21f" opacity=".55"/>` + back;
+    }
+    const bc = a.evo > 1 ? '#ffd21f' : col;
+    s = back + s + `<path d="M6 6h24v17l-12 8-12-8z" fill="${bc}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`
+      + `<path d="M11 ${a.evo > 1 ? 11 : 13}l7 5 7-5${a.evo > 1 ? 'M11 18l7 5 7-5' : ''}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   return `<svg class="fig${cls ? ' ' + cls : ''}" viewBox="0 0 120 150" aria-hidden="true">${s}</svg>`;
 }
