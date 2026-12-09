@@ -209,8 +209,8 @@ SCR.battle = el => {
     <div class="brow foe">${rowHTML(o, tg)}</div>
     <div class="bmid">${midHTML()}</div>
     <div class="brow me">${rowHTML(m, tg)}</div>
+    <div class="handwrap${SEL && SEL.uid ? ' mp' : ''}">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>
     ${stripHTML(m, true, tg)}
-    <div class="handwrap">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>
   </div>`;
   layoutHand();
 };
