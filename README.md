@@ -88,4 +88,4 @@ La partie se nettoie toute seule dans la base quand un joueur quitte.
 
 ## Mettre à jour le jeu
 
-Remplace les fichiers modifiés sur GitHub. Dans `sw.js`, change aussi la ligne `VERSION` (par exemple `surcharge-v8`) : les appareils où le jeu est installé chargeront alors la nouvelle version.
+Remplace les fichiers modifiés sur GitHub, puis augmente le numéro de version partout : `?v=8` devient `?v=9` dans `index.html` et dans `sw.js`, et `surcharge-v8` devient `surcharge-v9` dans `sw.js`. Les appareils chargeront alors la nouvelle version au lieu de celle gardée en mémoire.
