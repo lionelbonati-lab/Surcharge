@@ -200,9 +200,7 @@ function figure(a, cls) {
       for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, u = t + 0.13; rays += `M60 74L${(60 + 80 * Math.cos(t)).toFixed(1)} ${(74 + 80 * Math.sin(t)).toFixed(1)}L${(60 + 80 * Math.cos(u)).toFixed(1)} ${(74 + 80 * Math.sin(u)).toFixed(1)}Z`; }
       back = `<path d="${rays}" fill="#ffd21f" opacity=".55"/>` + back;
     }
-    const bc = a.evo > 1 ? '#ffd21f' : col;
-    s = back + s + `<path d="M6 6h24v17l-12 8-12-8z" fill="${bc}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`
-      + `<path d="M11 ${a.evo > 1 ? 11 : 13}l7 5 7-5${a.evo > 1 ? 'M11 18l7 5 7-5' : ''}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s = back + s;
   }
   return `<svg class="fig${cls ? ' ' + cls : ''}" viewBox="0 0 120 150" aria-hidden="true">${s}</svg>`;
 }

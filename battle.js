@@ -107,7 +107,7 @@ function chipsHTML(u) {
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
   const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : ''].filter(Boolean).join(' ');
-  return `<button class="${cls} rar-${c.rar}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
+  return `<button class="${cls} rar-${c.rar}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
     <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv))}</span>
     <span class="u-name">${esc(c.name)}</span>

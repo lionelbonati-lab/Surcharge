@@ -644,8 +644,44 @@ claude-share { display: inline-flex; }
 .tipbox button { margin-top: 6px; }
 .evotag { background: #ffd21f; border: 2px solid var(--ink, #16131f); padding: 0 5px; font-size: 11px; white-space: nowrap; }
 .ptitle { font-family: Bangers, sans-serif; letter-spacing: 1px; color: var(--ink, #16131f); background: #fff6c9; display: inline-block; padding: 0 8px; border: 2px solid var(--ink, #16131f); margin: 2px 0 4px; cursor: pointer; transform: rotate(-1.5deg); }
-.c-evo { position: absolute; top: 3px; left: 3px; z-index: 3; font: 13px/1 Bangers, sans-serif; letter-spacing: 1px; padding: 2px 6px 1px; border: 2px solid var(--ink, #16131f); background: var(--sc, #fff); color: var(--ink, #16131f); transform: rotate(-4deg); box-shadow: 2px 2px 0 var(--ink, #16131f); }
-.c-evo.e2 { background: linear-gradient(135deg, #fff6c9, #ffd21f 45%, #ff9f1c); }
-.card.evo1 .c-art { box-shadow: inset 0 0 0 3px var(--sc), inset 0 0 18px 4px color-mix(in srgb, var(--sc) 60%, transparent); }
-.card.evo2 .c-art { background-image: repeating-conic-gradient(from 0deg at 50% 60%, #ffd21f55 0 10deg, transparent 10deg 30deg); box-shadow: inset 0 0 0 3px #ffd21f, inset 0 0 22px 6px #ffd21f88; }
 .unit .fig { overflow: visible; }
+
+/* ---------- Évolution : effets sur la carte (Éveillé niv. 25, Ultime niv. 50) ---------- */
+.evofx { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.evofx b { position: absolute; bottom: -10%; width: .45em; height: .45em; border-radius: 50%; background: var(--sc); box-shadow: 0 0 .5em .15em var(--sc); opacity: 0; animation: evorise 2.6s linear infinite; }
+.evofx b:nth-child(1) { left: 12%; animation-delay: 0s; }
+.evofx b:nth-child(2) { left: 30%; animation-delay: .9s; width: .3em; height: .3em; }
+.evofx b:nth-child(3) { left: 50%; animation-delay: 1.7s; }
+.evofx b:nth-child(4) { left: 68%; animation-delay: .4s; width: .3em; height: .3em; }
+.evofx b:nth-child(5) { left: 84%; animation-delay: 1.3s; }
+.evofx b:nth-child(6) { left: 42%; animation-delay: 2.2s; width: .25em; height: .25em; }
+@keyframes evorise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .95; } 100% { transform: translateY(-8em) scale(1.1); opacity: 0; } }
+.card.evo1 .c-art { animation: evoglow 2.2s ease-in-out infinite; }
+@keyframes evoglow { 0%, 100% { box-shadow: inset 0 0 .6em .1em color-mix(in srgb, var(--sc) 70%, transparent); } 50% { box-shadow: inset 0 0 1.4em .4em var(--sc); } }
+.card.evo1 { animation: evocard 2.2s ease-in-out infinite; }
+@keyframes evocard { 0%, 100% { filter: drop-shadow(0 0 .15em var(--sc)); } 50% { filter: drop-shadow(0 0 .55em var(--sc)); } }
+/* Ultime : rayons dorés qui tournent, éclat qui balaie la carte, étincelles dorées. */
+.card.evo2 .evofx::before { content: ''; position: absolute; inset: -60%; background: repeating-conic-gradient(from 0deg, #ffd21f66 0 9deg, transparent 9deg 30deg); animation: evospin 9s linear infinite; mix-blend-mode: screen; }
+.card.evo2 .evofx::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, #fff9 50%, transparent 65%); background-size: 250% 100%; animation: evoshine 3s ease-in-out infinite; }
+.card.evo2 .evofx b { background: #ffd21f; box-shadow: 0 0 .6em .2em #ffb300; }
+.card.evo2 .c-art { box-shadow: inset 0 0 0 .18em #ffd21f, inset 0 0 1.3em .4em #ffd21f99; }
+.card.evo2 { animation: evogold 2.4s ease-in-out infinite; }
+@keyframes evospin { to { transform: rotate(360deg); } }
+@keyframes evoshine { 0%, 40% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+@keyframes evogold { 0%, 100% { filter: drop-shadow(0 0 .25em #ffb300); } 50% { filter: drop-shadow(0 0 .8em #ffd21f) brightness(1.06); } }
+.c-art .fig { position: relative; z-index: 2; }
+/* Sur le terrain */
+.unit.evo1 .u-fig { filter: drop-shadow(0 0 4px var(--tc)); }
+.unit.evo2 .u-fig { filter: drop-shadow(0 0 6px #ffd21f) drop-shadow(0 0 2px #ff9f1c); }
+@media (prefers-reduced-motion: reduce) { .evofx b, .card.evo1, .card.evo2, .card.evo1 .c-art, .card.evo2 .evofx::before, .card.evo2 .evofx::after { animation: none; } }
+.c-art .c-type { z-index: 3; }
+/* Renforcement des effets d'évolution */
+.evofx b { width: .7em; height: .7em; background: radial-gradient(circle, #fff 0 30%, var(--sc) 60%); box-shadow: 0 0 .7em .3em var(--sc); }
+.evofx b:nth-child(2n) { width: .45em; height: .45em; }
+@keyframes evocard { 0%, 100% { filter: drop-shadow(0 0 .3em var(--sc)); } 50% { filter: drop-shadow(0 0 1em var(--sc)) drop-shadow(0 0 .3em var(--sc)); } }
+@keyframes evoglow { 0%, 100% { box-shadow: inset 0 0 0 .14em var(--sc), inset 0 0 1em .3em color-mix(in srgb, var(--sc) 80%, transparent); } 50% { box-shadow: inset 0 0 0 .22em #fff, inset 0 0 2em .8em var(--sc); } }
+.card.evo2 .evofx::before { background: repeating-conic-gradient(from 0deg, #ffffffaa 0 6deg, transparent 6deg 18deg, #ffb300aa 18deg 24deg, transparent 24deg 36deg); mix-blend-mode: normal; opacity: .75; animation-duration: 7s; }
+.card.evo2 .evofx b { background: radial-gradient(circle, #fff 0 30%, #ffd21f 60%); box-shadow: 0 0 .8em .35em #ffb300; }
+@keyframes evogold { 0%, 100% { filter: drop-shadow(0 0 .45em #ffb300) drop-shadow(0 0 .15em #ffd21f); } 50% { filter: drop-shadow(0 0 1.3em #ffd21f) drop-shadow(0 0 .4em #fff6c9) brightness(1.08); } }
+.card.evo2 .c-art { animation: evoglowgold 2.4s ease-in-out infinite; }
+@keyframes evoglowgold { 0%, 100% { box-shadow: inset 0 0 0 .18em #ffd21f, inset 0 0 1em .3em #ffd21f99; } 50% { box-shadow: inset 0 0 0 .26em #fff6c9, inset 0 0 2em .9em #ffd21f; } }
