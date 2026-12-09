@@ -218,7 +218,7 @@ const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="btn small alt
 let CUR = 'title', ARG = null;
 const SCR = {}, ACT = {};
 const BACK = { hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
-function go(name, arg) { CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
+function go(name, arg) { if (name !== 'battle' && typeof tipClear === 'function') tipClear(); CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
 function draw() {
   const top = SCREEN.scrollTop;
   drawHud();
@@ -278,6 +278,20 @@ SCR.pick = el => {
     <div class="fiches">${PLAYABLE.map(ficheHTML).join('')}</div>
   </div>`;
 };
+/* ---------- Récompense de connexion quotidienne (7 jours d'affilée) ---------- */
+const LOGIN_RW = [{ sh: 30 }, { sh: 40 }, { b: 1 }, { sh: 60 }, { sh: 80 }, { sh: 50, b: 1 }, { sh: 100, b: 2 }];
+const rwText = r => [r.sh ? `${r.sh} Éclats` : '', r.b ? `${r.b} booster${r.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); };
+let LOGIN_SHOWN = false;
+function loginDue() { const L = META.login || {}; return L.d !== today(); }
+function loginPop() {
+  if (LOGIN_SHOWN || !loginDue() || !MODAL.hidden) return;
+  LOGIN_SHOWN = true;
+  const L = META.login || {}, n = L.d === yesterday() ? ((L.n || 0) + 1) % 7 : 0;
+  openModal(`${mhead('Récompense du jour')}<p>Reviens chaque jour : la récompense grossit jusqu’au 7ᵉ jour d’affilée.</p>
+    <div class="dailyb">${LOGIN_RW.map((r, i) => `<span class="${i < n ? 'got' : i === n ? 'now' : ''}">Jour ${i + 1}<br>${rwText(r)}</span>`).join('')}</div>
+    <div class="row center"><button class="btn primary big" data-act="loginclaim" data-n="${n}">Récupérer ${rwText(LOGIN_RW[n])}</button></div>`, true);
+}
 SCR.hub = el => {
   const F = FACTIONS[META.fac], ch = CHEFS[F.chef], done = STORY.filter(s => META.done[s.id]).length, S = SEASONS[seasonIdx()], qr = qready();
   const tile = (to, ic, t, sub, badge) => `<button class="tile" data-act="go" data-to="${to}">${icon(ic)}<b>${t}</b><span>${sub}</span>${badge ? `<i class="badge">${badge}</i>` : ''}</button>`;
@@ -297,6 +311,7 @@ SCR.hub = el => {
       <button class="tile" data-act="cloud">${icon('up')}<b>Sauvegarde</b><span>${META.g && gUser() ? 'Compte Google' : META.cloud ? 'En ligne · ' + fmtCode(META.cloud) : cloudOn() ? 'Seulement sur cet appareil' : 'Sur cet appareil'}</span></button>
     </div>
   </div>`;
+  setTimeout(loginPop, 500);
 };
 SCR.story = el => {
   const next = STORY.find(s => !META.done[s.id]);
@@ -351,21 +366,41 @@ SCR.collection = el => {
     }).join('')}</div>
   </div>`;
 };
+let DF = { k: '', r: '', ty: '' };
+const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.ty || (c.type === 'hero' ? c.ty : c.f) === DF.ty); };
+/* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
+const cardVal = id => { const c = CARDS[id], rk = { C: 1, R: 2, E: 3, L: 4 }[c.rar] || 1; if (c.type !== 'hero') return 18 + rk * 9; const s = heroStats(c, hlv(id)); return (s.atq + s.tir) * 1.4 + s.pv / 3 + rk * 4 - c.cost * 2; };
+function autoFill(f) {
+  const d = deckOf(f).slice(), cnt = {};
+  d.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
+  const pool = Object.keys(META.col).filter(id => canDeck(id, f)).sort((a, b) => cardVal(b) - cardVal(a) + (CARDS[b].f === f) * 4 - (CARDS[a].f === f) * 4);
+  const heroes = () => d.filter(id => CARDS[id].type === 'hero').length;
+  for (const wantHero of [true, false, null]) for (const id of pool) {
+    if (d.length >= DECK_SIZE) break;
+    const c = CARDS[id];
+    if (wantHero === true && (c.type !== 'hero' || heroes() >= 14)) continue;
+    if (wantHero === false && c.type === 'hero') continue;
+    while (d.length < DECK_SIZE && (cnt[id] || 0) < Math.min(owned(id), maxCopies(c))) { d.push(id); cnt[id] = (cnt[id] || 0) + 1; if (wantHero === true && heroes() >= 14) break; }
+  }
+  return d;
+}
 SCR.deck = (el, f) => {
   f = f || META.fac;
   const deck = deckOf(f), cnt = {};
   deck.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
   const order = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
   const inDeck = Object.keys(cnt).sort(order);
-  const pool = Object.keys(META.col).filter(id => owned(id) > (cnt[id] || 0) && canDeck(id, f)).sort(order);
+  const pool = Object.keys(META.col).filter(id => owned(id) > (cnt[id] || 0) && canDeck(id, f)).sort(order), shown = pool.filter(dfOk);
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
   el.innerHTML = `<div class="page">
-    <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
+    <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
     <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes pour combattre.'}</span></div>
     <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
     <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"`, badge: '×' + cnt[id] })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
     <h3 class="sub">Réserve <small>touche une carte pour l’ajouter · tous les héros et objets se jouent dans n’importe quelle faction, sauf les objets « Réservé »</small></h3>
-    <div class="cards small">${pool.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"`, badge: '×' + (owned(id) - (cnt[id] || 0)) })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
+    <div class="filters">${[['', 'Tout'], ['hero', 'Héros'], ['obj', 'Objets']].map(([v, n]) => `<button class="pill${DF.k === v ? ' on' : ''}" data-act="df" data-k="k" data-v="${v}">${n}</button>`).join('')}${[['', 'Toutes raretés'], ['C', '★'], ['R', '★★'], ['E', '★★★'], ['L', '★★★★']].map(([v, n]) => `<button class="pill${DF.r === v ? ' on' : ''}" data-act="df" data-k="r" data-v="${v}">${n}</button>`).join('')}</div>
+    <div class="filters"><button class="pill${DF.ty ? '' : ' on'}" data-act="df" data-k="ty" data-v="">Tous types</button>${Object.keys(TYPES).map(t => `<button class="pill${DF.ty === t ? ' on' : ''}" style="--tc:${TYPES[t].c}" data-act="df" data-k="ty" data-v="${t}">${TYPES[t].n}</button>`).join('')}</div>
+    <div class="cards small">${shown.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"`, badge: '×' + (owned(id) - (cnt[id] || 0)) })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
   </div>`;
 };
 SCR.quests = el => {
@@ -560,6 +595,14 @@ Object.assign(ACT, {
     else { if (eq.length >= 4) { toast('4 attaques au maximum : retires-en une d’abord.'); return; } eq.push(m); }
     h.mv = eq; delete h.nw; save(); SFX.play('click'); openModal(sheetHTML(id));
   },
+  loginclaim: el => {
+    if (!loginDue()) { closeModal(); return; }
+    const n = +el.dataset.n, r = LOGIN_RW[n];
+    META.login = { d: today(), n }; META.sh += r.sh || 0; META.bo += r.b || 0; save(); SFX.play('coin');
+    toast(`+${rwText(r)} !`); closeModal(); if (CUR === 'hub') draw();
+  },
+  df: el => { DF[el.dataset.k] = el.dataset.v; SFX.play('click'); draw(); },
+  deckfill: el => { const f = el.dataset.f, n = deckOf(f).length, d = autoFill(f); META.decks[f] = d; save(); SFX.play('buff'); toast(d.length > n ? `${d.length - n} carte${d.length - n > 1 ? 's' : ''} ajoutée${d.length - n > 1 ? 's' : ''}.` : 'Plus aucune carte à ajouter.'); draw(); },
   deckadd: el => {
     const f = el.dataset.f, id = el.dataset.id, d = deckOf(f);
     if (d.length >= DECK_SIZE) { toast('Le deck est complet : retire d’abord une carte.'); return; }

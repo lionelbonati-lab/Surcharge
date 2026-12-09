@@ -631,3 +631,14 @@ claude-share { display: inline-flex; }
 .bigcode { font: 700 28px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 3px; background: #fff6c9; border: 3px solid var(--ink, #16131f); padding: 8px 12px; text-align: center; margin: 6px 0; user-select: all; }
 .codein { font: 700 18px ui-monospace, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; padding: 8px; border: 3px solid var(--ink, #16131f); width: 12em; max-width: 100%; }
 .note { background: #ffd21f; border: 2px solid var(--ink, #16131f); padding: 6px 10px; font-weight: 700; }
+.autob.on, .spdb.on { background: var(--y, #ffd21f); color: var(--ink, #16131f); box-shadow: inset 0 0 0 2px var(--ink, #16131f); }
+.spdb { min-width: 2.6em; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.filters .pill { font-size: 13px; }
+.dailyb { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.dailyb span { border: 2px solid var(--ink, #16131f); background: #fff; padding: 6px 8px; min-width: 64px; text-align: center; font-weight: 700; font-size: 13px; }
+.dailyb span.got { background: #6df09a; }
+.dailyb span.now { background: #ffd21f; transform: scale(1.08); }
+.tipbox { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 40; max-width: min(92vw, 420px); background: #fff6c9; border: 3px solid var(--ink, #16131f); box-shadow: 4px 4px 0 var(--ink, #16131f); padding: 8px 12px; font-weight: 600; }
+.tipbox b { display: block; font-family: Bangers, sans-serif; letter-spacing: 1px; font-size: 18px; }
+.tipbox button { margin-top: 6px; }

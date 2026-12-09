@@ -135,6 +135,7 @@ function stripHTML(i, mine, tg) {
     <span class="pile dk">Deck<b>${s.deck.length}</b></span>
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>2</i></button>
     <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>
+    <button class="btn small spdb${(META.spd || 1) > 1 ? ' on' : ''}" data-act="spd" title="Vitesse des animations">×${META.spd || 1}</button>
     <button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button>
     <button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></div>`;
 }
@@ -484,7 +485,7 @@ async function flush(evs) {
     if (CUR !== 'battle' || t > 7000) break;
     if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) { fresh = true; draw(); snap(); }
     const d = showEv(e);
-    if (d) { await sleep(d); t += d; }
+    if (d) { fastAnims(); await sleep(d / SPD()); t += d; }
   }
   if (CUR === 'battle') { draw(); snap(); }
 }
@@ -509,14 +510,40 @@ async function after() {
   draw();
   autoNext();
 }
+/* Conseils des premiers combats : un seul à la fois, chacun montré une fois. */
+const TIPS = [
+  { id: 'hand', t: 'Jouer une carte', d: 'Touche une carte de ta main pour la jouer. Elle coûte de l’Énergie : le chiffre en haut à gauche de la carte.', ok: () => B.p[VIEW].hand.some((id, hi) => !whyNot(VIEW, hi)) },
+  { id: 'atk', t: 'Attaquer', d: 'Touche un de tes héros sur le terrain pour choisir une de ses attaques, puis touche la cible.', ok: () => B.p[VIEW].board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(VIEW, u, MOVES[m]))) },
+  { id: 'pow', t: 'Pouvoir du chef', d: 'Le bouton de ton chef lance son pouvoir : 2 Énergie, une fois par tour.', ok: () => !powerWhyNot(VIEW) },
+  { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
+  { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus rien à jouer, le tour passe tout seul. « Auto » fait jouer l’IA pour toi, « ×2 » accélère les animations.', ok: () => B.round >= 3 },
+];
+function tipNext() {
+  const old = document.querySelector('.tipbox');
+  if (old) return;
+  if (!B || B.mode === 'net' || META.auto || Object.keys(META.done).length >= 3) return;
+  META.tips = META.tips || {};
+  const tp = TIPS.find(x => !META.tips[x.id] && x.ok());
+  if (!tp) return;
+  const el = document.createElement('div');
+  el.className = 'tipbox'; el.setAttribute('role', 'status');
+  el.innerHTML = `<b>Astuce · ${tp.t}</b>${tp.d}<br><button class="btn small" type="button">Compris</button>`;
+  el.querySelector('button').onclick = () => { META.tips[tp.id] = 1; save(); el.remove(); };
+  document.body.appendChild(el);
+}
+const tipClear = () => { const el = document.querySelector('.tipbox'); if (el) el.remove(); };
 /* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
 let AUTO_T = 0;
+const SPD = () => (B && B.mode === 'net' ? 1 : META.spd || 1);
+/* Accélère les animations du combat (pas les mouvements de repos des héros). */
+function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card')) a.playbackRate = s; }); }
 function autoNext() {
   clearTimeout(AUTO_T);
-  if (!canPlay() || CUR !== 'battle') return;
+  if (!canPlay() || CUR !== 'battle') { if (CUR !== 'battle') tipClear(); return; }
+  tipNext();
   const ok = () => canPlay() && CUR === 'battle' && !SEL && MODAL.hidden;
   if (META.auto) {
-    AUTO_T = setTimeout(() => { if (ok() && META.auto) doAct(() => { if (!aiAct(VIEW)) endTurn(VIEW); return true; }); else autoNext(); }, 450);
+    AUTO_T = setTimeout(() => { if (ok() && META.auto) doAct(() => { if (!aiAct(VIEW)) endTurn(VIEW); return true; }); else autoNext(); }, 450 / SPD());
     return;
   }
   if (META.aet !== false && !hasAction(VIEW)) {
@@ -525,7 +552,7 @@ function autoNext() {
 }
 async function aiLoop() {
   BUSY = true; draw();
-  await sleep(550);
+  await sleep(550 / SPD());
   while (B && !B.over && B.p[B.turn].ai && CUR === 'battle') {
     const i = B.turn;
     LOG = [];
@@ -533,7 +560,7 @@ async function aiLoop() {
     if (!acted) endTurn(i);
     await flush();
     if (!acted) break;
-    await sleep(380);
+    await sleep(380 / SPD());
   }
   BUSY = false;
   await after();
@@ -569,6 +596,7 @@ function settle() {
   return r;
 }
 async function endBattle() {
+  tipClear();
   if (B.done) return;
   B.done = 1; BUSY = true; SEL = null; PASSING = false;
   draw();
@@ -592,6 +620,7 @@ function battleBlank() { if (SEL && !BUSY) { SEL = null; draw(); autoNext(); } }
 Object.assign(ACT, {
   ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); autoNext(); },
   unsel: () => { SEL = null; draw(); autoNext(); },
+  spd: () => { META.spd = (META.spd || 1) % 3 + 1; save(); SFX.play('click'); toast(`Vitesse ×${META.spd}`); draw(); },
   auto: () => { META.auto = !META.auto; save(); SFX.play('click'); toast(META.auto ? 'Mode auto : l’IA joue pour toi.' : 'Mode auto coupé : à toi de jouer.'); SEL = null; draw(); autoNext(); },
   baet: () => { META.aet = META.aet === false; save(); ACT.bmenu(); autoNext(); },
   hand: el => {
