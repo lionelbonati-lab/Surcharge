@@ -112,16 +112,43 @@ function chipsHTML(u) {
   if (u.sick && !u.stun) h += '<span class="chip zz">zz</span>';
   return h;
 }
+/* Effets sur un héros : des animations dessinées sur son portrait, sans icône ni changement de taille de la carte. */
+function fxHTML(u) {
+  const L = (cls, n) => `<span class="fx ${cls}">${'<i></i>'.repeat(n || 0)}</span>`;
+  let h = '';
+  if (aurasOf(u).length) h += L('fx-aura');
+  if (u.s) h += L('fx-field');
+  if (u.g) h += L('fx-guard');
+  if (u.up) h += L('fx-up', 5);
+  if (u.weak) h += L('fx-weak', 4);
+  if (u.vuln) h += `<span class="fx fx-vuln"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M52 8L46 30 58 38 40 56 54 64 44 92M46 30L26 26M58 38L80 30M40 56L18 62M54 64L78 74" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-linejoin="round"/><path d="M52 8L46 30 58 38 40 56 54 64 44 92" fill="none" stroke="#fff" stroke-width="1"/></svg></span>`;
+  if (u.tor) h += L('fx-tor', 5);
+  if (u.c) h += L('fx-haste', 4);
+  if (u.d) h += L('fx-double', 2);
+  if (u.mute) h += L('fx-mute');
+  if (u.stun) h += L('fx-stun', 3);
+  else if (u.sick) h += L('fx-zz', 3);
+  return h;
+}
+/* Les mêmes effets, écrits, dans le panneau d'un héros touché. */
+function statusText(u) {
+  const out = [];
+  for (const k of 'gcds') if (u[k]) out.push(KW[k][0]);
+  for (const k of ['stun', 'tor', 'weak', 'vuln', 'up', 'brn', 'frz']) if (u[k]) out.push(STATUS[k][0] + (k === 'tor' || k === 'brn' ? ' ' + u[k] : ''));
+  if (u.ar) out.push('Armure ' + u.ar);
+  if (u.mute) out.push('Talent annulé');
+  if (u.sick && !u.stun && !u.c) out.push('Arrive tout juste : attaque au prochain tour');
+  return out.join(' · ');
+}
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
-  const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : ''].filter(Boolean).join(' ');
+  const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : ''].filter(Boolean).join(' ');
   return `<button class="${cls} rar-${c.rar}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
-    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}</span>
+    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>
     <span class="u-name">${esc(c.name)}</span>
     <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
     <span class="u-st"><b class="${effA(u) > u.atq ? "bup" : effA(u) < u.atq ? "bdn" : ""}">${icon('fist')}${effA(u)}</b><b class="${effT(u) > u.tir ? "bup" : effT(u) < u.tir ? "bdn" : ""}">${icon('target')}${effT(u)}</b></span>
-    <span class="sts">${chipsHTML(u)}</span>
     ${prev ? `<span class="u-prev">${prev}</span>` : ''}
   </button>`;
 }
@@ -179,7 +206,7 @@ function movePanelHTML() {
   const tal = u.mute ? 'Talent effacé.' : [kws, cardText(c, u.lv)].filter(Boolean).join('. ') || 'Pas de talent particulier.';
   return `<div class="mpanel">
     <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
-    <div class="mp-tal">${esc(tal)}</div>
+    <div class="mp-tal">${esc(tal)}${statusText(u) ? `<br><b class="mp-st">${esc(statusText(u))}</b>` : ''}</div>
     <div class="mp-grid">${u.mv.map(id => moveBtn(u, id, mine)).join('')}</div>
   </div>`;
 }
