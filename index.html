@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surcharge</title>
+<meta name="claude:search" content="Surcharge est un jeu de cartes et de deck-building de super-héros, en français, jouable dans le navigateur sur téléphone et ordinateur. Six factions (Survoltés, Garde d'Acier, Cercle Onirique, Incendiaires, Front Polaire, Syndicat Néon), chacune menée par un chef doté d'un pouvoir. Les cartes sont des héros ou des objets, en quatre raretés : commun, rare, épique, légendaire. Chaque héros a un type avec forces et faiblesses (Foudre, Néon, Psy, Acier, Brasier, Givre, Neutre), un talent, 50 niveaux et quatre attaques équipées, de mêlée, à distance, de statut ou de zone ; il en apprend une nouvelle tous les cinq niveaux. Brûlure, gel, éclats et dégâts de zone. Mode histoire en quatre chapitres, quêtes, boosters, saison mensuelle avec de nouvelles cartes par faction, duel contre l'IA, à deux sur le même écran ou en ligne avec un code. Habillage bande dessinée.">
+<meta name="theme-color" content="#ffd21f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud" hidden></header>
+  <main id="screen"></main>
+  <div id="splash" hidden></div>
+  <div id="modal" hidden></div>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<script src="art.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="content.js"></script>
+<script src="firebase-config.js"></script>
+<script src="net-firebase.js"></script>
+<script src="ui.js"></script>
+<script src="battle.js"></script>
+</body>
+</html>

@@ -1,0 +1,459 @@
+'use strict';
+/* ============ Hors combat : sauvegarde, collection, progression, quêtes, saisons, menus ============ */
+
+const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
+const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true });
+let META = DEF();
+function load() {
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 3) META = Object.assign(DEF(), o); } catch (e) {}
+  if (META.fac) { let n = 0; ['brasier', 'givre'].forEach(f => { if (!META.decks[f]) { grantDeck(STARTER[f]); META.decks[f] = STARTER[f].slice(); n++; } }); if (n) { META.bo += 1; save(); } }   // extension Feu & Givre
+  SFX.on = META.sfx !== false;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {} }
+
+/* ---------- Collection et progression ---------- */
+const owned = id => META.col[id] || 0;
+const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
+const unlocked = f => f === 'neutre' || f !== 'neon' || !!META.done.s8;
+const facs = () => PLAYABLE.filter(unlocked);
+const avgLv = () => { const v = Object.values(META.hl); return v.length ? v.reduce((n, x) => n + x.lv, 0) / v.length : 1; };
+const myName = () => META.name || 'Recrue';
+const plvOf = chef => META.plv[chef] || 1;
+function addCopy(id) {
+  if (!owned(id) && CARDS[id].type === 'hero') META.hl[id] = { lv: Math.max(1, Math.round(avgLv() * 0.8)), xp: 0 };
+  META.col[id] = owned(id) + 1;
+}
+/* Ajoute un exemplaire ; un doublon en trop est converti en Éclats (renvoyés). */
+function grant(id) {
+  const c = CARDS[id];
+  if (owned(id) >= maxCopies(c)) { META.sh += RAR[c.rar].dup; return RAR[c.rar].dup; }
+  addCopy(id);
+  return 0;
+}
+function grantDeck(deck) {
+  const n = {};
+  deck.forEach(id => { n[id] = (n[id] || 0) + 1; });
+  for (const id in n) while (owned(id) < Math.min(n[id], maxCopies(CARDS[id]))) addCopy(id);
+}
+function firstSetup() {
+  ['foudre', 'acier', 'psy', 'brasier', 'givre'].forEach(f => { grantDeck(STARTER[f]); META.decks[f] = STARTER[f].slice(); });
+  META.bo = 1;
+}
+const deckOf = f => META.decks[f] || [];
+const deckOk = f => deckOf(f).length === DECK_SIZE;
+const deckLv = f => loLevel(mkLoadout(deckOf(f), hlv));
+const equipped = id => { const h = META.hl[id]; return h && h.mv ? h.mv.filter(m => knownMoves(CARDS[id], h.lv).includes(m)).slice(0, 4) : autoMoves(CARDS[id], hlv(id)); };
+const myLo = (deck, arena) => mkLoadout(deck, id => (arena ? ARENA_LV : hlv(id)), id => (META.hl[id] && META.hl[id].mv) || null, arena);
+function addXp(id, xp) {
+  const h = META.hl[id];
+  if (!h || h.lv >= MAX_LV || xp <= 0) return null;
+  const from = h.lv, c = CARDS[id];
+  h.xp += xp;
+  while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)) { h.xp -= xpNeed(h.lv); h.lv++; }
+  if (h.lv >= MAX_LV) h.xp = 0;
+  if (h.lv === from) return null;
+  const learned = knownMoves(c, h.lv).slice(movesKnown(from));
+  if (learned.length && h.mv) h.nw = 1;
+  return { id, from, to: h.lv, learned };
+}
+/* Éclats nécessaires pour gagner n niveaux. */
+function trainCost(id, n) {
+  const h = META.hl[id]; let lv = h.lv, cost = -h.xp;
+  for (let i = 0; i < n && lv < MAX_LV; i++) cost += xpNeed(lv++);
+  return { cost: Math.max(0, cost), to: lv };
+}
+
+/* ---------- Saisons : la date de l'appareil décide du mois en cours ---------- */
+const monthKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+function seasonIdx() { const k = monthKey(new Date()); let i = 0; SEASONS.forEach((s, j) => { if (s.key <= k) i = j; }); return i; }
+const released = c => !c.season || SEASONS.findIndex(s => s.key === c.season) <= seasonIdx();
+const monthName = key => { const p = key.split('-'); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); };
+
+/* ---------- Boosters ---------- */
+const boosterPool = () => Object.values(CARDS).filter(c => c.rar !== 'T' && released(c) && unlocked(c.f));
+function openBooster() {
+  const pool = boosterPool(), out = [];
+  for (let i = 0; i < 3; i++) {
+    const r = Math.random() * 100;
+    let rar = r < 3 ? 'L' : r < 13 ? 'E' : r < 40 ? 'R' : 'C';
+    if (i === 2 && rar === 'C') rar = 'R';
+    let cands = pool.filter(c => c.rar === rar && !out.some(p => p.id === c.id));
+    if (!cands.length) cands = pool;
+    const fresh = cands.filter(c => owned(c.id) < maxCopies(c));
+    const c = pick(fresh.length && Math.random() < 0.75 ? fresh : cands);
+    const isNew = !owned(c.id);
+    out.push({ id: c.id, isNew, back: grant(c.id) });
+  }
+  META.bo--;
+  save();
+  return out;
+}
+
+/* ---------- Quêtes ---------- */
+const today = () => { const d = new Date(); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); };
+function daily() { if (META.daily.d !== today()) META.daily = { d: today(), w: 0, c: 0 }; return META.daily; }
+const colSize = () => Object.keys(META.col).filter(id => META.col[id] > 0).length;
+const qval = q => (q.k.startsWith('story:') ? (META.done[q.k.slice(6)] ? 1 : 0) : q.k === 'col' ? colSize() : q.k === 'maxlv' ? Math.max(1, ...Object.values(META.hl).map(h => h.lv)) : META.cnt[q.k] || 0);
+const qshown = q => !q.f || unlocked(q.f);
+const qready = () => QUESTS.filter(q => qshown(q) && !META.claimed[q.id] && qval(q) >= q.g).length + (daily().w >= DAILY.g && !daily().c ? 1 : 0);
+
+/* ---------- Petits morceaux d'affichage ---------- */
+const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal');
+const tyChip = ty => `<span class="tchip" style="--tc:${TYPES[ty].c}">${icon(TYPES[ty].i)}${TYPES[ty].n}</span>`;
+const rarChip = r => `<span class="tchip" style="--tc:${RAR[r].c}">${RAR[r].n}</span>`;
+function cardHTML(id, o) {
+  o = o || {};
+  const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
+  const col = hero ? TYPES[c.ty].c : FACTIONS[c.f].c;
+  const kws = c.kw ? c.kw.split('').map(k => `<b>${KW[k][0]}</b>`).join(', ') : '';
+  const txt = [kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : '');
+  const st = hero ? heroStats(c, lv) : null;
+  const tag = o.act ? 'button' : 'div';
+  return `<${tag} class="card rar-${c.rar} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
+    <span class="c-cost">${c.cost}</span>
+    <span class="c-name${c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
+    <span class="c-art">${hero ? figure(c.art) : icon(c.icon)}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : 'Objet'}</span></span>
+    ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
+    <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>
+    ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}
+  </${tag}>`;
+}
+function moveRow(id, lv, extra) {
+  const m = MOVES[id], T = TYPES[m.t];
+  return `<div class="mrow${extra && extra.cls ? ' ' + extra.cls : ''}" style="--tc:${T.c}">
+    <span class="mv-c">${m.c}</span>
+    <div class="mr-main"><b>${esc(m.n)}</b><span class="mv-i">${icon(KIND[m.k][1])}${KIND[m.k][0]} · ${T.n}${m.k !== 's' ? ` · puissance <b>${m.p}${m.hits ? ' ×' + m.hits : ''}</b>` : ''}</span>${moveText(m, lv) ? `<small>${esc(moveText(m, lv))}</small>` : ''}</div>
+    ${extra && extra.right ? extra.right : ''}
+  </div>`;
+}
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; FXL.appendChild(d); setTimeout(() => d.remove(), 1700); }
+async function splash(text, color) {
+  const el = $('#splash');
+  el.style.setProperty('--hc', color || '#ffd21f'); el.innerHTML = `<span>${esc(text)}</span>`; el.hidden = false;
+  await sleep(880);
+  el.hidden = true;
+}
+function openModal(html, narrow) { delete MODAL.dataset.lock; MODAL.innerHTML = `<div class="mbox panel${narrow ? ' narrow' : ''}">${html}</div>`; MODAL.hidden = false; }
+function closeModal() { MODAL.hidden = true; MODAL.innerHTML = ''; delete MODAL.dataset.lock; }
+const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="btn small alt" data-act="close">Fermer</button></div>`;
+
+/* ---------- Navigation ---------- */
+let CUR = 'title', ARG = null;
+const SCR = {}, ACT = {};
+const BACK = { hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
+function go(name, arg) { CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
+function draw() {
+  const top = SCREEN.scrollTop;
+  drawHud();
+  SCREEN.className = 's-' + CUR;
+  SCR[CUR](SCREEN, ARG);
+  SCREEN.scrollTop = top;
+}
+function drawHud() {
+  if (CUR === 'title' || CUR === 'battle' || CUR === 'result' || (CUR === 'pick' && !META.fac)) { HUD.hidden = true; return; }
+  HUD.hidden = false;
+  const F = FACTIONS[META.fac] || FACTIONS.foudre;
+  HUD.innerHTML = `<button class="hud-btn" data-act="go" data-to="${BACK[CUR] || 'hub'}">◀ Retour</button>
+    <span class="hud-hero" style="--hc:${F.c}">${F.n}</span>
+    <span class="hud-fill"></span>
+    <span class="hud-stat gold" title="Éclats : ils servent à entraîner tes héros">${icon('star')}${META.sh}</span>
+    <button class="hud-btn" data-act="go" data-to="boosters">${icon('cards')}${META.bo}</button>
+    <button class="hud-btn" data-act="help">?</button>
+    <button class="hud-btn" data-act="sound" aria-label="Son">${SFX.on ? '♪' : '✕♪'}</button>`;
+}
+
+/* ---------- Écrans ---------- */
+SCR.title = el => {
+  el.innerHTML = `<div class="cover">
+    <div class="cover-strip"><span>Néo-Lutèce Comics</span><span>Jeu de cartes à factions</span></div>
+    <h1 class="logo">Surcharge</h1>
+    <p class="tagline">Monte ton équipe. Dompte les types. Tiens la ville.</p>
+    <div class="blurb">${PLAYABLE.length} factions<br>50 niveaux<br>${Object.keys(MOVES).length} attaques</div>
+    <div class="cover-art">${['cendra', 'fulgur', 'boreal'].map(id => figure(CHEFS[id].art)).join('')}</div>
+    <div class="cover-actions">
+      <button class="btn primary big" data-act="start">${META.fac ? 'Continuer' : 'Jouer'}</button>
+      <button class="btn alt" data-act="help">Règles</button>
+      <claude-share></claude-share>
+    </div>
+  </div>`;
+};
+function ficheHTML(f) {
+  const F = FACTIONS[f], ch = CHEFS[F.chef], p = POWERS[ch.pw], lock = !unlocked(f), l = plvOf(F.chef), on = META.fac === f;
+  return `<div class="panel fiche${lock ? ' locked' : ''}" style="--hc:${F.c}">
+    <div class="fiche-top">${figure(ch.art)}<div><h2>${F.n}</h2><p>${ch.n}, ${ch.alias.toLowerCase()}</p></div></div>
+    <dl><dt>Style</dt><dd>${F.d}</dd>
+    <dt>Pouvoir du chef · ${p.n}${lock ? '' : ' · niveau ' + l}</dt><dd>${lock ? F.lock : p.text(l, kOf(deckOk(f) ? deckLv(f) : 1)) + ' <span class="muted">(2 Énergie, une fois par tour)</span>'}</dd></dl>
+    ${lock ? '' : `<button class="btn${on ? ' primary' : ''}" data-act="choose" data-f="${f}">${on ? 'Faction active' : 'Mener cette faction'}</button>`}
+  </div>`;
+}
+SCR.pick = el => {
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Choisis ta faction</h2>
+    <p class="narr">L’Onde a frappé Néo-Lutèce : des pouvoirs pour les uns, le chaos pour tous. Tu possèdes déjà les héros de base des cinq premières factions. Choisis celle que tu mènes au combat : tu pourras en changer avant chaque affrontement.</p>
+    <label class="namebox">Ton nom de code <input id="pname" maxlength="14" value="${esc(META.name)}" placeholder="Recrue" autocomplete="off" spellcheck="false"></label>
+    <div class="fiches">${PLAYABLE.map(ficheHTML).join('')}</div>
+  </div>`;
+};
+SCR.hub = el => {
+  const F = FACTIONS[META.fac], ch = CHEFS[F.chef], done = STORY.filter(s => META.done[s.id]).length, S = SEASONS[seasonIdx()], qr = qready();
+  const tile = (to, ic, t, sub, badge) => `<button class="tile" data-act="go" data-to="${to}">${icon(ic)}<b>${t}</b><span>${sub}</span>${badge ? `<i class="badge">${badge}</i>` : ''}</button>`;
+  el.innerHTML = `<div class="page">
+    <div class="panel hubtop" style="--hc:${F.c}">
+      <div class="hubfig">${figure(ch.art)}</div>
+      <div><h2>${esc(myName())}</h2><p>Tu mènes <b>${F.n}</b> avec ${ch.n}. Deck de niveau ${deckLv(META.fac)}.</p>
+      <div class="row"><button class="btn small alt" data-act="go" data-to="pick">Changer de faction</button></div></div>
+    </div>
+    <div class="tiles">
+      ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
+      ${tile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
+      ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
+      ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
+      ${tile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
+      ${tile('boosters', 'star', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun pour l’instant', META.bo || '')}
+    </div>
+  </div>`;
+};
+SCR.story = el => {
+  const next = STORY.find(s => !META.done[s.id]);
+  el.innerHTML = `<div class="page">${ACTS.map((a, ai) => {
+    const list = STORY.filter(s => s.ch === ai + 1);
+    return `<h2 class="caption">Chapitre ${ai + 1} · ${a.n}</h2><p class="narr">${a.intro}</p>
+      <div class="strip">${list.map(s => {
+        const ch = CHEFS[s.chef], st = META.done[s.id] ? 'past' : next && next.id === s.id ? 'now' : 'next';
+        return `<div class="case ${st}"><span class="case-n">${s.boss ? 'Boss' : 'Combat'} · niv. ${s.lv}</span>
+          <button class="node${s.boss ? ' node-boss' : ''}" data-act="fight" data-id="${s.id}"${st === 'next' ? ' disabled' : ''}><span class="nface">${figure(ch.art)}</span><span>${ch.n}${META.done[s.id] ? ' ✓' : ''}</span></button></div>`;
+      }).join('')}</div>`;
+  }).join('')}</div>`;
+};
+const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '' };
+SCR.duel = el => {
+  const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
+  const rule = `<div class="row"><span class="lbl">Niveaux</span><button class="pill${DU.rule === 'arena' ? ' on' : ''}" data-act="durule" data-f="arena">Arène : tous au niveau ${ARENA_LV}</button><button class="pill${DU.rule === 'free' ? ' on' : ''}" data-act="durule" data-f="free">Libre : niveaux réels</button></div>`;
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Duel</h2>
+    <p class="narr">Tu joues ${FACTIONS[META.fac].n}. Change de faction depuis le quartier général.</p>
+    <div class="panel duelbox"><h3>Contre l’IA</h3>
+      <p>Un entraînement à ton niveau : il rapporte de l’expérience et des Éclats.</p>
+      <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
+      <div class="row"><span class="lbl">Difficulté</span><button class="pill${DU.lvl === 1 ? ' on' : ''}" data-act="dulvl" data-f="1">Recrue</button><button class="pill${DU.lvl === 2 ? ' on' : ''}" data-act="dulvl" data-f="2">Vétéran</button></div>
+      <button class="btn primary" data-act="playai">Combattre</button></div>
+    <div class="panel duelbox"><h3>À deux sur cet écran</h3>
+      <p>Chacun son tour, on se passe l’appareil. Les deux joueurs utilisent les decks de cet appareil.</p>
+      <div class="row"><span class="lbl">Faction du joueur 2</span>${fb(DU.p2, 'dup2', false)}</div>
+      ${rule}
+      <button class="btn primary" data-act="playlocal">Lancer le duel</button></div>
+    <div class="panel duelbox"><h3>En ligne</h3>
+      <p>${ONLINE.web ? 'Crée une partie et donne le code à ton adversaire : il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Crée une partie et donne le code à ton adversaire. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
+      ${rule}
+      <div class="row"><button class="btn primary" data-act="nethost">Créer une partie</button>
+      <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>
+  </div>`;
+};
+let TAB = null;
+SCR.collection = el => {
+  const tabs = facs().concat(['neutre']);
+  if (!tabs.includes(TAB)) TAB = META.fac;
+  const list = Object.values(CARDS).filter(c => c.f === TAB && c.rar !== 'T' && released(c)).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+  const lockedF = PLAYABLE.filter(f => !unlocked(f));
+  el.innerHTML = `<div class="page">
+    <div class="row"><h2 class="caption">Héros & decks</h2><span class="hud-fill"></span>${TAB !== 'neutre' ? `<button class="btn small" data-act="go" data-to="deck" data-arg="${TAB}">Deck ${deckOf(TAB).length}/${DECK_SIZE} · modifier</button>` : ''}</div>
+    <div class="row tabs">${tabs.map(f => `<button class="pill${TAB === f ? ' on' : ''}" data-act="tab" data-f="${f}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n}</button>`).join('')}${lockedF.map(f => `<span class="pill lock">${icon('lock')}${FACTIONS[f].n}</span>`).join('')}</div>
+    <p class="narr">${FACTIONS[TAB].d} Touche un héros pour voir ses attaques, l’entraîner ou changer son équipement.</p>
+    <div class="cards">${list.map(c => {
+      const n = owned(c.id), h = META.hl[c.id];
+      return cardHTML(c.id, { act: 'sheet', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' ? `Niv. ${h.lv}${h.nw ? ' ★' : ''} · ` : '') + '×' + n : 'Non obtenue' });
+    }).join('')}</div>
+  </div>`;
+};
+SCR.deck = (el, f) => {
+  f = f || META.fac;
+  const deck = deckOf(f), cnt = {};
+  deck.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
+  const order = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
+  const inDeck = Object.keys(cnt).sort(order);
+  const pool = Object.keys(META.col).filter(id => owned(id) > (cnt[id] || 0) && (CARDS[id].f === f || CARDS[id].f === 'neutre') && CARDS[id].rar !== 'T').sort(order);
+  const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
+  el.innerHTML = `<div class="page">
+    <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
+    <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes pour combattre.'}</span></div>
+    <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
+    <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"`, badge: '×' + cnt[id] })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
+    <h3 class="sub">Réserve <small>touche une carte pour l’ajouter</small></h3>
+    <div class="cards small">${pool.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"`, badge: '×' + (owned(id) - (cnt[id] || 0)) })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
+  </div>`;
+};
+SCR.quests = el => {
+  const d = daily(), reward = q => [q.sh ? `${q.sh} Éclats` : '', q.b ? `${q.b} booster${q.b > 1 ? 's' : ''}` : '', q.plv ? `${POWERS[CHEFS[q.plv].pw].n} +1 niveau` : ''].filter(Boolean).join(' · ');
+  const row = (id, n, desc, v, g, rw, claimed) => `<div class="panel quest${claimed ? ' done' : v >= g ? ' ready' : ''}"><div class="q-main"><b>${n}</b><span>${desc}</span><div class="track"><i style="width:${Math.min(100, v / g * 100)}%"></i></div></div>
+    <div class="q-side"><span class="q-rw">${rw}</span>${claimed ? '<span class="muted">Récupérée ✓</span>' : `<button class="btn small${v >= g ? ' primary' : ''}" data-act="claim" data-id="${id}"${v >= g ? '' : ' disabled'}>${v >= g ? 'Récupérer' : Math.min(v, g) + ' / ' + g}</button>`}</div></div>`;
+  const qs = QUESTS.filter(qshown).sort((a, b) => (META.claimed[a.id] ? 2 : qval(a) >= a.g ? 0 : 1) - (META.claimed[b.id] ? 2 : qval(b) >= b.g ? 0 : 1));
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Quêtes</h2>
+    <p class="narr">Les Éclats entraînent tes héros, les boosters agrandissent ta collection, et certaines quêtes renforcent le pouvoir de ton chef.</p>
+    ${row('daily', 'Quête du jour', DAILY.d, d.w, DAILY.g, DAILY.sh + ' Éclats', d.c)}
+    ${qs.map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), META.claimed[q.id])).join('')}
+  </div>`;
+};
+SCR.season = el => {
+  const i = seasonIdx(), S = SEASONS[i], nx = SEASONS[i + 1], got = META.seas[S.key];
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Saison · ${S.n}</h2>
+    <p class="narr">Chaque mois, une nouvelle carte arrive dans chaque faction. Celles de ${monthName(S.key)} sont offertes ; les cartes des saisons passées se trouvent dans les boosters.</p>
+    <div class="cards">${S.cards.map(id => cardHTML(id, { act: 'sheet', lv: CARDS[id].type === 'hero' && owned(id) ? hlv(id) : 1 })).join('')}</div>
+    <div class="row center">${got ? '<span class="caption">Cartes récupérées ✓</span>' : `<button class="btn primary big" data-act="seasonclaim">Récupérer les ${S.cards.length} cartes</button>`}</div>
+    ${nx ? `<div class="panel"><h3>Le mois prochain · ${nx.n}</h3><p>${monthName(nx.key)} : ${nx.cards.map(id => `une carte ${FACTIONS[CARDS[id].f].n}`).join(', ')}.</p></div>` : '<div class="panel"><h3>À suivre</h3><p>De nouvelles saisons seront ajoutées au fil des mises à jour.</p></div>'}
+    ${i > 0 ? `<div class="panel"><h3>Saisons passées</h3><p>${SEASONS.slice(0, i).map(s => `${s.n} (${monthName(s.key)})`).join(' · ')}</p></div>` : ''}
+  </div>`;
+};
+let PULL = null;
+SCR.boosters = el => {
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Boosters</h2>
+    <p class="narr">Trois cartes par booster, dont au moins une Rare. Un doublon en trop se change en Éclats.</p>
+    <div class="row center"><button class="btn primary big" data-act="openb"${META.bo ? '' : ' disabled'}>Ouvrir un booster (${META.bo})</button>
+    <button class="btn" data-act="buyb"${META.sh >= BOOSTER_PRICE ? '' : ' disabled'}>Acheter · ${BOOSTER_PRICE} Éclats</button></div>
+    ${PULL ? `<div class="cards pull">${PULL.map((p, i) => `<div class="slot" style="--i:${i}">${cardHTML(p.id, { act: 'sheet' })}<span class="caption">${p.back ? `Doublon · +${p.back} Éclats` : p.isNew ? 'Nouvelle carte !' : '2ᵉ exemplaire'}</span>${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>` : ''}
+    <div class="panel"><h3>Chances par carte</h3><p>Commun 60 % · Rare 27 % · Épique 10 % · Légendaire 3 %. On gagne des boosters dans l’histoire et les quêtes.</p></div>
+  </div>`;
+};
+SCR.result = (el, r) => {
+  if (!r) { go('hub'); return; }
+  el.innerHTML = `<div class="page end${r.win ? '' : ' lost'}">
+    <h1>${r.title}</h1>
+    <p class="narr">${r.sub}</p>
+    <div class="panel score"><table>
+      ${r.sh ? `<tr><td>Éclats</td><td>+${r.sh}</td></tr>` : ''}
+      ${r.bo ? `<tr><td>Boosters</td><td>+${r.bo}</td></tr>` : ''}
+      <tr><td>Expérience des héros du deck</td><td>+${r.xp}</td></tr>
+      <tr><td>Expérience des héros en réserve</td><td>+${Math.round(r.xp / 2)}</td></tr>
+    </table></div>
+    ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
+    ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
+    <div class="row center"><button class="btn primary big" data-act="go" data-to="${r.back}">Continuer</button>${r.retry ? `<button class="btn" data-act="fight" data-id="${r.retry}">Revanche</button>` : ''}</div>
+  </div>`;
+};
+
+/* ---------- Fenêtres : fiche de carte, règles ---------- */
+function sheetHTML(id) {
+  const c = CARDS[id], n = owned(id);
+  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.</p><p class="muted">${n ? `Tu en possèdes ${n}.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
+  const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
+  const t1 = h ? trainCost(id, 1) : null, t5 = h ? trainCost(id, 5) : null, T = TYPES[c.ty];
+  return `${mhead(esc(c.name))}
+    <div class="sheet"><div class="cards">${cardHTML(id, { lv })}</div>
+    <div class="sh-info">
+      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span></div>
+      <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
+      ${h ? `<p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>
+      <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
+      <p class="muted">PV ${st.pv} · ATQ ${st.atq} · TIR ${st.tir}. Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.</p>
+      ${lv < MAX_LV ? `<div class="row"><button class="btn small" data-act="train" data-id="${id}" data-n="1"${META.sh >= t1.cost ? '' : ' disabled'}>+1 niveau · ${t1.cost} Éclats</button>${t5.to > lv + 1 ? `<button class="btn small" data-act="train" data-id="${id}" data-n="5"${META.sh >= t5.cost ? '' : ' disabled'}>+${t5.to - lv} niveaux · ${t5.cost}</button>` : ''}<span class="muted">Tu as ${META.sh} Éclats.</span></div>` : ''}` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
+    </div></div>
+    <h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
+    <div class="mlist">${ls.map((m, i) => {
+      const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);
+      return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
+    }).join('')}</div>`;
+}
+function helpHTML() {
+  const ty = Object.keys(TYPES).filter(t => TYPES[t].beats.length);
+  return `${mhead('Règles')}
+    <div class="help"><ol>
+      <li><b>But.</b> Fais tomber à zéro les PV du chef adverse. Les attaques ne l’atteignent que si son terrain est vide, mais les dégâts en trop d’un K.O. le traversent (« Percée »).</li>
+      <li><b>Ton tour.</b> Tu pioches une carte et ton Énergie se recharge (+1 par tour, jusqu’à 8). L’Énergie paie les cartes, les attaques et le pouvoir de ton chef.</li>
+      <li><b>Héros.</b> Jusqu’à 4 sur le terrain. Chacun attaque une fois par tour, à partir du tour qui suit son arrivée. Touche un héros pour choisir l’une de ses 4 attaques, puis la cible.</li>
+      <li><b>Attaques.</b> Mêlée (stat ATQ, bloquée par la Garde), Distance (stat TIR, ignore la Garde) ou Statut (aucun dégât : sonner, geler, brûler, protéger, soigner…).</li>
+      <li><b>Zones.</b> Certaines attaques frappent tous les héros adverses (zone), parfois le chef aussi (zone totale). D’autres touchent leur cible puis ses voisins à moitié (éclats) : place bien tes héros.</li>
+      <li><b>Types.</b> Chaque type est fort contre deux autres : +50 % de dégâts. Dans l’autre sens, −25 %. Même type que son héros : +20 %.</li>
+      <li><b>Niveaux.</b> Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.</li>
+      <li><b>Objets.</b> Dégâts, soins, équipements, pioche, Énergie… ils s’utilisent une fois.</li>
+      <li><b>Équité.</b> Le joueur qui commence en second reçoit une carte de plus et +1 Énergie à ses deux premiers tours.</li>
+    </ol>
+    <h3 class="sub">Forces et faiblesses</h3>
+    <div class="tytable">${ty.map(t => `<div class="tyrow">${tyChip(t)}<span class="arrow">bat</span>${TYPES[t].beats.map(tyChip).join('')}<span class="arrow">craint</span>${weakTo(t).map(tyChip).join('')}</div>`).join('')}</div>
+    <p class="muted">Le type Neutre n’a ni force ni faiblesse.</p>
+    <h3 class="sub">Lexique</h3>
+    <dl class="gloss">${GLOSS.map(g => `<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('')}${Object.values(KW).map(k => `<dt>${icon(k[2])}${k[0]}</dt><dd>${k[1]}</dd>`).join('')}${Object.values(STATUS).map(s => `<dt>${icon(s[2])}${s[0]}</dt><dd>${s[1]}</dd>`).join('')}</dl></div>`;
+}
+
+/* ---------- Actions ---------- */
+Object.assign(ACT, {
+  go: el => { SFX.play('click'); if (CUR === 'result' || CUR === 'battle') netReset(); go(el.dataset.to, el.dataset.arg); },
+  close: () => closeModal(),
+  help: () => openModal(helpHTML()),
+  sound: () => { SFX.on = !SFX.on; META.sfx = SFX.on; save(); SFX.play('click'); drawHud(); },
+  start: () => { SFX.play('click'); go(META.fac ? 'hub' : 'pick'); },
+  choose: el => {
+    const inp = $('#pname');
+    if (inp) META.name = inp.value.trim().slice(0, 14);
+    if (!META.fac) firstSetup();
+    META.fac = el.dataset.f; save(); SFX.play('buff'); go('hub');
+  },
+  tab: el => { TAB = el.dataset.f; draw(); },
+  sheet: el => openModal(sheetHTML(el.dataset.id)),
+  train: el => {
+    const id = el.dataset.id, t = trainCost(id, +el.dataset.n);
+    if (META.sh < t.cost) return;
+    META.sh -= t.cost;
+    const up = addXp(id, t.cost);
+    save(); SFX.play('buff'); draw(); openModal(sheetHTML(id));
+    if (up && up.learned.length) toast(`${CARDS[id].name} apprend ${up.learned.map(m => MOVES[m].n).join(', ')} !`);
+  },
+  equip: el => {
+    const id = el.dataset.id, m = el.dataset.m, h = META.hl[id];
+    if (!h) return;
+    let eq = equipped(id).slice();
+    if (eq.includes(m)) { if (eq.length <= 1) { toast('Un héros garde au moins une attaque.'); return; } eq = eq.filter(x => x !== m); }
+    else { if (eq.length >= 4) { toast('4 attaques au maximum : retires-en une d’abord.'); return; } eq.push(m); }
+    h.mv = eq; delete h.nw; save(); SFX.play('click'); openModal(sheetHTML(id));
+  },
+  deckadd: el => {
+    const f = el.dataset.f, id = el.dataset.id, d = deckOf(f);
+    if (d.length >= DECK_SIZE) { toast('Le deck est complet : retire d’abord une carte.'); return; }
+    if (d.filter(x => x === id).length >= Math.min(owned(id), maxCopies(CARDS[id]))) return;
+    d.push(id); META.decks[f] = d; save(); SFX.play('card'); draw();
+  },
+  deckdel: el => { const f = el.dataset.f, d = deckOf(f), i = d.indexOf(el.dataset.id); if (i >= 0) { d.splice(i, 1); save(); SFX.play('click'); draw(); } },
+  deckreset: el => { const f = el.dataset.f; META.decks[f] = STARTER[f].slice(); save(); toast('Deck de base rétabli.'); draw(); },
+  claim: el => {
+    const id = el.dataset.id;
+    if (id === 'daily') { const d = daily(); if (d.c || d.w < DAILY.g) return; d.c = 1; META.sh += DAILY.sh; toast(`+${DAILY.sh} Éclats`); }
+    else {
+      const q = QUESTS.find(x => x.id === id);
+      if (!q || META.claimed[id] || qval(q) < q.g) return;
+      META.claimed[id] = 1; META.sh += q.sh || 0; META.bo += q.b || 0;
+      if (q.plv) { META.plv[q.plv] = Math.min(3, plvOf(q.plv) + 1); toast(`${POWERS[CHEFS[q.plv].pw].n} passe au niveau ${META.plv[q.plv]} !`); }
+      else toast('Récompense récupérée !');
+    }
+    save(); SFX.play('coin'); draw();
+  },
+  seasonclaim: () => {
+    const S = SEASONS[seasonIdx()];
+    if (META.seas[S.key]) return;
+    META.seas[S.key] = 1; S.cards.forEach(grant); save(); SFX.play('ult'); toast('Les cartes de la saison rejoignent ta collection !'); draw();
+  },
+  openb: () => { if (META.bo < 1) return; PULL = openBooster(); SFX.play('ult'); draw(); },
+  buyb: () => { if (META.sh < BOOSTER_PRICE) return; META.sh -= BOOSTER_PRICE; META.bo++; save(); SFX.play('coin'); draw(); },
+  duai: el => { DU.ai = el.dataset.f; draw(); },
+  dulvl: el => { DU.lvl = +el.dataset.f; draw(); },
+  dup2: el => { DU.p2 = el.dataset.f; draw(); },
+  durule: el => { const c = $('#code'); if (c) DU.code = c.value; DU.rule = el.dataset.f; draw(); },
+});
+
+/* ---------- Entrées utilisateur ---------- */
+let lastPT = 'mouse';
+document.addEventListener('pointerdown', e => { lastPT = e.pointerType || 'mouse'; }, true);
+document.addEventListener('click', e => {
+  SFX.wake();
+  const el = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!el) {
+    if (e.target.id === 'modal' && !MODAL.dataset.lock) closeModal();
+    else if (CUR === 'battle' && typeof battleBlank === 'function') battleBlank(e);
+    return;
+  }
+  if (el.disabled) return;
+  const f = ACT[el.dataset.act];
+  if (f) f(el, e);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !MODAL.hidden && !MODAL.dataset.lock) closeModal(); });

@@ -1,0 +1,531 @@
+'use strict';
+/* ============ Moteur de combat : état en JSON pur, attaques, types, statuts, IA, sérialisation réseau ============ */
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const R = n => Math.floor(Math.random() * n);
+const pick = a => a[R(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = R(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const HAND_MAX = 8, BOARD_MAX = 4, E_CAP = 8, E_HARD = 10, DECK_SIZE = 20, SUDDEN = 14, POWER_COST = 2;
+
+let B = null;   // combat en cours
+let LOG = [];   // événements visuels produits depuis le dernier affichage
+const ev = (...a) => { LOG.push(a); };
+
+/* ---------- Cartes, niveaux, attaques ---------- */
+const kOf = lv => n => Math.round(n * lvm(lv));
+const cardText = (c, lv) => (typeof c.text === 'function' ? c.text(kOf(lv || 1)) : c.text);
+const moveText = (m, lv) => (typeof m.txt === 'function' ? m.txt(kOf(lv || 1)) : m.txt || '');
+const heroStats = (c, lv) => { const m = lvm(lv || 1); return { pv: Math.round(c.pv * m), atq: Math.round(c.atq * m), tir: Math.round(c.tir * m) }; };
+const maxCopies = c => (c.rar === 'L' ? 1 : 2);
+const utype = u => CARDS[u.id].ty;
+const loOf = (i, id) => B.p[i].lo[id] || B.p[1 - i].lo[id] || { lv: B.p[i].lv, mv: autoMoves(CARDS[id], B.p[i].lv) };
+/* Table des niveaux et attaques d'un deck : { idCarte: { lv, mv } } pour chaque héros. */
+function mkLoadout(deck, lvOf, mvOf, pad) {
+  const lo = {};
+  for (const id of deck) {
+    const c = CARDS[id];
+    if (c.type !== 'hero' || lo[id]) continue;
+    const lv = clamp(lvOf(id) || 1, 1, MAX_LV), known = knownMoves(c, lv);
+    const auto = autoMoves(c, lv), own = mvOf && mvOf(id);
+    let m = Array.isArray(own) ? own.filter((x, j) => known.includes(x) && own.indexOf(x) === j).slice(0, 4) : [];
+    if (!m.length) m = auto;
+    else if (pad) for (const x of auto) if (m.length < auto.length && !m.includes(x)) m.push(x);   // niveau imposé : on complète
+    lo[id] = { lv, mv: m };
+  }
+  return lo;
+}
+const loLevel = lo => { const v = Object.values(lo); return v.length ? Math.round(v.reduce((n, x) => n + x.lv, 0) / v.length) : 1; };
+
+function mkUnit(id, lo, own) {
+  const c = CARDS[id], st = heroStats(c, lo.lv);
+  const u = { uid: 'u' + (++B.n), id, lv: lo.lv, own, hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, mv: lo.mv.slice(0, 4), att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, ar: 0, brn: 0, frz: 0 };
+  for (const k of c.kw) u[k] = 1;
+  if (u.c) u.sick = 0;
+  return u;
+}
+function find(uid) {
+  if (uid === 'c0') return B.p[0].chef;
+  if (uid === 'c1') return B.p[1].chef;
+  for (const s of B.p) for (const u of s.board) if (u.uid === uid) return u;
+  return null;
+}
+const alive = u => u.hp > 0 && !u.gone;
+const unitOk = t => t && !t.isChef && alive(t);
+
+/* ---------- Effets : tout ce que les attaques, talents, objets et pouvoirs peuvent faire ---------- */
+const G = {
+  chef: i => B.p[i].chef,
+  allies: i => B.p[i].board.filter(alive),
+  foes: i => B.p[1 - i].board.filter(alive),
+  enemies: i => B.p[1 - i].board.filter(alive).concat([B.p[1 - i].chef]),
+  all: () => B.p[0].board.concat(B.p[1].board).filter(alive),
+  rnd: a => (a && a.length ? a[R(a.length)] : null),
+  handSize: i => B.p[i].hand.length,
+  emaxOf: i => B.p[i].emax,
+  sc: (u, n) => Math.round(n * lvm(u.lv)),
+  /* Dégâts bruts : Champ de force, puis Armure, puis PV. Renvoie les dégâts encaissés. */
+  dmg(t, n) {
+    if (!t || n <= 0 || B.over) return 0;
+    if (!t.isChef) {
+      if (!alive(t)) return 0;
+      if (t.s) { t.s = 0; ev('txt', t.uid, 'Bloqué !', 'blk'); return 0; }
+    }
+    let d = n;
+    if (t.ar > 0) { const a = Math.min(t.ar, d); t.ar -= a; d -= a; if (!d) ev('txt', t.uid, 'Armure −' + a, 'blk'); }
+    if (d > 0) { t.hp -= d; ev('dmg', t.uid, d); }
+    return n;
+  },
+  /* Dégâts d'effet typés (talents, objets, pouvoirs). */
+  hurt(t, n, ty) {
+    if (!t) return 0;
+    if (t.isChef) return G.dmg(t, n);
+    if (!alive(t)) return 0;
+    return G.dmg(t, Math.max(1, Math.round(n * typeMult(ty || 'neutre', utype(t)) * (t.vuln ? 1.3 : 1))));
+  },
+  lose(t, n) { if (!t || n <= 0 || t.hp <= 0) return; t.hp -= n; ev('dmg', t.uid, n); },
+  heal(t, n) {
+    if (!t || n <= 0 || t.hp <= 0) return;
+    const h = Math.min(Math.round(n), t.maxHp - t.hp);
+    if (h > 0) { t.hp += h; ev('heal', t.uid, h); }
+  },
+  ar(t, n) { if (!t || (!t.isChef && !alive(t))) return; t.ar += n; ev('txt', t.uid, '+' + n + ' Armure', 'blk'); },
+  stat(t, a, d) {
+    if (!unitOk(t)) return;
+    t.atq = Math.max(1, t.atq + a); t.tir = Math.max(1, t.tir + d);
+    ev('txt', t.uid, [a ? '+' + a + ' ATQ' : '', d ? '+' + d + ' TIR' : ''].filter(Boolean).join(' '), 'buff');
+  },
+  hpmax(t, n) { if (!unitOk(t)) return; t.maxHp += n; t.hp += n; ev('txt', t.uid, '+' + n + ' PV max', 'buff'); },
+  stun(t) { if (!unitOk(t)) return; t.stun = B.turn === t.own ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
+  tor(t, n) { if (!unitOk(t)) return; t.tor += n; ev('txt', t.uid, '+' + n + ' Tourment', 'deb'); },
+  brn(t, n) { if (!unitOk(t) || n <= 0) return; t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
+  frz(t, n) { if (!unitOk(t)) return; t.frz = Math.max(t.frz, n + (B.turn === t.own ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
+  /* Voisins directs d'un héros sur son terrain. */
+  near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive), j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
+  /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
+  zone(t, n, ty, f) { if (!unitOk(t)) return; const nb = G.near(t); G.hurt(t, n, ty); nb.forEach(x => G.hurt(x, Math.round(n * f), ty)); },
+  weak(t, n) { if (!unitOk(t)) return; t.weak = Math.max(t.weak, n); ev('txt', t.uid, 'Affaibli', 'deb'); },
+  vuln(t, n) { if (!unitOk(t)) return; t.vuln = Math.max(t.vuln, n); ev('txt', t.uid, 'Fissuré', 'deb'); },
+  up(t, n) { if (!unitOk(t)) return; t.up = Math.max(t.up, n); ev('txt', t.uid, 'Survolté !', 'buff'); },
+  kw(t, k) { if (!unitOk(t)) return; t[k] = 1; if (k === 'c') t.sick = 0; ev('txt', t.uid, KW[k][0], 'buff'); },
+  strip(t, all) { if (!unitOk(t)) return; if (t.ar || t.s || (all && t.g)) ev('txt', t.uid, 'Défenses brisées', 'deb'); t.ar = 0; t.s = 0; if (all) t.g = 0; },
+  cleanse(t) { if (!unitOk(t)) return; t.stun = t.tor = t.weak = t.vuln = t.brn = t.frz = 0; ev('txt', t.uid, 'Remis d’aplomb', 'buff'); },
+  mute(t) { if (!unitOk(t)) return; t.mute = 1; t.g = t.c = t.d = t.s = 0; ev('txt', t.uid, 'Amnésie !', 'deb'); },
+  kill(t) { if (!unitOk(t)) return; t.hp = 0; ev('txt', t.uid, 'Détruit !', 'deb'); },
+  energy(i, n) { const s = B.p[i]; s.energy = Math.min(E_HARD, s.energy + n); ev('txt', 'c' + i, '+' + n + ' Énergie', 'buff'); },
+  emax(i, n) { const s = B.p[i]; s.emax = Math.min(E_HARD, s.emax + n); ev('txt', 'c' + i, 'Énergie max +' + n, 'buff'); },
+  sum(i, id) {
+    const s = B.p[i];
+    if (s.board.filter(alive).length >= BOARD_MAX) return null;
+    const u = mkUnit(id, loOf(i, id), i);
+    s.board.push(u); ev('sum', u.uid);
+    return u;
+  },
+  draw(i, n) {
+    const s = B.p[i];
+    for (let j = 0; j < n; j++) {
+      if (!s.deck.length) { s.fat++; ev('txt', 'c' + i, 'Deck vide !', 'deb'); const f = kOf(s.lv)(5 * s.fat); s.chef.hp -= f; ev('dmg', 'c' + i, f); continue; }
+      const c = s.deck.pop();
+      if (s.hand.length >= HAND_MAX) ev('txt', 'c' + i, 'Main pleine !', 'deb'); else { s.hand.push(c); ev('draw', i); }
+    }
+  },
+  bounce(t) {
+    if (!unitOk(t)) return;
+    const s = B.p[t.own];
+    ev('txt', t.uid, 'Retour en main !', 'deb'); ev('gone', t.uid);
+    t.gone = 1; s.board = s.board.filter(u => u !== t);
+    if (CARDS[t.id].rar !== 'T' && s.hand.length < HAND_MAX) s.hand.push(t.id);
+  },
+  steal(t, i) {
+    if (!unitOk(t) || t.own === i) return;
+    if (B.p[i].board.filter(alive).length >= BOARD_MAX) { G.kill(t); return; }
+    B.p[t.own].board = B.p[t.own].board.filter(u => u !== t);
+    t.own = i; t.att = 0; t.sick = t.c ? 0 : 1;
+    B.p[i].board.push(t); ev('txt', t.uid, 'Sous contrôle !', 'buff');
+  },
+  morph(t, id) {
+    if (!unitOk(t)) return;
+    const st = heroStats(CARDS[id], t.lv);
+    Object.assign(t, { id, hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, mv: autoMoves(CARDS[id], t.lv), tor: 0, brn: 0, ar: 0, mute: 0, g: 0, c: 0, d: 0, s: 0 });
+    ev('txt', t.uid, 'Plouf !', 'deb');
+  },
+  copyHand(i) {
+    const o = B.p[1 - i].hand, s = B.p[i];
+    if (!o.length || s.hand.length >= HAND_MAX) return;
+    s.hand.push(pick(o)); ev('txt', 'c' + i, 'Carte copiée !', 'buff');
+  },
+};
+
+/* Retire les héros K.O., déclenche Derniers mots et réactions, puis vérifie la fin du combat. */
+function sweep() {
+  for (let guard = 0; guard < 40; guard++) {
+    const dead = B.p[0].board.concat(B.p[1].board).filter(u => u.hp <= 0);
+    if (!dead.length) break;
+    dead.forEach(u => { u.gone = 1; });
+    B.p.forEach(s => { s.board = s.board.filter(u => !u.gone); });
+    for (const u of dead) {
+      ev('die', u.uid);
+      B.st[1 - u.own].kills++;
+      const c = CARDS[u.id];
+      if (c.death && !u.mute) c.death(G, u);
+      for (const m of G.allies(u.own)) { const mc = CARDS[m.id]; if (mc.mate && !m.mute) mc.mate(G, m); }
+    }
+  }
+  const a = B.p[0].chef.hp <= 0, b = B.p[1].chef.hp <= 0;
+  if ((a || b) && !B.over) { B.over = 1; B.winner = a && b ? B.turn : a ? 1 : 0; ev('over', B.winner); }
+}
+
+/* ---------- Règles : cibles, cartes, attaques, pouvoir ---------- */
+function targetsOf(spec, i) {
+  const me = G.allies(i), op = G.foes(i);
+  if (spec === 'foe') return op.concat([G.chef(1 - i)]);
+  if (spec === 'foeUnit') return op;
+  if (spec === 'allyUnit') return me;
+  if (spec === 'ally') return me.concat([G.chef(i)]);
+  if (spec === 'unit') return op.concat(me);
+  return [];
+}
+function cardTargets(i, id) {
+  const c = CARDS[id];
+  if (!c.target) return [];
+  const t = targetsOf(c.target, i);
+  return c.tf ? t.filter(x => c.tf(x)) : t;
+}
+function whyNot(i, hi) {
+  const s = B.p[i], id = s.hand[hi];
+  if (!id) return 'Carte introuvable';
+  const c = CARDS[id];
+  if (B.over) return 'Le combat est terminé';
+  if (B.turn !== i) return 'Ce n’est pas ton tour';
+  if (c.cost > s.energy) return 'Pas assez d’Énergie';
+  if (c.type === 'hero' && s.board.length >= BOARD_MAX) return 'Terrain plein : ' + BOARD_MAX + ' héros maximum';
+  if (c.type === 'obj' && c.target && !cardTargets(i, id).length) return 'Aucune cible valable';
+  return '';
+}
+function playCard(i, hi, tuid) {
+  if (whyNot(i, hi)) return false;
+  const s = B.p[i], id = s.hand[hi], c = CARDS[id];
+  let t = null;
+  if (c.target) {
+    const ts = cardTargets(i, id);
+    t = ts.find(x => x.uid === tuid) || null;
+    if (!t && (c.type === 'obj' || ts.length)) return false;
+  }
+  s.energy -= c.cost; s.hand.splice(hi, 1);
+  ev('play', i, id);
+  if (c.type === 'hero') {
+    const u = mkUnit(id, loOf(i, id), i);
+    s.board.push(u); ev('sum', u.uid); B.st[i].hero++;
+    if (c.enter && (!c.target || t)) c.enter(G, u, t);
+  } else { B.st[i].obj++; c.play(G, kOf(s.lv), t, i); }
+  sweep();
+  return true;
+}
+const canAct = u => alive(u) && !u.sick && !u.stun && u.att < (u.d ? 2 : 1);
+const needsTarget = m => (m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.aoe);
+const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                              // Gelé : +1 Énergie
+const zoneOf = (i, m) => (m.aoe === 2 ? G.foes(i).concat([G.chef(1 - i)]) : G.foes(i));   // zone, ou zone totale
+function moveDmg(u, m, t) {
+  let d = m.p * (m.k === 'm' ? u.atq : u.tir) / 10;
+  if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
+  if (u.up) d *= 1.3;
+  if (u.weak) d *= 0.7;
+  if (t && !t.isChef) { d *= typeMult(m.t, utype(t)); if (t.vuln) d *= 1.3; }
+  return Math.max(1, Math.round(d));
+}
+function moveTargets(i, u, m) {
+  if (m.k === 's') return targetsOf(m.tg, i);
+  const op = G.foes(i);
+  if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
+  if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; }
+  return op;
+}
+function moveWhyNot(i, u, m) {
+  if (B.over) return 'Le combat est terminé';
+  if (B.turn !== i) return 'Ce n’est pas ton tour';
+  if (u.sick) return 'Vient d’arriver : il attaquera au prochain tour';
+  if (u.stun) return 'Sonné : il passe son tour';
+  if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
+  if (mcost(u, m) > B.p[i].energy) return u.frz && m.c <= B.p[i].energy ? 'Gelé : cette attaque coûte 1 Énergie de plus' : 'Pas assez d’Énergie';
+  if (m.aoe === 1 && !G.foes(i).length) return 'Aucun héros adverse';
+  if (m.ai === 'sum' && G.allies(i).length >= BOARD_MAX) return 'Terrain plein';
+  if (needsTarget(m) && !moveTargets(i, u, m).length) return 'Aucune cible valable';
+  return '';
+}
+function useMove(i, uid, mid, tuid) {
+  const u = find(uid), m = MOVES[mid];
+  if (!u || u.isChef || u.own !== i || !m || !u.mv.includes(mid) || moveWhyNot(i, u, m)) return false;
+  let t = null;
+  if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
+  B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++;
+  ev('mv', u.uid, mid, t ? t.uid : '');
+  if (m.k === 's') m.fx(G, u, t || u);
+  else {
+    for (const x of m.aoe ? zoneOf(i, m) : [t]) {
+      const nb = m.spl && !x.isChef ? G.near(x) : [];
+      if (m.pre) m.fx(G, u, x);
+      const tm = x.isChef ? 1 : typeMult(m.t, utype(x));
+      if (tm > 1) { ev('txt', x.uid, 'Super efficace !', 'sup'); B.st[i].sup++; } else if (tm < 1) ev('txt', x.uid, 'Peu efficace…', 'res');
+      let total = 0;
+      for (let h = 0; h < (m.hits || 1); h++) if (x.isChef || alive(x)) total += G.dmg(x, moveDmg(u, m, x));
+      if (!x.isChef && x.hp < 0) { const over = -x.hp; x.hp = 0; ev('txt', 'c' + x.own, 'Percée !', 'deb'); G.dmg(B.p[x.own].chef, over); }   // les dégâts en trop touchent le chef
+      if (m.fx && !m.pre) m.fx(G, u, x, total);
+      for (const n of nb) if (alive(n)) G.dmg(n, Math.max(1, Math.round(moveDmg(u, m, n) * m.spl)));   // éclats
+    }
+    const c = CARDS[u.id];
+    if (c.hit && !u.mute && alive(u)) c.hit(G, u, t);
+  }
+  sweep();
+  return true;
+}
+const powerOf = i => POWERS[CHEFS[B.p[i].chefId].pw];
+function powerWhyNot(i) {
+  const s = B.p[i], p = powerOf(i);
+  if (B.over) return 'Le combat est terminé';
+  if (B.turn !== i) return 'Ce n’est pas ton tour';
+  if (s.chef.used) return 'Pouvoir déjà utilisé ce tour';
+  if (s.energy < POWER_COST) return 'Il faut ' + POWER_COST + ' Énergie';
+  if (p.ok && !p.ok(G, i)) return 'Sans effet pour l’instant';
+  if (p.target && !targetsOf(p.target, i).length) return 'Aucune cible valable';
+  return '';
+}
+function usePower(i, tuid) {
+  if (powerWhyNot(i)) return false;
+  const s = B.p[i], p = powerOf(i);
+  let t = null;
+  if (p.target) { t = targetsOf(p.target, i).find(x => x.uid === tuid); if (!t) return false; }
+  s.energy -= POWER_COST; s.chef.used = 1; B.st[i].power++;
+  ev('pow', i, p.n);
+  p.use(G, i, t, s.plv, kOf(s.lv));
+  sweep();
+  return true;
+}
+function startTurn(i) {
+  const s = B.p[i];
+  if (s.emax < E_CAP) s.emax++;
+  s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
+  s.board.forEach(u => { u.sick = 0; u.att = 0; });
+  ev('turn', i);
+  G.draw(i, 1);
+  if (B.round >= SUDDEN) { const n = kOf(s.lv)(6 * (B.round - SUDDEN + 1)); ev('txt', 'c' + i, 'Mort subite !', 'deb'); s.chef.hp -= n; ev('dmg', 'c' + i, n); }
+  sweep();
+}
+function endTurn(i) {
+  if (B.over || B.turn !== i) return false;
+  const s = B.p[i];
+  for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
+  sweep();
+  for (const u of s.board) {
+    if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor / 2); }
+    if (u.brn > 0 && u.hp > 0) { u.hp -= u.brn; ev('dmg', u.uid, u.brn); u.brn = Math.floor(u.brn * 2 / 3); }
+    for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0) u[k]--;
+  }
+  sweep();
+  if (B.over) return true;
+  B.turn = 1 - i;
+  if (B.turn === B.first) B.round++;
+  startTurn(B.turn);
+  return true;
+}
+const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0 });
+/* cfg.sides[i] : { name, chefId, plv, hp, ai, deck: [ids], lo: { id: { lv, mv } } } */
+function newBattle(cfg) {
+  LOG = [];
+  B = {
+    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
+    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = kOf(lv)(d.hp || CHEF_HP); return {
+      name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0,
+      chef: { uid: 'c' + i, isChef: 1, own: i, hp, maxHp: hp, ar: 0, used: 0 },
+      deck: shuffle(d.deck.slice()), hand: [], board: [],
+    }; }),
+  };
+  B.first = cfg.first != null ? cfg.first : R(2);
+  B.turn = B.first;
+  B.p.forEach((s, i) => {
+    const n = i === B.first ? 3 : 4;
+    if (i !== B.first) s.bonus = 2;            // le second joueur reçoit +1 Énergie à ses deux premiers tours
+    for (let k = 0; k < 6 && !s.deck.slice(-n).some(id => CARDS[id].type === 'hero' && CARDS[id].cost <= 2); k++) shuffle(s.deck);
+    for (let j = 0; j < n; j++) { const c = s.deck.pop(); if (c) s.hand.push(c); }
+  });
+  startTurn(B.turn);
+  return B;
+}
+
+/* ---------- IA : joue un coup à la fois (aiAct renvoie false quand elle a fini) ---------- */
+const tval = u => (u.atq + u.tir) * 0.6 + (u.hp + u.ar) * 0.25 + (u.g ? 3 : 0) + (u.d ? 5 : 0) + (u.s ? 3 : 0);
+const best = (arr, f) => arr.slice().sort((a, b) => f(b) - f(a))[0] || null;
+function aiTarget(tag, list, n, i) {
+  const units = list.filter(x => !x.isChef), chef = list.find(x => x.isChef);
+  if (tag === 'dmg') {
+    if (chef && n >= chef.hp + chef.ar) return chef;
+    const kills = units.filter(u => !u.s && u.hp + u.ar <= n);
+    if (kills.length) return best(kills, tval);
+    return best(units.filter(u => !u.s), tval) || chef || units[0] || null;
+  }
+  if (tag === 'up') return best(units.filter(canAct), u => Math.max(u.atq, u.tir)) || best(units, u => Math.max(u.atq, u.tir));
+  if (tag === 'eqm') return best(units, u => u.atq);
+  if (tag === 'eqd') return best(units, u => u.tir);
+  if (tag === 'ar') { if (chef && chef.hp < chef.maxHp * 0.45) return chef; return best(units, u => (u.g ? 20 : 0) + tval(u)) || chef || null; }
+  if (tag === 'heal') return best(list.filter(x => x.maxHp > x.hp), x => (x.isChef ? 1.2 : 1) * (x.maxHp - x.hp));
+  if (tag === 'cleanse') return best(units.filter(u => u.stun || u.tor > 3 || u.weak), tval);
+  if (tag === 'stun') return best(units.filter(u => !u.stun), tval);
+  if (tag === 'frz') return best(units.filter(u => !u.frz && !u.stun), tval);
+  if (tag === 'brn') return best(units, u => tval(u) - u.brn);
+  if (tag === 'again') return best(units.filter(u => u.att > 0 && !u.stun), tval);
+  if (tag === 'tor') return best(units, u => tval(u) - u.tor);
+  if (tag === 'weak') return best(units.filter(u => !u.weak), tval) || best(units, tval);
+  return best(units, tval);
+}
+function aiCardPlan(i, hi) {
+  if (whyNot(i, hi)) return null;
+  const s = B.p[i], id = s.hand[hi], c = CARDS[id], k = kOf(s.lv);
+  if (c.aiok && !c.aiok(G, i)) return null;
+  if (!c.target) return { t: null };
+  const ts = cardTargets(i, id);
+  if (!ts.length) return c.type === 'hero' ? { t: null } : null;
+  const n = c.an ? k(c.an) : 0;
+  const t = aiTarget(c.ai, ts, n, i);
+  if (!t) return c.type === 'hero' ? { t: ts[0].uid } : null;
+  if (c.type === 'obj') {
+    if (c.ai === 'dmg') {
+      const kill = !t.isChef && !t.s && t.hp + t.ar <= n * (t.vuln ? 1.3 : 1), lethal = t.isChef && n >= t.hp + t.ar;
+      if (!kill && !lethal && (t.isChef ? t.hp > 40 && s.hand.length < 6 : tval(t) < 14 && s.hand.length < 6)) return null;
+    }
+    if (c.ai === 'heal' && t.maxHp - t.hp < k(14)) return null;
+    if (c.ai === 'up' && !canAct(t) && id !== 'survolt') return null;
+    if (['stun', 'steal', 'tor', 'frz', 'brn'].includes(c.ai) && tval(t) < 13) return null;
+  }
+  return { t: t.uid };
+}
+function aiPowerPlan(i) {
+  if (powerWhyNot(i)) return null;
+  const p = powerOf(i), s = B.p[i], pw = CHEFS[s.chefId].pw;
+  if (!p.target) return { t: null, v: pw === 'drones' ? 9 : pw === 'neant' || pw === 'incendie' ? G.foes(i).length * 3 : s.chef.hp < s.chef.maxHp * 0.5 ? 7 : 3 };
+  const n = p.an ? kOf(s.lv)(p.an(s.plv)) : 0;
+  const t = aiTarget(p.ai, targetsOf(p.target, i), n, i);
+  if (!t) return null;
+  let v = 4;
+  if (p.ai === 'dmg') v = t.isChef ? (n >= t.hp + t.ar ? 1000 : n * 0.6) : !t.s && n >= t.hp + t.ar ? tval(t) + 6 : n * 0.7;
+  else if (p.ai === 'ar') v = t.g ? 7 : 5;
+  else if (p.ai === 'weak') v = tval(t) * 0.35 + (s.plv > 1 ? 4 : 0);
+  return { t: t.uid, v };
+}
+/* Note d'un coup d'attaque : dégâts utiles, K.O., valeur des statuts, moins le prix en Énergie. */
+function aiMoveScore(i, u, m, t, rush) {
+  const cost = mcost(u, m) * 3.2;
+  if (m.k !== 's') {
+    let sc = 0;
+    if (m.spl && t && !t.isChef) for (const n of G.near(t)) sc += Math.min(moveDmg(u, m, n) * m.spl, n.hp + n.ar) * 0.8;
+    for (const x of m.aoe ? zoneOf(i, m) : [t]) {
+      const d = moveDmg(u, m, x) * (m.hits || 1);
+      if (x.isChef) sc += d * 0.8 + (d >= x.hp + x.ar ? 1000 : 0) + (rush ? 500 : 0) + (x.hp <= 35 ? d * 0.3 : 0);
+      else if (x.s) sc += m.hits ? d * 0.4 : 2;
+      else { const kill = d >= x.hp + x.ar; sc += Math.min(d, x.hp + x.ar) * 0.9 + (kill ? tval(x) + 4 + (d - x.hp - x.ar) * 0.8 : 0) + (x.g ? 1 : 0); }
+    }
+    return sc + (m.fx ? 1.5 : 0) - cost;
+  }
+  const a = m.ai, later = G.allies(i).filter(x => x !== u && canAct(x)).length;
+  if (a === 'stun') return (t.stun ? -9 : tval(t) * 0.7) - cost;
+  if (a === 'tor') return (t.tor > 4 ? 1 : Math.min(G.sc(u, 12), t.hp)) - cost;
+  if (a === 'vuln') return (t.vuln ? -9 : 3 + later * 3) - cost;
+  if (a === 'weak') return (t.weak ? -9 : tval(t) * 0.35) - cost;
+  if (a === 'up') return (t.up ? -9 : t === u ? 2 : canAct(t) ? 8 : 4) - cost;
+  if (a === 'upself') return (u.up ? -9 : 4.5) - cost;
+  if (a === 'ar') return (t.g ? 8 : 5) - cost;
+  if (a === 'garde') return (u.g ? 3 : G.allies(i).some(x => x.g) ? 5 : 8) - cost;
+  if (a === 'heal') return Math.min(t.maxHp - t.hp, G.sc(u, 10)) * 0.8 - cost;
+  if (a === 'sum') return 8 - cost;
+  if (a === 'brn') return (t.brn > 4 ? 1 : Math.min(G.sc(u, 10), t.hp)) - cost;
+  if (a === 'brnall') return G.foes(i).reduce((n, x) => n + Math.min(G.sc(u, 5), x.hp) * 0.8, 0) - cost;
+  if (a === 'frz') return (t.frz || t.stun ? -9 : tval(t) * 0.3 + 2) - cost;
+  if (a === 'shield') return (t.s ? -9 : 6 + (t.g ? 2 : 0)) - cost;
+  return 1 - cost;
+}
+function aiMovePlan(i) {
+  const s = B.p[i], mine = G.allies(i).filter(canAct);
+  if (!mine.length) return null;
+  const chef = G.chef(1 - i), guard = G.foes(i).some(x => x.g), smart = s.ai !== 1;
+  // Peut-on achever le chef adverse ce tour-ci ?
+  let face = 0;
+  for (const u of mine) {
+    let b = 0;
+    for (const id of u.mv) { const m = MOVES[id]; if (m.k === 's' || m.aoe || mcost(u, m) > s.energy || (m.k === 'm' && guard)) continue; b = Math.max(b, moveDmg(u, m, chef) * (m.hits || 1)); }
+    face += b * ((u.d ? 2 : 1) - u.att);
+  }
+  const rush = smart && face >= chef.hp + chef.ar;
+  let bp = null, bs = 0.01;
+  for (const u of mine) for (const id of u.mv) {
+    const m = MOVES[id];
+    if (moveWhyNot(i, u, m)) continue;
+    for (const t of needsTarget(m) ? moveTargets(i, u, m) : [null]) {
+      let sc = aiMoveScore(i, u, m, t, rush);
+      if (!smart) sc += R(8);
+      if (sc > bs) { bs = sc; bp = { u: u.uid, m: id, t: t ? t.uid : null }; }
+    }
+  }
+  return bp;
+}
+function aiAct(i) {
+  if (B.over || B.turn !== i) return false;
+  const s = B.p[i];
+  const order = s.hand.map((h, hi) => hi).sort((a, b) => {
+    const x = CARDS[s.hand[a]], y = CARDS[s.hand[b]];
+    return (y.type === 'hero' ? 10 : 0) + y.cost - (x.type === 'hero' ? 10 : 0) - x.cost;
+  });
+  for (const hi of order) { const pl = aiCardPlan(i, hi); if (pl && playCard(i, hi, pl.t)) return true; }
+  // Le pouvoir passe avant les attaques s'il vaut ses 2 Énergie, sinon il ramasse l'Énergie restante.
+  const pp = aiPowerPlan(i);
+  if (pp && pp.v >= 7 && usePower(i, pp.t)) return true;
+  const mp = aiMovePlan(i);
+  if (mp && useMove(i, mp.u, mp.m, mp.t)) return true;
+  const p2 = aiPowerPlan(i);
+  if (p2 && usePower(i, p2.t)) return true;
+  return false;
+}
+
+/* ---------- Sérialisation compacte pour le duel en ligne (toujours un état complet) ---------- */
+const UF = ['sick', 'g', 'c', 'd', 's', 'mute'];
+function pack() {
+  return {
+    t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner,
+    p: B.p.map(s => ({
+      c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus], d: s.deck.join(' '), h: s.hand.join(' '),
+      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz]),
+    })),
+  };
+}
+/* Reconstruit un état à partir de données reçues : tout est vérifié, une exception signale un message invalide. */
+function unpack(o, keep) {
+  const int = (v, a, b) => { if (typeof v !== 'number' || !isFinite(v)) throw new Error('nombre'); return clamp(Math.round(v), a, b); };
+  const ids = (s, max) => {
+    if (typeof s !== 'string' || s.length > 600) throw new Error('cartes');
+    const a = s ? s.split(' ').slice(0, max) : [];
+    a.forEach(id => { if (!(id in CARDS)) throw new Error('carte inconnue'); });
+    return a;
+  };
+  if (!o || typeof o !== 'object' || !Array.isArray(o.p) || o.p.length !== 2) throw new Error('forme');
+  const nb = { mode: keep.mode, me: keep.me, info: keep.info, st: keep.st, turn: int(o.t, 0, 1), round: int(o.r, 1, 999), first: int(o.f, 0, 1), n: int(o.n, 0, 1e6), over: o.o ? 1 : 0, winner: int(o.w, -1, 1) };
+  nb.p = o.p.map((s, i) => {
+    const k = keep.p[i];
+    if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > BOARD_MAX) throw new Error('camp');
+    return {
+      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2),
+      chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0 },
+      deck: ids(s.d, 40), hand: ids(s.h, HAND_MAX),
+      board: s.b.map(a => {
+        if (!Array.isArray(a) || typeof a[1] !== 'string' || !(a[1] in CARDS) || CARDS[a[1]].type !== 'hero' || typeof a[15] !== 'string' || a[15].length > 8) throw new Error('héros');
+        const f = int(a[8], 0, 63), mvs = a[15].match(/../g) || [];
+        if (mvs.some(m => !(m in MOVES))) throw new Error('attaque inconnue');
+        const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), tir: int(a[6], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9) };
+        UF.forEach((key, j) => { if (f & (1 << j)) u[key] = 1; });
+        if (!u.sick) u.sick = 0;
+        return u;
+      }),
+    };
+  });
+  return nb;
+}

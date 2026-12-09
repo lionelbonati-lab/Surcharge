@@ -1,0 +1,734 @@
+'use strict';
+/* ============ Combat : affichage, saisie, IA pas à pas, duel sur le même écran et duel en ligne ============ */
+
+let SEL = null;        // sélection en cours : { kind: 'card', hi } | { kind: 'unit', uid } | { kind: 'move', uid, mid } | { kind: 'power' }
+let BUSY = false;      // une animation ou le tour adverse est en cours
+let VIEW = 0;          // camp affiché en bas de l'écran
+let PASSING = false;   // écran « passe l'appareil » du duel à deux
+const RECT = {};       // dernière position connue de chaque héros et chef, pour les effets
+
+/* ---------- Lancement d'un combat ---------- */
+function mySide(f, arena) {
+  const deck = deckOf(f).slice(), ch = FACTIONS[f].chef;
+  return { name: myName(), chefId: ch, plv: plvOf(ch), deck, lo: myLo(deck, arena) };
+}
+function needDeck(f) { if (deckOk(f)) return true; toast(`Le deck ${FACTIONS[f].n} doit compter ${DECK_SIZE} cartes.`); return false; }
+function startBattle(cfg) {
+  newBattle(cfg);
+  VIEW = cfg.mode === 'net' ? cfg.me : cfg.mode === 'local' ? B.turn : 0;
+  SEL = null; BUSY = true; PASSING = false;
+  for (const k in RECT) delete RECT[k];
+  go('battle');
+  return kickoff();
+}
+async function kickoff() {
+  BUSY = true;
+  SFX.play('ult');
+  await splash(B.info.title, B.info.color);
+  LOG = [];
+  BUSY = false;
+  if (B.mode === 'local') { PASSING = true; draw(); return; }
+  await after();
+}
+ACT.fight = el => {
+  const s = STORY.find(x => x.id === el.dataset.id);
+  if (!s) return;
+  const ch = CHEFS[s.chef], p = POWERS[ch.pw], tc = {};
+  s.deck.forEach(id => { const c = CARDS[id]; if (c.type === 'hero') tc[c.ty] = (tc[c.ty] || 0) + 1; });
+  const types = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 3);
+  openModal(`${mhead(esc(ch.n))}
+    <div class="sheet"><div class="prefig">${figure(ch.art)}</div>
+    <div class="sh-info"><p class="quote">${s.say}</p>
+      <p>Héros de niveau <b>${s.lv}</b> · chef à <b>${kOf(s.lv)(s.hp)} PV</b> · pouvoir : ${p.n}.</p>
+      <div class="row"><span class="lbl">Ses héros</span>${types.map(tyChip).join('')}</div>
+      <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n} · niv. ${deckLv(f)}</button>`).join('')}</div>
+      <p class="muted">Récompense : ${META.done[s.id] ? Math.round(s.rw.sh / 4) + ' Éclats (déjà battu)' : `${s.rw.sh} Éclats et ${s.rw.b} booster${s.rw.b > 1 ? 's' : ''}`}.</p>
+      <button class="btn primary big" data-act="gostory" data-id="${s.id}">Combattre !</button></div></div>`, true);
+};
+ACT.prefac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.fight(el); };
+ACT.gostory = el => {
+  const s = STORY.find(x => x.id === el.dataset.id), f = META.fac;
+  if (!s || !needDeck(f)) return;
+  const ch = CHEFS[s.chef];
+  startBattle({
+    mode: 'story', me: 0, first: s.id === 's1' ? 0 : undefined,
+    info: { kind: 'story', sid: s.id, fac: f, deck: deckOf(f).slice(), oppLv: s.lv, act: s.ch, title: ch.n + ' !', color: '#e8392f' },
+    sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv) }],
+  });
+};
+ACT.playai = () => {
+  const f = META.fac;
+  if (!needDeck(f)) return;
+  const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
+  startBattle({
+    mode: 'ai', me: 0, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
+    sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
+  });
+};
+ACT.playlocal = () => {
+  const f = META.fac, g = DU.p2, arena = DU.rule === 'arena';
+  if (!needDeck(f) || !needDeck(g)) return;
+  const s2 = mySide(g, arena);
+  s2.name = 'Joueur 2';
+  startBattle({ mode: 'local', me: 0, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
+};
+
+/* ---------- Affichage ---------- */
+const canPlay = () => !!B && !B.over && !BUSY && !PASSING && B.turn === VIEW && !B.p[VIEW].ai && (B.mode !== 'net' || B.turn === B.me);
+function targetSet() {
+  const m = new Map();
+  if (!SEL || !canPlay()) return m;
+  if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi]; if (id) cardTargets(VIEW, id).forEach(t => m.set(t.uid, '')); }
+  else if (SEL.kind === 'power') { const p = powerOf(VIEW); if (p.target) targetsOf(p.target, VIEW).forEach(t => m.set(t.uid, '')); }
+  else if (SEL.kind === 'move') {
+    const u = find(SEL.uid), mv = MOVES[SEL.mid];
+    if (u && needsTarget(mv)) moveTargets(VIEW, u, mv).forEach(t => {
+      if (mv.k === 's') { m.set(t.uid, ''); return; }
+      const tm = t.isChef ? 1 : typeMult(mv.t, utype(t));
+      m.set(t.uid, `<b>−${moveDmg(u, mv, t) * (mv.hits || 1)}</b>${tm > 1 ? '<i class="sup">super efficace</i>' : tm < 1 ? '<i class="res">peu efficace</i>' : ''}${mv.spl && !t.isChef && G.near(t).length ? '<i>+ éclats</i>' : ''}`);
+    });
+  }
+  return m;
+}
+const chip = (k, n) => `<span class="chip" style="--c:${STATUS[k][3]}">${icon(STATUS[k][2])}${n || ''}</span>`;
+function chipsHTML(u) {
+  let h = '';
+  for (const k of 'gcds') if (u[k]) h += `<span class="chip kw">${icon(KW[k][2])}</span>`;
+  if (u.stun) h += chip('stun');
+  if (u.tor) h += chip('tor', u.tor);
+  if (u.weak) h += chip('weak');
+  if (u.vuln) h += chip('vuln');
+  if (u.up) h += chip('up');
+  if (u.brn) h += chip('brn', u.brn);
+  if (u.frz) h += chip('frz');
+  if (u.sick && !u.stun) h += '<span class="chip zz">zz</span>';
+  return h;
+}
+function unitHTML(u, tg, mine, ok) {
+  const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
+  const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : ''].filter(Boolean).join(' ');
+  return `<button class="${cls}" data-act="unit" data-uid="${u.uid}" style="--tc:${T.c}">
+    <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
+    <span class="u-fig">${figure(c.art)}</span>
+    <span class="u-name">${esc(c.name)}</span>
+    <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
+    <span class="u-st"><b>${icon('fist')}${u.atq}</b><b>${icon('target')}${u.tir}</b></span>
+    <span class="sts">${chipsHTML(u)}</span>
+    ${prev ? `<span class="u-prev">${prev}</span>` : ''}
+  </button>`;
+}
+function rowHTML(i, tg) {
+  const mine = i === VIEW, ok = canPlay(), b = B.p[i].board;
+  return b.map(u => unitHTML(u, tg, mine, ok)).join('') + '<span class="slot"></span>'.repeat(Math.max(0, BOARD_MAX - b.length));
+}
+function stripHTML(i, mine, tg) {
+  const s = B.p[i], ch = CHEFS[s.chefId], p = powerOf(i), c = s.chef, hp = Math.max(0, c.hp);
+  const left = `<span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>
+    <div class="pbars"><div class="bname">${esc(s.name)}${s.name !== ch.n ? ` <small>${ch.n}</small>` : ''}</div>
+    <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div></div>`;
+  const tgt = tg.has('c' + i) ? ' tgt' : '';
+  if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}">${left}
+    <span class="pile">Main<b>${s.hand.length}</b></span><span class="pile">Deck<b>${s.deck.length}</b></span><span class="energy mini">${s.energy}</span>
+    <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
+  const ok = canPlay(), why = powerWhyNot(i);
+  return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}">${left}
+    <span class="pile dk">Deck<b>${s.deck.length}</b></span>
+    <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>2</i></button>
+    <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>
+    <button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></div>`;
+}
+function midHTML() {
+  const mineTurn = B.turn === VIEW;
+  let hint;
+  if (NET.on && NET.note) hint = NET.note;
+  else if (NET.on && NET.away) hint = 'Ton adversaire ne répond plus. Tu peux réclamer la victoire depuis le menu ☰.';
+  else if (!canPlay()) hint = B.over || mineTurn ? '' : `${esc(B.p[B.turn].name)} joue…`;
+  else if (!SEL) hint = 'Joue une carte, ou touche un héros pour attaquer.';
+  else if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi], c = CARDS[id]; hint = `<b>${esc(c.name)}</b> : ${c.target && cardTargets(VIEW, id).length ? 'choisis une cible.' : 'touche-la encore pour la jouer.'}`; }
+  else if (SEL.kind === 'power') hint = `<b>${powerOf(VIEW).n}</b> : choisis une cible.`;
+  else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
+  else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
+  return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>`;
+}
+function handHTML(i) {
+  const s = B.p[i], ok = canPlay();
+  return `<div class="hand">${s.hand.map((id, hi) => cardHTML(id, { act: 'hand', lv: CARDS[id].type === 'hero' ? loOf(i, id).lv : s.lv, cls: (ok && !whyNot(i, hi) ? '' : 'off') + (SEL && SEL.kind === 'card' && SEL.hi === hi ? ' sel' : ''), attr: ` data-hi="${hi}"` })).join('')}</div>`;
+}
+function moveBtn(u, id, mine) {
+  const m = MOVES[id], T = TYPES[m.t], why = mine ? moveWhyNot(u.own, u, m) : '';
+  const base = m.k === 's' ? '' : moveDmg(u, m, null) + (m.hits ? ' ×' + m.hits : '') + (m.aoe === 2 ? ' · zone totale' : m.aoe ? ' · zone' : m.spl ? ' · éclats' : '');
+  return `<button class="mvb${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}">
+    <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
+    <span class="mv-n">${esc(m.n)}</span>
+    <span class="mv-i">${icon(KIND[m.k][1])}${KIND[m.k][0]} · ${T.n}${base ? ` · <b>${base}</b>` : ''}</span>
+    <small>${esc(why || moveText(m, u.lv) || (m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
+  </button>`;
+}
+function movePanelHTML() {
+  const u = find(SEL.uid), c = CARDS[u.id], mine = u.own === VIEW && canPlay();
+  const kws = c.kw && !u.mute ? c.kw.split('').filter(k => u[k]).map(k => KW[k][0]).join(', ') : '';
+  const tal = u.mute ? 'Talent effacé.' : [kws, cardText(c, u.lv)].filter(Boolean).join('. ') || 'Pas de talent particulier.';
+  return `<div class="mpanel">
+    <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
+    <div class="mp-tal">${esc(tal)}</div>
+    <div class="mp-grid">${u.mv.map(id => moveBtn(u, id, mine)).join('')}</div>
+  </div>`;
+}
+function layoutHand() {
+  const h = $('.hand', SCREEN);
+  if (!h) return;
+  const cards = $$('.card', h), n = cards.length;
+  if (!n) return;
+  const w = cards[0].offsetWidth, ov = n > 1 ? Math.max(-10, Math.ceil((n * w - (h.clientWidth - 14)) / (n - 1))) : 0;
+  cards.forEach((c, i) => {
+    const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+    c.style.setProperty('--ov', ov + 'px'); c.style.setProperty('--r', (t * Math.min(12, n * 2)).toFixed(1) + 'deg'); c.style.setProperty('--y', Math.round(t * t * 26) + 'px');
+    c.style.transformOrigin = Math.round((t + 0.5) * 100) + '% 100%';   // une carte agrandie reste dans l'écran
+  });
+}
+SCR.battle = el => {
+  if (!B) { go('hub'); return; }
+  if (PASSING) {
+    el.innerHTML = `<div class="page end"><h1>${esc(B.p[B.turn].name)}</h1><p class="narr">À toi de jouer. Prends l’appareil, puis touche « Prêt » : ta main reste cachée jusque-là.</p><button class="btn primary big" data-act="ready">Prêt</button></div>`;
+    return;
+  }
+  if (SEL && SEL.uid && !find(SEL.uid)) SEL = null;
+  if (SEL && SEL.kind === 'card' && !B.p[VIEW].hand[SEL.hi]) SEL = null;
+  const m = VIEW, o = 1 - m, tg = targetSet();
+  el.innerHTML = `<div class="battle" style="background-image:url('${skyline(B.info.act || 2)}')">
+    ${stripHTML(o, false, tg)}
+    <div class="brow foe">${rowHTML(o, tg)}</div>
+    <div class="bmid">${midHTML()}</div>
+    <div class="brow me">${rowHTML(m, tg)}</div>
+    ${stripHTML(m, true, tg)}
+    <div class="handwrap">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>
+  </div>`;
+  layoutHand();
+};
+
+/* ---------- Effets ---------- */
+function snap() { $$('[data-uid]', SCREEN).forEach(el => { const r = el.getBoundingClientRect(); if (r.width) RECT[el.dataset.uid] = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; }); }
+const at = uid => RECT[uid] || { x: innerWidth / 2, y: innerHeight / 2, h: 60 };
+function floatAt(uid, text, cls) {
+  const p = at(uid), d = document.createElement('div');
+  d.className = 'float ' + cls; d.textContent = text;
+  d.style.left = clamp(p.x + (Math.random() * 30 - 15), 70, innerWidth - 70) + 'px';
+  d.style.top = (p.y - (cls.startsWith('txt') ? p.h * 0.28 : 0) + (Math.random() * 14 - 7)) + 'px';
+  FXL.appendChild(d); setTimeout(() => d.remove(), 980);
+}
+function burstAt(uid, text, cls) {
+  const p = at(uid), w = document.createElement('div');
+  w.className = 'burstw ' + (cls || ''); w.innerHTML = `<div class="burst">${esc(text)}</div>`;
+  w.style.left = p.x + 'px'; w.style.top = p.y + 'px';
+  FXL.appendChild(w); setTimeout(() => w.remove(), 640);
+}
+function bump(uid, cls) { const el = SCREEN.querySelector(`[data-uid="${uid}"]`); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function shake() { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
+function reveal(id, i) {
+  const d = document.createElement('div');
+  d.className = 'reveal'; d.innerHTML = cardHTML(id, { lv: CARDS[id].type === 'hero' ? loOf(i, id).lv : B.p[i].lv });
+  FXL.appendChild(d); setTimeout(() => d.remove(), 950);
+}
+/* Petits effets dessinés dans la couche #fx (Web Animations, sans bibliothèque). */
+const CALM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+function fxDiv(cls, x, y) { const d = document.createElement('div'); d.className = cls; d.style.left = x + 'px'; d.style.top = y + 'px'; FXL.appendChild(d); return d; }
+function anim(el, frames, ms, ease) {
+  try { const a = el.animate(frames, { duration: ms, easing: ease || 'ease-out', fill: 'forwards' }); a.onfinish = () => el.remove(); }
+  catch (e) { setTimeout(() => el.remove(), ms); }
+}
+const later = (ms, f) => setTimeout(() => { if (CUR === 'battle') f(); }, ms);
+function sparks(uid, color, n, spread) {
+  if (CALM) return;
+  const p = at(uid);
+  for (let j = 0; j < n; j++) {
+    const d = fxDiv('spark', p.x, p.y), a = Math.random() * Math.PI * 2, r = (spread || 50) * (0.5 + Math.random() * 0.7);
+    d.style.background = color;
+    anim(d, [{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 }], 380 + Math.random() * 220);
+  }
+}
+function ring(uid, color, big) {
+  const p = at(uid), d = fxDiv('ring', p.x, p.y);
+  d.style.borderColor = color; d.style.color = color;
+  anim(d, [{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 1 }, { transform: `translate(-50%, -50%) scale(${big ? 2.4 : 1.5})`, opacity: 0 }], big ? 520 : 420);
+}
+function proj(from, to, color, ms, big) {
+  const a = at(from), b = at(to), d = fxDiv('proj' + (big ? ' big' : ''), a.x, a.y), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  d.style.setProperty('--c', color);
+  anim(d, [{ transform: `translate(-50%, -50%) rotate(${ang}deg) scale(.5)` }, { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) rotate(${ang}deg) scale(1.15)` }], ms, 'cubic-bezier(.45, 0, .9, .55)');
+}
+function slash(uid, color, flip) {
+  const p = at(uid), d = fxDiv('slash', p.x, p.y), r = flip ? 35 : -35;
+  d.style.setProperty('--c', color);
+  anim(d, [{ transform: `translate(-50%, -50%) rotate(${r}deg) scaleX(0)`, opacity: 1 }, { transform: `translate(-50%, -50%) rotate(${r}deg) scaleX(1)`, opacity: 1, offset: .45 }, { transform: `translate(-50%, -50%) rotate(${r}deg) scaleX(1.15)`, opacity: 0 }], 330);
+}
+function sweepRow(side, color) {
+  if (CALM) return;
+  const row = SCREEN.querySelector(side === VIEW ? '.brow.me' : '.brow.foe');
+  if (!row) return;
+  const r = row.getBoundingClientRect(), d = fxDiv('wave', r.left, r.top + r.height / 2);
+  d.style.setProperty('--c', color); d.style.height = r.height * 1.1 + 'px';
+  anim(d, [{ transform: 'translate(-50%, -50%) scaleX(.4)', opacity: 0 }, { opacity: .95, offset: .2 }, { transform: `translate(calc(-50% + ${r.width}px), -50%) scaleX(1.2)`, opacity: 0 }], 560, 'ease-in-out');
+}
+function flashScreen(color, ms) { if (CALM) return; const d = fxDiv('flash', 0, 0); d.style.background = color; anim(d, [{ opacity: .5 }, { opacity: 0 }], ms || 300); }
+function banner(text, color) {
+  const d = fxDiv('banner', innerWidth / 2, innerHeight / 2);
+  d.style.setProperty('--c', color); d.innerHTML = `<span>${esc(text)}</span>`;
+  anim(d, [{ transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(0)', opacity: 0 }, { transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(1)', opacity: 1, offset: .16 },
+    { transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(1)', opacity: 1, offset: .78 }, { transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(1.06)', opacity: 0 }], 950);
+}
+function lungeTo(uid, tuid) {
+  const el = SCREEN.querySelector(`[data-uid="${uid}"]`);
+  if (!el || !tuid) return;
+  const a = at(uid), b = at(tuid);
+  try { el.animate([{ transform: 'none' }, { transform: `translate(${(b.x - a.x) * .38}px, ${(b.y - a.y) * .38}px) scale(1.1) rotate(${b.x > a.x ? 4 : -4}deg)`, offset: .45 }, { transform: 'none' }], { duration: 330, easing: 'ease-out' }); } catch (e) {}
+}
+/* Côté d'un héros (0 ou 1), lu sur l'ancien terrain : le moteur a peut-être déjà retiré ce héros. */
+function sideOf(uid) {
+  if (uid[0] === 'c') return +uid[1];
+  const el = SCREEN.querySelector(`[data-uid="${uid}"]`);
+  return el && el.classList.contains('foe') ? 1 - VIEW : VIEW;
+}
+function moveFx(e) {
+  const m = MOVES[e[2]], col = TYPES[m.t].c, src = e[1], own = sideOf(src), t = e[3], big = m.c >= 3;
+  floatAt(src, m.n + ' !', 'txt mvn' + (big ? ' ult' : ''));
+  SFX.play(m.k === 'm' ? 'hit' : m.k === 'd' ? 'zap' : 'buff');
+  if (big) flashScreen(col, 320);
+  if (m.k === 's') {
+    const to = t || src;
+    bump(src, 'lunge');
+    if (t && t !== src) proj(src, t, col, 230);
+    later(t && t !== src ? 230 : 0, () => { ring(to, col); sparks(to, col, 8, 40); });
+    return 380;
+  }
+  if (m.aoe) {
+    bump(src, 'lunge');
+    const tg = $$(own === VIEW ? '.brow.foe .unit' : '.brow.me .unit', SCREEN).map(x => x.dataset.uid);
+    if (m.aoe === 2) tg.push('c' + (1 - own));
+    sweepRow(1 - own, col);
+    tg.forEach((x, j) => { if (m.k === 'd') proj(src, x, col, 230 + j * 45); later(230 + j * 45, () => sparks(x, col, 7, 50)); });
+    if (m.aoe === 2) later(300, shake);
+    return 470;
+  }
+  const hit = m.k === 'm' ? 150 : 260;
+  if (m.k === 'm') { lungeTo(src, t); later(hit, () => { slash(t, col); sparks(t, col, 8, 55); }); if (m.hits > 1) later(hit + 120, () => slash(t, '#ffffff', true)); }
+  else { bump(src, 'lunge'); proj(src, t, col, hit, big); later(hit, () => sparks(t, col, 9, 60)); }
+  if (m.spl) later(hit + 20, () => { ring(t, col, true); shake(); });
+  return big ? 430 : 350;
+}
+function playFx(e) {
+  SFX.play('card');
+  if (e[1] !== VIEW) { reveal(e[2], e[1]); return 900; }
+  const el = SCREEN.querySelector(`.hand .card.sel[data-id="${e[2]}"]`) || SCREEN.querySelector(`.hand .card[data-id="${e[2]}"]`);
+  if (!el) return 120;
+  const row = SCREEN.querySelector(CARDS[e[2]].type === 'hero' ? '.brow.me' : '.bmid'), a = el.getBoundingClientRect(), b = row ? row.getBoundingClientRect() : a;
+  try {
+    el.style.zIndex = 30;
+    el.animate([{ transform: getComputedStyle(el).transform === 'none' ? 'none' : getComputedStyle(el).transform, opacity: 1 },
+      { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.45) rotate(8deg)`, opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+  } catch (x) { el.style.visibility = 'hidden'; }
+  return 260;
+}
+/* Montre un événement du moteur et renvoie le temps à attendre avant le suivant. */
+function showEv(e) {
+  const k = e[0];
+  if (k === 'dmg') {
+    floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', 4, 35);
+    SFX.play(e[1][0] === 'c' ? 'hurt' : 'hit'); if (e[1][0] === 'c' && e[2] >= 8) shake();
+    return 150;
+  }
+  if (k === 'heal') { floatAt(e[1], '+' + e[2], 'heal'); ring(e[1], '#6df09a'); SFX.play('buff'); return 120; }
+  if (k === 'txt') {
+    floatAt(e[1], e[2], 'txt ' + (e[3] || ''));
+    if (e[3] === 'sup') { burstAt(e[1], pick(ONO)); flashScreen('#ffffff', 160); }
+    return e[3] === 'sup' ? 200 : 100;
+  }
+  if (k === 'mv') return moveFx(e);
+  if (k === 'play') return playFx(e);
+  if (k === 'pow') {
+    const ch = CHEFS[B.p[e[1]].chefId], col = ch.f ? FACTIONS[ch.f].c : '#e8392f';
+    banner(e[2] + ' !', col); flashScreen(col, 380); ring('c' + e[1], col, true); SFX.play('ult');
+    return 560;
+  }
+  if (k === 'die') {
+    burstAt(e[1], 'K.O. !', 'ko'); sparks(e[1], '#16131f', 10, 70);
+    const el = SCREEN.querySelector(`[data-uid="${e[1]}"]`); if (el) el.classList.add('ko');
+    SFX.play('hurt');
+    return 330;
+  }
+  if (k === 'sum') { bump(e[1], 'pop'); ring(e[1], '#ffffff'); return 130; }
+  if (k === 'gone') return 120;
+  if (k === 'turn') {
+    SFX.play('draw');
+    if (B.mode !== 'local') { if (e[1] === VIEW) banner('À toi !', '#ffd21f'); else if (B.round > 1 || e[1] !== B.first) banner('Tour adverse', '#8a3ffc'); }
+    return 320;
+  }
+  return 0;
+}
+async function flush(evs) {
+  evs = evs || LOG; LOG = [];
+  if (CUR !== 'battle') return;
+  /* Les effets se jouent sur l'ancien terrain (chaque héros est encore à sa place), puis l'écran se met à jour.
+     Une arrivée ou un changement de tour force la mise à jour avant la suite. */
+  snap();
+  $$('.tgt, .unit.sel, .pw.sel', SCREEN).forEach(el => el.classList.remove('tgt', 'sel'));
+  $$('.u-prev', SCREEN).forEach(el => el.remove());
+  let t = 0, fresh = false;
+  for (const e of evs) {
+    if (CUR !== 'battle' || t > 7000) break;
+    if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) { fresh = true; draw(); snap(); }
+    const d = showEv(e);
+    if (d) { await sleep(d); t += d; }
+  }
+  if (CUR === 'battle') { draw(); snap(); }
+}
+
+/* ---------- Déroulement ---------- */
+async function doAct(fn) {
+  if (!canPlay()) return;
+  LOG = [];
+  if (!fn()) { SFX.play('nope'); return; }
+  const evs = LOG.slice();
+  SEL = null; BUSY = true;
+  if (B.mode === 'net') netSend(evs);
+  await flush(evs);
+  BUSY = false;
+  await after();
+}
+async function after() {
+  if (!B || CUR !== 'battle') return;
+  if (B.over) return endBattle();
+  if (B.mode === 'local' && VIEW !== B.turn) { PASSING = true; SEL = null; draw(); return; }
+  if (B.p[B.turn].ai) return aiLoop();
+  draw();
+}
+async function aiLoop() {
+  BUSY = true; draw();
+  await sleep(550);
+  while (B && !B.over && B.p[B.turn].ai && CUR === 'battle') {
+    const i = B.turn;
+    LOG = [];
+    const acted = aiAct(i);
+    if (!acted) endTurn(i);
+    await flush();
+    if (!acted) break;
+    await sleep(380);
+  }
+  BUSY = false;
+  await after();
+}
+function settle() {
+  const me = B.mode === 'net' ? B.me : 0, win = B.winner === me, info = B.info, st = B.st[me], f = info.fac, c = META.cnt;
+  const add = (k, n) => { c[k] = (c[k] || 0) + n; };
+  const r = { win, sh: 0, bo: 0, ups: [], unlock: '', back: info.kind === 'story' ? 'story' : 'duel', retry: '', title: win ? 'Victoire !' : 'Défaite', sub: '' };
+  add('play_hero', st.hero); add('play_obj', st.obj); add('moves', st.moves); add('super', st.sup); add('power', st.power); add('kills', st.kills);
+  if (info.kind !== 'story') { add('duels', 1); if (win) add('duelwins', 1); }
+  if (win) { add('wins', 1); add('wins_' + f, 1); const d = daily(); if (d.w < DAILY.g) d.w++; }
+  if (info.kind === 'story') {
+    const s = STORY.find(x => x.id === info.sid), ch = CHEFS[s.chef];
+    if (!win) { r.retry = s.id; r.sub = `${ch.n} tient encore le quartier. Tes héros gagnent tout de même de l’expérience : entraîne-les, change de faction ou revois ton deck.`; }
+    else if (META.done[s.id]) { r.sh = Math.round(s.rw.sh / 4); r.sub = `${ch.n} mord la poussière, une fois de plus.`; }
+    else {
+      META.done[s.id] = 1; r.sh = s.rw.sh; r.bo = s.rw.b;
+      r.sub = s.id === 's12' ? 'Entropie se dissipe. L’Onde retombe sur la ville comme une pluie tiède : Néo-Lutèce respire.'
+        : s.id === 's16' ? 'La faille se referme dans un long craquement. Le port fume, puis se tait : le feu et le givre retournent dormir.' : `${ch.n} est hors d’état de nuire.`;
+      if (s.id === 's8') { grantDeck(STARTER.neon); META.decks.neon = STARTER.neon.slice(); r.unlock = 'Le Syndicat Néon rejoint ta collection !'; }
+      if (s.rw.c) { s.rw.c.forEach(id => grant(id)); r.unlock = 'Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'; }
+    }
+  } else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
+  else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
+  META.sh += r.sh; META.bo += r.bo;
+  r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
+  const inDeck = new Set(info.deck);
+  for (const id in META.hl) { const up = addXp(id, inDeck.has(id) ? r.xp : Math.round(r.xp / 2)); if (up && (inDeck.has(id) || up.learned.length)) r.ups.push(up); }
+  r.ups.sort((a, b) => (inDeck.has(b.id) ? 1 : 0) - (inDeck.has(a.id) ? 1 : 0) || b.learned.length - a.learned.length);
+  save();
+  return r;
+}
+async function endBattle() {
+  if (B.done) return;
+  B.done = 1; BUSY = true; SEL = null; PASSING = false;
+  draw();
+  const me = B.mode === 'net' ? B.me : 0, win = B.winner === me;
+  SFX.play(win || B.mode === 'local' ? 'win' : 'lose');
+  await splash(B.mode === 'local' ? `${B.p[B.winner].name} gagne !` : win ? 'Victoire !' : 'K.O.…', win ? '#ffd21f' : '#8a3ffc');
+  const r = settle();
+  BUSY = false;
+  go('result', r);
+}
+
+/* ---------- Saisie en combat ---------- */
+function applyTarget(uid) {
+  const s = SEL;
+  if (s.kind === 'card') return doAct(() => playCard(VIEW, s.hi, uid));
+  if (s.kind === 'move') return doAct(() => useMove(VIEW, s.uid, s.mid, uid));
+  if (s.kind === 'power') return doAct(() => usePower(VIEW, uid));
+}
+function nope(el) { SFX.play('nope'); if (!el) return; el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+function battleBlank() { if (SEL && !BUSY) { SEL = null; draw(); } }
+Object.assign(ACT, {
+  ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); },
+  unsel: () => { SEL = null; draw(); },
+  hand: el => {
+    if (!canPlay()) return;
+    const hi = +el.dataset.hi, id = B.p[VIEW].hand[hi], why = whyNot(VIEW, hi);
+    if (why) { toast(why); nope(el); return; }
+    const needT = CARDS[id].target && cardTargets(VIEW, id).length > 0;
+    if (SEL && SEL.kind === 'card' && SEL.hi === hi) { if (!needT) return doAct(() => playCard(VIEW, hi, null)); SEL = null; return draw(); }
+    if (!needT && lastPT === 'mouse') return doAct(() => playCard(VIEW, hi, null));
+    SEL = { kind: 'card', hi }; SFX.play('card'); draw();
+  },
+  unit: el => {
+    if (BUSY || PASSING || !B) return;
+    const uid = el.dataset.uid, u = find(uid);
+    if (!u) return;
+    if (targetSet().has(uid)) return applyTarget(uid);
+    if (SEL && SEL.kind !== 'unit' && canPlay() && !(SEL.kind === 'move' && u.own === VIEW)) { toast('Cible non valable.'); nope(el); return; }
+    SEL = SEL && SEL.uid === uid && SEL.kind === 'unit' ? null : { kind: 'unit', uid };
+    SFX.play('click'); draw();
+  },
+  chef: el => { if (targetSet().has('c' + el.dataset.i)) applyTarget('c' + el.dataset.i); },
+  move: el => {
+    if (!SEL || !SEL.uid) return;
+    const u = find(SEL.uid), m = MOVES[el.dataset.id];
+    if (!u || !m) return;
+    if (u.own !== VIEW || !canPlay()) { toast(u.own !== VIEW ? 'C’est un héros adverse.' : 'Ce n’est pas ton tour.'); return; }
+    const why = moveWhyNot(VIEW, u, m);
+    if (why) { toast(why); nope(el); return; }
+    if (!needsTarget(m)) return doAct(() => useMove(VIEW, u.uid, m.id, null));
+    SEL = SEL.mid === m.id ? { kind: 'unit', uid: u.uid } : { kind: 'move', uid: u.uid, mid: m.id };
+    SFX.play('click'); draw();
+  },
+  power: el => {
+    if (!canPlay()) return;
+    const why = powerWhyNot(VIEW), p = powerOf(VIEW);
+    if (why) { toast(why); nope(el); return; }
+    if (!p.target) return doAct(() => usePower(VIEW, null));
+    SEL = SEL && SEL.kind === 'power' ? null : { kind: 'power' };
+    if (SEL) toast(p.text(B.p[VIEW].plv, kOf(B.p[VIEW].lv)));
+    draw();
+  },
+  endturn: () => doAct(() => endTurn(VIEW)),
+  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
+  claimwin: () => {
+    closeModal();
+    if (!B || B.over || CUR !== 'battle' || B.mode !== 'net' || !netAway()) return;
+    B.over = 1; B.winner = B.me;
+    endBattle();
+  },
+  bsound: () => { SFX.on = !SFX.on; META.sfx = SFX.on; save(); ACT.bmenu(); },
+  forfeit: () => {
+    closeModal();
+    if (!B || B.over || CUR !== 'battle') return;
+    B.over = 1; B.winner = 1 - (B.mode === 'net' ? B.me : B.mode === 'local' ? VIEW : 0);
+    if (B.mode === 'net') netSend([]);
+    endBattle();
+  },
+});
+
+/* ---------- Duel en ligne (salon temps réel de la page publiée) ----------
+   Tout passe par le sujet « duel ». Rien n'est conservé côté serveur et un message peut se perdre :
+   le joueur actif envoie donc l'état complet après chaque action, numéroté, et le renvoie tant qu'il n'est pas accusé.
+   Les données reçues viennent d'un autre navigateur : elles sont vérifiées avant usage et jamais insérées comme balisage. */
+const NET = { on: false };
+function netReset() {
+  if (NET.timer) clearInterval(NET.timer);
+  (NET.off || []).forEach(f => { try { if (typeof f === 'function') f(); } catch (e) {} });
+  if (NET.room) { try { if (NET.started) netEmit({ t: 'bye', id: NET.id }); NET.room.leave(); } catch (e) {} }
+  for (const k in NET) delete NET[k];
+  NET.on = false;
+}
+function netEmit(m) { try { const p = NET.room.emit('duel', m); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function netModal() {
+  const st = NET.status, code = (NET.code || '').toUpperCase();
+  const body = st === 'wait' ? `<p>Donne ce code à ton adversaire :</p><div class="bigcode">${code}</div><p class="muted">En attente de son arrivée… Reste sur cet écran.</p>`
+    : st === 'join' ? `<p>Recherche de la partie <b>${code}</b>…</p><p class="muted">L’hôte doit avoir créé la partie et attendre sur son écran.</p>`
+      : st === 'err' ? `<p>${NET.err}</p>` : '<p>Connexion au salon…</p>';
+  openModal(`<div class="mhead"><h2>Duel en ligne</h2><button class="btn small alt" data-act="netcancel">${st === 'err' ? 'Fermer' : 'Annuler'}</button></div>${body}`, true);
+  MODAL.dataset.lock = '1';
+}
+/* Salon temps réel : celui de Claude dans la page publiée, sinon le relais Firebase du site autonome (net-firebase.js). */
+const ONLINE = { get web() { return !(window.claude && typeof window.claude.use === 'function'); } };
+async function roomLib() {
+  if (window.claude && typeof window.claude.use === 'function') { const lib = await window.claude.use('room'); if (lib) return lib; }
+  if (window.SC_ROOM && typeof window.SC_ROOM.join === 'function') return window.SC_ROOM;
+  throw new Error('nolib');
+}
+function netFail(e) {
+  const code = e && (e.code || e.message) || '';
+  const room = NET.room;
+  if (NET.timer) clearInterval(NET.timer);
+  if (room) { try { room.leave(); } catch (x) {} }
+  NET.room = null; NET.status = 'err';
+  NET.err = code === 'nolib' ? (ONLINE.web ? 'Le duel en ligne n’est pas encore configuré sur ce site (fichier firebase-config.js). Les duels contre l’IA et à deux sur le même écran restent disponibles.'
+      : 'Le duel en ligne fonctionne dans la page publiée sur Claude, ouverte par une personne connectée et invitée avec le droit d’interagir, ou sur le site du jeu une fois configuré. Les duels contre l’IA et à deux sur le même écran restent disponibles partout.')
+    : /not_permitted|not_granted|revoked/.test(code) ? 'Ton accès à cette page ne permet pas de jouer en ligne. Demande à son propriétaire de t’inviter avec le droit d’interagir.'
+      : /offline|network/i.test(code) || (navigator.onLine === false) ? 'Pas de connexion Internet : le duel en ligne attendra ton retour en ligne.'
+        : 'Connexion au salon impossible pour le moment. Réessaie dans un instant.';
+  if (CUR === 'battle') { toast('Connexion perdue.'); return; }
+  netModal();
+}
+async function netOpen(code, host) {
+  netReset();
+  Object.assign(NET, { on: true, host, code, id: Math.random().toString(36).slice(2, 10), seq: 0, opp: '', last: null, acked: true, ack1: false, started: false, off: [], status: 'conn', note: '' });
+  const mine = NET.id;
+  netModal();
+  try {
+    const lib = await roomLib();
+    if (NET.id !== mine) return;
+    if (!lib) throw new Error('nolib');
+    const room = await lib.join('sc-' + code);
+    if (NET.id !== mine) { try { room.leave(); } catch (e) {} return; }
+    NET.room = room;
+    NET.off.push(room.on('duel', netMsg, netFail));
+    if (typeof room.onConnection === 'function') NET.off.push(room.onConnection(ok => { if (NET.id !== mine) return; NET.note = ok ? '' : 'Connexion perdue, nouvelle tentative…'; if (CUR === 'battle' && !BUSY) draw(); }, () => {}));
+    NET.timer = setInterval(netTick, 2200);
+    NET.status = host ? 'wait' : 'join';
+    netModal(); netTick();
+  } catch (e) { if (NET.id === mine) netFail(e); }
+}
+function helloData() {
+  const f = META.fac, deck = deckOf(f), lo = {};
+  deck.forEach(id => { if (CARDS[id].type === 'hero') lo[id] = [hlv(id), equipped(id).join('')]; });
+  return { t: 'hello', id: NET.id, n: myName(), c: FACTIONS[f].chef, pl: plvOf(FACTIONS[f].chef), d: deck.join(' '), lo };
+}
+const cleanName = n => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 14) : 'Adversaire');
+const mvList = s => (typeof s === 'string' && s.length <= 8 ? (s.match(/../g) || []).filter(m => m in MOVES) : null);
+function sideFromHello(d, arena) {
+  if (typeof d.c !== 'string' || !(d.c in CHEFS) || !CHEFS[d.c].f) throw new Error('chef');
+  if (typeof d.d !== 'string' || d.d.length > 400) throw new Error('deck');
+  const deck = d.d.split(' '), n = {};
+  if (deck.length !== DECK_SIZE) throw new Error('deck');
+  deck.forEach(id => { if (!(id in CARDS) || CARDS[id].rar === 'T' || (CARDS[id].f !== CHEFS[d.c].f && CARDS[id].f !== 'neutre')) throw new Error('carte'); n[id] = (n[id] || 0) + 1; if (n[id] > maxCopies(CARDS[id])) throw new Error('copies'); });
+  const src = d.lo && typeof d.lo === 'object' ? d.lo : {};
+  const get = id => (Object.prototype.hasOwnProperty.call(src, id) && Array.isArray(src[id]) ? src[id] : null);
+  const lo = mkLoadout(deck, id => { const e = get(id); return arena ? ARENA_LV : e ? clamp(Math.round(+e[0]) || 1, 1, MAX_LV) : 1; }, id => { const e = get(id); return e ? mvList(e[1]) : null; }, arena);
+  return { name: cleanName(d.n), chefId: d.c, plv: clamp(Math.round(+d.pl) || 1, 1, 3), deck, lo };
+}
+const packLo = lo => { const o = {}; for (const id in lo) o[id] = [lo[id].lv, lo[id].mv.join('')]; return o; };
+function parseLo(o) {
+  if (!o || typeof o !== 'object') throw new Error('lo');
+  const lo = {};
+  for (const id of Object.keys(o).slice(0, 40)) {
+    const e = o[id];
+    if (!(id in CARDS) || CARDS[id].type !== 'hero' || !Array.isArray(e)) throw new Error('lo');
+    const mv = mvList(e[1]);
+    lo[id] = { lv: clamp(Math.round(+e[0]) || 1, 1, MAX_LV), mv: mv && mv.length ? mv.slice(0, 4) : autoMoves(CARDS[id], 1) };
+  }
+  return lo;
+}
+function keepFromH(h) {
+  if (!h || typeof h !== 'object' || !Array.isArray(h.n) || !Array.isArray(h.c) || !Array.isArray(h.lo) || !Array.isArray(h.pl)) throw new Error('h');
+  const p = [0, 1].map(i => {
+    if (typeof h.c[i] !== 'string' || !(h.c[i] in CHEFS) || !CHEFS[h.c[i]].f) throw new Error('chef');
+    const lo = parseLo(h.lo[i]);
+    return { name: cleanName(h.n[i]), chefId: h.c[i], plv: clamp(Math.round(+h.pl[i]) || 1, 1, 3), lv: loLevel(lo), lo };
+  });
+  const f = META.fac;
+  return { mode: 'net', me: 1, info: { kind: 'net', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel en ligne !', color: '#2196e8' }, st: [mkStat(), mkStat()], p };
+}
+const UID_RE = /^(c[01]|u\d{1,7})$/, TXT_CLS = ['blk', 'buff', 'deb', 'sup', 'res'];
+function netEvs(a) {
+  const out = [];
+  if (!Array.isArray(a)) return out;
+  for (const e of a.slice(0, 45)) {
+    if (!Array.isArray(e)) continue;
+    const k = e[0], uid = typeof e[1] === 'string' && UID_RE.test(e[1]), side = e[1] === 0 || e[1] === 1, num = typeof e[2] === 'number' && isFinite(e[2]);
+    if ((k === 'dmg' || k === 'heal') && uid && num) out.push([k, e[1], Math.round(e[2])]);
+    else if (k === 'txt' && uid && typeof e[2] === 'string') out.push([k, e[1], e[2].slice(0, 28), TXT_CLS.includes(e[3]) ? e[3] : '']);
+    else if (k === 'mv' && uid && typeof e[2] === 'string' && e[2] in MOVES) out.push([k, e[1], e[2]]);
+    else if (k === 'play' && side && typeof e[2] === 'string' && e[2] in CARDS) out.push([k, e[1], e[2]]);
+    else if (k === 'pow' && side && typeof e[2] === 'string') out.push([k, e[1], e[2].slice(0, 24)]);
+    else if ((k === 'die' || k === 'sum' || k === 'gone') && uid) out.push([k, e[1]]);
+    else if (k === 'turn' && side) out.push([k, e[1]]);
+  }
+  return out;
+}
+function netSend(evs) {
+  if (!NET.on || !NET.room) return;
+  NET.seq++;
+  const m = { t: 's', id: NET.id, q: NET.seq, st: pack(), ev: (evs || []).slice(0, 45) };
+  if (NET.host && !NET.ack1) m.h = { n: [B.p[0].name, B.p[1].name], c: [B.p[0].chefId, B.p[1].chefId], pl: [B.p[0].plv, B.p[1].plv], lo: [packLo(B.p[0].lo), packLo(B.p[1].lo)] };
+  NET.last = m; NET.acked = false;
+  netEmit(m);
+}
+const netAway = () => NET.on && NET.started && !!NET.rx && Date.now() - NET.rx > 25000;
+function netTick() {
+  if (!NET.on || !NET.room) return;
+  if (!NET.started) { if (!NET.host) netEmit(helloData()); return; }
+  if (NET.last && !NET.acked) netEmit(NET.last);
+  else if ((NET.tick = (NET.tick || 0) + 1) % 2 === 0) netEmit({ t: 'p', id: NET.id });   // signe de vie
+  const away = netAway() && !!B && !B.over;
+  if (away !== !!NET.away) { NET.away = away; if (CUR === 'battle' && !BUSY) draw(); }
+}
+function netMsg(msg) {
+  if (!NET.on || !msg || msg.sameTab) return;
+  const d = msg.data;
+  if (!d || typeof d !== 'object' || typeof d.id !== 'string' || d.id.length > 16 || d.id === NET.id) return;
+  if (NET.opp && d.id !== NET.opp) return;                       // partie à deux : les tiers sont ignorés
+  if (NET.opp) NET.rx = Date.now();
+  if (d.t === 'p') return;
+  NET.chain = (NET.chain || Promise.resolve()).then(() => netHandle(d)).catch(() => {});
+}
+async function netHandle(d) {
+  if (!NET.on) return;
+  if (d.t === 'hello') {
+    if (!NET.host) return;
+    if (NET.started) { if (NET.last && !NET.ack1) netEmit(NET.last); return; }
+    const arena = DU.rule === 'arena', f = META.fac, g = sideFromHello(d, arena);   // un bonjour invalide lève une exception et est ignoré
+    NET.opp = d.id; NET.started = true; NET.rx = Date.now();
+    const p = startBattle({ mode: 'net', me: 0, info: { kind: 'net', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel en ligne !', color: '#2196e8' }, sides: [mySide(f, arena), g] });
+    netSend([]);
+    await p;
+    return;
+  }
+  if (d.t === 'a') { if (NET.last && d.q >= NET.last.q) { NET.acked = true; NET.ack1 = true; } return; }
+  if (d.t === 'bye') {
+    if (NET.started && B && B.mode === 'net' && !B.over && CUR === 'battle') { toast('Ton adversaire a quitté le duel.'); B.over = 1; B.winner = B.me; await endBattle(); }
+    return;
+  }
+  if (d.t !== 's' || typeof d.q !== 'number') return;
+  if (d.q <= NET.seq) { if (d.q === NET.seq) netEmit({ t: 'a', id: NET.id, q: d.q }); return; }
+  const first = !NET.started;
+  if (first && (NET.host || !d.h)) return;
+  if (!first && (!B || B.mode !== 'net')) return;
+  const nb = unpack(d.st, first ? keepFromH(d.h) : B), evs = netEvs(d.ev);
+  NET.seq = d.q; NET.opp = d.id; NET.acked = true; NET.ack1 = true; NET.last = null; NET.started = true; NET.rx = Date.now();
+  netEmit({ t: 'a', id: NET.id, q: d.q });
+  B = nb;
+  if (first) { VIEW = 1; SEL = null; PASSING = false; for (const k in RECT) delete RECT[k]; go('battle'); await kickoff(); return; }
+  if (CUR !== 'battle') return;
+  SEL = null; BUSY = true;
+  await flush(evs);
+  BUSY = false;
+  await after();
+}
+Object.assign(ACT, {
+  nethost: () => {
+    if (!needDeck(META.fac)) return;
+    const A = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let c = '';
+    for (let i = 0; i < 4; i++) c += A[R(A.length)];
+    netOpen(c, true);
+  },
+  netjoin: () => {
+    if (!needDeck(META.fac)) return;
+    const c = (($('#code') || {}).value || '').trim().toLowerCase();
+    if (!/^[a-z0-9]{4}$/.test(c)) { toast('Entre le code à 4 caractères de la partie.'); return; }
+    DU.code = c.toUpperCase();
+    netOpen(c, false);
+  },
+  netcancel: () => { netReset(); closeModal(); },
+});
+
+/* ---------- Démarrage (et reprise après une mise à jour de la page) ---------- */
+window.addEventListener('resize', () => { if (CUR === 'battle') layoutHand(); });
+(function boot() {
+  load();
+  const hot = window.claude && window.claude.hot;
+  const start = data => {
+    if (data && typeof data.scr === 'string' && SCR[data.scr] && META.fac && data.scr !== 'battle' && data.scr !== 'result') { CUR = data.scr; ARG = data.arg || null; TAB = data.tab || null; }
+    draw();
+  };
+  try { if (hot && hot.snapshot) hot.snapshot(() => ({ scr: CUR, arg: typeof ARG === 'string' ? ARG : null, tab: TAB })); } catch (e) {}
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
