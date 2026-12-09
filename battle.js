@@ -30,15 +30,21 @@ async function kickoff() {
   if (B.mode === 'local') { PASSING = true; draw(); return; }
   await after();
 }
+/* Grand portrait d'un chef avec sa bulle, façon case de BD. */
+function talkHTML(art, name, say, right) {
+  return `<div class="talk${right ? ' r' : ''}"><div class="talkfig">${figure(art)}</div><div class="sbub"><b>${esc(name)}</b>${say}</div></div>`;
+}
 ACT.fight = el => {
   const s = STORY.find(x => x.id === el.dataset.id);
   if (!s) return;
+  if (!META.done[s.id] && !(META.comic || {})[s.ch] && STORY.find(x => x.ch === s.ch) === s) { ACT.comic({ dataset: { ch: s.ch, id: s.id } }); return; }
   const ch = CHEFS[s.chef], p = POWERS[ch.pw], tc = {};
   s.deck.forEach(id => { const c = CARDS[id]; if (c.type === 'hero') tc[c.ty] = (tc[c.ty] || 0) + 1; });
   const types = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 3);
   openModal(`${mhead(esc(ch.n))}
-    <div class="sheet"><div class="prefig">${figure(ch.art)}</div>
-    <div class="sh-info"><p class="quote">${s.say}</p>
+    ${talkHTML(ch.art, ch.n, s.say)}
+    <div class="sheet">
+    <div class="sh-info">
       <p>Héros de niveau <b>${s.lv}</b> · chef à <b>${kOf(s.lv)(s.hp)} PV</b> · pouvoir : ${p.n}.</p>
       <div class="row"><span class="lbl">Ses héros</span>${types.map(tyChip).join('')}</div>
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n} · niv. ${deckLv(f)}</button>`).join('')}</div>
@@ -111,7 +117,7 @@ function unitHTML(u, tg, mine, ok) {
   const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : ''].filter(Boolean).join(' ');
   return `<button class="${cls} rar-${c.rar}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
-    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv))}</span>
+    <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}</span>
     <span class="u-name">${esc(c.name)}</span>
     <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
     <span class="u-st"><b class="${effA(u) > u.atq ? "bup" : effA(u) < u.atq ? "bdn" : ""}">${icon('fist')}${effA(u)}</b><b class="${effT(u) > u.tir ? "bup" : effT(u) < u.tir ? "bdn" : ""}">${icon('target')}${effT(u)}</b></span>
@@ -282,8 +288,41 @@ function banner(text, color) {
 function lungeTo(uid, tuid) {
   const el = SCREEN.querySelector(`[data-uid="${uid}"]`);
   if (!el || !tuid) return;
-  const a = at(uid), b = at(tuid);
-  try { el.animate([{ transform: 'none' }, { transform: `translate(${(b.x - a.x) * .38}px, ${(b.y - a.y) * .38}px) scale(1.1) rotate(${b.x > a.x ? 4 : -4}deg)`, offset: .45 }, { transform: 'none' }], { duration: 330, easing: 'ease-out' }); } catch (e) {}
+  const a = at(uid), b = at(tuid), dx = b.x - a.x, dy = b.y - a.y, r = dx > 0 ? 6 : -6;
+  if (CALM) { try { el.animate([{ transform: 'none' }, { transform: `translate(${dx * .2}px, ${dy * .2}px)`, offset: .5 }, { transform: 'none' }], { duration: 330 }); } catch (e) {} return; }
+  // Le héros prend son élan, bondit jusqu'à sa cible en laissant des traits de vitesse, puis revient.
+  try { el.style.zIndex = 20; el.animate([{ transform: 'none' }, { transform: `translate(${-dx * .06}px, ${-dy * .06}px) scale(.94) rotate(${-r}deg)`, offset: .18 },
+    { transform: `translate(${dx * .62}px, ${dy * .62}px) scale(1.16) rotate(${r}deg)`, offset: .5 }, { transform: `translate(${dx * .55}px, ${dy * .55}px) scale(1.1)`, offset: .62 }, { transform: 'none' }],
+    { duration: 430, easing: 'ease-out' }).onfinish = () => { el.style.zIndex = ''; }; } catch (e) {}
+  later(70, () => speedTrail(a, b));
+  later(210, () => knock(tuid, dx, dy));
+}
+/* Traits de vitesse derrière un héros qui bondit. */
+function speedTrail(a, b) {
+  const d = fxDiv('speedl', a.x, a.y), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  anim(d, [{ transform: `translate(-50%, -50%) rotate(${ang}deg) scaleX(.2)`, opacity: .9 }, { transform: `translate(calc(-50% + ${(b.x - a.x) * .45}px), calc(-50% + ${(b.y - a.y) * .45}px)) rotate(${ang}deg) scaleX(1.2)`, opacity: 0 }], 300);
+}
+/* La cible encaisse : elle recule sous le choc. */
+function knock(uid, dx, dy) {
+  const el = uid && SCREEN.querySelector(`[data-uid="${uid}"]`);
+  if (!el || CALM) return;
+  const n = Math.hypot(dx, dy) || 1;
+  try { el.animate([{ transform: 'none' }, { transform: `translate(${dx / n * 14}px, ${dy / n * 14}px) rotate(${dx > 0 ? 5 : -5}deg)`, offset: .3 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); } catch (e) {}
+}
+/* Recul du tireur et éclair au départ du tir. */
+function recoil(uid, tuid, col) {
+  const el = SCREEN.querySelector(`[data-uid="${uid}"]`);
+  if (!el || !tuid) return;
+  const a = at(uid), b = at(tuid), dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1;
+  if (!CALM) try { el.animate([{ transform: 'none' }, { transform: `translate(${-dx / n * 10}px, ${-dy / n * 10}px) scale(1.06)`, offset: .25 }, { transform: 'none' }], { duration: 280, easing: 'ease-out' }); } catch (e) {}
+  const f = fxDiv('muzzle', a.x + dx / n * a.h * .4, a.y + dy / n * a.h * .4); f.style.setProperty('--c', col);
+  anim(f, [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.4)', opacity: 0 }], 260);
+}
+/* Coup super efficace : arrêt sur image, éclair blanc, écran qui tremble. */
+function impact(uid) {
+  const p = at(uid), d = fxDiv('impact', p.x, p.y);
+  anim(d, [{ transform: 'translate(-50%, -50%) scale(.2) rotate(0deg)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.5) rotate(20deg)', opacity: 0 }], 420);
+  flashScreen('#ffffff', 140); shake();
 }
 /* Côté d'un héros (0 ou 1), lu sur l'ancien terrain : le moteur a peut-être déjà retiré ce héros. */
 function sideOf(uid) {
@@ -353,7 +392,7 @@ function meleeFx(style, src, t, col) {
 }
 function distFx(style, src, t, col, big) {
   const a = at(src), b = at(t);
-  bump(src, 'lunge');
+  recoil(src, t, col);
   if (style === 'zap') {
     const n = 7, pts = [];
     for (let j = 0; j <= n; j++) { const f = j / n, jit = j && j < n ? (Math.random() - .5) * 46 : 0; pts.push(`${a.x + (b.x - a.x) * f + jit},${a.y + (b.y - a.y) * f + jit * .4}`); }
@@ -441,14 +480,14 @@ function playFx(e) {
 function showEv(e) {
   const k = e[0];
   if (k === 'dmg') {
-    floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', 4, 35);
+    floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', e[2] >= 20 ? 9 : 4, e[2] >= 20 ? 60 : 35); if (e[2] >= 30) shake();
     SFX.play(e[1][0] === 'c' ? 'hurt' : 'hit'); if (e[1][0] === 'c' && e[2] >= 8) shake();
     return 150;
   }
   if (k === 'heal') { floatAt(e[1], '+' + e[2], 'heal'); ring(e[1], '#6df09a'); SFX.play('buff'); return 120; }
   if (k === 'txt') {
     floatAt(e[1], e[2], 'txt ' + (e[3] || ''));
-    if (e[3] === 'sup') { burstAt(e[1], pick(ONO)); flashScreen('#ffffff', 160); }
+    if (e[3] === 'sup') { burstAt(e[1], pick(ONO)); impact(e[1]); }
     return e[3] === 'sup' ? 200 : 100;
   }
   if (k === 'mv') return moveFx(e);
@@ -570,9 +609,9 @@ async function aiLoop() {
 function settle() {
   const me = B.mode === 'net' ? B.me : 0, win = B.winner === me, info = B.info, st = B.st[me], f = info.fac, c = META.cnt;
   const add = (k, n) => { c[k] = (c[k] || 0) + n; };
-  const r = { win, sh: 0, bo: 0, ups: [], unlock: '', back: info.kind === 'story' ? 'story' : 'duel', retry: '', title: win ? 'Victoire !' : 'Défaite', sub: '' };
+  const r = { win, sh: 0, bo: 0, ups: [], unlock: '', back: info.kind === 'story' ? 'story' : info.kind === 'trial' ? 'trials' : 'duel', retry: '', title: win ? 'Victoire !' : 'Défaite', sub: '' };
   add('play_hero', st.hero); add('play_obj', st.obj); add('moves', st.moves); add('super', st.sup); add('power', st.power); add('kills', st.kills);
-  if (info.kind !== 'story') { add('duels', 1); if (win) add('duelwins', 1); }
+  if (info.kind !== 'story' && info.kind !== 'trial') { add('duels', 1); if (win) add('duelwins', 1); }
   if (win) { add('wins', 1); add('wins_' + f, 1); const d = daily(); if (d.w < DAILY.g) d.w++; }
   if (info.kind === 'story') {
     const s = STORY.find(x => x.id === info.sid), ch = CHEFS[s.chef];
@@ -588,7 +627,8 @@ function settle() {
       if (s.rw.art && !META.arts[s.rw.art]) { META.arts[s.rw.art] = 1; msg.push('Artéfact obtenu : ' + ARTS[s.rw.art].n + ' ! Équipe-le dans l’Armurerie.'); }
       r.unlock = msg.join(' ');
     }
-  } else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
+  } else if (info.kind === 'trial') trialSettle(r, win, info);
+  else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   META.sh += r.sh; META.bo += r.bo;
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));

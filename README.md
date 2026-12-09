@@ -8,7 +8,7 @@ Sans Firebase, tout fonctionne quand même : l'histoire, les quêtes, le duel co
 
 ## Fichiers à mettre dans le dépôt
 
-`index.html`, `style.css`, `art.js`, `data.js`, `core.js`, `content.js`, `content2.js`, `content3.js`, `ui.js`, `battle.js`, `firebase-config.js`, `net-firebase.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `README.md`.
+`index.html`, `style.css`, `art.js`, `data.js`, `core.js`, `content.js`, `content2.js`, `content3.js`, `ui.js`, `battle.js`, `trials.js`, `firebase-config.js`, `net-firebase.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `README.md`.
 
 N'y mets pas `_sim.html` : c'est un outil de test.
 

@@ -79,7 +79,23 @@ function weapon(ty, x, y, col, v) {
 /* Dessin d'un héros : son costume, plus son identité (id, rôle, type, rareté) pour les variantes. */
 const evoOf = lv => (lv >= 50 ? 2 : lv >= 25 ? 1 : 0);
 const EVO_N = ["", "Éveillé", "Ultime"];
-const heroArt = (c, lv) => Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar, evo: evoOf(lv || 1) }, c.art);
+/* Costumes : chaque héros débloque des costumes en montant de niveau. Le costume change les couleurs de sa tenue. */
+const SKINS_ALT = [
+  { n: 'Classique', lv: 1 },
+  { n: 'Nocturne', lv: 10, map: a => ({ c: shade(a.c, -0.62), c2: shade(a.c2 || a.c, -0.5), cape: a.cape && '#16131f', cowl: a.cowl && '#16131f', hood: a.hood && '#2a2a35', hc: a.hc && '#2a2a35', maskc: a.maskc && '#16131f', ec: '#ff4fd8', eye: '#ff4fd8' }) },
+  { n: 'Chrome', lv: 20, map: a => ({ c: '#bfc7d1', c2: '#8d99ae', cape: a.cape && '#5d6778', cowl: a.cowl && '#8d99ae', hood: a.hood && '#8d99ae', hc: a.hc && '#d7dde2', maskc: a.maskc && '#5d6778', hat: a.hat && '#5d6778', ec: '#2196e8', eye: '#6ef3ff' }) },
+  { n: 'Néon', lv: 30, map: a => ({ c: '#16131f', c2: '#ff4fa3', cape: a.cape && '#ff4fa3', cowl: a.cowl && '#2a1050', hood: a.hood && '#2a1050', hc: a.hc && '#2a1050', maskc: a.maskc && '#6ef3ff', ec: '#6ef3ff', eye: '#6ef3ff', hair: a.hair && '#ff4fa3' }) },
+  { n: 'Légende d’or', lv: 50, map: a => ({ c: '#ffd21f', c2: '#ffb300', cape: '#e8392f', cowl: a.cowl && '#ffb300', hood: a.hood && '#fff6c9', hc: a.hc && '#ffd21f', maskc: a.maskc && '#e8392f', hat: a.hat && '#ffb300', ec: '#ffffff', eye: '#fff6c9', crown: a.crown || (a.k ? '' : '#ffd21f') }) },
+];
+function skinArt(art, k) {
+  const S = SKINS_ALT[k];
+  if (!S || !S.map) return art;
+  const o = Object.assign({}, art), m = S.map(art);
+  for (const key in m) if (m[key]) o[key] = m[key];
+  return o;
+}
+/* sk : costume ; non précisé, celui choisi par le joueur pour ce héros. */
+const heroArt = (c, lv, sk) => skinArt(Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar, evo: evoOf(lv || 1) }, c.art), sk === undefined ? (typeof skinOf === 'function' ? skinOf(c.id) : 0) : sk);
 /* Signature de chaque héros : son effet de tir, son coup au contact, son cri, sa façon de bouger et d'entrer en jeu.
    Tirée de son identifiant (une carte peut la fixer avec sig: {...}). */
 const SIG_D = { foudre: ['zap', 'laser', 'orbs', 'meteor'], neon: ['laser', 'shards', 'orbs', 'zap'], psy: ['rings', 'orbs', 'laser', 'shards'], acier: ['shards', 'meteor', 'laser', 'rings'],
@@ -176,9 +192,29 @@ function figure(a, cls) {
     else if (suit === 2) s += Ln(`M${68 - w} 120Q60 128 ${52 + w} 120`, trim, 4);
     if (role === 'G') s += S(`M${56 - w} 118C${54 - w} 100 ${70 - w} 98 ${80 - w} 104L${78 - w} 120Z`, trim) + S(`M${64 + w} 118C${66 + w} 100 ${50 + w} 98 ${40 + w} 104L${42 + w} 120Z`, trim)
       + `<circle cx="${68 - w}" cy="110" r="2.5" fill="${INK}"/><circle cx="${52 + w}" cy="110" r="2.5" fill="${INK}"/>`;
-    if (role === 'C') s += `<circle cx="${62 - w}" cy="134" r="10" fill="${a.c2 || skin}" stroke="${INK}" stroke-width="4"/><circle cx="${58 + w}" cy="134" r="10" fill="${a.c2 || skin}" stroke="${INK}" stroke-width="4"/>` + S(`M${66 - w} 130h-8M${54 + w} 130h8`, 'none', 2.5);
-    if (role === 'T') s += weapon(ty, 58 + w, 128, a.ec || trim, bit(23, 2));
-    if (role === 'S') s += S(`M${66 - w} 128l-8 -2 -2 16 9 2z`, '#fff', 3) + Ln(`M${60 - w} 134h5M${62 - w} 131v6`, a.ec || '#e8392f', 2.2);
+    /* Poses selon le rôle : le cogneur lève le poing, le tireur vise, le soutien canalise son pouvoir, le gardien lève son bouclier. */
+    const glove = a.c2 || (a.full ? trim : skin), tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : trim;
+    const arm = (d, col) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="10.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35" transform="translate(-2 -1)"/>`;
+    const fist = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${glove}" stroke="${INK}" stroke-width="4"/><path d="M${x - r * .55} ${y - r * .2}h${r * 1.1}M${x - r * .5} ${y + r * .25}h${r}" stroke="${INK}" stroke-width="1.8" opacity=".6" stroke-linecap="round"/><path d="M${x - r * .6} ${y - r * .5}q${r * .4}-${r * .45} ${r * .9}-${r * .3}" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
+    if (role === 'C') {
+      const fx2 = Math.min(108, 58 + w), fy2 = 70;
+      s += `<circle cx="${62 - w}" cy="134" r="10" fill="${glove}" stroke="${INK}" stroke-width="4"/>` + S(`M${66 - w} 130h-8`, 'none', 2.5);
+      s += arm(`M${50 + w * .9} 114Q${62 + w} 100 ${fx2} ${fy2 + 8}`, a.c) + fist(fx2, fy2, 12);
+      s += `<path d="M${fx2 - 18} ${fy2 - 14}l-6-6M${fx2} ${fy2 - 20}v-8M${fx2 + 16} ${fy2 - 12}l6-6" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`;
+    }
+    if (role === 'T') { const hx = Math.min(104, 54 + w), hy = 104; s += arm(`M${48 + w * .9} 116Q${58 + w} 112 ${hx} ${hy + 4}`, a.c) + weapon(ty, hx, hy - 4, glove, bit(23, 2)); }
+    if (role === 'S') {
+      [[66 - w, 1], [54 + w, -1]].forEach(([x, sd]) => {
+        s += arm(`M${60 - sd * w * .78} 116Q${x - sd * 4} 108 ${x} 94`, a.c) + `<circle cx="${x}" cy="90" r="8" fill="${glove}" stroke="${INK}" stroke-width="3.5"/>`;
+        s += `<circle cx="${x}" cy="76" r="8" fill="${tcol}" stroke="${INK}" stroke-width="2.5" opacity=".95"/><circle cx="${x - 2.5}" cy="73.5" r="2.6" fill="#fff"/><path d="M${x - 12} 74h-4M${x + 12} 74h4M${x} 62v-4" stroke="${tcol}" stroke-width="2.5" stroke-linecap="round"/>`;
+      });
+    }
+    if (role === 'G') {
+      const sx = 60 - w - 4;
+      s += `<path d="M${sx} 108H${sx + 30}V128C${sx + 30} 140 ${sx + 15} 148 ${sx + 15} 148S${sx} 140 ${sx} 128Z" fill="${trim}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`
+        + `<path d="M${sx + 15} 108V146" stroke="${shade(trim, -0.35)}" stroke-width="10" opacity=".45"/><path d="M${sx + 5} 113v14" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>`
+        + `<circle cx="${sx + 15}" cy="124" r="5" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="2.5"/>`;
+    }
     if (a.emblem) s += `<circle cx="60" cy="130" r="15.5" fill="${dark}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="130" r="12" fill="none" stroke="${trim}" stroke-width="1.6" opacity=".8"/><path d="M49 122a14 14 0 0 1 9-6" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/><g transform="translate(46 116) scale(1.15)"><path d="${iconPath(a.emblem)}" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
     const face = a.full ? (a.hc || a.c2 || a.c) : skin;
     s += S('M50 82h20v22H50z', face) + `<path d="M52 84h16v6q-8 5-16 0z" fill="${shade(face, -0.35)}" opacity=".7"/>`;
@@ -250,9 +286,9 @@ function skyline(act) {
       { sky: ['#ffe08a', '#ff5a36', '#7a1f2b'], sun: '#fff6c9', far: '#5a1a2e', near: '#1d0b12', win: '#ffd21f' },
       { sky: ['#1a2a1a', '#3f6b3a', '#c8e6a0'], sun: '#f6ffd9', far: '#24401f', near: '#0c180a', win: '#ffd21f' },
       { sky: ['#fdf6e3', '#ffd27f', '#7fd6ff'], sun: '#ffffff', far: '#5a7fb0', near: '#1d2f55', win: '#fff6c9' },
+      { sky: ['#0a1e2a', '#1f6f8b', '#99f2e6'], sun: '#eafffb', far: '#0f3f52', near: '#04141b', win: '#ffd21f' },
       { sky: ['#05030f', '#1d0d33', '#8a3ffc'], sun: '#ff4fd8', far: '#2a1050', near: '#080412', win: '#6ef3ff' },
       { sky: ['#2b0f0f', '#8a2a0a', '#ffb300'], sun: '#fff1a8', far: '#4a1a0a', near: '#140604', win: '#ff5a36' },
-      { sky: ['#0a1e2a', '#1f6f8b', '#99f2e6'], sun: '#eafffb', far: '#0f3f52', near: '#04141b', win: '#ffd21f' },
       { sky: ['#1b1b1b', '#4a4a55', '#c9c9d6'], sun: '#ffffff', far: '#2e2e38', near: '#0e0e12', win: '#ff8a3d' },
       { sky: ['#000000', '#3b0a45', '#ffd21f'], sun: '#ffffff', far: '#1d0524', near: '#050106', win: '#ff4fd8' },
     ][(act - 1) % 12];

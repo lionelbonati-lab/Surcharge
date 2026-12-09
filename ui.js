@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {} });
 let META = DEF();
 function load() {
   let raw = null;
@@ -83,6 +83,8 @@ const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 400;
 const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's13', givre: 's14', meute: 's17', celeste: 's19' };
 /* Artéfact équipé sur le chef d'une faction (un seul par chef). */
 const artOf = f => { const a = META.artq && META.artq[f]; return a && META.arts && META.arts[a] && ARTS[a] ? a : ''; };
+/* Costume choisi pour un héros (s’il est toujours débloqué à son niveau). */
+const skinOf = id => { const k = (META.skin && META.skin[id]) || 0; return SKINS_ALT[k] && hlv(id) >= SKINS_ALT[k].lv ? k : 0; };
 const canDeck = (id, f) => { const c = CARDS[id]; return c.rar !== 'T' && (!c.ex || c.f === f); };
 const unlocked = f => f === 'neutre' || !!(META.fu && META.fu[f]);
 function lockText(f) { const s = STORY.find(x => x.id === FUNLOCK[f]); return `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) pour recruter cette faction, ou recrute-la tout de suite pour ${RECRUIT} Éclats.`; }
@@ -219,7 +221,7 @@ const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="btn small alt
 /* ---------- Navigation ---------- */
 let CUR = 'title', ARG = null;
 const SCR = {}, ACT = {};
-const BACK = { armory: 'hub', hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
+const BACK = { trials: 'hub', armory: 'hub', hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
 function go(name, arg) { if (name !== 'battle' && typeof tipClear === 'function') tipClear(); CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
 function draw() {
   const top = SCREEN.scrollTop;
@@ -369,6 +371,7 @@ SCR.hub = el => {
       ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
       ${tile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
       ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
+      ${tile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
       ${tile('armory', 'shield', 'Armurerie', `${Object.keys(META.arts).length} / ${Object.keys(ARTS).length} artéfacts · bonus de faction`)}
       ${tile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
@@ -379,11 +382,31 @@ SCR.hub = el => {
   </div>`;
   setTimeout(() => { achCheck(); loginPop(); }, 500);
 };
+/* ---------- BD entre les chapitres : une planche de quatre cases ---------- */
+const RETORTS = ['« Pas dans ma ville. »', '« Tu as choisi le mauvais quartier. »', '« On va voir qui tombe en premier. »', '« Range tes jouets, ça va mal finir. »',
+  '« J’ai connu pire. Beaucoup pire. »', '« Mes héros sont prêts. Et toi ? »', '« Encore un qui se croit plus fort que l’Onde… »', '« Tu parles trop. »',
+  '« Néo-Lutèce a des défenseurs. Tu vas les rencontrer. »', '« Je compte jusqu’à trois. Non, en fait, je ne compte pas. »', '« Personne ne touche à mes amis. »', '« Ce soir, c’est toi qui finis à la une. »'];
+function comicHTML(ch) {
+  const a = ACTS[ch - 1], list = STORY.filter(s => s.ch === ch), first = list[0], boss = list.find(s => s.boss) || list[list.length - 1];
+  const me = CHEFS[FACTIONS[META.fac].chef], v = CHEFS[first.chef], b = CHEFS[boss.chef];
+  return `<div class="comic">
+    <div class="cpanel wide" style="background-image:url('${skyline(ch)}')"><span class="ccap">Chapitre ${ch} · ${a.n}</span><span class="ccap low">${a.intro}</span></div>
+    <div class="cpanel"><div class="cfig">${figure(v.art)}</div><div class="cbub">${first.say}</div></div>
+    <div class="cpanel me"><div class="cfig flip">${figure(me.art)}</div><div class="cbub">${RETORTS[(ch * 7 + list.length) % RETORTS.length]}</div><span class="ccap low">${me.n}</span></div>
+    <div class="cpanel dark"><div class="cfig shadow">${figure(b.art)}</div><span class="ccap low">Et dans l’ombre, ${b.n} attend son heure…</span></div>
+  </div>`;
+}
+ACT.comic = el => {
+  const ch = +el.dataset.ch, s = el.dataset.id;
+  META.comic = META.comic || {}; if (!META.comic[ch]) { META.comic[ch] = 1; save(); }
+  openModal(`${mhead('Chapitre ' + ch)}${comicHTML(ch)}<div class="row center"><button class="btn primary big" data-act="${s ? 'fight' : 'close'}"${s ? ` data-id="${s}"` : ''}>${s ? 'Au combat !' : 'Fermer'}</button></div>`);
+};
 SCR.story = el => {
   const next = STORY.find(s => !META.done[s.id]);
   el.innerHTML = `<div class="page">${ACTS.map((a, ai) => {
     const list = STORY.filter(s => s.ch === ai + 1);
-    return `<h2 class="caption">Chapitre ${ai + 1} · ${a.n}</h2><p class="narr">${a.intro}</p>
+    const open = list.some(s => META.done[s.id] || (next && next.id === s.id));
+    return `<div class="row"><h2 class="caption">Chapitre ${ai + 1} · ${a.n}</h2><span class="hud-fill"></span>${open ? `<button class="btn small" data-act="comic" data-ch="${ai + 1}">${icon('cards')} Lire la BD</button>` : ''}</div><p class="narr">${a.intro}</p>
       <div class="strip">${list.map(s => {
         const ch = CHEFS[s.chef], st = META.done[s.id] ? 'past' : next && next.id === s.id ? 'now' : 'next';
         return `<div class="case ${st}"><span class="case-n">${s.boss ? 'Boss' : 'Combat'} · niv. ${s.lv}</span>
@@ -539,7 +562,7 @@ SCR.result = (el, r) => {
     </table></div>
     ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
     ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}${evoOf(u.to) > evoOf(u.from) ? ` · <b class="evotag">évolue : ${EVO_N[evoOf(u.to)]} !</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
-    <div class="row center"><button class="btn primary big" data-act="go" data-to="${r.back}">Continuer</button>${r.retry ? `<button class="btn" data-act="fight" data-id="${r.retry}">Revanche</button>` : ''}</div>
+    <div class="row center"><button class="btn primary big" data-act="go" data-to="${r.back}">Continuer</button>${r.retry ? `<button class="btn" data-act="${r.ract || 'fight'}" data-id="${r.retry}">Revanche</button>` : ''}</div>
   </div>`;
 };
 
@@ -553,6 +576,7 @@ function sheetHTML(id) {
     <div class="sheet"><div class="cards">${cardHTML(id, { lv })}</div>
     <div class="sh-info">
       <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span></div>
+      ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
       <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
       ${h ? `<p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>
       <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
@@ -668,6 +692,7 @@ Object.assign(ACT, {
   },
   tab: el => { TAB = el.dataset.f; draw(); },
   sheet: el => openModal(sheetHTML(el.dataset.id)),
+  skin: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || !SKINS_ALT[k] || hlv(id) < SKINS_ALT[k].lv) return; META.skin[id] = k; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   train: el => {
     const id = el.dataset.id, t = trainCost(id, +el.dataset.n);
     if (META.sh < t.cost) return;
