@@ -5,10 +5,23 @@ const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
 const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {} });
 let META = DEF();
+/* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
+function repair() {
+  const d = DEF();
+  for (const k of Object.keys(d)) if (d[k] && typeof d[k] === 'object' && (!META[k] || typeof META[k] !== 'object')) META[k] = d[k];
+  for (const id of Object.keys(META.col)) {
+    if (!CARDS[id]) { delete META.col[id]; continue; }
+    const h = META.hl[id];
+    if (CARDS[id].type === 'hero' && !(h && h.lv)) META.hl[id] = Object.assign({}, h || {}, { lv: 1, xp: (h && h.xp) || 0 });
+  }
+  for (const f of Object.keys(META.decks)) if (Array.isArray(META.decks[f])) META.decks[f] = META.decks[f].filter(id => CARDS[id]);
+  if (META.fac && !FACTIONS[META.fac]) META.fac = PLAYABLE[0];
+}
 function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && raw.v === 3) META = Object.assign(DEF(), raw); } catch (e) {}
   // Ancienne sauvegarde : les factions qu'elle avait déjà restent débloquées.
+  repair();
   if (META.fac && raw && !raw.fu) { META.fu = {}; Object.keys(META.decks).forEach(f => { META.fu[f] = 1; }); if (META.done.s8) META.fu.neon = 1; save(); }
   if (META.fac && syncUnlocks().length) save();
   SFX.on = META.sfx !== false;
@@ -37,7 +50,7 @@ function parseSave(text) {
 }
 function applySave(o, keep) {
   const g = META.g, code = META.cloud;
-  META = o; META.g = keep.g !== undefined ? keep.g : g; META.cloud = keep.c !== undefined ? keep.c : code;
+  META = o; META.g = keep.g !== undefined ? keep.g : g; META.cloud = keep.c !== undefined ? keep.c : code; repair();
   try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {}
   load(); CLOUD_ST = 'ok';
 }
@@ -227,7 +240,13 @@ function draw() {
   const top = SCREEN.scrollTop;
   drawHud();
   SCREEN.className = 's-' + CUR;
-  SCR[CUR](SCREEN, ARG);
+  try { SCR[CUR](SCREEN, ARG); }
+  catch (e) {
+    console.error(e);
+    if (CUR === 'hub' || CUR === 'title') throw e;
+    try { repair(); save(); } catch (e2) {}
+    SCREEN.innerHTML = `<div class="page end"><h1>Oups</h1><p class="narr">Cet écran n’a pas pu s’ouvrir. Ta sauvegarde vient d’être vérifiée : réessaie.</p><p class="muted" style="font-size:.8rem">${esc(String(e && e.message || e))}</p><button class="btn primary" data-act="go" data-to="${CUR}">Réessayer</button> <button class="btn" data-act="go" data-to="hub">Accueil</button></div>`;
+  }
   SCREEN.scrollTop = top;
 }
 function drawHud() {
@@ -451,7 +470,7 @@ SCR.collection = el => {
     <p class="narr">${FACTIONS[TAB].d} Touche un héros pour voir ses attaques, l’entraîner ou changer son équipement.</p>
     <div class="cards">${list.map(c => {
       const n = owned(c.id), h = META.hl[c.id];
-      return cardHTML(c.id, { act: 'sheet', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' ? `Niv. ${h.lv}${h.nw ? ' ★' : ''} · ` : '') + '×' + n : 'Non obtenue' });
+      return cardHTML(c.id, { act: 'sheet', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' && h ? `Niv. ${h.lv}${h.nw ? ' ★' : ''} · ` : '') + '×' + n : 'Non obtenue' });
     }).join('')}</div>
   </div>`;
 };

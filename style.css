@@ -874,3 +874,25 @@ claude-share { display: inline-flex; }
 @keyframes fxz { 0% { translate: 0 0; opacity: 0; } 20% { opacity: 1; } 100% { translate: 14px -40px; opacity: 0; } }
 .mp-st { font-weight: 700; color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .fx, .fx i { animation: none !important; } .fx-up i, .fx-weak i, .fx-tor i, .fx-haste i, .fx-zz i { display: none; } }
+/* ---------- Plateau : vraies cartes au format 5:7, centrées dans leur rangée ---------- */
+.brow { container-type: size; align-items: center; justify-items: center; max-height: 250px; }
+.brow > .unit, .brow > .slot { width: min(100%, 100cqh * .714); height: auto; aspect-ratio: 5 / 7; max-height: 100%; }
+@media (max-width: 640px) { .brow { max-height: 200px; } }
+/* Finition BD des cartes du plateau */
+.unit { border-radius: 7px; background: linear-gradient(180deg, var(--paper) 0 70%, #e9dfc6); }
+.u-fig { border-radius: 5px; background: var(--dots) 0 0 / 6px 6px, radial-gradient(circle at 50% 38%, #fff 0 18%, var(--tc) 75%, color-mix(in srgb, var(--tc), #16131f 35%)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
+.u-fig::before { content: ''; position: absolute; inset: 0; z-index: 0; background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255, 255, 255, .28) 0 6deg, transparent 6deg 18deg); pointer-events: none; }
+.u-name { background: var(--yellow); border: 2px solid var(--ink); border-radius: 3px; margin-top: -9px; position: relative; z-index: 3; align-self: center; max-width: 100%; padding: 0 4px; box-shadow: 2px 2px 0 var(--ink); transform: rotate(-1.5deg); text-align: center; }
+.unit.foe .u-name { background: #ffd1c9; }
+.battle { box-shadow: inset 0 0 90px 30px rgba(10, 6, 25, .55); }
+@media (max-width: 640px) {
+  .brow { container-type: normal; flex: none; height: auto; max-height: none; }
+  .brow > .unit, .brow > .slot { width: 100%; max-height: none; }
+  .brow.foe { margin-top: auto; }
+  .handwrap { margin-top: auto; }
+  .handwrap:not(.mp) { height: calc(var(--cs) * 21.5 + 16px); margin-bottom: 0; }
+  .handwrap:not(.mp) .hand { align-items: flex-end; padding: 0 0 8px; }
+  .hand .card.sel { transform: translateY(-22%) scale(1.25); }
+  .battle { --cs: 7.4px; }
+}
+@media (max-width: 640px) { .bmid { margin-block: auto; } .brow.foe { margin-top: max(6px, 4vh); } }
