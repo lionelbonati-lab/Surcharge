@@ -142,9 +142,7 @@ function stripHTML(i, mine, tg) {
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}">${left}
     <span class="pile dk">Deck<b>${s.deck.length}</b></span>
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>2</i></button>
-    <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>
-    <button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button>
-    <button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></div>`;
+    <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span></div>`;
 }
 function midHTML() {
   const mineTurn = B.turn === VIEW;
@@ -157,7 +155,9 @@ function midHTML() {
   else if (SEL.kind === 'power') hint = `<b>${powerOf(VIEW).n}</b> : choisis une cible.`;
   else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
   else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
-  return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>`;
+  const ok = canPlay();
+  return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>
+    <span class="bacts"><button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button><button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></span>`;
 }
 function handHTML(i) {
   const s = B.p[i], ok = canPlay();

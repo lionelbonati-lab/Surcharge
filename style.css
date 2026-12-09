@@ -794,3 +794,25 @@ claude-share { display: inline-flex; }
   /* Héros du plateau : le dessin remplit toute la hauteur de la carte (recadré sur les côtés). */
   .u-fig .fig { width: 145%; height: auto; max-height: 112%; left: 50%; top: 46%; translate: -50% -50%; }
 }
+/* Auto et Fin du tour dans la ligne du milieu, entre les deux camps. */
+.bacts { flex: none; display: flex; gap: 6px; margin-left: auto; }
+.bacts .btn.small { box-shadow: 3px 3px 0 #000; }
+.bacts .endturn { font-size: 1.1rem; }
+@media (max-width: 640px) {
+  .bmid { min-height: 34px; }
+  .bacts .btn.small { font-size: .95rem; padding: .2em .55em; }
+  .bacts .endturn { font-size: 1.02rem; }
+  .bstrip.me .btn.pw span { display: inline; font-size: .85rem; }
+  .bstrip.me .pile.dk { display: inline-flex; }
+  /* Panneau des attaques : plus haut, textes lisibles sur plusieurs lignes. */
+  .handwrap.mp { height: clamp(250px, 36vh, 330px); }
+  .mpanel { inset: 0 0 4px; }
+  .mp-head > b { font-size: 1.1rem; }
+  .mp-tal { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .8rem; }
+  .mp-grid { gap: 5px; }
+  .mvb { justify-content: flex-start; padding: 4px 5px 4px 34px; gap: 1px; border-left-width: 7px; }
+  .mvb .mv-c { top: 6px; transform: none; left: 3px; }
+  .mv-n { font-size: 1.02rem; white-space: normal; line-height: 1.05; }
+  .mv-i { font-size: .76rem; white-space: normal; line-height: 1.15; }
+  .mvb small { font-size: .76rem; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+}
