@@ -714,7 +714,7 @@ const tipClear = () => { const el = document.querySelector('.tipbox'); if (el) e
 /* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
 let AUTO_T = 0;
 /* Rythme des effets : un peu plus lent que les durées de base, pour bien voir chaque attaque. */
-const SPD = () => 0.55;
+const SPD = () => 0.45;
 /* Accélère les animations du combat (pas les mouvements de repos des héros). */
 function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card')) a.playbackRate = s; }); }
 function autoNext() {
