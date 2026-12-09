@@ -34,7 +34,43 @@
       const v = s.val();
       return v && typeof v.j === 'string' ? { text: v.j, t: +v.t || 0 } : null;
     },
+    /* Compte Google (Firebase Authentication) : la partie est rangée sous users/<identifiant du compte>. */
+    user: null,
+    gStart() {
+      return gAuth().then(({ a, m }) => new Promise(res => {
+        const off = m.onAuthStateChanged(a, u => { off(); window.SC_CLOUD.user = u ? { uid: u.uid, name: u.displayName || u.email || 'Compte Google' } : null; res(window.SC_CLOUD.user); });
+      }));
+    },
+    async gSignIn() {
+      const { a, m } = await gAuth(), p = new m.GoogleAuthProvider();
+      p.setCustomParameters({ prompt: 'select_account' });
+      try { await m.signInWithPopup(a, p); }
+      catch (e) {
+        if (e && /popup-blocked|operation-not-supported/.test(e.code || '')) { await m.signInWithRedirect(a, p); return null; }
+        throw e;
+      }
+      return this.gStart();
+    },
+    async gSignOut() { const { a, m } = await gAuth(); await m.signOut(a); this.user = null; },
+    async gPut(text) {
+      if (!this.user || typeof text !== 'string' || text.length > 400000) throw new Error('bad');
+      const { db, f } = await load();
+      await f.set(f.ref(db, 'users/' + this.user.uid), { j: text, t: Date.now() });
+    },
+    async gGet() {
+      if (!this.user) throw new Error('bad');
+      const { db, f } = await load();
+      const v = (await f.get(f.ref(db, 'users/' + this.user.uid))).val();
+      return v && typeof v.j === 'string' ? { text: v.j, t: +v.t || 0 } : null;
+    },
   };
+  let au = null;
+  const gAuth = () => au || (au = load().then(async () => {
+    const [app, m] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
+    const a = m.getAuth(app.getApp());
+    try { await m.getRedirectResult(a); } catch (e) {}
+    return { a, m };
+  }));
 
   window.SC_ROOM = {
     async join(name) {

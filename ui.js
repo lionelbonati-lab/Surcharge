@@ -15,41 +15,63 @@ function load() {
 }
 function save() { META.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {} cloudSoon(); }
 
-/* ---------- Sauvegarde en ligne (site autonome avec Firebase) ---------- */
+/* ---------- Sauvegarde en ligne (site autonome avec Firebase) : compte Google, ou code ---------- */
 let CLOUD_T = 0, CLOUD_ST = '', PENDING = null;
 const cloudOn = () => !!window.SC_CLOUD;
+const gUser = () => cloudOn() && window.SC_CLOUD.user;
+const linked = () => !!((META.g && gUser()) || META.cloud);
 const fmtCode = c => (c || '').toUpperCase().replace(/^(.{5})/, '$1-');
-function cloudSoon() { if (!META.cloud || !cloudOn()) return; clearTimeout(CLOUD_T); CLOUD_T = setTimeout(cloudPush, 2500); }
+function cloudSoon() { if (!cloudOn() || !linked()) return; clearTimeout(CLOUD_T); CLOUD_T = setTimeout(cloudPush, 2500); }
 async function cloudPush() {
-  if (!META.cloud || !cloudOn()) return false;
-  try { await window.SC_CLOUD.put(META.cloud, JSON.stringify(META)); CLOUD_ST = 'ok'; return true; } catch (e) { CLOUD_ST = 'err'; return false; }
+  if (!cloudOn() || !linked() || !META.fac) return false;
+  const text = JSON.stringify(META);
+  try {
+    if (META.g && gUser()) await window.SC_CLOUD.gPut(text);
+    if (META.cloud) await window.SC_CLOUD.put(META.cloud, text);
+    CLOUD_ST = 'ok'; return true;
+  } catch (e) { CLOUD_ST = 'err'; return false; }
 }
 function parseSave(text) {
   try { const o = JSON.parse(text); if (o && o.v === 3 && o.fac && FACTIONS[o.fac] && typeof o.col === 'object') return Object.assign(DEF(), o); } catch (e) {}
   return null;
 }
-/* Au démarrage : si la sauvegarde en ligne est plus récente (jouée sur un autre appareil), on la reprend. */
+function applySave(o, keep) {
+  const g = META.g, code = META.cloud;
+  META = o; META.g = keep.g !== undefined ? keep.g : g; META.cloud = keep.c !== undefined ? keep.c : code;
+  try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {}
+  load(); CLOUD_ST = 'ok';
+}
+/* La version la plus récente gagne : celle de l'appareil part en ligne, ou celle en ligne remplace l'appareil. */
+async function reconcile(r) {
+  const o = r && parseSave(r.text);
+  if (!o) { if (META.fac) await cloudPush(); return; }
+  if ((o.t || 0) > (META.t || 0) + 1000 && CUR !== 'battle') { applySave(o, {}); toast('Progression mise à jour depuis ta sauvegarde en ligne.'); draw(); }
+  else if ((META.t || 0) > (o.t || 0) + 1000) await cloudPush();
+  else CLOUD_ST = 'ok';
+}
 async function cloudBoot() {
-  if (!META.cloud || !cloudOn()) return;
+  if (!cloudOn()) return;
   try {
-    const r = await window.SC_CLOUD.get(META.cloud);
-    if (!r) { cloudPush(); return; }
-    const o = parseSave(r.text);
-    if (o && (o.t || 0) > (META.t || 0) + 1000 && CUR !== 'battle') { const code = META.cloud; META = o; META.cloud = code; localStorage.setItem(KEY, JSON.stringify(META)); load(); CLOUD_ST = 'ok'; toast('Progression mise à jour depuis ta sauvegarde en ligne.'); draw(); }
-    else if ((META.t || 0) > (o && o.t || 0) + 1000) cloudPush();
-    else CLOUD_ST = 'ok';
+    if (META.g) { const u = await window.SC_CLOUD.gStart(); if (u) await reconcile(await window.SC_CLOUD.gGet()); else CLOUD_ST = 'out'; }
+    if (META.cloud) await reconcile(await window.SC_CLOUD.get(META.cloud));
+    if (CUR === 'hub' || CUR === 'title') draw();
   } catch (e) { CLOUD_ST = 'err'; }
 }
 function cloudHTML(note) {
   const st = CLOUD_ST === 'ok' ? 'Synchronisée' : CLOUD_ST === 'err' ? 'Échec de la dernière synchronisation (pas de réseau ?)' : 'En attente';
-  const body = !cloudOn() ? '<p>La sauvegarde en ligne fonctionne sur le site du jeu, une fois le duel en ligne configuré. Ici, ta progression reste dans ce navigateur.</p>'
-    : META.cloud ? `<p>Ta partie est sauvegardée en ligne et se met à jour toute seule après chaque combat.</p>
-        <p>Ton code de sauvegarde :</p><div class="bigcode">${fmtCode(META.cloud)}</div><p class="muted">${st}. Garde ce code : il permet de reprendre ta partie sur n’importe quel appareil. Ne le donne pas, il donne accès à ta partie.</p>
-        <button class="btn" data-act="cloudsync">Synchroniser maintenant</button>`
-      : `<p>Pour l’instant, ta progression est enregistrée seulement dans ce navigateur.</p><button class="btn primary" data-act="cloudnew">Sauvegarder en ligne</button>`;
-  const join = cloudOn() ? `<h3>Reprendre une partie</h3><p>Sur un autre appareil, entre ici ton code de sauvegarde. La partie de cet appareil sera remplacée.</p>
-    <div class="row"><input id="ccode" class="codein" maxlength="11" placeholder="XXXXX-XXXXX" autocomplete="off" spellcheck="false"><button class="btn" data-act="cloudget">Récupérer</button></div>` : '';
-  return `${mhead('Sauvegarde')}${note ? `<p class="note">${note}</p>` : ''}${body}${join}
+  if (!cloudOn()) return `${mhead('Sauvegarde')}<p>La sauvegarde en ligne fonctionne sur le site du jeu. Ici, ta progression reste dans ce navigateur.</p>
+    <h3>Recommencer</h3><p>Efface toute la progression de cet appareil.</p><button class="btn alt" data-act="resetask">Recommencer à zéro</button>`;
+  const u = gUser();
+  const google = META.g && u ? `<p>Connecté avec <b>${esc(u.name)}</b>. Ta partie est sauvegardée sur ton compte Google et se met à jour toute seule. Sur un autre appareil, connecte-toi avec le même compte.</p>
+      <p class="muted">${st}.</p><div class="row"><button class="btn" data-act="cloudsync">Synchroniser maintenant</button><button class="btn alt" data-act="glogout">Se déconnecter</button></div>`
+    : `<p>${META.g ? 'Tu as été déconnecté de ton compte Google. Reconnecte-toi pour reprendre la synchronisation.' : 'Connecte-toi avec ton compte Google : ta partie te suivra sur tous tes appareils.'}</p>
+      <button class="btn primary" data-act="glogin">${icon('up')} Se connecter avec Google</button>`;
+  const code = META.cloud ? `<p>Ton code de sauvegarde :</p><div class="bigcode">${fmtCode(META.cloud)}</div><p class="muted">Ne le donne pas : il donne accès à ta partie.</p>`
+    : `${META.fac ? '<button class="btn" data-act="cloudnew">Créer un code de sauvegarde</button>' : ''}`;
+  return `${mhead('Sauvegarde')}${note ? `<p class="note">${note}</p>` : ''}
+    <h3>Compte Google</h3>${google}
+    <h3>Ou avec un code</h3><p>Sans compte : un code de 10 caractères à recopier sur l’autre appareil.</p>${code}
+    <div class="row"><input id="ccode" class="codein" maxlength="11" placeholder="XXXXX-XXXXX" autocomplete="off" spellcheck="false"><button class="btn" data-act="cloudget">Récupérer avec un code</button></div>
     <h3>Recommencer</h3><p>Efface toute la progression de cet appareil et repart du choix de la première faction.</p><button class="btn alt" data-act="resetask">Recommencer à zéro</button>`;
 }
 
@@ -228,7 +250,7 @@ SCR.title = el => {
     <div class="cover-actions">
       <button class="btn primary big" data-act="start">${META.fac ? 'Continuer' : 'Jouer'}</button>
       <button class="btn alt" data-act="help">Règles</button>
-      ${cloudOn() && !META.cloud ? '<button class="btn alt" data-act="cloud">Reprendre une partie en ligne</button>' : ''}
+      ${cloudOn() && !linked() ? '<button class="btn alt" data-act="cloud">Se connecter · reprendre une partie</button>' : ''}
       <claude-share></claude-share>
     </div>
   </div>`;
@@ -272,7 +294,7 @@ SCR.hub = el => {
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
       ${tile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
       ${tile('boosters', 'star', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun pour l’instant', META.bo || '')}
-      <button class="tile" data-act="cloud">${icon('up')}<b>Sauvegarde</b><span>${META.cloud ? 'En ligne · ' + fmtCode(META.cloud) : cloudOn() ? 'Seulement sur cet appareil' : 'Sur cet appareil'}</span></button>
+      <button class="tile" data-act="cloud">${icon('up')}<b>Sauvegarde</b><span>${META.g && gUser() ? 'Compte Google' : META.cloud ? 'En ligne · ' + fmtCode(META.cloud) : cloudOn() ? 'Seulement sur cet appareil' : 'Sur cet appareil'}</span></button>
     </div>
   </div>`;
 };
@@ -473,10 +495,33 @@ Object.assign(ACT, {
   },
   cloudapply: () => {
     if (!PENDING) return;
-    META = PENDING.o; META.cloud = PENDING.c; PENDING = null;
-    try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {}
-    load(); CLOUD_ST = 'ok'; SFX.on = META.sfx !== false; toast('Partie récupérée !'); go('hub');
+    const p = PENDING; PENDING = null;
+    applySave(p.o, p.g ? { g: 1 } : { c: p.c });
+    SFX.on = META.sfx !== false; toast('Partie récupérée !'); go('hub');
+    if (p.g) cloudPush();
   },
+  gkeep: async () => { PENDING = null; META.g = 1; save(); clearTimeout(CLOUD_T); const ok = await cloudPush(); openModal(cloudHTML(ok ? 'La partie de cet appareil est maintenant sur ton compte.' : 'Échec : pas de réseau ?'), true); },
+  glogin: async () => {
+    openModal(cloudHTML('Connexion…'), true);
+    let u = null, r = null;
+    try { u = await window.SC_CLOUD.gSignIn(); } catch (e) {
+      const c = (e && e.code) || '';
+      openModal(cloudHTML(/popup-closed|cancelled/.test(c) ? 'Connexion annulée.' : /unauthorized-domain|operation-not-allowed|configuration/.test(c) ? 'La connexion Google n’est pas encore activée pour ce site.' : 'Connexion impossible. Vérifie ta connexion et réessaie.'), true); return;
+    }
+    if (!u) return; // redirection vers Google en cours
+    try { r = await window.SC_CLOUD.gGet(); } catch (e) { openModal(cloudHTML('Connecté, mais impossible de lire ta sauvegarde.'), true); return; }
+    const o = r && parseSave(r.text);
+    if (!o) {
+      META.g = 1; save(); clearTimeout(CLOUD_T); const ok = await cloudPush();
+      openModal(cloudHTML(META.fac ? (ok ? 'Ta partie est maintenant sauvegardée sur ton compte Google.' : 'Connecté. Échec du premier envoi : pas de réseau ?') : 'Connecté ! Choisis ta faction : ta partie sera sauvegardée sur ton compte.'), true); drawHud(); if (CUR === 'hub' || CUR === 'title') draw(); return;
+    }
+    if (!META.fac) { applySave(o, { g: 1 }); toast(`Bon retour, ${o.name || 'Recrue'} !`); go('hub'); return; }
+    PENDING = { o, g: 1 };
+    openModal(`${mhead('Deux parties trouvées')}<p>Ton compte contient déjà une partie : <b>${esc(o.name || 'Recrue')}</b> · ${FACTIONS[o.fac].n} · ${Object.keys(o.done || {}).length} combats d’histoire gagnés.</p>
+      <p>Cet appareil a la sienne : <b>${esc(META.name || 'Recrue')}</b> · ${FACTIONS[META.fac].n} · ${Object.keys(META.done || {}).length} combats gagnés. Laquelle gardes-tu ? L’autre sera remplacée.</p>
+      <div class="row"><button class="btn primary" data-act="cloudapply">Celle du compte</button><button class="btn" data-act="gkeep">Celle de cet appareil</button></div>`, true);
+  },
+  glogout: async () => { try { await window.SC_CLOUD.gSignOut(); } catch (e) {} META.g = 0; save(); openModal(cloudHTML('Déconnecté. Ta partie reste sur cet appareil et sur ton compte.'), true); if (CUR === 'hub') draw(); },
   resetask: () => openModal(`${mhead('Tout effacer ?')}<p>Toute la progression de cet appareil sera effacée : cartes, niveaux, histoire, Éclats.${META.cloud ? ' Ta sauvegarde en ligne reste récupérable avec ton code ' + fmtCode(META.cloud) + '.' : ''}</p>
     <div class="row"><button class="btn primary" data-act="resetgo">Oui, tout effacer</button><button class="btn alt" data-act="cloud">Annuler</button></div>`, true),
   resetgo: () => { clearTimeout(CLOUD_T); META = DEF(); try { localStorage.removeItem(KEY); } catch (e) {} closeModal(); go('title'); },

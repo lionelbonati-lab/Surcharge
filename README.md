@@ -60,6 +60,13 @@ Sur téléphone, ouvre l'adresse puis **Ajouter à l'écran d'accueil**. Le jeu 
         ".write": true,
         ".validate": "$code.matches(/^[a-z0-9]{10}$/) && newData.hasChildren(['j', 't']) && newData.child('j').isString() && newData.child('j').val().length < 400000 && newData.child('t').isNumber()"
       }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['j', 't']) && newData.child('j').isString() && newData.child('j').val().length < 400000 && newData.child('t').isNumber()"
+      }
     }
   }
 }
