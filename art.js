@@ -166,26 +166,42 @@ function figure(a, cls) {
     const helmet = a.full || a.cowl || a.hood;
     const hairC = a.hair || (helmet || a.hat || a.mohawk ? '' : HAIRS[bit(11, HAIRS.length)]);
     const style = a.hs || (a.hair ? ['long', 'long', 'bob', 'ponytail', 'bun', 'afro', 'swept', 'spiky'] : ['spiky', 'swept', 'bun', 'cap', 'afro', 'cap'])[bit(15, a.hair ? 8 : 6)];
+    /* Rendu réaliste : dégradés de lumière (haut gauche) vers l'ombre (bas droite), lumière de contour aux couleurs du type. */
+    const uid = 'fg' + (++FIG_N), defs = [], memo = {};
+    const face = a.full ? (a.hc || a.c2 || a.c) : skin, tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : trim;
+    const gr = col => {
+      if (!col || String(col).startsWith('url')) return col;
+      if (memo[col]) return memo[col];
+      const id = uid + 'g' + defs.length;
+      defs.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2=".75"><stop offset="0" stop-color="${shade(col, 0.32)}"/><stop offset=".45" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, -0.42)}"/></linearGradient>`);
+      return (memo[col] = `url(#${id})`);
+    };
+    const grk = col => {
+      const id = uid + 'k';
+      if (!memo.k) defs.push(`<radialGradient id="${id}" cx=".36" cy=".34" r=".8"><stop offset="0" stop-color="${shade(col, 0.24)}"/><stop offset=".5" stop-color="${col}"/><stop offset=".85" stop-color="${shade(col, -0.22)}"/><stop offset="1" stop-color="${shade(col, -0.36)}"/></radialGradient>`);
+      return (memo.k = `url(#${id})`);
+    };
+    const hairF = hairC ? gr(hairC) : '';
     if (a.rar === 'L') s += `<ellipse cx="60" cy="58" rx="46" ry="44" fill="none" stroke="#ffd21f" stroke-width="6" stroke-dasharray="3 7" opacity=".9"/><circle cx="60" cy="58" r="40" fill="#fff6c9" opacity=".55"/>`;
     s += aura(ty, w, bit(19, 3));
-    if (a.cape) s += S(`M${64 - w} 150C${46 - w} 122 ${60 - w} 98 ${76 - w} 92H${44 + w}C${60 + w} 98 ${74 + w} 122 ${56 + w} 150Z`, a.cape);
+    if (a.cape) s += S(`M${64 - w} 150C${46 - w} 122 ${60 - w} 98 ${76 - w} 92H${44 + w}C${60 + w} 98 ${74 + w} 122 ${56 + w} 150Z`, gr(a.cape));
     /* Proportions de comics : tête plus petite que les épaules (groupe réduit autour du cou). */
     const HEAD = '<g transform="translate(9 14.5) scale(.85)">';
     if (hairC && !helmet && ['long', 'bob', 'ponytail', 'afro'].includes(style)) {
       s += HEAD;
-      if (style === 'long') s += S('M34 64C24 100 30 124 24 146H96C90 124 96 100 86 64 86 24 34 24 34 64Z', hairC);
-      else if (style === 'bob') s += S('M32 60C28 94 40 96 46 94V72H74V94C80 96 92 94 88 60 86 24 34 24 32 60Z', hairC);
-      else if (style === 'ponytail') s += S('M82 46C108 54 106 98 92 112 92 90 88 74 80 64Z', hairC);
-      else if (style === 'afro') s += `<circle cx="60" cy="50" r="36" fill="${hairC}" stroke="${INK}" stroke-width="4"/>`;
+      if (style === 'long') s += S('M34 64C24 100 30 124 24 146H96C90 124 96 100 86 64 86 24 34 24 34 64Z', hairF) + Ln('M32 90q-2 26-4 50M40 96q0 24-4 46M88 90q2 26 4 50M80 96q0 24 4 46', shade(hairC, -0.4), 1.6);
+      else if (style === 'bob') s += S('M32 60C28 94 40 96 46 94V72H74V94C80 96 92 94 88 60 86 24 34 24 32 60Z', hairF);
+      else if (style === 'ponytail') s += S('M82 46C108 54 106 98 92 112 92 90 88 74 80 64Z', hairF) + Ln('M88 56q12 18 6 46M84 60q8 16 4 36', shade(hairC, -0.4), 1.5);
+      else if (style === 'afro') s += `<circle cx="60" cy="50" r="36" fill="${hairF}" stroke="${INK}" stroke-width="4"/>`;
       s += '</g>';
     }
     if (role === 'S') s += S(`M${62 - w} 150C${58 - w} 116 ${70 - w} 100 60 100S${62 + w} 116 ${58 + w} 150Z`, dark);
-    const body = `M${60 - w} 150C${58 - w} 120 ${74 - w} 102 60 102S${62 + w} 120 ${60 + w} 150Z`, uid = 'fg' + (++FIG_N);
+    const body = `M${60 - w} 150C${58 - w} 120 ${74 - w} 102 60 102S${62 + w} 120 ${60 + w} 150Z`;
     if (a.cape) s += Ln(`M${64 - w} 146C${56 - w} 128 ${62 - w} 110 ${74 - w} 98M${56 + w} 146C${64 + w} 128 ${58 + w} 110 ${46 + w} 98`, shade(a.cape, -0.4), 2.5);
-    s += S(body, a.c);
+    s += S(body, gr(a.c));
     s += shadeIn(uid + 'b', body, `<path d="M${60 + w * .32} 100C${60 + w * .12} 124 ${60 + w * .4} 140 ${60 + w * .22} 152H124V100Z" fill="${dark}" opacity=".5"/>`
       + `<path d="M${67 - w} 150C${65 - w} 128 ${73 - w} 114 ${84 - w} 108" fill="none" stroke="#fff" stroke-width="3.5" opacity=".5" stroke-linecap="round"/>`
-      + `<path d="M${60 + w * .5} 118l9-7M${60 + w * .52} 126l10-8M${60 + w * .55} 134l10-8M${60 + w * .58} 142l10-8M${60 + w * .6} 150l10-8" stroke="${INK}" stroke-width="1.4" opacity=".4" stroke-linecap="round"/>`);
+      + `<path d="M${60 + w * .5} 118l9-7M${60 + w * .52} 126l10-8M${60 + w * .55} 134l10-8M${60 + w * .58} 142l10-8M${60 + w * .6} 150l10-8" stroke="${INK}" stroke-width="1.4" opacity=".4" stroke-linecap="round"/>` + `<path d="${body}" fill="none" stroke="${tcol}" stroke-width="6" opacity=".5" transform="translate(-3 0)"/><path d="M${60 - w * .55} 116Q60 124 ${60 + w * .55} 116" fill="none" stroke="#fff" stroke-width="2" opacity=".25"/>`);
     // Musculature : deltoïdes et pectoraux pour les cogneurs et les gardiens, épaules pour les autres.
     const mus = `stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"`;
     s += `<path d="M${63 - w} 124q${w * .22}-3 ${w * .34}-15M${57 + w} 124q-${w * .22}-3 -${w * .34}-15" ${mus}/>`;
@@ -198,8 +214,8 @@ function figure(a, cls) {
     if (role === 'G') s += S(`M${56 - w} 118C${54 - w} 100 ${70 - w} 98 ${80 - w} 104L${78 - w} 120Z`, trim) + S(`M${64 + w} 118C${66 + w} 100 ${50 + w} 98 ${40 + w} 104L${42 + w} 120Z`, trim)
       + `<circle cx="${68 - w}" cy="110" r="2.5" fill="${INK}"/><circle cx="${52 + w}" cy="110" r="2.5" fill="${INK}"/>`;
     /* Poses selon le rôle : le cogneur lève le poing, le tireur vise, le soutien canalise son pouvoir, le gardien lève son bouclier. */
-    const glove = a.c2 || (a.full ? trim : skin), tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : trim;
-    const arm = (d, col) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="10.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35" transform="translate(-2 -1)"/>`;
+    const glove = a.c2 || (a.full ? trim : skin);
+    const arm = (d, col) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="10.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${shade(col, -0.4)}" stroke-width="4" stroke-linecap="round" opacity=".6" transform="translate(2 2)"/><path d="${d}" fill="none" stroke="${tcol}" stroke-width="2" stroke-linecap="round" opacity=".55" transform="translate(4 1)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35" transform="translate(-2 -1)"/>`;
     const fist = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${glove}" stroke="${INK}" stroke-width="4"/><path d="M${x - r * .55} ${y - r * .2}h${r * 1.1}M${x - r * .5} ${y + r * .25}h${r}" stroke="${INK}" stroke-width="1.8" opacity=".6" stroke-linecap="round"/><path d="M${x - r * .6} ${y - r * .5}q${r * .4}-${r * .45} ${r * .9}-${r * .3}" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
     if (role === 'C') {
       const fx2 = Math.min(108, 58 + w), fy2 = 70;
@@ -221,24 +237,29 @@ function figure(a, cls) {
         + `<circle cx="${sx + 15}" cy="124" r="5" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="2.5"/>`;
     }
     if (a.emblem) s += `<circle cx="60" cy="130" r="15.5" fill="${dark}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="130" r="12" fill="none" stroke="${trim}" stroke-width="1.6" opacity=".8"/><path d="M49 122a14 14 0 0 1 9-6" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/><g transform="translate(46 116) scale(1.15)"><path d="${iconPath(a.emblem)}" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
-    const face = a.full ? (a.hc || a.c2 || a.c) : skin;
     // Cou large, ombre franche sous la mâchoire, trapèzes.
-    s += S('M47 84h26v22H47z', face) + `<path d="M48 86h24v9q-12 6-24 0z" fill="${shade(face, -0.4)}" opacity=".75"/>`;
+    s += S('M47 84h26v22H47z', gr(face)) + `<path d="M48 86h24v9q-12 6-24 0z" fill="${shade(face, -0.45)}" opacity=".8"/>`;
     s += `<path d="M47 102q-10-2-18 3M73 102q10-2 18 3" fill="none" stroke="${INK}" stroke-width="2" opacity=".5" stroke-linecap="round"/>`;
     s += HEAD;
     // Visage anguleux : pommettes, mâchoire carrée, menton marqué.
     const fx = 23 + bit(25, 3), fy = 29 + bit(27, 3), jw = fx - 5 - bit(1, 3);
     const fd = `M${60 - fx} 58C${60 - fx} ${60 - fy - 9} ${60 + fx} ${60 - fy - 9} ${60 + fx} 58L${60 + fx - 1} 68L${60 + jw} 80Q${68} ${60 + fy} 60 ${60 + fy}Q${52} ${60 + fy} ${60 - jw} 80L${60 - fx + 1} 68Z`;
-    s += S(fd, face);
+    // Oreilles (masquées par casque ou capuche).
+    if (!a.full && !helmet) [[60 - fx, 1], [60 + fx, -1]].forEach(([x, sd]) => { s += S(`M${x + sd * 2} 55C${x - sd * 7} 51 ${x - sd * 8} 66 ${x + sd * 1} 70Z`, gr(face), 2.6) + `<path d="M${x - sd * 1} 57q${-sd * 4} 3 ${-sd * 1} 9" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.6" stroke-linecap="round"/>`; });
+    s += S(fd, a.full ? gr(face) : grk(face));
     const hatch = (x, y, n, sp) => { let d = ''; for (let j = 0; j < n; j++) d += `M${x + j * sp} ${y + j * sp * .5}l5-4`; return `<path d="${d}" stroke="${INK}" stroke-width="1.3" opacity=".45" stroke-linecap="round"/>`; };
     s += shadeIn(uid + 'f', fd, `<path d="M68 26C84 42 84 70 70 94H100V26Z" fill="${shade(face, -0.32)}" opacity=".85"/>`
       + `<path d="M30 50h60v7H30z" fill="${shade(face, -0.35)}" opacity="${a.full ? 0 : .45}"/>`   // ombre sous les sourcils
-      + (a.full ? '' : hatch(73, 76, 3, 3) + `<path d="M${60 - jw + 2} 80Q58 ${62 + fy} 60 ${60 + fy - 1}" fill="none" stroke="${shade(face, -0.45)}" stroke-width="3" opacity=".5"/>`)
-      + `<path d="M42 46Q44 36 54 32" fill="none" stroke="#fff" stroke-width="${a.full ? 4 : 2.2}" opacity="${a.full ? .7 : .4}" stroke-linecap="round"/>`);
+      + (a.full ? '' : `<path d="M${60 - jw + 2} 80Q58 ${62 + fy} 60 ${60 + fy - 1}" fill="none" stroke="${shade(face, -0.45)}" stroke-width="3" opacity=".5"/>`)
+      + `<path d="M42 46Q44 36 54 32" fill="none" stroke="#fff" stroke-width="${a.full ? 4 : 2.2}" opacity="${a.full ? .7 : .4}" stroke-linecap="round"/>`
+      + `<path d="${fd}" fill="none" stroke="${tcol}" stroke-width="5" opacity=".55" transform="translate(-2.6 0)"/>`   // lumière de contour du type
+      + (a.full ? '' : `<ellipse cx="45" cy="70" rx="6" ry="3.5" fill="#e8392f" opacity=".1"/>`));
     if (!a.full) {
-      s += S('M60 58l3 11-5 1.6', 'none', 2.4) + `<path d="M63 69l3 2" stroke="${INK}" stroke-width="1.6" opacity=".5" stroke-linecap="round"/>`;   // nez
-      s += S('M74 64q3 7 1 13M46 64q-3 7-1 13', 'none', 1.8, 'opacity=".5"');   // pommettes
-      s += S(`M56 ${86 + bit(27, 3)}h8`, 'none', 1.8, 'opacity=".55"');   // fossette du menton
+      // Nez modelé : arête en ombre, reflet, ailes et narines.
+      s += `<path d="M58 58Q56.5 64 56 68.5" fill="none" stroke="${shade(face, -0.4)}" stroke-width="2.2" opacity=".7" stroke-linecap="round"/><path d="M61.5 58v8" stroke="#fff" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>`
+        + S('M54.5 69.5q1.5 3 5.5 2.6q4 .4 5.5-2.6', 'none', 1.9) + `<path d="M57 70.6l1 .8M63 70.6l-1 .8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+      s += `<path d="M53 74q-2.5 3-1.5 6M67 74q2.5 3 1.5 6" fill="none" stroke="${shade(face, -0.4)}" stroke-width="1.3" opacity=".45" stroke-linecap="round"/>`;   // sillons
+      s += S(`M56 ${86 + bit(27, 3)}h8`, 'none', 1.6, 'opacity=".45"');   // fossette du menton
     }
     const gloss = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" opacity=".55" stroke-linecap="round"/>`;
     if (a.cowl) s += S('M35 62C34 20 86 20 85 62L82 71H68L60 65 52 71H38Z', a.cowl) + `<path d="M70 26C84 34 86 50 85 62L82 71H72C78 56 78 38 70 26Z" fill="${shade(a.cowl, -0.35)}" opacity=".6"/>` + gloss('M41 50Q43 32 56 27');
@@ -247,24 +268,39 @@ function figure(a, cls) {
     if (a.visor) s += `<rect x="38" y="52" width="44" height="11" rx="4" fill="${eye}" stroke="${INK}" stroke-width="3"/><path d="M42 55.5h13M60 55.5h4" stroke="#fff" stroke-width="2.2" opacity=".85" stroke-linecap="round"/><rect x="66" y="53.5" width="14" height="8" rx="3" fill="${INK}" opacity=".18"/>`;
     else if (a.cyclops) s += `<circle cx="60" cy="58" r="9" fill="${eye}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="58" r="3" fill="${INK}"/>`;
     else {
-      const ey = bit(5, 3);
-      if (ey === 0) s += S('M40 55l14 3-2 7-11-2z', eye, 2.5) + S('M80 55l-14 3 2 7 11-2z', eye, 2.5);
-      else if (ey === 1) s += S('M41 59q6-4 13-1q-6 4-13 1Z', eye, 2.4) + S('M79 59q-6-4-13-1q6 4 13 1Z', eye, 2.4) + `<circle cx="49" cy="58.6" r="1.7" fill="${INK}"/><circle cx="71" cy="58.6" r="1.7" fill="${INK}"/>`;
-      else s += S('M41 57l13 1-1 5-11-1z', eye, 2.5) + S('M79 57l-13 1 1 5 11-1z', eye, 2.5);
+      // Yeux réalistes : blanc en amande, iris coloré, pupille, reflet, paupière épaisse inclinée vers le nez.
+      const ey = bit(5, 3), op = [2.6, 3.4, 3][ey], tilt = [2.2, 1, 1.6][ey], glow = !!a.eye && a.eye !== '#fff', iris = glow ? eye : ['#5b3a1e', '#2f6db0', '#3d7a3a', '#7a4a22', '#6b7b8c'][bit(17, 5)];
+      if (!a.maskc) s += `<path d="M38 55q10-5 20 1M82 55q-10-5-20 1" stroke="${shade(face, -0.45)}" stroke-width="5" opacity=".35" fill="none" stroke-linecap="round"/>`;
+      [[48.5, 1], [71.5, -1]].forEach(([cx, sd]) => {
+        const xi = cx + sd * 7, xo = cx - sd * 7, alm = `M${xo} 59Q${cx} ${59 - op - 1.4} ${xi} ${59 + tilt * .4}Q${cx} ${59 + op} ${xo} 59Z`;
+        s += `<path d="${alm}" fill="${glow ? eye : '#f3eee4'}" stroke="${INK}" stroke-width="1.3"/>`;
+        if (!glow) s += `<circle cx="${cx + sd * .8}" cy="59.3" r="${op * .95}" fill="${iris}" stroke="${INK}" stroke-width=".9"/><circle cx="${cx + sd * .8}" cy="59.3" r="${op * .45}" fill="${INK}"/><circle cx="${cx + sd * .8 - 1.1}" cy="58.1" r=".95" fill="#fff"/>`;
+        else s += `<path d="${alm}" fill="#fff" opacity=".45" transform="translate(${cx} 59) scale(.45) translate(${-cx} -59)"/>`;
+        s += `<path d="M${xo - sd * 1.2} ${59.6}Q${cx} ${59 - op - 2.2 - tilt} ${xi + sd * .6} ${59 + tilt * .5}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`
+          + `<path d="M${xo + sd} ${60.8}Q${cx} ${59 + op + 1.6} ${xi - sd} ${60.4}" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.1" opacity=".8"/>`;
+      });
       // Sourcils épais, froncés vers le centre.
       if (!a.maskc && !helmet) s += S(bit(9, 2) ? 'M38 50l17 5-1 2-15-3zM82 50l-17 5 1 2 15-3z' : 'M39 52q8-6 16 0l-1 2q-7-3-14 0zM81 52q-8-6-16 0l1 2q7-3 14 0z', INK, 1.5);
     }
-    // Bouches de héros : mâchoire serrée, rictus en coin, cri.
-    if (a.mouth !== 0) { const mo = a.grin ? 0 : 1 + bit(13, 3); s += mo === 0 ? S('M51 78q8 3 17-3', 'none', 2.8) + S('M66 73l3 3', 'none', 2) : mo === 1 ? S('M52 79h16', 'none', 3) + `<path d="M55 83h10" stroke="${INK}" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>` : mo === 2 ? S('M52 80q8 1 16-3', 'none', 3) : S('M52 77h16v5H52Z', '#fff', 2.2) + `<path d="M52 79.5h16M56 77v5M60 77v5M64 77v5" stroke="${INK}" stroke-width="1.2"/>`; }
+    // Bouches de héros avec lèvres : mâchoire serrée, rictus en coin, moue sévère, dents serrées.
+    if (a.mouth !== 0) {
+      const mo = a.grin ? 0 : 1 + bit(13, 3), lip = shade(face, -0.28);
+      const low = `<path d="M54.5 80.5q5.5 3.6 11 0" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round" opacity=".85"/><path d="M57 82.6h6" stroke="#fff" stroke-width="1" opacity=".4" stroke-linecap="round"/>`;
+      s += mo === 0 ? low + S('M51 78q8 2.6 17-2.6', 'none', 2.2) + S('M66.5 73.6l2.4 2.4', 'none', 1.6)
+        : mo === 1 ? low + S('M52 78.6q8-1.6 16 0', 'none', 2.2) + `<path d="M53 76.6q7-2.6 14 0" fill="none" stroke="${lip}" stroke-width="1.6" opacity=".7"/>`
+        : mo === 2 ? low + S('M52 79.6q8 .6 16-2.6', 'none', 2.2)
+        : `<path d="M51.5 76.5h17l-1.5 6h-14z" fill="${lip}" stroke="${INK}" stroke-width="2"/>` + S('M53 77.5h14v3.6H53Z', '#f4efe4', 1.2) + `<path d="M53 79.3h14M56.5 77.5v3.6M60 77.5v3.6M63.5 77.5v3.6" stroke="${INK}" stroke-width=".9" opacity=".7"/>`;
+    }
     if (hairC && !helmet) {
-      if (style === 'spiky') s += S('M34 56L28 30 42 38 42 18 54 32 60 12 66 32 78 18 78 38 92 30 86 56C78 42 42 42 34 56Z', hairC);
-      else if (style === 'swept') s += S('M35 60C28 22 94 18 87 52 78 38 58 34 44 46 40 50 37 55 35 60Z', hairC);
-      else if (style === 'afro') s += S('M36 50C40 30 80 30 84 50 74 40 46 40 36 50Z', hairC);
-      else s += S('M35 56C33 26 87 26 85 56 78 44 68 40 60 43 52 40 42 44 35 56Z', hairC);
-      if (style === 'bun') s += `<circle cx="60" cy="24" r="10" fill="${hairC}" stroke="${INK}" stroke-width="4"/>` + Ln('M55 20q3-4 8-3', shade(hairC, 0.55), 2.2);
-      // Reflet et mèches : la chevelure prend du volume.
-      s += Ln(style === 'spiky' ? 'M44 42l2-9M54 38l2-12M64 37l2-10' : 'M43 44Q50 34 62 33', shade(hairC, 0.55), 2.8);
-      s += `<path d="M57 37l-3 8M68 38l2 7M48 42l-2 6" fill="none" stroke="${INK}" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>`;
+      const hp = style === 'spiky' ? 'M34 56L28 30 42 38 42 18 54 32 60 12 66 32 78 18 78 38 92 30 86 56C78 42 42 42 34 56Z'
+        : style === 'swept' ? 'M35 60C28 22 94 18 87 52 78 38 58 34 44 46 40 50 37 55 35 60Z'
+        : style === 'afro' ? 'M36 50C40 30 80 30 84 50 74 40 46 40 36 50Z'
+        : 'M35 56C33 26 87 26 85 56 78 44 68 40 60 43 52 40 42 44 35 56Z';
+      s += S(hp, hairF);
+      // Mèches et reflet, découpés dans la forme de la chevelure.
+      s += shadeIn(uid + 'h', hp, Ln(style === 'spiky' ? 'M40 52l-6-18M49 46l-3-20M60 44V18M71 46l3-20M80 52l6-18' : 'M38 56Q40 36 56 28M46 50Q52 34 70 28M58 44Q68 32 84 40M68 42Q78 40 86 52', shade(hairC, -0.42), 1.4)
+        + Ln(style === 'spiky' ? 'M45 42l2-10M56 38l1-12' : 'M44 44Q50 33 63 31', shade(hairC, 0.6), 2.6) + Ln(style === 'spiky' ? 'M52 40l1-6' : 'M50 37Q56 33 62 33', '#fff', 1.2));
+      if (style === 'bun') s += `<circle cx="60" cy="24" r="10" fill="${hairF}" stroke="${INK}" stroke-width="4"/>` + Ln('M55 20q3-4 8-3', shade(hairC, 0.55), 2.2) + Ln('M53 26q7 4 14 0', shade(hairC, -0.4), 1.3);
     }
     if (a.third) s += S('M56 42l4-6 4 6-4 5z', a.third, 2);
     if (a.horns) s += S('M40 40L28 12 50 32Z', a.horns) + S('M80 40L92 12 70 32Z', a.horns);
@@ -274,6 +310,7 @@ function figure(a, cls) {
     if (a.scar) s += S('M71 44L78 72', 'none', 3);
     s += '</g>';
     if (a.rar === 'E' || a.rar === 'L') s += `<path d="M98 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+    if (defs.length) s += '<defs>' + defs.join('') + '</defs>';
   }
   /* Évolution : Éveillé au niveau 25 (halo du type, insigne), Ultime au niveau 50 (rayons dorés, insigne d'or). */
   if (a.evo) {
