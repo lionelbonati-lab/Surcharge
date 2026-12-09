@@ -1,5 +1,5 @@
 /* Surcharge : cache hors ligne. Change VERSION à chaque mise à jour du jeu. */
-const VERSION = 'surcharge-v7';
+const VERSION = 'surcharge-v8';
 const FILES = ['./', 'index.html', 'style.css', 'art.js', 'data.js', 'core.js', 'content.js', 'ui.js', 'battle.js',
   'firebase-config.js', 'net-firebase.js', 'manifest.webmanifest', 'icon.svg'];
 
