@@ -1061,3 +1061,15 @@ claude-share { display: inline-flex; }
 .burstw { z-index: 70; }
 .float { z-index: 80; }
 .float.txt { z-index: 85; }
+/* ========== v26 : plus de filtres ni de fusions sur les effets animés (rectangles pixelisés sur mobile) ========== */
+.float, .float.dmg.huge { filter: none; text-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
+.burstw { filter: none; }
+.burstw::before { content: ''; position: absolute; inset: -6px; z-index: -1; background: var(--ink); clip-path: var(--star); transform: rotate(-10deg); }
+.slash { filter: none; box-shadow: 0 0 6px 2px #fff, 0 0 16px 4px var(--c); }
+.hitstar, .hitstar.big { mix-blend-mode: normal; }
+.hitstar { opacity: .92; }
+.u-frame::after { mix-blend-mode: normal; background: linear-gradient(170deg, rgba(255, 255, 255, .35), transparent 22%); }
+.dust { filter: none; background-image: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .35), transparent 60%); }
+.wave { filter: none; }
+.unit.tgt .u-port { animation: tgtpulse .7s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #e8392f) drop-shadow(0 0 8px #e8392f); }
+@keyframes tgtpulse { from { transform: scale(1); } to { transform: scale(1.04); } }

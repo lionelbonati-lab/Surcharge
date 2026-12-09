@@ -325,7 +325,7 @@ function sweepRow(side, color) {
   d.style.setProperty('--c', color); d.style.height = r.height * 1.1 + 'px';
   anim(d, [{ transform: 'translate(-50%, -50%) scaleX(.4)', opacity: 0 }, { opacity: .95, offset: .2 }, { transform: `translate(calc(-50% + ${r.width}px), -50%) scaleX(1.2)`, opacity: 0 }], 560, 'ease-in-out');
 }
-function flashScreen(color, ms) { if (CALM) return; const d = fxDiv('flash', 0, 0); d.style.background = color; anim(d, [{ opacity: .5 }, { opacity: 0 }], ms || 300); }
+function flashScreen(color, ms) { if (CALM) return; const d = fxDiv('flash', 0, 0); d.style.background = color; anim(d, [{ opacity: .32 }, { opacity: 0 }], ms || 300); }
 function banner(text, color) {
   const d = fxDiv('banner', innerWidth / 2, innerHeight / 2);
   d.style.setProperty('--c', color); d.innerHTML = `<span>${esc(text)}</span>`;
@@ -714,7 +714,7 @@ const tipClear = () => { const el = document.querySelector('.tipbox'); if (el) e
 /* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
 let AUTO_T = 0;
 /* Rythme des effets : un peu plus lent que les durées de base, pour bien voir chaque attaque. */
-const SPD = () => 0.45;
+const SPD = () => 0.36;
 /* Accélère les animations du combat (pas les mouvements de repos des héros). */
 function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card')) a.playbackRate = s; }); }
 function autoNext() {
