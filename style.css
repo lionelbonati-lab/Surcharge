@@ -370,7 +370,9 @@ claude-share { display: inline-flex; }
 
 /* Cartes : héros et objets */
 .card.hero .c-art { height: 6.4em; }
-.c-art .fig { height: 7.6em; width: auto; align-self: start; margin-top: -1.3em; }
+.c-art .fig { height: 8.7em; width: auto; align-self: start; margin-top: -1.15em; filter: drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.card.hero .c-art::before { content: ""; position: absolute; inset: -40%; z-index: 0; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 42%, rgba(255, 255, 255, .42) 0 7deg, transparent 7deg 18deg); }
+.card.hero .c-art::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .55), transparent 55%), linear-gradient(transparent 70%, rgba(22, 19, 31, .28)); }
 .card.hero .c-type { background: var(--ink); }
 .c-stats { display: flex; justify-content: space-around; align-items: center; margin: .25em .65em 0; padding: .05em 0; font-family: var(--font-display); font-size: 1.55em; line-height: 1; border-bottom: .1em dashed rgba(22, 19, 31, .45); }
 .c-stats b { font-weight: 400; display: inline-flex; align-items: center; gap: .15em; }
@@ -468,6 +470,8 @@ claude-share { display: inline-flex; }
 .unit > * { pointer-events: none; }
 .u-fig { position: relative; flex: 1 1 0; min-height: 0; display: block; overflow: hidden; background: var(--dots) 0 0 / 6px 6px, linear-gradient(160deg, #fff, var(--tc)); border: 2px solid var(--ink); border-radius: 4px; }
 .u-fig .fig { position: absolute; left: 0; top: -18%; width: 100%; height: 165%; }
+.u-fig::before { content: ""; position: absolute; inset: -50%; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255, 255, 255, .38) 0 7deg, transparent 7deg 18deg); }
+.u-fig .fig { z-index: 1; filter: drop-shadow(3px 2px 0 rgba(22, 19, 31, .3)); }
 .unit.foe .u-fig .fig { transform: scaleX(-1); }
 .u-name { font-family: var(--font-display); font-size: 1.05em; letter-spacing: .03em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .unit .hpbar { flex: none; min-width: 0; width: 100%; height: 15px; border-width: 2px; }
