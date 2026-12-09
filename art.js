@@ -213,29 +213,7 @@ function figure(a, cls) {
     else if (suit === 2) s += Ln(`M${68 - w} 120Q60 128 ${52 + w} 120`, trim, 4);
     if (role === 'G') s += S(`M${56 - w} 118C${54 - w} 100 ${70 - w} 98 ${80 - w} 104L${78 - w} 120Z`, trim) + S(`M${64 + w} 118C${66 + w} 100 ${50 + w} 98 ${40 + w} 104L${42 + w} 120Z`, trim)
       + `<circle cx="${68 - w}" cy="110" r="2.5" fill="${INK}"/><circle cx="${52 + w}" cy="110" r="2.5" fill="${INK}"/>`;
-    /* Poses selon le rôle : le cogneur lève le poing, le tireur vise, le soutien canalise son pouvoir, le gardien lève son bouclier. */
-    const glove = a.c2 || (a.full ? trim : skin);
-    const arm = (d, col) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="10.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${shade(col, -0.4)}" stroke-width="4" stroke-linecap="round" opacity=".6" transform="translate(2 2)"/><path d="${d}" fill="none" stroke="${tcol}" stroke-width="2" stroke-linecap="round" opacity=".55" transform="translate(4 1)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35" transform="translate(-2 -1)"/>`;
-    const fist = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${glove}" stroke="${INK}" stroke-width="4"/><path d="M${x - r * .55} ${y - r * .2}h${r * 1.1}M${x - r * .5} ${y + r * .25}h${r}" stroke="${INK}" stroke-width="1.8" opacity=".6" stroke-linecap="round"/><path d="M${x - r * .6} ${y - r * .5}q${r * .4}-${r * .45} ${r * .9}-${r * .3}" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
-    if (role === 'C') {
-      const fx2 = Math.min(108, 58 + w), fy2 = 70;
-      s += `<circle cx="${62 - w}" cy="134" r="10" fill="${glove}" stroke="${INK}" stroke-width="4"/>` + S(`M${66 - w} 130h-8`, 'none', 2.5);
-      s += arm(`M${50 + w * .9} 114Q${62 + w} 100 ${fx2} ${fy2 + 8}`, a.c) + fist(fx2, fy2, 12);
-      s += `<path d="M${fx2 - 18} ${fy2 - 14}l-6-6M${fx2} ${fy2 - 20}v-8M${fx2 + 16} ${fy2 - 12}l6-6" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`;
-    }
-    if (role === 'T') { const hx = Math.min(104, 54 + w), hy = 104; s += arm(`M${48 + w * .9} 116Q${58 + w} 112 ${hx} ${hy + 4}`, a.c) + weapon(ty, hx, hy - 4, glove, bit(23, 2)); }
-    if (role === 'S') {
-      [[66 - w, 1], [54 + w, -1]].forEach(([x, sd]) => {
-        s += arm(`M${60 - sd * w * .78} 116Q${x - sd * 4} 108 ${x} 94`, a.c) + `<circle cx="${x}" cy="90" r="8" fill="${glove}" stroke="${INK}" stroke-width="3.5"/>`;
-        s += `<circle cx="${x}" cy="76" r="8" fill="${tcol}" stroke="${INK}" stroke-width="2.5" opacity=".95"/><circle cx="${x - 2.5}" cy="73.5" r="2.6" fill="#fff"/><path d="M${x - 12} 74h-4M${x + 12} 74h4M${x} 62v-4" stroke="${tcol}" stroke-width="2.5" stroke-linecap="round"/>`;
-      });
-    }
-    if (role === 'G') {
-      const sx = 60 - w - 4;
-      s += `<path d="M${sx} 108H${sx + 30}V128C${sx + 30} 140 ${sx + 15} 148 ${sx + 15} 148S${sx} 140 ${sx} 128Z" fill="${trim}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`
-        + `<path d="M${sx + 15} 108V146" stroke="${shade(trim, -0.35)}" stroke-width="10" opacity=".45"/><path d="M${sx + 5} 113v14" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>`
-        + `<circle cx="${sx + 15}" cy="124" r="5" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="2.5"/>`;
-    }
+    /* Plus de poses de rôle (bras levés, poings, armes, bouclier) : le buste reste sobre, le rôle se lit au médaillon. */
     if (a.emblem) s += `<circle cx="60" cy="130" r="15.5" fill="${dark}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="130" r="12" fill="none" stroke="${trim}" stroke-width="1.6" opacity=".8"/><path d="M49 122a14 14 0 0 1 9-6" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/><g transform="translate(46 116) scale(1.15)"><path d="${iconPath(a.emblem)}" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
     // Cou large, ombre franche sous la mâchoire, trapèzes.
     s += S('M47 84h26v22H47z', gr(face)) + `<path d="M48 86h24v9q-12 6-24 0z" fill="${shade(face, -0.45)}" opacity=".8"/>`;

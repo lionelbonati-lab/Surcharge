@@ -943,3 +943,102 @@ claude-share { display: inline-flex; }
 .unit.rar-L .u-name { color: #ffe27a; }
 .brow > .unit { width: min(100%, (100cqh - 46px) * .8); }
 @media (max-width: 640px) { .brow > .unit { width: 100%; } }
+/* ========== v23 : médaillons retravaillés ========== */
+.unit { --rc: var(--tc); --arch: 50% 50% 13% 13% / 40% 40% 10% 10%; --shield: polygon(50% 0, 100% 8%, 100% 52%, 94% 70%, 80% 86%, 50% 100%, 20% 86%, 6% 70%, 0 52%, 0 8%); }
+.unit.rar-R { --rc: #5fb8ff; } .unit.rar-E { --rc: #b98cff; } .unit.rar-L { --rc: #ffcf1f; }
+.u-port, .unit.rar-R .u-port, .unit.rar-E .u-port, .unit.rar-L .u-port, .unit.can .u-port, .unit.sel .u-port, .unit.tgt .u-port { border: 0; border-radius: 0; background: none; box-shadow: none; animation: none;
+  filter: drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); transition: transform .14s, filter .14s; }
+.u-frame, .u-frame::before, .u-port .u-fig { position: absolute; border-radius: var(--arch); }
+.u-frame { inset: 0; background: var(--ink); }
+.u-frame::before { content: ''; inset: 2.5px; background: linear-gradient(160deg, color-mix(in srgb, var(--rc), #fff 55%), var(--rc) 35%, color-mix(in srgb, var(--rc), #000 40%) 80%); }
+.u-frame::after { content: ''; position: absolute; inset: 2.5px; border-radius: inherit; background: linear-gradient(170deg, rgba(255, 255, 255, .7), transparent 22%); mix-blend-mode: soft-light; }
+.u-port .u-fig { inset: 7px; border: 2px solid var(--ink); background: radial-gradient(ellipse 75% 65% at 50% 36%, color-mix(in srgb, var(--tc), #fff 62%) 0%, var(--tc) 55%, color-mix(in srgb, var(--tc), #16131f 55%) 100%); box-shadow: none; }
+.u-port .u-fig::before { content: none; }
+.u-port .u-fig::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 14px 4px rgba(22, 19, 31, .45), inset 0 3px 0 rgba(255, 255, 255, .35); }
+/* Héros plus grand : buste et visage remplissent le médaillon. */
+.u-port .u-fig .fig, .u-fig .fig { height: 114cqh; width: 91.2cqh; left: calc(50% - 45.6cqh); top: -13cqh; bottom: auto; }
+/* Gardiens : médaillon en bouclier. */
+.unit.ro-G .u-frame, .unit.ro-G .u-frame::before, .unit.ro-G .u-frame::after, .unit.ro-G .u-port .u-fig { border-radius: 0; clip-path: var(--shield); }
+.unit.ro-G .u-port .u-fig { border: 0; inset: 6px; }
+.unit.ro-G .u-port .u-fig::after { box-shadow: inset 0 0 16px 6px rgba(22, 19, 31, .5); }
+.unit.ro-G .u-a, .unit.ro-G .u-t { bottom: 12%; }
+.unit.ro-G .u-a { left: -10px; } .unit.ro-G .u-t { right: -10px; }
+/* Halo : peut agir, sélectionné, ciblé. */
+.unit.rar-E .u-port { filter: drop-shadow(0 0 5px rgba(185, 140, 255, .9)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
+.unit.rar-L .u-port { filter: drop-shadow(0 0 6px rgba(255, 207, 31, .95)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
+.unit.can .u-port { filter: drop-shadow(0 0 3px #ffd21f) drop-shadow(0 0 7px #ffd21f) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
+.unit.sel .u-port { filter: drop-shadow(0 0 3px #2196e8) drop-shadow(0 0 9px #2196e8) drop-shadow(2px 6px 0 rgba(0, 0, 0, .5)); transform: translateY(-5px) scale(1.06); }
+.unit.tgt .u-port { animation: tgtglow .6s ease-in-out infinite alternate; }
+@keyframes tgtglow { from { filter: drop-shadow(0 0 2px #e8392f) drop-shadow(0 0 4px #e8392f); } to { filter: drop-shadow(0 0 4px #ff5a3c) drop-shadow(0 0 12px #e8392f); } }
+.unit.idle .u-port .u-fig::after { background: rgba(22, 19, 31, .28); }
+.u-a, .u-t { box-shadow: 1px 2px 0 var(--ink); }
+.unit .hpbar { border-radius: 8px; overflow: hidden; }
+.unit .hpbar i { background-image: linear-gradient(180deg, rgba(255, 255, 255, .45), transparent 55%, rgba(0, 0, 0, .18)); }
+.brow > .slot { border-radius: 50% 50% 13% 13% / 40% 40% 10% 10%; }
+
+/* ========== v23 : affichage des attaques ========== */
+.mp-grid { gap: 6px; }
+.mvb { padding: 4px 50px 4px 38px; border: 3px solid var(--ink); border-left-width: 3px; border-radius: 10px; gap: 1px; justify-content: center;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tc), #fff 30%) 0 30px, #fff 30px); box-shadow: 3px 3px 0 var(--ink); transition: transform .1s; }
+.mvb .mv-c { left: 3px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; box-shadow: 1px 2px 0 var(--ink); }
+.mv-n { font-size: 1.2rem; line-height: 1; }
+.mv-i { gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+.mv-i em { display: inline-flex; align-items: center; gap: 2px; font-style: normal; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 0 5px 0 3px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper-2); line-height: 1.35; }
+.mv-i em.mv-t { background: var(--tc); color: #fff; text-shadow: 1px 1px 0 var(--ink); }
+.mv-i em.mv-t .ico { color: #fff; }
+.mv-i em.mv-z { background: var(--yellow); }
+.mvb.k-m .mv-i em:first-child { background: #ffd9c2; } .mvb.k-d .mv-i em:first-child { background: #cfe8ff; } .mvb.k-s .mv-i em:first-child { background: #e6dcff; }
+.mv-d { position: absolute; right: 4px; top: 50%; transform: translateY(-50%) rotate(-6deg); width: 44px; height: 44px; display: grid; place-content: center; text-align: center; line-height: .9;
+  background: radial-gradient(circle, #ff6a3c 30%, var(--red) 70%); color: #fff; border: 0; box-shadow: none;
+  clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 30%, 100% 38%, 84% 54%, 96% 74%, 74% 74%, 70% 96%, 52% 82%, 32% 100%, 28% 78%, 4% 80%, 16% 60%, 0 42%, 20% 32%, 14% 10%, 36% 18%); }
+.mv-d b { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+.mv-d i { font-style: normal; font-size: .7rem; font-weight: 700; }
+.mv-d.st { background: #8b5cf6; } .mv-d.st .ico { width: 20px; height: 20px; color: #fff; }
+.mvb.off .mv-d { filter: grayscale(.8); }
+.mvb.sel { background: linear-gradient(100deg, color-mix(in srgb, var(--tc), #fff 30%) 0 30px, var(--yellow) 30px); box-shadow: 0 0 0 3px var(--blue), 3px 3px 0 var(--ink); transform: translateY(-2px); }
+.mvb:not(.off):hover { transform: translateY(-2px); }
+@media (max-width: 640px) {
+  .mvb { padding: 4px 42px 4px 34px; justify-content: flex-start; background: linear-gradient(100deg, color-mix(in srgb, var(--tc), #fff 30%) 0 26px, #fff 26px); }
+  .mvb.sel { background: linear-gradient(100deg, color-mix(in srgb, var(--tc), #fff 30%) 0 26px, var(--yellow) 26px); }
+  .mvb .mv-c { top: 6px; transform: none; left: 2px; width: 24px; height: 24px; }
+  .mv-d { width: 38px; height: 38px; right: 2px; top: 6px; transform: rotate(-6deg); }
+  .mv-d b { font-size: 1.05rem; }
+  .mv-i { flex-wrap: wrap; } .mv-i em { font-size: .64rem; }
+}
+/* Aperçu des dégâts sur la cible : bulle d'impact BD. */
+.u-prev { top: 30%; padding: 6px 12px 7px; border-radius: 0; border: 0; background: radial-gradient(circle, #ff6a3c 30%, var(--red) 70%); box-shadow: none;
+  clip-path: polygon(50% 0, 62% 14%, 84% 6%, 82% 28%, 100% 36%, 86% 52%, 98% 72%, 76% 74%, 72% 96%, 54% 82%, 34% 100%, 28% 80%, 4% 84%, 14% 62%, 0 44%, 18% 34%, 12% 10%, 36% 16%); animation: prevpop .25s ease-out; }
+.u-prev b { font-size: 1.6rem; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+@keyframes prevpop { from { transform: translateX(-50%) rotate(-4deg) scale(.4); } to { transform: translateX(-50%) rotate(-4deg) scale(1); } }
+/* ========== v23 : effets d'attaque plus marqués ========== */
+.hitstar { position: fixed; z-index: 60; width: 110px; height: 110px; pointer-events: none; --c: #ffd21f;
+  background: radial-gradient(circle, #fff 0 26%, #fff6a8 34%, var(--c) 58%, #ff5a36 80%);
+  clip-path: polygon(50% 0, 60% 26%, 86% 8%, 76% 36%, 100% 42%, 78% 56%, 96% 82%, 66% 72%, 58% 100%, 46% 74%, 20% 96%, 26% 66%, 0 58%, 22% 44%, 6% 16%, 36% 28%); mix-blend-mode: screen; }
+.hitstar.big { width: 150px; height: 150px; mix-blend-mode: normal; opacity: .95; }
+.streak { position: fixed; z-index: 60; width: 34px; height: 5px; margin-top: -2.5px; transform-origin: 0 50%; pointer-events: none; border-radius: 3px; --c: #ffd21f;
+  background: linear-gradient(90deg, transparent, #fff 40%, var(--c)); box-shadow: 0 0 6px var(--c); }
+.unit.hitflash .u-fig::after, .unit.hitflash .u-port .u-fig::after { animation: hitwhite .32s ease-out; }
+@keyframes hitwhite { 0% { background: rgba(255, 255, 255, .95); } 35% { background: rgba(255, 60, 40, .55); } 100% { background: transparent; } }
+.unit.hitflash .u-fig .fig { animation: hitjolt .3s ease-out; }
+@keyframes hitjolt { 0% { translate: 0 0; } 20% { translate: -6% 2%; } 45% { translate: 5% -1%; } 70% { translate: -2% 0; } 100% { translate: 0 0; } }
+#app.bigshake { animation: bigshake .45s cubic-bezier(.36, .07, .19, .97); }
+@keyframes bigshake { 0%, 100% { transform: none; } 10% { transform: translate(-12px, 6px) rotate(-.6deg); } 25% { transform: translate(11px, -8px) rotate(.5deg); } 40% { transform: translate(-9px, 4px); } 55% { transform: translate(7px, -3px); } 70% { transform: translate(-4px, 2px); } 85% { transform: translate(2px, -1px); } }
+@media (prefers-reduced-motion: reduce) { #app.bigshake { animation: none; } }
+.float { font-size: 2.7rem; -webkit-text-stroke: 6px var(--ink); filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .5)); }
+.float.dmg { color: #ff5a4f; }
+.float.dmg.big { font-size: 3.5rem; color: #ffd21f; }
+.float.dmg.huge { font-size: 4.4rem; color: #fff; -webkit-text-stroke: 7px #c4141f; }
+.slash { height: 16px; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 18px var(--c)); width: 150px; }
+.proj { box-shadow: 0 0 14px 5px var(--c); }
+.ring { border-width: 8px; }
+.u-prev { padding: 10px 16px 12px; }
+.unit .hpbar.low { animation: lowhp .8s ease-in-out infinite alternate; }
+.unit.mine .hpbar.low i, .unit .hpbar.low i { background-color: #e8392f; }
+@keyframes lowhp { from { box-shadow: 2px 2px 0 rgba(0, 0, 0, .5); } to { box-shadow: 0 0 0 2px #ff5a3c, 0 0 10px 3px rgba(232, 57, 47, .8); } }
+.unit.ko .u-port { filter: grayscale(1) brightness(1.6); }
+@media (max-width: 640px) {
+  .u-port .u-lv { left: -3px; } .u-port .u-ty { right: -3px; }
+  .unit .u-port .u-lv, .unit .u-port .u-ty { height: 18px; min-width: 18px; font-size: 11px; }
+  .mv-i em.mv-t { display: none; }
+  .mv-n { font-size: 1rem; }
+}

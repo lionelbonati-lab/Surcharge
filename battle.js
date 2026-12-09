@@ -144,13 +144,13 @@ function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
   const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : ''].filter(Boolean).join(' ');
   const bc = (v, b) => (v > b ? ' bup' : v < b ? ' bdn' : '');
-  return `<button class="${cls} rar-${c.rar}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
-    <span class="u-port">
+  return `<button class="${cls} rar-${c.rar} ro-${c.role}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
+    <span class="u-port"><span class="u-frame"></span>
       <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${u.brn ? '<span class="fx fx-burn"></span>' : ''}${u.frz ? '<span class="fx fx-ice"></span>' : ''}${fxHTML(u)}</span>
       <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
       <b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>
     </span>
-    <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
+    <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
     <span class="u-name">${esc(c.name)}</span>
     ${prev ? `<span class="u-prev">${prev}</span>` : ''}
   </button>`;
@@ -195,12 +195,13 @@ function handHTML(i) {
 }
 function moveBtn(u, id, mine) {
   const m = MOVES[id], T = TYPES[m.t], why = mine ? moveWhyNot(u.own, u, m) : '';
-  const base = m.k === 's' ? '' : moveDmg(u, m, null) + (m.hits ? ' ×' + m.hits : '') + (m.aoe === 2 ? ' · zone totale' : m.aoe ? ' · zone' : m.spl ? ' · éclats' : '');
-  return `<button class="mvb${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}">
+  const dmg = m.k === 's' ? '' : moveDmg(u, m, null), zone = m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
+  return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}">
     <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
     <span class="mv-n">${esc(m.n)}</span>
-    <span class="mv-i">${icon(KIND[m.k][1])}${KIND[m.k][0]} · ${T.n}${base ? ` · <b>${base}</b>` : ''}</span>
+    <span class="mv-i"><em>${icon(KIND[m.k][1])}${KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}</span>
     <small>${esc(why || moveText(m, u.lv) || (m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
+    ${dmg !== '' ? `<span class="mv-d"><b>${dmg}</b>${m.hits ? `<i>×${m.hits}</i>` : ''}</span>` : `<span class="mv-d st">${icon('star')}</span>`}
   </button>`;
 }
 function movePanelHTML() {
@@ -263,6 +264,22 @@ function burstAt(uid, text, cls) {
 }
 function bump(uid, cls) { const el = SCREEN.querySelector(`[data-uid="${uid}"]`); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function shake() { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
+/* Coup porté : étoile d'impact, traits de choc, éclair blanc sur la cible, secousse selon la force du coup. */
+function hitFx(uid, n, col) {
+  bump(uid, 'hitflash');
+  if (CALM) return;
+  const p = at(uid), big = n >= 20, s = Math.min(1.7, .75 + n / 40);
+  const st = fxDiv('hitstar' + (big ? ' big' : ''), p.x, p.y);
+  if (col) st.style.setProperty('--c', col);
+  anim(st, [{ transform: 'translate(-50%, -50%) scale(.2) rotate(-25deg)', opacity: 1 }, { transform: `translate(-50%, -50%) scale(${s}) rotate(6deg)`, opacity: 1, offset: .3 }, { transform: `translate(-50%, -50%) scale(${s * 1.2}) rotate(14deg)`, opacity: 0 }], 360);
+  for (let j = 0, k = big ? 10 : 6; j < k; j++) {
+    const a = j / k * 360 + Math.random() * 25, d = fxDiv('streak', p.x, p.y), r = (45 + Math.random() * 35) * s;
+    if (col) d.style.setProperty('--c', col);
+    anim(d, [{ transform: `rotate(${a}deg) translateX(14px) scaleX(.2)`, opacity: 1 }, { transform: `rotate(${a}deg) translateX(${r}px) scaleX(1)`, opacity: 0 }], 300 + Math.random() * 120);
+  }
+  if (n >= 35) { const ap = $('#app'); ap.classList.remove('bigshake'); void ap.offsetWidth; ap.classList.add('bigshake'); flashScreen('#ffffff', 160); }
+  else if (n >= 12) shake();
+}
 function reveal(id, i) {
   const d = document.createElement('div');
   d.className = 'reveal'; d.innerHTML = cardHTML(id, { lv: CARDS[id].type === 'hero' ? loOf(i, id).lv : B.p[i].lv });
@@ -510,9 +527,9 @@ function playFx(e) {
 function showEv(e) {
   const k = e[0];
   if (k === 'dmg') {
-    floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', e[2] >= 20 ? 9 : 4, e[2] >= 20 ? 60 : 35); if (e[2] >= 30) shake();
+    floatAt(e[1], '−' + e[2], 'dmg' + (e[2] >= 35 ? ' huge' : e[2] >= 20 ? ' big' : '')); bump(e[1], 'hit'); sparks(e[1], '#ffffff', e[2] >= 20 ? 10 : 5, e[2] >= 20 ? 70 : 40); hitFx(e[1], e[2]);
     SFX.play(e[1][0] === 'c' ? 'hurt' : 'hit'); if (e[1][0] === 'c' && e[2] >= 8) shake();
-    return 150;
+    return e[2] >= 35 ? 270 : e[2] >= 20 ? 210 : 160;
   }
   if (k === 'heal') { floatAt(e[1], '+' + e[2], 'heal'); ring(e[1], '#6df09a'); SFX.play('buff'); return 120; }
   if (k === 'txt') {
@@ -528,7 +545,7 @@ function showEv(e) {
     return 560;
   }
   if (k === 'die') {
-    burstAt(e[1], 'K.O. !', 'ko'); sparks(e[1], '#16131f', 10, 70);
+    burstAt(e[1], 'K.O. !', 'ko'); sparks(e[1], '#16131f', 14, 90); ring(e[1], '#e8392f', true); hitFx(e[1], 40, '#e8392f');
     const el = SCREEN.querySelector(`[data-uid="${e[1]}"]`); if (el) el.classList.add('ko');
     SFX.play('hurt');
     return 330;
