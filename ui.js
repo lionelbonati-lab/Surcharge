@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {} });
 let META = DEF();
 function load() {
   let raw = null;
@@ -80,7 +80,9 @@ const owned = id => META.col[id] || 0;
 const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
 /* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Éclats. */
 const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 400;
-const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's13', givre: 's14' };
+const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's13', givre: 's14', meute: 's17', celeste: 's19' };
+/* Artéfact équipé sur le chef d'une faction (un seul par chef). */
+const artOf = f => { const a = META.artq && META.artq[f]; return a && META.arts && META.arts[a] && ARTS[a] ? a : ''; };
 const canDeck = (id, f) => { const c = CARDS[id]; return c.rar !== 'T' && (!c.ex || c.f === f); };
 const unlocked = f => f === 'neutre' || !!(META.fu && META.fu[f]);
 function lockText(f) { const s = STORY.find(x => x.id === FUNLOCK[f]); return `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) pour recruter cette faction, ou recrute-la tout de suite pour ${RECRUIT} Éclats.`; }
@@ -217,7 +219,7 @@ const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="btn small alt
 /* ---------- Navigation ---------- */
 let CUR = 'title', ARG = null;
 const SCR = {}, ACT = {};
-const BACK = { hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
+const BACK = { armory: 'hub', hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
 function go(name, arg) { if (name !== 'battle' && typeof tipClear === 'function') tipClear(); CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
 function draw() {
   const top = SCREEN.scrollTop;
@@ -312,6 +314,23 @@ function achCheck() {
   save(); SFX.play('buff');
   toast(news.length > 1 ? `${news.length} succès débloqués ! +${news.length * ACH_SH} Éclats` : `Succès : ${news[0].t} ! +${ACH_SH} Éclats`);
 }
+/* ---------- Armurerie : artéfacts à équiper sur les chefs de faction ---------- */
+SCR.armory = el => {
+  const fs = facs(), rs = { R: '★★', E: '★★★', L: '★★★★' };
+  const src = a => { const s = STORY.find(x => x.rw && x.rw.art === a); return s ? `Récompense : bats ${CHEFS[s.chef].n} (chapitre ${s.ch})` : ''; };
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Armurerie</h2>
+    <p class="narr">Un artéfact se porte par le chef d’une faction et agit à chaque combat de cette faction. Chaque artéfact ne se porte que par un chef à la fois. Tu as ${META.sh} Éclats.</p>
+    <div class="artlist">${Object.entries(ARTS).map(([a, A]) => {
+      const own = META.arts[a], on = fs.filter(f => META.artq[f] === a)[0];
+      const act = own ? `<div class="row">${fs.map(f => META.artq[f] === a ? `<button class="btn small primary" data-act="artoff" data-f="${f}">Porté par ${CHEFS[FACTIONS[f].chef].n} ✓</button>` : `<button class="btn small" data-act="artequip" data-id="${a}" data-f="${f}">${CHEFS[FACTIONS[f].chef].n}</button>`).join('')}</div>`
+        : A.price ? `<div class="row"><button class="btn small${META.sh >= A.price ? ' primary' : ''}" data-act="artbuy" data-id="${a}">${icon('coin')} ${A.price} Éclats</button><span class="muted">${src(a)}</span></div>` : `<span class="muted">${src(a)}</span>`;
+      return `<div class="panel${on ? ' ok' : ''}"><span class="art-ic" style="--ac:${{ R: '#5ad1ff', E: '#b98cff', L: '#ffd21f' }[A.rar]}">${icon(A.icon)}</span><div class="art-main"><b>${A.n}</b> <small>${rs[A.rar]}</small><p>${A.d}</p>${act}</div></div>`;
+    }).join('')}</div>
+    <h3 class="sub">Bonus de faction</h3><p class="narr">Un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus.</p>
+    ${PLAYABLE.map(f => `<div class="fbline" style="margin:4px 0"><b>${FACTIONS[f].n}</b> · ${FBONUS[f].n} : ${FBONUS[f].d}</div>`).join('')}
+  </div>`;
+};
 SCR.ach = el => {
   achCheck();
   const n = ACH.filter(achDone).length;
@@ -350,6 +369,7 @@ SCR.hub = el => {
       ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
       ${tile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
       ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
+      ${tile('armory', 'shield', 'Armurerie', `${Object.keys(META.arts).length} / ${Object.keys(ARTS).length} artéfacts · bonus de faction`)}
       ${tile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
       ${tile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
@@ -416,19 +436,41 @@ let DF = { k: '', r: '', ty: '' };
 const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.ty || (c.type === 'hero' ? c.ty : c.f) === DF.ty); };
 /* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
 const cardVal = id => { const c = CARDS[id], rk = { C: 1, R: 2, E: 3, L: 4 }[c.rar] || 1; if (c.type !== 'hero') return 18 + rk * 9; const s = heroStats(c, hlv(id)); return (s.atq + s.tir) * 1.4 + s.pv / 3 + rk * 4 - c.cost * 2; };
-function autoFill(f) {
-  const d = deckOf(f).slice(), cnt = {};
+function autoFill(f, fresh) {
+  const d = fresh ? [] : deckOf(f).slice(), cnt = {};
   d.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
-  const pool = Object.keys(META.col).filter(id => canDeck(id, f)).sort((a, b) => cardVal(b) - cardVal(a) + (CARDS[b].f === f) * 4 - (CARDS[a].f === f) * 4);
+  const pool = Object.keys(META.col).filter(id => canDeck(id, f)).sort((a, b) => cardVal(b) - cardVal(a) + (CARDS[b].f === f) * 6 - (CARDS[a].f === f) * 6);
   const heroes = () => d.filter(id => CARDS[id].type === 'hero').length;
-  for (const wantHero of [true, false, null]) for (const id of pool) {
+  const costly = () => d.filter(id => CARDS[id].cost >= 6).length, cheap = () => d.filter(id => CARDS[id].type === 'hero' && CARDS[id].cost <= 2).length;
+  /* Deck auto : d'abord 10 cartes de la faction (pour son bonus), quelques héros à 1-2 Énergie, pas plus de 3 cartes à 6 Énergie ou plus. */
+  const facN = () => d.filter(id => CARDS[id].f === f).length;
+  const passes = fresh ? ['fac', 'cheap', true, false, null] : [true, false, null];
+  for (const wantHero of passes) for (const id of pool) {
     if (d.length >= DECK_SIZE) break;
     const c = CARDS[id];
+    if (wantHero === 'fac' && (c.f !== f || facN() >= FB_MIN || (c.type === 'hero' && heroes() >= 9))) continue;
+    if (wantHero === 'cheap' && (c.type !== 'hero' || c.cost > 2 || cheap() >= 5)) continue;
     if (wantHero === true && (c.type !== 'hero' || heroes() >= 14)) continue;
     if (wantHero === false && c.type === 'hero') continue;
-    while (d.length < DECK_SIZE && (cnt[id] || 0) < Math.min(owned(id), maxCopies(c))) { d.push(id); cnt[id] = (cnt[id] || 0) + 1; if (wantHero === true && heroes() >= 14) break; }
+    if (wantHero !== null && c.cost >= 6 && costly() >= 3) continue;
+    while (d.length < DECK_SIZE && (cnt[id] || 0) < Math.min(owned(id), maxCopies(c))) {
+      d.push(id); cnt[id] = (cnt[id] || 0) + 1;
+      if ((wantHero === 'fac' && facN() >= FB_MIN) || (wantHero === true && heroes() >= 14) || (wantHero === 'cheap' && cheap() >= 5) || (c.cost >= 6 && wantHero !== null && costly() >= 3)) break;
+    }
   }
   return d;
+}
+/* Courbe d'énergie : nombre de cartes par coût, héros en jaune, objets en bleu. */
+function curveHTML(deck) {
+  const n = [0, 1, 2, 3, 4, 5, 6, 7].map(c => { const at = deck.filter(id => Math.min(7, CARDS[id].cost) === c); return [at.filter(id => CARDS[id].type === 'hero').length, at.length]; });
+  const mx = Math.max(4, ...n.map(x => x[1])), avg = deck.length ? (deck.reduce((s, id) => s + CARDS[id].cost, 0) / deck.length).toFixed(1) : '0';
+  return `<div class="panel"><div class="row"><b>Courbe d’énergie</b><span class="hud-fill"></span><span class="muted">coût moyen ${avg} · <i style="color:#b08a00">■</i> héros <i style="color:#2aa7d8">■</i> objets</span></div>
+    <div class="energy-curve">${n.map(([h, t], c) => `<div title="${t} carte${t > 1 ? 's' : ''} à ${c}${c === 7 ? '+' : ''} Énergie">${t || ''}<i class="o" style="height:${(t - h) / mx * 80}px"></i><i style="height:${h / mx * 80}px;border-top:${t - h ? 0 : 2}px solid"></i><span>${c}${c === 7 ? '+' : ''}</span></div>`).join('')}</div></div>`;
+}
+function fbHTML(f, deck) {
+  const b = FBONUS[f], n = deck.filter(id => CARDS[id].f === f).length, on = n >= FB_MIN, a = artOf(f);
+  return `<div class="fbline${on ? ' on' : ''}">${icon('star')} Bonus de faction « ${b.n} » : ${b.d} ${on ? '<b>Actif.</b>' : `<span>${n} / ${FB_MIN} cartes ${FACTIONS[f].n} dans le deck pour l’activer.</span>`}</div>
+    <div class="fbline${a ? ' on' : ''}" data-act="go" data-to="armory" style="margin-top:6px;cursor:pointer">${icon(a ? ARTS[a].icon : 'crown')} Artéfact du chef : ${a ? `<b>${ARTS[a].n}</b> · ${ARTS[a].d}` : 'aucun. Équipe-en un dans l’Armurerie.'}</div>`;
 }
 SCR.deck = (el, f) => {
   f = f || META.fac;
@@ -439,8 +481,9 @@ SCR.deck = (el, f) => {
   const pool = Object.keys(META.col).filter(id => owned(id) > (cnt[id] || 0) && canDeck(id, f)).sort(order), shown = pool.filter(dfOk);
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
   el.innerHTML = `<div class="page">
-    <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
+    <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small primary" data-act="deckauto" data-f="${f}">${icon('spiral')} Deck auto</button><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
     <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes pour combattre.'}</span></div>
+    ${curveHTML(deck)}${fbHTML(f, deck)}
     <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
     <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"`, badge: '×' + cnt[id] })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
     <h3 class="sub">Réserve <small>touche une carte pour l’ajouter · tous les héros et objets se jouent dans n’importe quelle faction, sauf les objets « Réservé »</small></h3>
@@ -657,6 +700,10 @@ Object.assign(ACT, {
     d.push(id); META.decks[f] = d; save(); SFX.play('card'); draw();
   },
   deckdel: el => { const f = el.dataset.f, d = deckOf(f), i = d.indexOf(el.dataset.id); if (i >= 0) { d.splice(i, 1); save(); SFX.play('click'); draw(); } },
+  deckauto: el => { const f = el.dataset.f, d = autoFill(f, true); if (d.length < DECK_SIZE) { toast('Pas assez de cartes jouables pour un deck complet.'); return; } META.decks[f] = d; save(); SFX.play('buff'); toast(`Deck auto construit : ${d.filter(id => CARDS[id].type === 'hero').length} héros, coût moyen ${(d.reduce((s, id) => s + CARDS[id].cost, 0) / d.length).toFixed(1)}.`); draw(); },
+  artbuy: el => { const a = el.dataset.id, A = ARTS[a]; if (!A || META.arts[a] || !A.price) return; if (META.sh < A.price) { toast(`Il te faut ${A.price} Éclats.`); return; } META.sh -= A.price; META.arts[a] = 1; SFX.play('buff'); toast(`${A.n} rejoint ton Armurerie !`); save(); draw(); },
+  artequip: el => { const a = el.dataset.id, f = el.dataset.f; if (!META.arts[a] || !FACTIONS[f]) return; for (const k in META.artq) if (META.artq[k] === a) delete META.artq[k]; META.artq[f] = a; save(); toast(`${ARTS[a].n} équipé sur ${CHEFS[FACTIONS[f].chef].n}.`); draw(); },
+  artoff: el => { delete META.artq[el.dataset.f]; save(); draw(); },
   deckreset: el => { const f = el.dataset.f; META.decks[f] = STARTER[f].slice(); save(); toast('Deck de base rétabli.'); draw(); },
   claim: el => {
     const id = el.dataset.id;

@@ -56,6 +56,36 @@ function find(uid) {
 }
 const alive = u => u.hp > 0 && !u.gone;
 const unitOk = t => t && !t.isChef && alive(t);
+/* ---------- Passifs (auras), bonus de faction, artéfacts ---------- */
+/* Un passif agit tant que son héros est en jeu et n'est pas sous Amnésie. u.xa : passif volé ou copié à un autre héros. */
+const aurasOf = u => (!alive(u) || u.mute ? [] : [CARDS[u.id].aura ? u.id : '', u.xa && CARDS[u.xa] && u.xa !== u.id ? u.xa : ''].filter(Boolean));
+/* Un même passif ne se cumule pas : deux copies en jeu comptent une fois, au plus haut niveau. */
+function auraSum(u, key) {
+  if (!B) return 0;
+  let n = 0;
+  for (const s of [0, 1]) {
+    const best = {};
+    for (const m of B.p[s].board) for (const id of aurasOf(m)) best[id] = Math.max(best[id] || 0, m.lv);
+    for (const id in best) { const v = CARDS[id].aura[s === u.own ? key : 'f' + key]; if (v) n += Math.round(v * lvm(best[id])); }
+  }
+  return n;
+}
+const effA = u => Math.max(1, u.atq + auraSum(u, 'atq'));
+const effT = u => Math.max(1, u.tir + auraSum(u, 'tir'));
+const FB_MIN = 10;   // cartes de la faction du chef nécessaires dans le deck pour son bonus
+function fbOf(chefId, deck) {
+  const f = CHEFS[chefId] && CHEFS[chefId].f;
+  if (!f || typeof FBONUS === 'undefined' || !FBONUS[f] || !deck) return '';
+  return deck.filter(id => CARDS[id] && CARDS[id].f === f).length >= FB_MIN ? f : '';
+}
+const pwCost = i => Math.max(0, POWER_COST - (B.p[i].art && ARTS[B.p[i].art] && ARTS[B.p[i].art].pw ? ARTS[B.p[i].art].pw : 0));
+/* Déclenche le bonus de faction puis l'artéfact du chef : 'start' (début du combat), 'turn' (début de tour), 'enter' (arrivée d'un héros). */
+function hooks(i, k, u) {
+  const s = B.p[i], kk = kOf(s.lv);
+  const fb = s.fb && typeof FBONUS !== 'undefined' && FBONUS[s.fb], ar = s.art && typeof ARTS !== 'undefined' && ARTS[s.art];
+  if (fb && fb[k]) fb[k](G, i, kk, u);
+  if (ar && ar[k]) ar[k](G, i, kk, u);
+}
 
 /* ---------- Effets : tout ce que les attaques, talents, objets et pouvoirs peuvent faire ---------- */
 const G = {
@@ -114,7 +144,15 @@ const G = {
   kw(t, k) { if (!unitOk(t)) return; t[k] = 1; if (k === 'c') t.sick = 0; ev('txt', t.uid, KW[k][0], 'buff'); },
   strip(t, all) { if (!unitOk(t)) return; if (t.ar || t.s || (all && t.g)) ev('txt', t.uid, 'Défenses brisées', 'deb'); t.ar = 0; t.s = 0; if (all) t.g = 0; },
   cleanse(t) { if (!unitOk(t)) return; t.stun = t.tor = t.weak = t.vuln = t.brn = t.frz = 0; ev('txt', t.uid, 'Remis d’aplomb', 'buff'); },
-  mute(t) { if (!unitOk(t)) return; t.mute = 1; t.g = t.c = t.d = t.s = 0; ev('txt', t.uid, 'Amnésie !', 'deb'); },
+  mute(t) { if (!unitOk(t)) return; t.mute = 1; t.xa = ''; t.g = t.c = t.d = t.s = 0; ev('txt', t.uid, 'Amnésie !', 'deb'); },
+  /* Vole le passif d'un héros (il le perd), ou le copie sans le lui retirer. */
+  absorb(u, t, keep) {
+    if (!unitOk(t) || !alive(u)) return;
+    const src = !t.mute && CARDS[t.id].aura ? t.id : !t.mute && t.xa ? t.xa : '';
+    if (!src) { ev('txt', u.uid, 'Rien à prendre', 'deb'); return; }
+    u.xa = src; ev('txt', u.uid, (keep ? 'Copie : ' : 'Vol : ') + CARDS[src].name.slice(0, 16), 'buff');
+    if (!keep) { if (t.xa === src) t.xa = ''; else { t.mute = 1; t.g = t.c = t.d = t.s = 0; } ev('txt', t.uid, 'Passif volé !', 'deb'); }
+  },
   kill(t) { if (!unitOk(t)) return; t.hp = 0; ev('txt', t.uid, 'Détruit !', 'deb'); },
   energy(i, n) { const s = B.p[i]; s.energy = Math.min(E_HARD, s.energy + n); ev('txt', 'c' + i, '+' + n + ' Énergie', 'buff'); },
   emax(i, n) { const s = B.p[i]; s.emax = Math.min(E_HARD, s.emax + n); ev('txt', 'c' + i, 'Énergie max +' + n, 'buff'); },
@@ -220,6 +258,7 @@ function playCard(i, hi, tuid) {
   if (c.type === 'hero') {
     const u = mkUnit(id, loOf(i, id), i);
     s.board.push(u); ev('sum', u.uid); B.st[i].hero++;
+    hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
   } else { B.st[i].obj++; c.play(G, kOf(s.lv), t, i); }
   sweep();
@@ -230,7 +269,7 @@ const needsTarget = m => (m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.
 const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                              // Gelé : +1 Énergie
 const zoneOf = (i, m) => (m.aoe === 2 ? G.foes(i).concat([G.chef(1 - i)]) : G.foes(i));   // zone, ou zone totale
 function moveDmg(u, m, t) {
-  let d = m.p * (m.k === 'm' ? u.atq : u.tir) / 10;
+  let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
   if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
   if (u.up) d *= 1.3;
   if (u.weak) d *= 0.7;
@@ -288,7 +327,7 @@ function powerWhyNot(i) {
   if (B.over) return 'Le combat est terminé';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (s.chef.used) return 'Pouvoir déjà utilisé ce tour';
-  if (s.energy < POWER_COST) return 'Il faut ' + POWER_COST + ' Énergie';
+  if (s.energy < pwCost(i)) return 'Il faut ' + pwCost(i) + ' Énergie';
   if (p.ok && !p.ok(G, i)) return 'Sans effet pour l’instant';
   if (p.target && !targetsOf(p.target, i).length) return 'Aucune cible valable';
   return '';
@@ -306,7 +345,7 @@ function usePower(i, tuid) {
   const s = B.p[i], p = powerOf(i);
   let t = null;
   if (p.target) { t = targetsOf(p.target, i).find(x => x.uid === tuid); if (!t) return false; }
-  s.energy -= POWER_COST; s.chef.used = 1; B.st[i].power++;
+  s.energy -= pwCost(i); s.chef.used = 1; B.st[i].power++;
   ev('pow', i, p.n);
   p.use(G, i, t, s.plv, kOf(s.lv));
   sweep();
@@ -319,6 +358,7 @@ function startTurn(i) {
   s.board.forEach(u => { u.sick = 0; u.att = 0; });
   ev('turn', i);
   G.draw(i, 1);
+  hooks(i, 'turn');
   if (B.round >= SUDDEN) { const n = kOf(s.lv)(6 * (B.round - SUDDEN + 1)); ev('txt', 'c' + i, 'Mort subite !', 'deb'); s.chef.hp -= n; ev('dmg', 'c' + i, n); }
   sweep();
 }
@@ -346,7 +386,7 @@ function newBattle(cfg) {
   B = {
     mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = kOf(lv)(d.hp || CHEF_HP); return {
-      name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0,
+      name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp, maxHp: hp, ar: 0, used: 0 },
       deck: shuffle(d.deck.slice()), hand: [], board: [],
     }; }),
@@ -359,12 +399,13 @@ function newBattle(cfg) {
     for (let k = 0; k < 6 && !s.deck.slice(-n).some(id => CARDS[id].type === 'hero' && CARDS[id].cost <= 2); k++) shuffle(s.deck);
     for (let j = 0; j < n; j++) { const c = s.deck.pop(); if (c) s.hand.push(c); }
   });
+  LOG = []; B.p.forEach((s, i) => hooks(i, 'start')); LOG = [];
   startTurn(B.turn);
   return B;
 }
 
 /* ---------- IA : joue un coup à la fois (aiAct renvoie false quand elle a fini) ---------- */
-const tval = u => (u.atq + u.tir) * 0.6 + (u.hp + u.ar) * 0.25 + (u.g ? 3 : 0) + (u.d ? 5 : 0) + (u.s ? 3 : 0);
+const tval = u => (CARDS[u.id].aura && !u.mute ? 7 : 0) + (u.atq + u.tir) * 0.6 + (u.hp + u.ar) * 0.25 + (u.g ? 3 : 0) + (u.d ? 5 : 0) + (u.s ? 3 : 0);
 const best = (arr, f) => arr.slice().sort((a, b) => f(b) - f(a))[0] || null;
 function aiTarget(tag, list, n, i) {
   const units = list.filter(x => !x.isChef), chef = list.find(x => x.isChef);
@@ -502,7 +543,7 @@ function pack() {
     t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner,
     p: B.p.map(s => ({
       c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus], d: s.deck.join(' '), h: s.hand.join(' '),
-      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz]),
+      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '']),
     })),
   };
 }
@@ -521,14 +562,14 @@ function unpack(o, keep) {
     const k = keep.p[i];
     if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > BOARD_MAX) throw new Error('camp');
     return {
-      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2),
+      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0 },
       deck: ids(s.d, 40), hand: ids(s.h, HAND_MAX),
       board: s.b.map(a => {
         if (!Array.isArray(a) || typeof a[1] !== 'string' || !(a[1] in CARDS) || CARDS[a[1]].type !== 'hero' || typeof a[15] !== 'string' || a[15].length > 8) throw new Error('héros');
         const f = int(a[8], 0, 63), mvs = a[15].match(/../g) || [];
         if (mvs.some(m => !(m in MOVES))) throw new Error('attaque inconnue');
-        const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), tir: int(a[6], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9) };
+        const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), tir: int(a[6], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9), xa: typeof a[18] === 'string' && a[18] in CARDS && CARDS[a[18]].aura ? a[18] : '' };
         UF.forEach((key, j) => { if (f & (1 << j)) u[key] = 1; });
         if (!u.sick) u.sick = 0;
         return u;

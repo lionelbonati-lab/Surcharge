@@ -218,7 +218,15 @@ function skyline(act) {
       { sky: ['#24155e', '#7b2ff7', '#ff4fa3'], sun: '#ffe9f5', far: '#35197a', near: '#160a36', win: '#6ef3ff' },
       { sky: ['#0b0514', '#4a0d2e', '#c21f2f'], sun: '#ff5a36', far: '#2a0a1c', near: '#070309', win: '#ff3b30' },
       { sky: ['#0d1b3d', '#2a6fb0', '#bfefff'], sun: '#ffffff', far: '#1d3b6b', near: '#0a1530', win: '#ff8a3d' },
-    ][act - 1];
+      { sky: ['#ffe08a', '#ff5a36', '#7a1f2b'], sun: '#fff6c9', far: '#5a1a2e', near: '#1d0b12', win: '#ffd21f' },
+      { sky: ['#1a2a1a', '#3f6b3a', '#c8e6a0'], sun: '#f6ffd9', far: '#24401f', near: '#0c180a', win: '#ffd21f' },
+      { sky: ['#fdf6e3', '#ffd27f', '#7fd6ff'], sun: '#ffffff', far: '#5a7fb0', near: '#1d2f55', win: '#fff6c9' },
+      { sky: ['#05030f', '#1d0d33', '#8a3ffc'], sun: '#ff4fd8', far: '#2a1050', near: '#080412', win: '#6ef3ff' },
+      { sky: ['#2b0f0f', '#8a2a0a', '#ffb300'], sun: '#fff1a8', far: '#4a1a0a', near: '#140604', win: '#ff5a36' },
+      { sky: ['#0a1e2a', '#1f6f8b', '#99f2e6'], sun: '#eafffb', far: '#0f3f52', near: '#04141b', win: '#ffd21f' },
+      { sky: ['#1b1b1b', '#4a4a55', '#c9c9d6'], sun: '#ffffff', far: '#2e2e38', near: '#0e0e12', win: '#ff8a3d' },
+      { sky: ['#000000', '#3b0a45', '#ffd21f'], sun: '#ffffff', far: '#1d0524', near: '#050106', win: '#ff4fd8' },
+    ][(act - 1) % 12];
     const gr = g.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, P.sky[0]); gr.addColorStop(.55, P.sky[1]); gr.addColorStop(1, P.sky[2]);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);

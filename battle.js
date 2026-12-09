@@ -10,7 +10,7 @@ const RECT = {};       // dernière position connue de chaque héros et chef, po
 /* ---------- Lancement d'un combat ---------- */
 function mySide(f, arena) {
   const deck = deckOf(f).slice(), ch = FACTIONS[f].chef;
-  return { name: myName(), chefId: ch, plv: plvOf(ch), deck, lo: myLo(deck, arena) };
+  return { name: myName(), chefId: ch, plv: plvOf(ch), deck, lo: myLo(deck, arena), art: artOf(f) };
 }
 function needDeck(f) { if (deckOk(f)) return true; toast(`Le deck ${FACTIONS[f].n} doit compter ${DECK_SIZE} cartes.`); return false; }
 function startBattle(cfg) {
@@ -53,7 +53,7 @@ ACT.gostory = el => {
   startBattle({
     mode: 'story', me: 0, first: s.id === 's1' ? 0 : undefined,
     info: { kind: 'story', sid: s.id, fac: f, deck: deckOf(f).slice(), oppLv: s.lv, act: s.ch, title: ch.n + ' !', color: '#e8392f' },
-    sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv) }],
+    sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv), art: s.art || '', fb: '' }],
   });
 };
 ACT.playai = () => {
@@ -101,6 +101,8 @@ function chipsHTML(u) {
   if (u.up) h += chip('up');
   if (u.brn) h += chip('brn', u.brn);
   if (u.frz) h += chip('frz');
+  if (aurasOf(u).length) h += `<span class="chip aura" title="Passif actif">${icon('star')}</span>`;
+  if (u.mute) h += '<span class="chip mutec" title="Talent et passif annulés">∅</span>';
   if (u.sick && !u.stun) h += '<span class="chip zz">zz</span>';
   return h;
 }
@@ -112,7 +114,7 @@ function unitHTML(u, tg, mine, ok) {
     <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv))}</span>
     <span class="u-name">${esc(c.name)}</span>
     <span class="hpbar"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
-    <span class="u-st"><b>${icon('fist')}${u.atq}</b><b>${icon('target')}${u.tir}</b></span>
+    <span class="u-st"><b class="${effA(u) > u.atq ? "bup" : effA(u) < u.atq ? "bdn" : ""}">${icon('fist')}${effA(u)}</b><b class="${effT(u) > u.tir ? "bup" : effT(u) < u.tir ? "bdn" : ""}">${icon('target')}${effT(u)}</b></span>
     <span class="sts">${chipsHTML(u)}</span>
     ${prev ? `<span class="u-prev">${prev}</span>` : ''}
   </button>`;
@@ -583,6 +585,7 @@ function settle() {
       const nf = syncUnlocks(), msg = [];
       if (nf.length) msg.push(nf.map(f => FACTIONS[f].n).join(' et ') + (nf.length > 1 ? ' rejoignent' : ' rejoint') + ' ta collection !');
       if (s.rw.c) { s.rw.c.forEach(id => grant(id)); msg.push('Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'); }
+      if (s.rw.art && !META.arts[s.rw.art]) { META.arts[s.rw.art] = 1; msg.push('Artéfact obtenu : ' + ARTS[s.rw.art].n + ' ! Équipe-le dans l’Armurerie.'); }
       r.unlock = msg.join(' ');
     }
   } else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
@@ -743,7 +746,7 @@ async function netOpen(code, host) {
 function helloData() {
   const f = META.fac, deck = deckOf(f), lo = {};
   deck.forEach(id => { if (CARDS[id].type === 'hero') lo[id] = [hlv(id), equipped(id).join('')]; });
-  return { t: 'hello', id: NET.id, n: myName(), c: FACTIONS[f].chef, pl: plvOf(FACTIONS[f].chef), d: deck.join(' '), lo };
+  return { t: 'hello', id: NET.id, n: myName(), c: FACTIONS[f].chef, pl: plvOf(FACTIONS[f].chef), d: deck.join(' '), lo, a: artOf(f) };
 }
 const cleanName = n => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 14) : 'Adversaire');
 const mvList = s => (typeof s === 'string' && s.length <= 8 ? (s.match(/../g) || []).filter(m => m in MOVES) : null);
@@ -752,11 +755,11 @@ function sideFromHello(d, arena) {
   if (typeof d.d !== 'string' || d.d.length > 400) throw new Error('deck');
   const deck = d.d.split(' '), n = {};
   if (deck.length !== DECK_SIZE) throw new Error('deck');
-  deck.forEach(id => { if (!(id in CARDS) || CARDS[id].rar === 'T' || (CARDS[id].f !== CHEFS[d.c].f && CARDS[id].f !== 'neutre')) throw new Error('carte'); n[id] = (n[id] || 0) + 1; if (n[id] > maxCopies(CARDS[id])) throw new Error('copies'); });
+  deck.forEach(id => { if (!(id in CARDS) || CARDS[id].rar === 'T' || (CARDS[id].ex && CARDS[id].f !== CHEFS[d.c].f)) throw new Error('carte'); n[id] = (n[id] || 0) + 1; if (n[id] > maxCopies(CARDS[id])) throw new Error('copies'); });
   const src = d.lo && typeof d.lo === 'object' ? d.lo : {};
   const get = id => (Object.prototype.hasOwnProperty.call(src, id) && Array.isArray(src[id]) ? src[id] : null);
   const lo = mkLoadout(deck, id => { const e = get(id); return arena ? ARENA_LV : e ? clamp(Math.round(+e[0]) || 1, 1, MAX_LV) : 1; }, id => { const e = get(id); return e ? mvList(e[1]) : null; }, arena);
-  return { name: cleanName(d.n), chefId: d.c, plv: clamp(Math.round(+d.pl) || 1, 1, 3), deck, lo };
+  return { name: cleanName(d.n), chefId: d.c, plv: clamp(Math.round(+d.pl) || 1, 1, 3), deck, lo, art: typeof d.a === 'string' && ARTS[d.a] ? d.a : '' };
 }
 const packLo = lo => { const o = {}; for (const id in lo) o[id] = [lo[id].lv, lo[id].mv.join('')]; return o; };
 function parseLo(o) {
@@ -775,7 +778,8 @@ function keepFromH(h) {
   const p = [0, 1].map(i => {
     if (typeof h.c[i] !== 'string' || !(h.c[i] in CHEFS) || !CHEFS[h.c[i]].f) throw new Error('chef');
     const lo = parseLo(h.lo[i]);
-    return { name: cleanName(h.n[i]), chefId: h.c[i], plv: clamp(Math.round(+h.pl[i]) || 1, 1, 3), lv: loLevel(lo), lo };
+    const ar = Array.isArray(h.a) && typeof h.a[i] === 'string' && ARTS[h.a[i]] ? h.a[i] : '', fb = Array.isArray(h.fb) && typeof h.fb[i] === 'string' && FBONUS[h.fb[i]] ? h.fb[i] : '';
+    return { name: cleanName(h.n[i]), chefId: h.c[i], plv: clamp(Math.round(+h.pl[i]) || 1, 1, 3), lv: loLevel(lo), lo, art: ar, fb };
   });
   const f = META.fac;
   return { mode: 'net', me: 1, info: { kind: 'net', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel en ligne !', color: '#2196e8' }, st: [mkStat(), mkStat()], p };
@@ -801,7 +805,7 @@ function netSend(evs) {
   if (!NET.on || !NET.room) return;
   NET.seq++;
   const m = { t: 's', id: NET.id, q: NET.seq, st: pack(), ev: (evs || []).slice(0, 45) };
-  if (NET.host && !NET.ack1) m.h = { n: [B.p[0].name, B.p[1].name], c: [B.p[0].chefId, B.p[1].chefId], pl: [B.p[0].plv, B.p[1].plv], lo: [packLo(B.p[0].lo), packLo(B.p[1].lo)] };
+  if (NET.host && !NET.ack1) m.h = { n: [B.p[0].name, B.p[1].name], c: [B.p[0].chefId, B.p[1].chefId], pl: [B.p[0].plv, B.p[1].plv], lo: [packLo(B.p[0].lo), packLo(B.p[1].lo)], a: [B.p[0].art || '', B.p[1].art || ''], fb: [B.p[0].fb || '', B.p[1].fb || ''] };
   NET.last = m; NET.acked = false;
   netEmit(m);
 }
