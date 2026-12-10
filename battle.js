@@ -250,6 +250,7 @@ function midHTML() {
   const ok = canPlay();
   // Grille : plus de bande au centre. Seule une consigne flotte sur la ligne centrale quand il y a quelque chose à choisir.
   // Grille : pendant ton tour, le bouton Fin du tour trône au centre du plateau ; sinon une consigne y flotte.
+  if (B.grid && SEL && canPlay()) return `<span class="bhint gfloat">${hint}<button class="gcancel" data-act="handtog" aria-label="Annuler">✕</button></span>`;
   if (B.grid) return mineTurn && !SEL && !B.over ? `<button class="btn endturn gend${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button>` : `<span class="bhint gfloat">${hint}</span>`;
   return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>
     <span class="bacts"><button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button><button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></span>`;
@@ -283,17 +284,15 @@ function movePanelHTML() {
     ${B.grid && u.own === VIEW && hasTk(u) && !u.tk ? `<button class="btn small walkb${tkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="tk">${icon('eye')}Télékinésie : déplacer un héros adverse <small>${TK_COST} Énergie, 1 fois par tour</small></button>` : ''}
   </div>`;
 }
-/* Grille : la main se replie dans un onglet en bas pour laisser la place au terrain ; le panneau d'attaques monte par-dessus
+/* Grille : la main reste affichée en bas ; le panneau d'attaques monte par-dessus
    mon terrain jusqu'à la ligne centrale. Pendant qu'on choisit une case ou une cible, tout se replie. */
-let HANDOPEN = false;
+let HANDOPEN = false;   // (ancien repli de la main, plus utilisé)
 function gridHandHTML(m) {
   const s = B.p[m], card = SEL && SEL.kind === 'card' ? CARDS[s.hand[SEL.hi]] : null;
   const panel = SEL && SEL.kind === 'unit' && find(SEL.uid), open = HANDOPEN && !SEL;
-  const tab = card ? `${icon('down')}Annuler : ${esc(card.name)}` : SEL && SEL.uid && !panel ? `${icon('down')}Annuler` : open ? `${icon('down')}Cacher la main` : `${icon('cards')}Main · ${s.hand.length} carte${s.hand.length > 1 ? 's' : ''}`;
-  const peek = !panel && !open && !SEL && s.hand.length;   // main repliée : les cartes dépassent du bas de l'écran
-  return `<div class="handwrap gh${open ? ' open' : ''}${panel ? ' mp' : ''}${peek ? ' peek' : ''}">
-    ${panel ? movePanelHTML() : open || peek ? handHTML(m) : ''}
-    ${peek ? `<button class="peekcover" data-act="handtog" aria-label="Montrer la main"></button>` : panel ? '' : `<button class="handtab${card || SEL ? ' cancel' : ''}" data-act="handtog">${tab}</button>`}
+  // La main reste toujours visible, cartes entières ; seul le panneau d'attaques d'un héros prend sa place.
+  return `<div class="handwrap gh${panel ? ' mp' : ' peek shown'}">
+    ${panel ? movePanelHTML() : handHTML(m)}
   </div>`;
 }
 function layoutHand() {

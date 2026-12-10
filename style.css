@@ -1561,3 +1561,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v92 : main repliée = cartes entières, plus rien de coupé */
 .battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 + 12px); overflow: visible; }
 .battle.grid .handwrap.gh.peek .hand { inset: 6px 0 auto; height: calc(var(--cs) * 21.5 + 6px); }
+/* v93 : la main ne se cache plus ; on peut y jouer directement */
+.battle.grid .handwrap.gh.peek.shown .hand { pointer-events: auto; }
+.battle.grid .handwrap.gh.peek.shown:hover .hand { transform: none; }
+.battle.grid .bhint.gfloat .gcancel { margin-left: 8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--yellow); color: var(--ink); font-weight: 900; font-size: 12px; line-height: 1; cursor: pointer; vertical-align: middle; }
+.battle.grid .bhint.gfloat:has(.gcancel) { pointer-events: auto; }
