@@ -92,7 +92,9 @@ function gPlace(i, u, cell) {
    Les attaques des héros, elles, visent toujours un héros. */
 const cardTxt = c => (typeof c.text === 'function' ? c.text(n => n) : c.text || '');
 const thrown = c => !!c && c.type === 'obj' && !c.target && /tous les (héros adverses|ennemis)/.test(cardTxt(c));
-const throwR = c => (c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
+/* Hexagones : le plateau est plus petit (aucune case à plus de 2 pas de la première ligne), les rayons y perdent 1 case (minimum 1). */
+const hexR = r => (hexG() ? Math.max(1, r - 1) : r);
+const throwR = c => hexR(c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
 const inZc = (i, x) => !B.zc || B.zc.i !== i || gdist(x, B.zc) <= B.zc.r;
 const inImpact = (x, c, r) => gdist(x, c) <= r;
 /* Case d'impact qui touche le plus de valeur adverse (IA, ou lancer sans case choisie). */
@@ -379,7 +381,7 @@ const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                  
    ou ligne droite (toute la colonne de la cible, de l'avant à l'arrière). */
 /* Chaîne ('C') : part de la cible et saute de héros adverse en héros adverse tant qu'ils se touchent ; une case vide l'arrête. */
 const GSHAPE = { f7: 'C', a7: 'L', z7: 1, g6: 1, n7: 2, b6: 2, p7: 3, b8: 3 };
-const zshape = m => GSHAPE[m.id] || (m.aoe === 2 ? 3 : m.aoe ? 2 : 0);
+const zshape = m => { const s = GSHAPE[m.id] || (m.aoe === 2 ? 3 : m.aoe ? 2 : 0); return typeof s === 'number' && s ? hexR(s) : s; };
 const zoneLbl = m => { const s = zshape(m); return s === 'L' ? 'Ligne droite' : s === 'C' ? 'Chaîne' : `Zone ${s} case${s > 1 ? 's' : ''}`; };
 function chainFrom(op, t) {
   const got = [t];
