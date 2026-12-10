@@ -1477,3 +1477,32 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .unit .hpbar { width: auto; left: 16%; right: 16%; }
 /* Recrue blindée : son casque touche le haut de l'image, on la descend dans le cadre. */
 .u-fig .figimg[src^="illus/recrue"] { top: 4%; }
+
+/* v82 — Grille : plus de bande au centre, tour annoncé en grand, cadre du camp qui joue allumé, deck sous le chef. */
+.battle.grid .bmid { position: relative; height: 0; min-height: 0; margin: 0; padding: 0; z-index: 25; overflow: visible; }
+.battle.grid .bhint.gfloat { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 92%; padding: 4px 12px; background: rgba(16, 10, 34, .82); border: 2px solid var(--ink); border-radius: 14px; text-align: center; pointer-events: none; display: block; -webkit-line-clamp: unset; }
+.battle.grid .bhint.gfloat:empty { display: none; }
+.battle.grid .bstrip { transition: box-shadow .25s, border-color .25s; }
+.battle.grid .bstrip.act { border-color: var(--fc); box-shadow: 0 0 0 3px var(--fc), 0 0 16px 5px color-mix(in srgb, var(--fc) 70%, transparent), 3px 3px 0 #000; }
+.battle.grid .bstrip.act.tgt { box-shadow: 0 0 0 4px var(--red), 3px 3px 0 #000; }
+.battle.grid .bstrip .endturn { flex: none; margin-left: auto; font-size: .95rem; padding: .25em .6em; box-shadow: 2px 2px 0 #000; }
+.battle.grid .bstrip.me .pw { margin-left: 0; }
+.bstrip .pfw { position: relative; flex: none; display: block; cursor: pointer; }
+.bstrip .pfw .dkn { position: absolute; right: -6px; bottom: -5px; z-index: 3; min-width: 18px; height: 16px; padding: 0 3px; display: grid; place-items: center; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; font: 700 10px/1 var(--font-body, sans-serif); font-style: normal; }
+.banner.big { font-size: clamp(3rem, 14vw, 5.5rem); padding: .1em .8em .15em; }
+.banner.big small { display: block; font-size: .36em; letter-spacing: .06em; margin-top: -.1em; text-align: center; }
+/* Les unités cq d'un conteneur ne valent pas pour ses propres pistes : les pistes suivent donc la taille des tuiles,
+   et des marges négatives imbriquent les rangées (pas vertical = 3/4 de la hauteur d'un hexagone). */
+.battle.grid .brow.gr.hx { grid-template-columns: repeat(8, auto); grid-template-rows: repeat(3, auto); }
+.battle.grid .brow.gr.hx > .slot, .battle.grid .brow.gr.hx > .slot:not(.pick):not(.picked), .battle.grid .brow.gr.hx > .hexc { margin: calc(2px - var(--hw) * .1443) 2px; max-height: none; min-height: 0; }
+.battle.grid .brow.gr.hx > .unit { margin-block: calc(var(--hw) * -.12); }
+/* Pastilles des héros posées sur le bord de leur cadre : niveau et type sur le bord du haut, attaque et défense à cheval sur les côtés. */
+.battle.grid .u-port .u-lv { left: 4%; top: -6px; }
+.battle.grid .u-port .u-ty { right: 4%; top: -6px; }
+.battle.grid .u-a, .battle.grid .unit.ro-G .u-a { left: -6px; bottom: 30%; }
+.battle.grid .u-t, .battle.grid .unit.ro-G .u-t { right: -6px; bottom: 30%; }
+.battle.grid .unit.ro-G .u-a, .battle.grid .unit.ro-G .u-t { bottom: 38%; }
+@media (max-width: 560px) {
+  .battle.grid .bstrip.me .pw > span { display: none; }
+  .battle.grid .bstrip .endturn { font-size: .85rem; padding: .25em .5em; }
+}

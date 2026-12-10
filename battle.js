@@ -209,16 +209,18 @@ function stripHTML(i, mine, tg) {
   const s = B.p[i], ch = CHEFS[s.chefId], p = powerOf(i), c = s.chef, hp = Math.max(0, c.hp);
   const S = surgeOf(i), full = s.sg >= SURGE_MAX, go = mine && full && canPlay() && !surgeWhyNot(i);
   const gauge = `<button class="sgb${full ? ' full' : ''}${go ? ' go' : ''}${mine && SEL && SEL.kind === 'surge' ? ' sel' : ''}" data-act="surge" data-i="${i}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'}" aria-label="Surcharge : ${S.n}, ${s.sg} %"><i style="width:${s.sg}%"></i><span>${icon(S.icon)}${full ? (mine ? 'SURCHARGE !' : 'Surcharge prête') : 'Surcharge ' + s.sg + ' %'}</span></button>`;
-  const left = `<span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>
+  // Toucher le chef montre ce qui reste dans le deck ; en grille, le compte du deck est une pastille sur son portrait.
+  const left = `<span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${B.grid ? `<i class="dkn" title="Cartes dans le deck">${s.deck.length}</i>` : ''}</span>
     <div class="pbars"><div class="bname">${esc(s.name)}${s.name !== ch.n ? ` <small>${ch.n}</small>` : ''}</div>
     <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div>${gauge}</div>`;
-  const tgt = tg.has('c' + i) ? ' tgt' : '';
-  if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}">${left}
-    <span class="pile">Main<b>${s.hand.length}</b></span><span class="pile">Deck<b>${s.deck.length}</b></span><span class="energy mini">${s.energy}</span>
+  // En grille, le cadre du camp qui joue s'allume à la couleur de sa faction.
+  const tgt = (tg.has('c' + i) ? ' tgt' : '') + (B.grid && B.turn === i && !B.over ? ' act' : ''), fc = FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#ffd21f';
+  if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
+    <span class="pile">Main<b>${s.hand.length}</b></span>${B.grid ? '' : `<span class="pile">Deck<b>${s.deck.length}</b></span>`}<span class="energy mini">${s.energy}</span>
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
   const ok = canPlay(), why = powerWhyNot(i);
-  return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}">${left}
-    <span class="pile dk">Deck<b>${s.deck.length}</b></span>
+  return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
+    ${B.grid ? `<button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button>` : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
     <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span></div>`;
 }
@@ -240,6 +242,8 @@ function midHTML() {
   else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
   else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
   const ok = canPlay();
+  // Grille : plus de bande au centre. Seule une consigne flotte sur la ligne centrale quand il y a quelque chose à choisir.
+  if (B.grid) return SEL || NET.on || !mineTurn ? `<span class="bhint gfloat">${hint}</span>` : '';
   return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>
     <span class="bacts"><button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button><button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></span>`;
 }
@@ -410,9 +414,9 @@ function ultFx(i, name, col) {
   ring('c' + i, col, true);
   later(520, () => { flashScreen(col, 420); const ap = $('#app'); ap.classList.remove('bigshake'); void ap.offsetWidth; ap.classList.add('bigshake'); sweepRow(1 - i, col); });
 }
-function banner(text, color) {
-  const d = fxDiv('banner', innerWidth / 2, innerHeight / 2);
-  d.style.setProperty('--c', color); d.innerHTML = `<span>${esc(text)}</span>`;
+function banner(text, color, sub) {
+  const d = fxDiv('banner' + (sub ? ' big' : ''), innerWidth / 2, innerHeight / 2);
+  d.style.setProperty('--c', color); d.innerHTML = `<span>${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
   anim(d, [{ transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(0)', opacity: 0 }, { transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(1)', opacity: 1, offset: .16 },
     { transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(1)', opacity: 1, offset: .78 }, { transform: 'translate(-50%, -50%) skewX(-12deg) scaleX(1.06)', opacity: 0 }], 950);
 }
@@ -718,6 +722,7 @@ function showEv(e) {
   if (k === 'gone') return 120;
   if (k === 'turn') {
     SFX.play('draw');
+    if (B.grid) { const me = e[1] === VIEW || B.mode === 'local'; banner(`Tour ${B.round}`, me ? '#ffd21f' : '#8a3ffc', B.mode === 'local' ? B.p[e[1]].name : me ? 'À toi !' : 'Adversaire'); return 520; }
     if (B.mode !== 'local') { if (e[1] === VIEW) banner('À toi !', '#ffd21f'); else if (B.round > 1 || e[1] !== B.first) banner('Tour adverse', '#8a3ffc'); }
     return 320;
   }
@@ -949,6 +954,18 @@ Object.assign(ACT, {
     SEL = SEL && SEL.uid === uid && SEL.kind === 'unit' ? null : { kind: 'unit', uid };
     SFX.play('click'); draw();
   },
+  /* Toucher un chef : s'il est ciblé, on le vise ; sinon on montre ce qui reste dans le deck (le sien en clair, l'adverse en nombre). */
+  deck: el => {
+    const i = +el.dataset.i;
+    if (targetSet().has('c' + i)) return applyTarget('c' + i);
+    const s = B.p[i];
+    if (i !== VIEW) { toast(`Deck adverse : ${s.deck.length} carte${s.deck.length > 1 ? 's' : ''}, main : ${s.hand.length}.`); return; }
+    const cnt = {}; s.deck.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
+    const ids = Object.keys(cnt).sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
+    openModal(`${mhead(`Deck · ${s.deck.length} carte${s.deck.length > 1 ? 's' : ''}`)}<p class="narr">Ce qu'il te reste à piocher, rangé par coût (l'ordre de pioche reste secret).</p>
+      <div class="cards small">${ids.map(id => cardHTML(id, { lv: CARDS[id].type === 'hero' ? loOf(i, id).lv : s.lv, badge: '×' + cnt[id] })).join('') || '<p class="narr">Ton deck est vide.</p>'}</div>`);
+  },
+  bauto: () => { closeModal(); ACT.auto(); },
   chef: el => { if (targetSet().has('c' + el.dataset.i)) applyTarget('c' + el.dataset.i); },
   /* Grille : case choisie pour poser un héros ou pour se déplacer. */
   cell: el => {
@@ -1006,7 +1023,7 @@ Object.assign(ACT, {
     SEL = { kind: 'surge' }; SFX.play('click'); draw();
   },
   endturn: () => doAct(() => endTurn(VIEW)),
-  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
+  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>L’IA joue pour toi.</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
   claimwin: () => {
     closeModal();
     if (!B || B.over || CUR !== 'battle' || B.mode !== 'net' || !netAway()) return;
