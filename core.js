@@ -93,6 +93,9 @@ function gPlace(i, u, cell) {
 const cardTxt = c => (typeof c.text === 'function' ? c.text(n => n) : c.text || '');
 const thrown = c => !!c && c.type === 'obj' && !c.target && /tous les (héros adverses|ennemis)/.test(cardTxt(c));
 /* Hexagones : le plateau est plus petit (aucune case à plus de 2 pas de la première ligne), les rayons y perdent 1 case (minimum 1). */
+/* Explosions : les dégâts baissent en s'éloignant de l'épicentre (100 % au centre, 70 % à 1 case, 45 % à 2). Objets lancés compris. */
+const FALL = { b6: 1, b8: 1, n7: 1 };
+const fallK = d => (d <= 0 ? 1 : d === 1 ? 0.7 : 0.45);
 const hexR = r => (hexG() ? Math.max(1, r - 1) : r);
 const throwR = c => hexR(c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
 const inZc = (i, x) => !B.zc || B.zc.i !== i || gdist(x, B.zc) <= B.zc.r;
@@ -212,6 +215,7 @@ const G = {
     if (!t || n <= 0 || B.over) return 0;
     if (!t.isChef) {
       if (!alive(t)) return 0;
+      if (B.zc && B.zc.i !== t.own) n = Math.max(1, Math.round(n * fallK(gdist(t, B.zc))));   // objet lancé : moins fort loin de l'impact
       if (t.s) { t.s = 0; ev('txt', t.uid, 'Bloqué !', 'blk'); return 0; }
     }
     let d = n;
@@ -370,7 +374,8 @@ function playCard(i, hi, tuid, cell) {
     s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
-  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
+  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; if (B.zc) ev('zc', i, B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).map(x => [x.uid, gdist(x, B.zc)]));   // onde de l'objet lancé
+    try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
   sweep();
   return true;
 }
@@ -400,6 +405,9 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
    Formation serrée : un héros entouré d'au moins deux alliés encaisse moins (mais les zones et les chaînes l'adorent).
    Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
 const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
+/* Réglages propres aux hexagones (plateau plus serré) : ils remplacent ceux de GT, et atk/def multiplient les dégâts infligés / reçus par faction. */
+const HX = { rempart: 0.8, pack: 0.015, halo: 18, atk: { brasier: 1.1, celeste: 1.1, neon: 1.05, meute: 0.96 }, def: {} };   // équilibré sur 16 000 parties IA : toutes les factions entre 48 et 54 %
+const gv = k => (hexG() && HX[k] != null ? HX[k] : GT[k]);
 const adj = (a, b) => gdist(a, b) === 1;
 const mates = u => B.p[u.own].board.filter(o => o !== u && alive(o) && adj(o, u));
 const facOf = u => CARDS[u.id].f;
@@ -407,14 +415,16 @@ const flank = (u, m, t) => !!B.grid && m.k === 'm' && !!t && !t.isChef && !sameC
 function gridMul(u, m, t) {
   if (!B || !B.grid || !u || u.isChef) return 1;
   let k = GT.dmg;   // grille : combats plus nerveux
+  if (B.fc && t && !t.isChef) k *= fallK(gdist(t, B.fc));
   if (flank(u, m, t)) k *= GT.flank;
   if (m.k === 'm' && u.walked && CARDS[u.id].role === 'C') k *= GT.elan;
   if (u.walked && facOf(u) === 'neon') k *= GT.eclat;   // Éclat : un héros Néon qui vient de bondir frappe plus fort
   if (m.k === 'd' && CARDS[u.id].role === 'T' && u.y === GH - 1) k *= GT.perch;
-  if (facOf(u) === 'meute') k *= 1 + GT.pack * Math.min(3, mates(u).filter(o => facOf(o) === 'meute').length);
+  if (hexG()) k *= (HX.atk[facOf(u)] || 1) * (t && !t.isChef ? HX.def[facOf(t)] || 1 : 1);
+  if (facOf(u) === 'meute') k *= 1 + gv('pack') * Math.min(3, mates(u).filter(o => facOf(o) === 'meute').length);
   if (t && t.isChef) { if (m.k === 'm' && G.foes(u.own).length) k *= GT.breach; }
   else if (t && mates(t).length >= 2) k *= GT.tight;
-  if (t && !t.isChef && facOf(t) === 'acier' && t.y === 0) k *= GT.rempart;
+  if (t && !t.isChef && facOf(t) === 'acier' && t.y === 0) k *= gv('rempart');
   if (t && !t.isChef && facOf(t) === 'givre') k *= GT.givre;
   if (t && !t.isChef && facOf(t) === 'neon' && m.k === 'd') k *= GT.neon;   // Reflets : les néons dévient les tirs
   if (t && !t.isChef && facOf(t) === 'foudre') k *= GT.foudre;
@@ -437,7 +447,7 @@ function gridEnd(i) {
   const b = B.p[i].board.filter(alive);
   for (const u of b) {
     if (u.mute) continue;
-    if (facOf(u) === 'celeste') mates(u).forEach(o => { if (o.hp < o.maxHp) G.heal(o, G.sc(u, GT.halo)); });
+    if (facOf(u) === 'celeste') mates(u).forEach(o => { if (o.hp < o.maxHp) G.heal(o, G.sc(u, gv('halo'))); });
     if (facOf(u) === 'givre' && u.y === 0) { const o = b.find(o => o.y === 1 && sameCol(o, u)); if (o) G.ar(o, G.sc(u, 3)); }
   }
   for (const u of b) if (u.brn >= 4) mates(u).forEach(o => { if (!o.brn) { o.brn = Math.floor(u.brn / 2); ev('txt', o.uid, 'Propagation !', 'deb'); } });
@@ -490,7 +500,9 @@ function useMove(i, uid, mid, tuid) {
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
   const zl = m.aoe ? zoneOf(i, m, t) : [t];
-  ev('mv', u.uid, mid, t ? t.uid : '', B.grid && m.aoe ? zl.map(x => x.uid) : 0);
+  B.fc = B.grid && FALL[mid] && t && !t.isChef ? { x: t.x, y: t.y } : null;   // explosion : épicentre pour l'atténuation
+  const zs = B.grid && m.aoe && t && typeof zshape(m) === 'number';   // zone ronde : distance de chaque héros touché à l'épicentre, pour l'onde
+  ev('mv', u.uid, mid, t ? t.uid : '', B.grid && m.aoe ? zl.map(x => x.uid) : 0, zs ? zl.map(x => x.isChef ? 0 : gdist(x, t)) : 0);
   if (m.k === 's') m.fx(G, u, t || u);
   else {
     for (const x of zl) {
@@ -509,6 +521,7 @@ function useMove(i, uid, mid, tuid) {
     const c = CARDS[u.id];
     if (c.hit && !u.mute && alive(u)) c.hit(G, u, t);
   }
+  B.fc = null;
   sweep();
   return true;
 }

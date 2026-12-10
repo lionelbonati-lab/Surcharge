@@ -239,7 +239,7 @@ function midHTML() {
   else if (!SEL) hint = 'Joue une carte, ou touche un héros pour attaquer.';
   else if (SEL.kind === 'card' && gNeedCell(B.p[VIEW].hand[SEL.hi])) hint = `<b>${esc(CARDS[B.p[VIEW].hand[SEL.hi]].name)}</b> : choisis sa case sur ton terrain.`;
   else if (SEL.kind === 'walk') hint = hasBond(find(SEL.uid) || { id: 'drone' }) ? 'Bond : choisis n’importe quelle case libre.' : 'Déplacement : choisis une case libre à côté.';
-  else if (selThrown()) { const c = CARDS[B.p[VIEW].hand[SEL.hi]], r = throwR(c); hint = `<b>${esc(c.name)}</b> : lance-le sur une case en face. Il touche les héros à ${r} case${r > 1 ? 's' : ''} ou moins de l’impact.`; }
+  else if (selThrown()) { const c = CARDS[B.p[VIEW].hand[SEL.hi]], r = throwR(c); hint = `<b>${esc(c.name)}</b> : lance-le sur une case en face. Il touche les héros à ${r} case${r > 1 ? 's' : ''} ou moins de l’impact, moins fort en s’éloignant du centre.`; }
   else if (SEL.kind === 'tk') hint = '<b>Télékinésie</b> : choisis le héros adverse à déplacer.';
   else if (SEL.kind === 'tk2') hint = '<b>Télékinésie</b> : choisis sa nouvelle case, en face.';
   else if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi], c = CARDS[id]; hint = `<b>${esc(c.name)}</b> : ${c.target && cardTargets(VIEW, id).length ? 'choisis une cible.' : 'touche-la encore pour la jouer.'}`; }
@@ -261,7 +261,7 @@ function moveBtn(u, id, mine) {
   const m = MOVES[id], T = TYPES[m.t], why = mine ? moveWhyNot(u.own, u, m) : '';
   const dmg = m.k === 's' ? '' : moveDmg(u, m, null), zone = B.grid && m.aoe ? zoneLbl(m) + (m.aoe === 2 ? ' + chef' : '') : m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
   let mtx = moveText(m, u.lv);
-  if (B.grid && m.aoe) { const s = zshape(m); mtx = mtx.replace(/tous les (héros adverses|ennemis)/, s === 'L' ? 'les héros adverses de la colonne visée' : s === 'C' ? 'la cible, puis saute d’un héros adverse collé à l’autre (une case vide l’arrête)' : `les héros adverses à ${s} case${s > 1 ? 's' : ''} ou moins du point visé`); }
+  if (B.grid && m.aoe) { const s = zshape(m); mtx = mtx.replace(/tous les (héros adverses|ennemis)/, s === 'L' ? 'les héros adverses de la colonne visée' : s === 'C' ? 'la cible, puis saute d’un héros adverse collé à l’autre (une case vide l’arrête)' : `les héros adverses à ${s} case${s > 1 ? 's' : ''} ou moins du point visé${FALL[m.id] ? ' (moins fort en s’éloignant du centre)' : ''}`); }
   return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}">
     <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
     <span class="mv-n">${esc(m.n)}</span>
@@ -476,6 +476,18 @@ function sideOf(uid) {
   const el = SCREEN.querySelector(`[data-uid="${uid}"]`);
   return el && el.classList.contains('foe') ? 1 - VIEW : VIEW;
 }
+/* Éclair en zigzag d'un héros à un autre (chaîne d'éclairs). */
+let CHAIN = null, WAVE = null;
+const WAVE_STEP = 230;   // temps que met l'onde d'explosion pour avancer d'une case
+function zapArc(from, to, col, big) {
+  const a = at(from), b = at(to), n = 7, pts = [];
+  for (let j = 0; j <= n; j++) { const f = j / n, jit = j && j < n ? (Math.random() - .5) * 40 : 0; pts.push(`${a.x + (b.x - a.x) * f + jit},${a.y + (b.y - a.y) * f + jit * .4}`); }
+  const d = fxDiv('zapb', 0, 0);
+  d.innerHTML = `<svg width="100%" height="100%"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${big ? 10 : 7}" stroke-linejoin="bevel"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
+  anim(d, [{ opacity: 1 }, { opacity: .25, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 340);
+  later(90, () => { sparks(to, col, 9, 55); ring(to, col); });
+  SFX.play('zap');
+}
 function moveFx(e) {
   const m = MOVES[e[2]], col = TYPES[m.t].c, src = e[1], own = sideOf(src), t = e[3], big = m.c >= 3;
   floatAt(src, m.n + ' !', 'txt mvn' + (big ? ' ult' : ''));
@@ -487,6 +499,25 @@ function moveFx(e) {
     if (t && t !== src) proj(src, t, col, 230);
     later(t && t !== src ? 230 : 0, () => { ring(to, col); sparks(to, col, 8, 40); });
     return 380;
+  }
+  CHAIN = null; WAVE = null;
+  if (m.aoe && B.grid && Array.isArray(e[5]) && Array.isArray(e[4]) && t) {
+    // Zone ronde : le tir part vers l'épicentre, puis l'onde s'étend case par case ; les dégâts suivent l'onde.
+    bump(src, 'lunge');
+    if (m.k === 'd') proj(src, t, col, 230);
+    WAVE = { d: {}, col, at: 230 };
+    e[4].forEach((x, j) => { WAVE.d[x] = e[5][j]; later(230 + e[5][j] * WAVE_STEP, () => { ring(x, col, !e[5][j]); sparks(x, col, e[5][j] ? 6 : 10, e[5][j] ? 45 : 65); }); });
+    later(230, () => { if (!e[5].some(Boolean)) return; shake(); });
+    return 230;
+  }
+  if (m.aoe && B.grid && zshape(m) === 'C' && Array.isArray(e[4]) && e[4].length) {
+    // Chaîne : l'éclair frappe la première cible ; showEv le fait sauter vers la suivante à chaque dégât.
+    bump(src, 'lunge'); recoil(src, e[4][0], col);
+    // L'éclair part du héros voisin déjà touché (parcours en largeur de chainFrom), pas forcément du précédent de la liste.
+    const L = e[4], pos = uid => find(uid);
+    CHAIN = { list: L, i: 0, col, from: L.map((x, j) => j && (L.slice(0, j).find(p => pos(p) && pos(x) && gdist(pos(p), pos(x)) === 1) || L[j - 1])) };
+    zapArc(src, e[4][0], col, true);
+    return 200;
   }
   if (m.aoe) {
     bump(src, 'lunge');
@@ -689,6 +720,17 @@ function showEv(e) {
   if (k === 'dmg') {
     // Pas de dégâts affichés sur un héros déjà détruit : il a quitté le terrain.
     if (e[1][0] !== 'c' && SCREEN.querySelector(`.unit.ko[data-uid="${e[1]}"]`)) return 0;
+    if (WAVE && e[1] in WAVE.d) {   // onde : plus le héros est loin de l'épicentre, plus ses dégâts tombent tard
+      const w = WAVE.d[e[1]] * WAVE_STEP;
+      if (w) { later(w, () => showDmg(e)); return w + 200; }
+      showDmg(e); return 200;
+    }
+    if (CHAIN && CHAIN.list[CHAIN.i] === e[1]) {   // chaîne : l'éclair saute du héros précédent à celui-ci, puis les dégâts tombent
+      const prev = CHAIN.i ? CHAIN.from[CHAIN.i] : null, ccol = CHAIN.col;
+      if (++CHAIN.i >= CHAIN.list.length) CHAIN = null;
+      if (prev) { zapArc(prev, e[1], ccol); later(150, () => showDmg(e)); return 380; }
+      showDmg(e); return 320;
+    }
     const w = deliver(e[1], 'dmg');
     if (w) { later(w, () => showDmg(e)); return w + 380; }
     showDmg(e);
@@ -709,6 +751,13 @@ function showEv(e) {
     return e[3] === 'sup' ? 200 : 100;
   }
   if (k === 'mv') return moveFx(e);
+  if (k === 'zc') {   // objet lancé : l'onde part de la case d'impact
+    WAVE = { d: {} }; const col = '#ffb300';
+    (e[2] || []).forEach(([x, d]) => { WAVE.d[x] = d; later(d * WAVE_STEP, () => { ring(x, col, !d); sparks(x, col, d ? 6 : 10, d ? 45 : 65); }); });
+    if ((e[2] || []).length) later(0, shake);
+    return 120;
+  }
+  if (k === 'play' || k === 'turn') { WAVE = null; CHAIN = null; }
   if (k === 'play') return playFx(e);
   if (k === 'pow') {
     const ch = CHEFS[B.p[e[1]].chefId], col = ch.f ? FACTIONS[ch.f].c : '#e8392f';
@@ -767,10 +816,10 @@ async function flush(evs) {
     if (e[0] === 'play') ACTOR = CARDS[e[2]] && CARDS[e[2]].type !== 'hero' ? { uid: 'c' + e[1], hero: false } : null;
     else if (e[0] === 'sum') ACTOR = { uid: e[1], hero: true };
     else if (e[0] === 'mv' || e[0] === 'turn' || e[0] === 'pow' || e[0] === 'ult') ACTOR = null;
-    if (e[0] === 'mv') zone = !!(MOVES[e[2]] && MOVES[e[2]].aoe);
+    if (e[0] === 'mv') zone = !!(MOVES[e[2]] && MOVES[e[2]].aoe) && !(B.grid && zshape(MOVES[e[2]]) === 'C');   // la chaîne d'éclairs se joue cible après cible, pas d'un coup
     else if (e[0] === 'ult' || e[0] === 'pow') zone = true;
     else if (e[0] === 'play') zone = !!(CARDS[e[2]] && CARDS[e[2]].type !== 'hero' && !CARDS[e[2]].target);
-    else if (!ZK[e[0]]) zone = false;
+    else if (!ZK[e[0]] && e[0] !== 'zc') zone = false;
     if (zone && ZK[e[0]]) {
       let k = j;
       while (k < evs.length && ZK[evs[k][0]]) k++;
