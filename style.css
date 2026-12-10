@@ -1350,14 +1350,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .it-ic.rL { background: linear-gradient(160deg, #fff6c9, #ffb300); }
 .it-lv { color: #e8a400; font-size: 12px; letter-spacing: 1px; }
 
-/* Cadres de combat : le cadre des héros sur le terrain change avec leur faction. */
-.unit.f-foudre { background: repeating-linear-gradient(-55deg, transparent 0 9px, rgba(27, 47, 107, .85) 9px 12px, transparent 12px 15px, rgba(27, 47, 107, .85) 15px 16px, transparent 16px 24px), linear-gradient(160deg, #fff6b0, #ffd21f 55%, #ffb300); }
-.unit.f-acier { background: radial-gradient(circle at 5px 5px, #f4f4f4 0 1.3px, #3d404a 1.4px 2px, transparent 2.1px) 0 0 / 22px 22px, repeating-linear-gradient(90deg, #c9d1db 0 1px, #aab3bf 1px 2.5px, #d8dee6 2.5px 3.2px); }
-.unit.f-psy { background: repeating-radial-gradient(circle at 50% 35%, #b98cff 0 5px, #8a3ffc 5px 6px, #d6c2ff 6px 11px, #8a3ffc 11px 12px); }
-.unit.f-neon { background: linear-gradient(#ff4fa3 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, #6ef3ff 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(170deg, #2a1240, #120a1f); }
-.unit.f-brasier { background: radial-gradient(ellipse 11px 22px at 50% 100%, #ffd21f, transparent 70%) 0 100% / 18px 30px repeat-x, radial-gradient(ellipse 9px 18px at 50% 100%, #ff7a1a, transparent 75%) 9px 100% / 18px 40px repeat-x, linear-gradient(0deg, #ff7a1a, #e8392f 45%, #a3162b); }
-.unit.f-givre { background: repeating-linear-gradient(60deg, transparent 0 13px, rgba(255, 255, 255, .75) 13px 14px), repeating-linear-gradient(-60deg, transparent 0 13px, rgba(255, 255, 255, .75) 13px 14px), linear-gradient(160deg, #f4fdff, #9fe6ff 55%, #5ad1ff); }
-.unit.f-neutre { background: var(--dots) 0 0 / 6px 6px, linear-gradient(160deg, #d9fff6, #63d8c1); }
 /* Pas de nom sous les héros en combat : l'écusson et la barre de vie suffisent. */
 .unit .u-name { display: none; }
 /* Rareté des objets bien visible : étiquette et bordure colorées. */
