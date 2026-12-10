@@ -31,3 +31,7 @@ const ILLUS_CUT = {
 const ILLUS_FOND = {
   L: 'fond-legendaire.jpg', E: 'fond-epique.jpg', R: 'fond-rare.jpg', C: 'fond-commun.jpg',
 };
+
+/* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
+const ILLUS_ITEM = {
+};

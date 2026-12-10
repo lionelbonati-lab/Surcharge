@@ -839,6 +839,7 @@ function settle() {
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   META.sh += r.sh; META.bo += r.bo;
+  if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) r.unlock = (r.unlock ? r.unlock + ' ' : '') + `Équipement trouvé : ${ITEMS[x].n} ! Équipe-le depuis la fiche d’un héros.`; }
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
   const inDeck = new Set(info.deck);
   for (const id in META.hl) { const up = addXp(id, inDeck.has(id) ? r.xp : Math.round(r.xp / 2)); if (up && (inDeck.has(id) || up.learned.length)) r.ups.push(up); }
@@ -1015,10 +1016,10 @@ function sideFromHello(d, arena) {
   deck.forEach(id => { if (!(id in CARDS) || CARDS[id].rar === 'T' || (CARDS[id].ex && CARDS[id].f !== CHEFS[d.c].f)) throw new Error('carte'); n[id] = (n[id] || 0) + 1; if (n[id] > maxCopies(CARDS[id])) throw new Error('copies'); });
   const src = d.lo && typeof d.lo === 'object' ? d.lo : {};
   const get = id => (Object.prototype.hasOwnProperty.call(src, id) && Array.isArray(src[id]) ? src[id] : null);
-  const lo = mkLoadout(deck, id => { const e = get(id); return arena ? ARENA_LV : e ? clamp(Math.round(+e[0]) || 1, 1, MAX_LV) : 1; }, id => { const e = get(id); return e ? mvList(e[1]) : null; }, arena);
+  const lo = mkLoadout(deck, id => { const e = get(id); return arena ? ARENA_LV : e ? clamp(Math.round(+e[0]) || 1, 1, MAX_LV) : 1; }, id => { const e = get(id); return e ? mvList(e[1]) : null; }, arena, id => { const e = get(id); return e ? String(e[2] || '').split(',') : []; });
   return { name: cleanName(d.n), chefId: d.c, plv: clamp(Math.round(+d.pl) || 1, 1, 3), deck, lo, art: typeof d.a === 'string' && ARTS[d.a] ? d.a : '' };
 }
-const packLo = lo => { const o = {}; for (const id in lo) o[id] = [lo[id].lv, lo[id].mv.join('')]; return o; };
+const packLo = lo => { const o = {}; for (const id in lo) o[id] = [lo[id].lv, lo[id].mv.join(''), (lo[id].it || []).join(',')]; return o; };
 function parseLo(o) {
   if (!o || typeof o !== 'object') throw new Error('lo');
   const lo = {};
@@ -1026,7 +1027,7 @@ function parseLo(o) {
     const e = o[id];
     if (!(id in CARDS) || CARDS[id].type !== 'hero' || !Array.isArray(e)) throw new Error('lo');
     const mv = mvList(e[1]);
-    lo[id] = { lv: clamp(Math.round(+e[0]) || 1, 1, MAX_LV), mv: mv && mv.length ? mv.slice(0, 4) : autoMoves(CARDS[id], 1) };
+    lo[id] = { lv: clamp(Math.round(+e[0]) || 1, 1, MAX_LV), mv: mv && mv.length ? mv.slice(0, 4) : autoMoves(CARDS[id], 1), it: itList(String(e[2] || '').split(',')) };
   }
   return lo;
 }

@@ -25,7 +25,7 @@ const maxCopies = c => (c.rar === 'L' ? 1 : 2);
 const utype = u => CARDS[u.id].ty;
 const loOf = (i, id) => B.p[i].lo[id] || B.p[1 - i].lo[id] || { lv: B.p[i].lv, mv: autoMoves(CARDS[id], B.p[i].lv) };
 /* Table des niveaux et attaques d'un deck : { idCarte: { lv, mv } } pour chaque héros. */
-function mkLoadout(deck, lvOf, mvOf, pad) {
+function mkLoadout(deck, lvOf, mvOf, pad, itOf) {
   const lo = {};
   for (const id of deck) {
     const c = CARDS[id];
@@ -35,7 +35,7 @@ function mkLoadout(deck, lvOf, mvOf, pad) {
     let m = Array.isArray(own) ? own.filter((x, j) => known.includes(x) && own.indexOf(x) === j).slice(0, 4) : [];
     if (!m.length) m = auto;
     else if (pad) for (const x of auto) if (m.length < auto.length && !m.includes(x)) m.push(x);   // niveau imposé : on complète
-    lo[id] = { lv, mv: m };
+    lo[id] = { lv, mv: m, it: itOf && !pad && typeof itList === 'function' ? itList(itOf(id)) : [] };
   }
   return lo;
 }
@@ -45,6 +45,7 @@ function mkUnit(id, lo, own) {
   const c = CARDS[id], st = heroStats(c, lo.lv);
   const u = { uid: 'u' + (++B.n), id, lv: lo.lv, own, hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, mv: lo.mv.slice(0, 4), att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, ar: 0, brn: 0, frz: 0 };
   for (const k of c.kw) u[k] = 1;
+  if (lo.it && lo.it.length && typeof applyItems === 'function') applyItems(u, lo.it, lo.lv);   // équipement du héros
   if (u.c) u.sick = 0;
   return u;
 }
@@ -434,6 +435,8 @@ function endTurn(i) {
   for (const u of s.board) {
     if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor / 2); }
     if (u.brn > 0 && u.hp > 0) { u.hp -= u.brn; ev('dmg', u.uid, u.brn); u.brn = Math.floor(u.brn * 2 / 3); }
+    if (u.rg && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(u.rg, u.maxHp - u.hp); u.hp += h; ev('heal', u.uid, h); }   // équipement : soin
+    if (u.art && u.hp > 0) { u.ar += u.art; ev('txt', u.uid, 'Armure +' + u.art, 'blk'); }   // équipement : Armure
     for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0) u[k]--;
   }
   sweep();

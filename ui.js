@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {} });
 let META = DEF();
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -142,7 +142,7 @@ const deckOf = f => META.decks[f] || [];
 const deckOk = f => deckOf(f).length === DECK_SIZE;
 const deckLv = f => loLevel(mkLoadout(deckOf(f), hlv));
 const equipped = id => { const h = META.hl[id]; return h && h.mv ? h.mv.filter(m => knownMoves(CARDS[id], h.lv).includes(m)).slice(0, 4) : autoMoves(CARDS[id], hlv(id)); };
-const myLo = (deck, arena) => mkLoadout(deck, id => (arena ? ARENA_LV : hlv(id)), id => (META.hl[id] && META.hl[id].mv) || null, arena);
+const myLo = (deck, arena) => mkLoadout(deck, id => (arena ? ARENA_LV : hlv(id)), id => (META.hl[id] && META.hl[id].mv) || null, arena, eqLo);
 function addXp(id, xp) {
   const h = META.hl[id];
   if (!h || h.lv >= MAX_LV || xp <= 0) return null;
@@ -418,6 +418,7 @@ SCR.hub = el => {
       ${tile('modes', 'blade', 'Jouer', runOf() ? 'Patrouille en cours · Histoire, Duel, Épreuves' : 'Histoire · Patrouille · Épreuves · Duel', patBadge(), 'big')}
       ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
       ${tile('armory', 'shield', 'Armurerie', `${Object.keys(META.arts).length} / ${Object.keys(ARTS).length} artéfacts · bonus de faction`)}
+      ${tile('gear', 'fist', 'Atelier', `${Object.keys(META.it || {}).length} / ${Object.keys(ITEMS).length} objets · équipement des héros`)}
       ${tile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
       ${tile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
@@ -628,6 +629,7 @@ function sheetHTML(id) {
       <p class="muted">PV ${st.pv} · ATQ ${st.atq} · TIR ${st.tir}. Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.</p>
       ${lv < MAX_LV ? `<div class="row"><button class="btn small" data-act="train" data-id="${id}" data-n="1"${META.sh >= t1.cost ? '' : ' disabled'}>+1 niveau · ${t1.cost} Éclats</button>${t5.to > lv + 1 ? `<button class="btn small" data-act="train" data-id="${id}" data-n="5"${META.sh >= t5.cost ? '' : ' disabled'}>+${t5.to - lv} niveaux · ${t5.cost}</button>` : ''}<span class="muted">Tu as ${META.sh} Éclats.</span></div>` : ''}` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
     </div></div>
+    ${h && typeof gearHTML === 'function' ? gearHTML(id) : ''}
     <h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
     <div class="mlist">${ls.map((m, i) => {
       const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);

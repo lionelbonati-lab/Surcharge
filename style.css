@@ -1365,3 +1365,20 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .c-art .fig.fig2.figcut { width: 165%; top: .2em; }
 .card.pop .c-art .fig.fig2.figcut, .c-pop .fig.fig2.figcut { width: 172%; }
 .card.pop .c-art .fig.fig2.figcut { top: -2.4em; }
+
+/* Équipement des héros */
+.it-slots, .it-list { display: grid; gap: 6px; }
+.it-slot, .it-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); text-align: left; }
+.it-slot.empty { border-style: dashed; background: rgba(255, 255, 255, .55); cursor: pointer; font: inherit; }
+.it-row.on, .it-slot.on { box-shadow: inset 0 0 0 2px #6df09a; }
+.it-row.lockd { opacity: .72; }
+.it-main { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.it-main span { font-size: 13px; }
+.it-ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; background: #e9e4d6; font-weight: 800; font-size: 22px; }
+.it-ic svg { width: 26px; height: 26px; }
+.it-ic img { width: 100%; height: 100%; object-fit: contain; }
+.it-ic.rC { background: linear-gradient(160deg, #fff, #c9d1db); }
+.it-ic.rR { background: linear-gradient(160deg, #fff, #5ab8ff); }
+.it-ic.rE { background: linear-gradient(160deg, #fff, #b98cff); }
+.it-ic.rL { background: linear-gradient(160deg, #fff6c9, #ffb300); }
+.it-lv { color: #e8a400; font-size: 12px; letter-spacing: 1px; }

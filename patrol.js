@@ -160,7 +160,7 @@ function patFight(run, row, col) {
 function patSides(run, E) {
   const bdeck = patBattleDeck(run), ch = CHEFS[E.chef];
   return [
-    { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, lo: mkLoadout(bdeck, id => heroLv(run, id)), imp: run.imp, art: '' },
+    { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, art: '' },
     { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv), art: E.art },
   ];
 }
