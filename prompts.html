@@ -157,7 +157,7 @@ function render() {
     const done = !!ILLUS[c.id], fac = (FACTIONS[c.f] && FACTIONS[c.f].n) || c.f;
     return `<div class="row${done ? ' done' : ''}"><div class="pic">${figure(Object.assign(heroArt(c, 1, 0), { vector: 1 }))}</div><div>
       <div class="meta"><b>${escP(c.name)}</b><span class="tag">${escP(fac)}</span><span class="tag r-${c.rar}">${RNAME[c.rar] || c.rar}</span><span class="tag">${escP(c.ty)}</span>${done ? '<span class="tag ok">illustré</span>' : ''}
-      <span>fichier : <code>${file(c)}</code></span><button data-id="${c.id}">Copier le prompt</button></div>
+      <span>fichier : <code>${ILLUS[c.id] || file(c)}</code></span><button data-id="${c.id}">Copier le prompt</button></div>
       <textarea readonly id="p-${c.id}">${escP(prompt(c))}</textarea></div></div>`;
   }).join('');
 }
