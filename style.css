@@ -1360,3 +1360,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 
 /* Avec un fond de rareté en image, les héros dessinés ne tracent plus leurs propres rayons. */
 .c-art[style*="fond-"] .burst { display: none; }
+
+/* Héros détourés en corps entier : cadrés de la tête aux cuisses dans la case. */
+.c-art .fig.fig2.figcut { width: 165%; top: .2em; }
+.card.pop .c-art .fig.fig2.figcut, .c-pop .fig.fig2.figcut { width: 172%; }
+.card.pop .c-art .fig.fig2.figcut { top: -2.4em; }

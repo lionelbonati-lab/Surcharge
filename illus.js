@@ -23,6 +23,7 @@ const ILLUS_ALT = {
    Sur les cartes, ils remplacent l'illustration : la carte dessine elle-même le fond de rareté, et le héros peut vraiment sortir du cadre.
    Clé : identifiant du héros, ou identifiant + '-variante'. */
 const ILLUS_CUT = {
+  atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : L, E, R, C. */
