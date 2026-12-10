@@ -130,6 +130,23 @@ function fxHTML(u) {
   else if (u.sick) h += L('fx-zz', 3);
   return h;
 }
+/* Gel et Brûlure prennent tout le médaillon : croûte de givre et stalactites, ou flammes qui lèchent les bords. */
+function stFx(u) {
+  let h = '';
+  if (u.frz) h += `<span class="stfx st-ice"><svg viewBox="0 0 100 125" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"><path d="M4 40l14 8m-14 8l12-4M96 36l-14 10m14 10l-12-5M8 112l12-10m-4 14l8-9M92 114l-12-10m4 12l-8-8"/><path d="M50 4v10m-5-5h10M20 20l6 6m-6 0l6-6M80 20l-6 6m6 0l-6-6" stroke-width="1.2"/></g></svg>${'<i></i>'.repeat(5)}<b></b><b></b><b></b></span>`;
+  if (u.brn) h += `<span class="stfx st-fire">${'<i></i>'.repeat(7)}${'<em></em>'.repeat(5)}</span>`;
+  if (u.stun) h += `<span class="stfx st-zap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${ZAP_ARCS}</svg></span>`;
+  return h;
+}
+/* Arcs électriques en zigzag le long de la bulle de paralysie (calculés une fois). */
+const ZAP_ARCS = (() => {
+  const arc = (a0, a1, r, n) => {
+    let d = '';
+    for (let j = 0; j <= n; j++) { const a = (a0 + (a1 - a0) * j / n) * Math.PI / 180, rr = r + (j % 2 ? 4 : -3); d += (j ? 'L' : 'M') + (50 + Math.cos(a) * rr).toFixed(1) + ' ' + (50 + Math.sin(a) * rr).toFixed(1); }
+    return `<path d="${d}" fill="none" stroke="#fff6a8" stroke-width="2.2" stroke-linejoin="bevel"/><path d="${d}" fill="none" stroke="#fff" stroke-width=".8"/>`;
+  };
+  return `<g>${arc(-80, -20, 46, 7)}${arc(60, 120, 46, 7)}${arc(170, 215, 46, 6)}</g><g>${arc(10, 55, 44, 6)}${arc(230, 290, 44, 7)}</g>`;
+})();
 /* Les mêmes effets, écrits, dans le panneau d'un héros touché. */
 function statusText(u) {
   const out = [];
@@ -142,11 +159,11 @@ function statusText(u) {
 }
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
-  const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : ''].filter(Boolean).join(' ');
+  const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
   const bc = (v, b) => (v > b ? ' bup' : v < b ? ' bdn' : '');
   return `<button class="${cls} rar-${c.rar} ro-${c.role}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-port"><span class="u-frame"></span>
-      <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${u.brn ? '<span class="fx fx-burn"></span>' : ''}${u.frz ? '<span class="fx fx-ice"></span>' : ''}${fxHTML(u)}</span>
+      <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>${stFx(u)}
       <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
       <b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>
     </span>
@@ -766,7 +783,7 @@ let AUTO_T = 0;
 /* Rythme des effets : un peu plus lent que les durées de base, pour bien voir chaque attaque. */
 const SPD = () => 0.36;
 /* Accélère les animations du combat (pas les mouvements de repos des héros). */
-function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card')) a.playbackRate = s; }); }
+function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card, .stfx')) a.playbackRate = s; }); }
 function autoNext() {
   clearTimeout(AUTO_T);
   if (!canPlay() || CUR !== 'battle') { if (CUR !== 'battle') tipClear(); return; }

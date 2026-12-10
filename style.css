@@ -1098,3 +1098,48 @@ claude-share { display: inline-flex; }
 .help .surges { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin: .4em 0; }
 .help .surges div { border: 2px solid var(--ink); border-left: 8px solid var(--sc); border-radius: 8px; padding: .35em .55em; background: rgba(255, 255, 255, .6); font-size: .9rem; }
 .help .surges b { display: block; }
+
+/* ===== v28 : statuts visibles sur tout le médaillon (le cadre prend la couleur du statut) ===== */
+.unit.weakd { --rc: #9aa3b5; } .unit.vulnd { --rc: #ff8a3d; } .unit.upd { --rc: #6df09a; } .unit.tord { --rc: #a66bff; }
+.unit.stund { --rc: #ffe24a; } .unit.burn { --rc: #ff6a2a; } .unit.frozen { --rc: #c9f1ff; }
+.stfx { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: var(--arch); }
+.stfx i, .stfx b, .stfx em { position: absolute; display: block; }
+.unit.ro-G .st-ice { border-radius: 0; clip-path: var(--shield); }
+/* Gelé : croûte de givre, cristaux, stalactites, héros figé */
+.unit.frozen .u-fig { animation: none !important; }
+.st-ice { overflow: hidden; background: linear-gradient(170deg, rgba(233, 247, 255, .8) 0, rgba(191, 239, 255, .38) 22%, rgba(90, 209, 255, .2) 50%, rgba(191, 239, 255, .45) 80%, rgba(255, 255, 255, .85));
+  box-shadow: inset 0 0 0 5px rgba(255, 255, 255, .8), inset 0 0 20px 9px rgba(191, 239, 255, .9), 0 0 12px 4px rgba(90, 209, 255, .8); }
+.st-ice svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-ice i { top: -2px; width: 9%; height: 22%; background: linear-gradient(180deg, #fff, #bfefff 55%, rgba(90, 209, 255, .5)); clip-path: polygon(0 0, 100% 0, 55% 100%, 45% 100%); transform-origin: top; animation: icedrip 3s ease-in-out infinite; }
+.st-ice i:nth-of-type(1) { left: 16%; height: 16%; top: 7%; } .st-ice i:nth-of-type(2) { left: 32%; height: 24%; animation-delay: -.8s; } .st-ice i:nth-of-type(3) { left: 50%; height: 15%; animation-delay: -1.6s; } .st-ice i:nth-of-type(4) { left: 66%; height: 22%; animation-delay: -2.2s; } .st-ice i:nth-of-type(5) { left: 80%; height: 15%; top: 7%; animation-delay: -1.2s; }
+.st-ice b { width: 10px; height: 10px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: icetw 2.2s ease-in-out infinite; }
+.st-ice b:nth-of-type(1) { left: 18%; top: 46%; } .st-ice b:nth-of-type(2) { left: 74%; top: 30%; animation-delay: -.8s; } .st-ice b:nth-of-type(3) { left: 58%; top: 72%; animation-delay: -1.5s; }
+@keyframes icedrip { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.12); } }
+@keyframes icetw { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+.unit.frozen .hpbar { border-color: #2196e8; box-shadow: 0 0 0 2px #bfefff; }
+/* En feu : lueur, flammes qui montent du bas et débordent des bords, braises */
+.st-fire::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, rgba(232, 57, 47, .6), rgba(255, 140, 30, .28) 45%, transparent 75%); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75), 0 0 16px 6px rgba(255, 90, 54, .75); animation: burnglow .45s ease-in-out infinite alternate; }
+.unit.ro-G .st-fire::before { border-radius: 0; clip-path: var(--shield); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75); }
+@keyframes burnglow { from { opacity: .75; } to { opacity: 1; } }
+.st-fire i { bottom: -4%; width: 24%; height: 40%; clip-path: polygon(50% 0, 58% 18%, 74% 40%, 88% 62%, 90% 82%, 76% 97%, 50% 100%, 24% 97%, 10% 82%, 12% 62%, 26% 40%, 42% 18%); background: radial-gradient(ellipse 60% 75% at 50% 88%, #fff6c2 0 18%, #ffd21f 34%, #ff8a3d 58%, #e8392f 85%); transform-origin: 50% 100%; animation: flame .6s ease-in-out infinite alternate; }
+.st-fire i:nth-of-type(1) { left: -10%; height: 34%; bottom: 14%; animation-delay: -.2s; } .st-fire i:nth-of-type(2) { left: 6%; height: 44%; animation-delay: -.45s; } .st-fire i:nth-of-type(3) { left: 24%; height: 30%; } .st-fire i:nth-of-type(4) { left: 38%; height: 48%; animation-delay: -.3s; }
+.st-fire i:nth-of-type(5) { left: 54%; height: 32%; animation-delay: -.5s; } .st-fire i:nth-of-type(6) { left: 70%; height: 44%; animation-delay: -.1s; } .st-fire i:nth-of-type(7) { left: 86%; height: 34%; bottom: 14%; animation-delay: -.35s; }
+@keyframes flame { 0% { transform: scale(1, 1) skewX(-4deg); opacity: .95; } 50% { transform: scale(.88, 1.14) skewX(5deg); } 100% { transform: scale(1.05, .9) skewX(-2deg); opacity: .85; } }
+.st-fire em { bottom: 20%; width: 5px; height: 5px; border-radius: 50%; background: #ffd21f; box-shadow: 0 0 4px 2px #ff8a3d; opacity: 0; animation: ember 1.6s ease-out infinite; }
+.st-fire em:nth-of-type(1) { left: 16%; } .st-fire em:nth-of-type(2) { left: 38%; animation-delay: -.5s; } .st-fire em:nth-of-type(3) { left: 60%; animation-delay: -1s; } .st-fire em:nth-of-type(4) { left: 80%; animation-delay: -.3s; } .st-fire em:nth-of-type(5) { left: 48%; animation-delay: -1.3s; }
+@keyframes ember { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(6px, -70px); opacity: 0; } }
+.unit.burn .hpbar { border-color: #e8392f; box-shadow: 0 0 0 2px #ffb300; }
+/* Paralysé (Sonné) : enfermé dans une bulle d'éclairs */
+.unit.stund .fx-stun { display: none; }
+.st-zap { inset: -9% -13%; border-radius: 50%; z-index: 5; background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .7) 0 6%, transparent 13%), radial-gradient(circle, rgba(255, 240, 150, .06) 0 52%, rgba(255, 226, 74, .28) 64%, rgba(255, 210, 31, .7) 71%, rgba(255, 255, 255, .9) 72.5%, transparent 74%);
+  animation: zapbreath 1.4s ease-in-out infinite; }
+.st-zap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.st-zap svg g { transform-origin: 50px 50px; animation: zapspin 2.6s linear infinite; }
+.st-zap svg g + g { animation: zapspin 1.9s linear infinite reverse; }
+.st-zap svg path { animation: zapflick .32s steps(2) infinite; }
+.st-zap svg g + g path { animation-delay: -.16s; }
+@keyframes zapbreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes zapspin { to { transform: rotate(360deg); } }
+@keyframes zapflick { 0% { opacity: 1; } 100% { opacity: .15; } }
+.unit.stund .hpbar { border-color: #b88a00; box-shadow: 0 0 0 2px #ffe24a; }
+@media (prefers-reduced-motion: reduce) { .stfx i, .stfx b, .stfx em, .stfx::before, .st-zap, .st-zap svg g, .st-zap svg path { animation: none !important; } }
