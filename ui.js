@@ -93,7 +93,6 @@ const owned = id => META.col[id] || 0;
 /* Finitions rares d'un héros : 1 Hors-cadre (un bout du héros sort de la carte), 2 Variante (autres couleurs), 3 les deux. */
 const FIN_RATE = { 1: 1 / 40, 2: 1 / 600, 3: 1 / 3000 };
 const finOf = id => (META.fin && META.fin[id]) || (META.shiny && META.shiny[id] ? 2 : 0);
-const altIdx = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % ALT_PAL.length; };
 const altOf = id => (finOf(id) >= 2 ? altIdx(id) : -1);
 const finName = (id, f) => f === 1 ? 'Hors-cadre' : f === 2 ? 'Variante ' + ALT_PAL[altIdx(id)] : ALT_PAL[altIdx(id)] + ' hors-cadre';
 const FIN_CAP = { 1: '✦ HORS-CADRE ! ✦', 2: '✦✦ VARIANTE ! ✦✦', 3: '✦✦✦ VARIANTE HORS-CADRE !!! ✦✦✦' };
@@ -743,8 +742,12 @@ Object.assign(ACT, {
   /* Prompt d'illustration du héros, à copier dans un générateur d'images. */
   hprompt: el => {
     const id = el.dataset.id, c = CARDS[id]; if (!c) return;
-    openModal(`${mhead('Prompt · ' + esc(c.name))}<p class="muted">Colle ce texte dans ton générateur d'images (format vertical 4:5), puis envoie l'image à Claude. Nom de fichier : <b>${id}.jpg</b>${ILLUS[id] ? ' · déjà illustré' : ''}.</p>
-      <textarea class="ptxt" readonly>${esc(PROMPTS.prompt(c))}</textarea>
+    const v = !!el.dataset.v, pal = PROMPTS.palName(c);
+    openModal(`${mhead('Prompt · ' + esc(c.name))}
+      <div class="row"><button class="pill${v ? '' : ' on'}" data-act="hprompt" data-id="${id}">Illustration</button><button class="pill${v ? ' on' : ''}" data-act="hprompt" data-id="${id}" data-v="1">Variante ${pal}</button></div>
+      <p class="muted">${v ? `Dans ChatGPT, joins l'illustration normale de ${esc(c.name)} et colle ce texte. Nom de fichier : <b>${id}-variante.jpg</b>${typeof ILLUS_ALT !== 'undefined' && ILLUS_ALT[id] ? ' · déjà faite' : ''}.`
+        : `Colle ce texte dans ton générateur d'images (format vertical 4:5), puis envoie l'image à Claude. Nom de fichier : <b>${id}.jpg</b>${ILLUS[id] ? ' · déjà illustré' : ''}.`}</p>
+      <textarea class="ptxt" readonly>${esc(v ? PROMPTS.variant(c) : PROMPTS.prompt(c))}</textarea>
       <div class="row"><button class="btn" data-act="pcopy">Copier le prompt</button><button class="btn small" data-act="sheet" data-id="${id}">Retour au héros</button><a class="btn small" href="prompts.html" target="_blank" rel="noopener">Tous les prompts</a></div>`);
   },
   pcopy: el => {

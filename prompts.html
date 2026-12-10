@@ -30,6 +30,7 @@
   .tag.r-E { background: #8a3ffc; }
   .tag.r-R { background: #2196e8; }
   .tag.r-C { background: #8d99ae; }
+  details.var { margin-top: 8px; } details.var summary { cursor: pointer; font-weight: 600; color: #7a3fd0; } .vnote { margin: 6px 0; font-size: 13px; }
   textarea { width: 100%; min-height: 92px; margin-top: 8px; font: 13px/1.4 ui-monospace, monospace; border: 1px solid #b9a97f; border-radius: 6px; padding: 8px; resize: vertical; background: #fff; }
   button { font: inherit; font-weight: 700; background: var(--acc); color: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
   button.copied { background: #2f9e57; }
@@ -88,7 +89,8 @@ function render() {
     return `<div class="row${done ? ' done' : ''}"><div class="pic">${figure(Object.assign(heroArt(c, 1, 0), { vector: 1 }))}</div><div>
       <div class="meta"><b>${escP(c.name)}</b><span class="tag">${escP(fac)}</span><span class="tag r-${c.rar}">${RNAME[c.rar] || c.rar}</span><span class="tag">${escP(c.ty)}</span>${done ? '<span class="tag ok">illustré</span>' : ''}
       <span>fichier : <code>${ILLUS[c.id] || file(c)}</code></span><button data-id="${c.id}">Copier le prompt</button></div>
-      <textarea readonly id="p-${c.id}">${escP(PROMPTS.prompt(c))}</textarea></div></div>`;
+      <textarea readonly id="p-${c.id}">${escP(PROMPTS.prompt(c))}</textarea>
+      <details class="var"><summary>Variante ${PROMPTS.palName(c)} (finition rare) · fichier <code>${c.id}-variante.jpg</code>${ILLUS_ALT[c.id] ? ' · faite' : ''}</summary><p class="vnote">Dans ChatGPT, joins l'illustration normale du héros puis colle ce texte.</p><button data-id="v-${c.id}">Copier le prompt</button><textarea readonly id="p-v-${c.id}">${escP(PROMPTS.variant(c))}</textarea></details></div></div>`;
   }).join('');
 }
 document.addEventListener('click', e => {

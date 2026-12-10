@@ -16,7 +16,11 @@ const POSES = { C: ['punch', 'fistup', 'guard', 'punch'], T: ['aim', 'cast', 'pu
 
 /* Palettes des Variantes (finition rare) : chaque héros a la sienne, fixe. Les filtres sont dans style.css (.fig.alt-N). */
 const ALT_PAL = ['Or', 'Argent', 'Nuit', 'Jade', 'Braise', 'Cosmos', 'Givre'];
+const altIdx = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % ALT_PAL.length; };
 function figure(a, cls) {
+  // Variante dessinée pour ce héros (illus/<id>-variante.jpg) : elle remplace le filtre de couleurs.
+  if (a.alt != null && a.alt >= 0 && a.id && !a.vector && typeof ILLUS_ALT !== 'undefined' && ILLUS_ALT[a.id])
+    return `<img class="fig fig2 figimg altimg r${a.rar || "C"}${cls ? ' ' + cls : ''}" src="illus/${ILLUS_ALT[a.id]}" alt="" draggable="false" decoding="async">`;
   if (a.alt != null && a.alt >= 0) cls = (cls ? cls + ' ' : '') + 'alt alt-' + a.alt;
   const k = a.k || 'human';
   // Vraie illustration fournie pour ce héros : elle remplace le dessin (costumes et évolutions non appliqués).

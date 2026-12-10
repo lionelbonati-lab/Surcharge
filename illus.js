@@ -13,3 +13,7 @@ const ILLUS = {
   medic: 'medic.jpg',
   matrice: 'matrice.jpg',
 };
+
+/* Variantes dessinées (finition rare) : illus/<id>-variante.jpg. Sans image, la Variante recolore l’illustration normale. */
+const ILLUS_ALT = {
+};

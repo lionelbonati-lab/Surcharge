@@ -91,6 +91,26 @@ function logo(c, a) {
   return `a unique personal chest logo: a ${fg} ${sym} symbol${withL} inside a ${bg} ${shape}${extra}, simple, bold and clearly readable`;
 }
 
-return { STYLE, prompt, logo };
+/* Prompt de la Variante (finition rare) : la même image, recolorée dans la palette propre au héros.
+   À utiliser dans ChatGPT en joignant l'illustration normale du héros. */
+const PAL_EN = {
+  Or: 'gleaming gold and pure white, with polished gold metallic sheen',
+  Argent: 'chrome silver and deep black, with mirror-like metallic highlights',
+  Nuit: 'midnight black and deep navy blue, with thin glowing cyan lines',
+  Jade: 'jade green and antique gold',
+  Braise: 'charcoal black and ember red-orange, with glowing cracks like cooling lava',
+  Cosmos: 'deep cosmic purple and night blue, filled with tiny stars and nebula swirls',
+  Givre: 'icy white and pale crystal blue, with delicate frost patterns',
+};
+const BGR2 = { L: 'bright gold and yellow', E: 'purple and violet', R: 'blue and sky blue', C: 'grey and silver' };
+function variant(c) {
+  const pal = ALT_PAL[altIdx(c.id)];
+  return `Using the attached image of "${c.name}" as the exact reference, create its rare alternate "variant edition": same character, same pose, same framing, same face and same clean comic style. `
+    + `Only change the colors: recolor the whole costume (or fur, feathers, armor) and the power effects in ${PAL_EN[pal]}. Keep the same chest logo shape in the new colors. `
+    + `Keep the radial burst background rays in ${BGR2[c.rar] || 'grey and silver'}. ${STYLE}\n\nIf no image is attached, draw this hero with the new colors above: ${prompt(c)}`;
+}
+const palName = c => ALT_PAL[altIdx(c.id)];
+
+return { STYLE, prompt, logo, variant, palName };
 })();
 
