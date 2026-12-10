@@ -1294,8 +1294,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: .95em; margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
 .card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
 .c-fin { bottom: 4.05em; }
-.card .c-text, .card.hero .c-text, .card .c-text.long { position: absolute; z-index: 3; left: -.1em; right: -.1em; top: calc(100% + 1.6em); height: 5em; padding: .25em .8em; font-size: 1em !important; line-height: 1;
-  background: #fff; border: .2em solid var(--ink); border-radius: 50% / 45%; box-shadow: .25em .25em 0 rgba(0, 0, 0, .5); }
+.card .c-text, .card.hero .c-text, .card .c-text.long { position: absolute; z-index: 3; left: -.1em; right: -.1em; top: calc(100% + 1.6em); height: 5em; padding: .25em .5em; font-size: 1em !important; line-height: 1;
+  background: #fff; border: .2em solid var(--ink); border-radius: .4em; }
 /* Pointe de la bulle : un triangle cerné d'encre, vers le haut. */
 .card .c-text::before, .card .c-text::after { content: ''; position: absolute; left: 24%; width: 0; height: 0; border-style: solid; }
 .card .c-text::before { top: -1.35em; border-width: 0 .55em 1.35em .9em; border-color: transparent transparent var(--ink) transparent; transform: skewX(-18deg); }
