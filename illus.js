@@ -6,6 +6,6 @@
      2. Ajoute une ligne ici : identifiant du héros → nom du fichier.
    La page prompts.html donne l'identifiant, le nom de fichier attendu et le prompt de chaque héros. */
 const ILLUS = {
-  atlas: 'atlas.jpg',
+  atlas: 'atlas.jpg?2',
   solaris: 'solaris.jpg',
 };
