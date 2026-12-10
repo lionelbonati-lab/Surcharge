@@ -7,4 +7,5 @@
    La page prompts.html donne l'identifiant, le nom de fichier attendu et le prompt de chaque héros. */
 const ILLUS = {
   atlas: 'atlas.jpg',
+  solaris: 'solaris.jpg',
 };
