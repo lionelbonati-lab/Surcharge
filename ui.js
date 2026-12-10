@@ -461,10 +461,11 @@ SCR.story = el => {
       }).join('')}</div>`;
   }).join('')}</div>`;
 };
-const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '' };
+const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', grid: 0 };
 SCR.duel = el => {
   if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
+  const terr = `<div class="row"><span class="lbl">Terrain</span><button class="pill${DU.grid ? '' : ' on'}" data-act="dugrid" data-f="0">Ligne : 4 héros</button><button class="pill${DU.grid ? ' on' : ''}" data-act="dugrid" data-f="1">Grille 3×5 : 6 héros (essai)</button></div>`;
   const rule = `<div class="row"><span class="lbl">Niveaux</span><button class="pill${DU.rule === 'arena' ? ' on' : ''}" data-act="durule" data-f="arena">Arène : tous au niveau ${ARENA_LV}</button><button class="pill${DU.rule === 'free' ? ' on' : ''}" data-act="durule" data-f="free">Libre : niveaux réels</button></div>`;
   el.innerHTML = `<div class="page">
     <h2 class="caption">Duel</h2>
@@ -473,11 +474,13 @@ SCR.duel = el => {
       <p>Un entraînement à ton niveau : il rapporte de l’expérience et des Éclats.</p>
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
       <div class="row"><span class="lbl">Difficulté</span><button class="pill${DU.lvl === 1 ? ' on' : ''}" data-act="dulvl" data-f="1">Recrue</button><button class="pill${DU.lvl === 2 ? ' on' : ''}" data-act="dulvl" data-f="2">Vétéran</button></div>
+      ${terr}
       <button class="btn primary" data-act="playai">Combattre</button></div>
     <div class="panel duelbox"><h3>À deux sur cet écran</h3>
       <p>Chacun son tour, on se passe l’appareil. Les deux joueurs utilisent les decks de cet appareil.</p>
       <div class="row"><span class="lbl">Faction du joueur 2</span>${fb(DU.p2, 'dup2', false)}</div>
       ${rule}
+      ${terr}
       <button class="btn primary" data-act="playlocal">Lancer le duel</button></div>
     <div class="panel duelbox"><h3>En ligne</h3>
       <p>${ONLINE.web ? 'Crée une partie et donne le code à ton adversaire : il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Crée une partie et donne le code à ton adversaire. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
@@ -651,6 +654,7 @@ function helpHTML() {
     ${sec('1. Le but', ['Fais tomber à zéro les PV du chef adverse.', 'Tant qu’il a des héros sur le terrain, tes attaques ne peuvent pas le viser : il faut d’abord percer ses défenses. Les dégâts en trop d’un K.O. le traversent quand même (« Percée »). Objets, talents, pouvoirs et Surcharge peuvent le toucher directement.'])}
     ${sec('2. Ton tour', [`Tu pioches 1 carte (main de ${HAND_MAX} cartes au plus) et ton Énergie se recharge : +1 maximum par tour, jusqu’à ${E_CAP}.`, 'Dans l’ordre que tu veux : joue des cartes, attaque avec tes héros, lance le pouvoir de ton chef, déclenche ta Surcharge. Puis termine ton tour.', 'En fin de tour, Tourment et Brûlure font leurs dégâts et les effets temporaires baissent d’un tour.'])}
     ${sec('3. Les héros', [`Jusqu’à ${BOARD_MAX} sur le terrain. Un héros attaque une fois par tour, à partir du tour qui suit son arrivée (sauf Célérité).`, 'Touche un héros pour voir ses 4 attaques, choisis-en une, puis la cible. Chaque attaque coûte de l’Énergie (0 à 3).', '<b>Mêlée</b> : utilise l’ATQ et ne peut viser que le héros <b>d’en face</b> (même place sur le terrain), ou un héros avec Garde s’il y en a. Le défenseur, s’il tient debout, <b>riposte</b> : il renvoie 40 % de son ATQ (80 % avec Garde ; pas de riposte s’il est Sonné ou Gelé). <b>Distance</b> : utilise le TIR, vise qui tu veux, ignore la Garde et ne subit jamais de riposte. <b>Statut</b> : aucun dégât, mais sonne, gèle, brûle, protège ou soigne.', '<b>Zone</b> : frappe tous les héros adverses en même temps (la zone totale touche aussi le chef). <b>Éclats</b> : la cible, puis ses voisins à moitié de la force. Place bien tes héros.'])}
+    ${sec('Grille 3×5 (essai, duels)', ['Option du Duel. Chaque camp a une grille de <b>3 rangées × 5 colonnes</b> et jusqu’à <b>6 héros</b>. En jouant un héros, tu choisis sa case.', '<b>Mêlée</b> : seuls les héros <b>exposés</b> (personne devant eux dans leur colonne) peuvent frapper ou être frappés au contact. On vise sa colonne ou une colonne voisine ; si personne n’y est, n’importe quel héros exposé. La Garde protège ceux qui sont à portée. <b>Distance</b> : vise n’importe qui.', '<b>Se déplacer</b> : les cogneurs et les héros avec Célérité avancent d’une case (haut, bas, gauche, droite) une fois par tour, gratuitement. <b>Être déplacé</b> : un gardien qui frappe en mêlée <b>repousse</b> sa cible d’une rangée ; une attaque Psy à distance l’<b>attire</b> d’une rangée. <b>Éclats</b> : touchent les cases voisines.'])}
     ${sec('4. Ton chef et son pouvoir', [`Le pouvoir de ton chef coûte ${POWER_COST} Énergie (moins avec certains artéfacts) et s’utilise une fois par tour. Il progresse jusqu’au niveau 3 grâce aux quêtes de faction.`])}
     ${sec('5. La Surcharge d’équipe', [`Une jauge, sous ton chef, se remplit pendant le combat : <b>+${SG.mv}</b> par attaque de tes héros, <b>+${SG.ko}</b> par héros adverse mis K.O., <b>+${SG.lost}</b> quand tu perds un héros, et <b>+${SG.e}</b> par point d’Énergie non dépensé à la fin de ton tour.`, 'À 100 %, touche la jauge deux fois pour libérer le super-pouvoir de ton équipe : gratuit, sans cible, puis la jauge repart de zéro. Elle ne se perd pas : garde-la pour le bon moment. Celle de l’adversaire est visible sous son chef.', 'Le super-pouvoir dépend de la faction de ton chef (ou de la faction la plus présente dans le deck) :'])}
     <div class="surges">${PLAYABLE.concat(['neutre']).filter(f => SURGES[f] && FACTIONS[f]).map(f => `<div style="--sc:${FACTIONS[f].c}"><b>${SURGES[f].n}</b><small>${FACTIONS[f].n}</small><br>${SURGES[f].text(k)}</div>`).join('')}</div>
@@ -802,6 +806,7 @@ Object.assign(ACT, {
   duai: el => { DU.ai = el.dataset.f; draw(); },
   dulvl: el => { DU.lvl = +el.dataset.f; draw(); },
   dup2: el => { DU.p2 = el.dataset.f; draw(); },
+  dugrid: el => { const c = $('#code'); if (c) DU.code = c.value; DU.grid = +el.dataset.f; draw(); },
   durule: el => { const c = $('#code'); if (c) DU.code = c.value; DU.rule = el.dataset.f; draw(); },
 });
 

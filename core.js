@@ -56,6 +56,52 @@ function find(uid) {
   return null;
 }
 const alive = u => u.hp > 0 && !u.gone;
+
+/* ---------- Grille tactique (essai) : 3 rangées × 5 colonnes par camp, 6 héros. Rangée 0 = première ligne, face à l'ennemi. ---------- */
+const GW = 5, GH = 3, GRID_MAX = 6;
+const bmax = () => (B && B.grid ? GRID_MAX : BOARD_MAX);
+const cellFree = (i, x, y) => x >= 0 && x < GW && y >= 0 && y < GH && !B.p[i].board.some(u => alive(u) && u.x === x && u.y === y);
+function freeCells(i) { const a = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (cellFree(i, x, y)) a.push({ x, y }); return a; }
+/* Case choisie d'office (IA, invocations) : cogneurs et gardiens devant, tireurs et soutiens derrière, plutôt au centre. */
+function autoCell(i, id) {
+  const r = CARDS[id].role, front = r === 'C' || r === 'G', cells = freeCells(i);
+  const covered = x => B.p[i].board.some(u => alive(u) && u.x === x && u.y === 0);   // un allié devant protège les rangs arrière
+  const col = x => Math.abs(x - (GW - 1) / 2) + (front ? 0 : covered(x) ? -2 : 0);
+  return cells.sort((a, b) => (front ? a.y - b.y : b.y - a.y) || col(a.x) - col(b.x))[0] || null;
+}
+function gPlace(i, u, cell) {
+  if (!B.grid) return;
+  const c = cell && cellFree(i, cell.x, cell.y) ? cell : autoCell(i, u.id);
+  if (c) { u.x = c.x; u.y = c.y; }
+}
+/* Exposé : aucun allié devant lui dans sa colonne. Seuls les héros exposés peuvent être frappés en mêlée, et frapper en mêlée. */
+const gExposed = t => !B.p[t.own].board.some(o => o !== t && alive(o) && o.x === t.x && o.y < t.y);
+/* Se déplacer : cogneurs et héros avec Célérité, une case (haut, bas, gauche, droite), une fois par tour, sans Énergie. */
+const canWalk = u => !!B.grid && alive(u) && (CARDS[u.id].role === 'C' || !!u.c) && !u.walked && !u.stun && !u.frz;
+const walkCells = u => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: u.x + dx, y: u.y + dy })).filter(c => cellFree(u.own, c.x, c.y));
+function walkWhyNot(i, u) {
+  if (!B.grid) return 'Pas de grille';
+  if (B.over) return 'Le combat est terminé';
+  if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
+  if (CARDS[u.id].role !== 'C' && !u.c) return 'Seuls les cogneurs et les héros avec Célérité se déplacent';
+  if (u.walked) return 'Déjà déplacé ce tour';
+  if (u.stun || u.frz) return u.stun ? 'Sonné : il ne bouge pas' : 'Gelé : il ne bouge pas';
+  if (!walkCells(u).length) return 'Aucune case libre à côté';
+  return '';
+}
+function walk(i, uid, x, y) {
+  const u = find(uid);
+  if (!u || u.isChef || walkWhyNot(i, u) || !walkCells(u).some(c => c.x === x && c.y === y)) return false;
+  u.x = x; u.y = y; u.walked = 1;
+  ev('txt', u.uid, 'Déplacement', 'buff');
+  return true;
+}
+/* Être déplacé : dy = +1 repousse vers l'arrière, −1 attire vers l'avant. */
+function shove(t, dy) {
+  if (!B.grid || !t || t.isChef || !alive(t)) return;
+  if (!cellFree(t.own, t.x, t.y + dy)) return;
+  t.y += dy; ev('txt', t.uid, dy > 0 ? 'Repoussé !' : 'Attiré !', 'deb');
+}
 const unitOk = t => t && !t.isChef && alive(t);
 /* ---------- Passifs (auras), bonus de faction, artéfacts ---------- */
 /* Un passif agit tant que son héros est en jeu et n'est pas sous Amnésie. u.xa : passif volé ou copié à un autre héros. */
@@ -137,7 +183,7 @@ const G = {
   brn(t, n) { if (!unitOk(t) || n <= 0) return; t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
   frz(t, n) { if (!unitOk(t)) return; t.frz = Math.max(t.frz, n + (B.turn === t.own ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
   /* Voisins directs d'un héros sur son terrain. */
-  near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive), j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
+  near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && Math.abs(o.x - t.x) + Math.abs(o.y - t.y) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
   /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
   zone(t, n, ty, f) { if (!unitOk(t)) return; const nb = G.near(t); G.hurt(t, n, ty); nb.forEach(x => G.hurt(x, Math.round(n * f), ty)); },
   weak(t, n) { if (!unitOk(t)) return; t.weak = Math.max(t.weak, n); ev('txt', t.uid, 'Affaibli', 'deb'); },
@@ -160,9 +206,9 @@ const G = {
   emax(i, n) { const s = B.p[i]; s.emax = Math.min(E_HARD, s.emax + n); ev('txt', 'c' + i, 'Énergie max +' + n, 'buff'); },
   sum(i, id) {
     const s = B.p[i];
-    if (s.board.filter(alive).length >= BOARD_MAX) return null;
+    if (s.board.filter(alive).length >= bmax()) return null;
     const u = mkUnit(id, loOf(i, id), i);
-    s.board.push(u); ev('sum', u.uid);
+    s.board.push(u); gPlace(i, u); ev('sum', u.uid);
     return u;
   },
   draw(i, n) {
@@ -182,10 +228,10 @@ const G = {
   },
   steal(t, i) {
     if (!unitOk(t) || t.own === i) return;
-    if (B.p[i].board.filter(alive).length >= BOARD_MAX) { G.kill(t); return; }
+    if (B.p[i].board.filter(alive).length >= bmax()) { G.kill(t); return; }
     B.p[t.own].board = B.p[t.own].board.filter(u => u !== t);
     t.own = i; t.att = 0; t.sick = t.c ? 0 : 1;
-    B.p[i].board.push(t); ev('txt', t.uid, 'Sous contrôle !', 'buff');
+    B.p[i].board.push(t); gPlace(i, t); ev('txt', t.uid, 'Sous contrôle !', 'buff');
   },
   morph(t, id) {
     if (!unitOk(t)) return;
@@ -242,11 +288,11 @@ function whyNot(i, hi) {
   if (B.over) return 'Le combat est terminé';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (c.cost > s.energy) return 'Pas assez d’Énergie';
-  if (c.type === 'hero' && s.board.length >= BOARD_MAX) return 'Terrain plein : ' + BOARD_MAX + ' héros maximum';
+  if (c.type === 'hero' && s.board.length >= bmax()) return 'Terrain plein : ' + bmax() + ' héros maximum';
   if (c.type === 'obj' && c.target && !cardTargets(i, id).length) return 'Aucune cible valable';
   return '';
 }
-function playCard(i, hi, tuid) {
+function playCard(i, hi, tuid, cell) {
   if (whyNot(i, hi)) return false;
   const s = B.p[i], id = s.hand[hi], c = CARDS[id];
   let t = null;
@@ -259,7 +305,7 @@ function playCard(i, hi, tuid) {
   ev('play', i, id);
   if (c.type === 'hero') {
     const u = mkUnit(id, loOf(i, id), i);
-    s.board.push(u); ev('sum', u.uid); B.st[i].hero++;
+    s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
   } else { B.st[i].obj++; c.play(G, kOf(s.lv), t, i); }
@@ -288,6 +334,10 @@ function moveTargets(i, u, m) {
   if (m.k === 's') return targetsOf(m.tg, i);
   const op = G.foes(i);
   if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
+  if (m.k === 'm' && B.grid) {   // grille : un héros exposé, dans sa colonne ou une colonne voisine (sinon n'importe quel exposé), la Garde d'abord
+    const ex = op.filter(gExposed), near = ex.filter(t => Math.abs(t.x - u.x) <= 1), r = near.length ? near : ex, g = r.filter(x => x.g);
+    return g.length ? g : r;
+  }
   if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; const f = facing(u); return f ? [f] : op; }   // mêlée : la Garde d'abord, sinon le héros d'en face
   return op;
 }
@@ -298,8 +348,9 @@ function moveWhyNot(i, u, m) {
   if (u.stun) return 'Sonné : il passe son tour';
   if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
   if (mcost(u, m) > B.p[i].energy) return u.frz && m.c <= B.p[i].energy ? 'Gelé : cette attaque coûte 1 Énergie de plus' : 'Pas assez d’Énergie';
+  if (B.grid && m.k === 'm' && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
   if (m.aoe === 1 && !G.foes(i).length) return 'Aucun héros adverse';
-  if (m.ai === 'sum' && G.allies(i).length >= BOARD_MAX) return 'Terrain plein';
+  if (m.ai === 'sum' && G.allies(i).length >= bmax()) return 'Terrain plein';
   if (needsTarget(m) && !moveTargets(i, u, m).length) return 'Aucune cible valable';
   return '';
 }
@@ -322,6 +373,7 @@ function useMove(i, uid, mid, tuid) {
       if (!x.isChef && x.hp < 0) { const over = -x.hp; x.hp = 0; ev('txt', 'c' + x.own, 'Percée !', 'deb'); G.dmg(B.p[x.own].chef, over); }   // les dégâts en trop touchent le chef
       if (m.fx && !m.pre) m.fx(G, u, x, total);
       for (const n of nb) if (alive(n)) G.dmg(n, Math.max(1, Math.round(moveDmg(u, m, n) * m.spl)));   // éclats
+      if (B.grid && !x.isChef && alive(x) && !m.aoe) { if (m.k === 'm' && CARDS[u.id].role === 'G') shove(x, 1); else if (m.k === 'd' && m.t === 'psy') shove(x, -1); }   // grille : les gardiens repoussent, le Psy attire
       if (m.k === 'm' && !x.isChef && alive(x) && !x.stun && !x.frz && alive(u)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p)))); }   // riposte du défenseur
     }
     const c = CARDS[u.id];
@@ -346,6 +398,7 @@ function hasAction(i) {
   const s = B.p[i];
   if (s.hand.some((id, hi) => !whyNot(i, hi))) return true;
   if (s.board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(i, u, MOVES[m])))) return true;
+  if (B.grid && s.board.some(u => !gExposed(u) && canAct(u) && !walkWhyNot(i, u))) return true;   // un cogneur bloqué peut encore avancer
   const p = powerOf(i);
   return !powerWhyNot(i) && (!p.target || targetsOf(p.target, i).length > 0);
 }
@@ -370,7 +423,7 @@ const SURGES = {
   psy: { n: 'Cauchemar Collectif', icon: 'eye', ok: (G, i) => G.foes(i).length > 0, text: k => `Tous les héros adverses deviennent Affaiblis (2 tours) et subissent ${k(12)} Tourment. Le plus dangereux est Sonné.`,
     use: (G, i, k) => { const f = G.foes(i); f.forEach(t => { G.weak(t, 2); G.tor(t, k(12)); }); const s = strongest(f); if (s) G.stun(s); }, v: (G, i) => G.foes(i).length * 5 },
   neon: { n: 'Black-out', icon: 'hex', text: k => `Retire Armure et Champ de force de tous les héros adverses et leur inflige ${k(13)} dégâts Néon. Invoque ensuite un Drone.`,
-    use: (G, i, k) => { G.foes(i).forEach(t => { G.strip(t); G.hurt(t, k(13), 'neon'); }); G.sum(i, 'drone'); }, v: (G, i) => G.foes(i).reduce((n, t) => n + 3 + (t.ar || t.s ? 4 : 0), 0) + (G.allies(i).length < BOARD_MAX ? 4 : 0) },
+    use: (G, i, k) => { G.foes(i).forEach(t => { G.strip(t); G.hurt(t, k(13), 'neon'); }); G.sum(i, 'drone'); }, v: (G, i) => G.foes(i).reduce((n, t) => n + 3 + (t.ar || t.s ? 4 : 0), 0) + (G.allies(i).length < bmax() ? 4 : 0) },
   brasier: { n: 'Embrasement', icon: 'flame', ok: (G, i) => G.foes(i).length > 0, text: k => `Inflige ${k(14)} dégâts Brasier à tous les héros adverses et leur applique ${k(8)} Brûlure.`,
     use: (G, i, k) => G.foes(i).forEach(t => { G.hurt(t, k(14), 'brasier'); G.brn(t, k(8)); }), v: (G, i) => G.foes(i).length * 6 },
   givre: { n: 'Âge de Glace', icon: 'snow', ok: (G, i) => G.foes(i).length > 0, text: k => `Gèle tous les héros adverses (2 tours) et leur inflige ${k(7)} dégâts Givre. Vos héros gagnent ${k(6)} Armure.`,
@@ -419,7 +472,7 @@ function startTurn(i) {
   const s = B.p[i];
   if (s.emax < E_CAP) s.emax++;
   s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
-  s.board.forEach(u => { u.sick = 0; u.att = 0; });
+  s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; });
   ev('turn', i);
   G.draw(i, 1);
   hooks(i, 'turn');
@@ -451,7 +504,7 @@ const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0, s
 function newBattle(cfg) {
   LOG = [];
   B = {
-    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
+    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: cfg.grid && cfg.mode !== 'net' ? 1 : 0, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = d.hpAbs || kOf(lv)(d.hp || CHEF_HP), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
@@ -585,6 +638,18 @@ function aiMovePlan(i) {
   }
   return bp;
 }
+/* Grille : un cogneur qui ne peut pas frapper (bloqué, ou personne à portée) avance d'une case vers une position utile. */
+function aiWalkPlan(i) {
+  if (!B.grid) return null;
+  const op = G.foes(i);
+  for (const u of G.allies(i)) {
+    if (walkWhyNot(i, u) || !canAct(u) || !u.mv.some(id => MOVES[id] && MOVES[id].k === 'm')) continue;
+    const reach = (x, y) => (B.p[i].board.some(o => o !== u && alive(o) && o.x === x && o.y < y) ? -5 : 0) + (op.some(t => gExposed(t) && Math.abs(t.x - x) <= 1) ? 3 : 0) - y * 0.5;
+    const now = reach(u.x, u.y), c = best(walkCells(u), c => reach(c.x, c.y));
+    if (c && reach(c.x, c.y) > now + 0.4) return { u: u.uid, x: c.x, y: c.y };
+  }
+  return null;
+}
 function aiAct(i) {
   if (B.over || B.turn !== i) return false;
   const s = B.p[i];
@@ -598,6 +663,8 @@ function aiAct(i) {
   // Le pouvoir passe avant les attaques s'il vaut ses 2 Énergie, sinon il ramasse l'Énergie restante.
   const pp = aiPowerPlan(i);
   if (pp && pp.v >= 7 && usePower(i, pp.t)) return true;
+  const wp = aiWalkPlan(i);
+  if (wp && walk(i, wp.u, wp.x, wp.y)) return true;
   const mp = aiMovePlan(i);
   if (mp && useMove(i, mp.u, mp.m, mp.t)) return true;
   const p2 = aiPowerPlan(i);

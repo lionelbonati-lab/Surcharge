@@ -1398,3 +1398,21 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .unit .u-port .u-fig { border: 0; inset: 6px; }
 .unit .u-port .u-fig::after { box-shadow: inset 0 0 16px 6px rgba(22, 19, 31, .5); }
 .unit.ro-G .u-a, .unit.ro-G .u-t { bottom: 12%; }
+
+/* ========== v71 : grille tactique 3 × 5 (essai) ========== */
+.battle.grid .brow.gr { flex: 1 1 0; min-height: 0; height: auto; max-height: none; container-type: size; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1px 5px; margin-top: 0; }
+.battle.grid .brow.gr > .unit { width: min(100%, (100cqh / 3 - 15px) * .8); }
+.battle.grid .brow.gr > .slot { width: min(86%, (100cqh / 3 - 15px) * .8); aspect-ratio: 4 / 5; opacity: .35; }
+.battle.grid .brow.gr > .slot.pick { opacity: 1; border: 3px dashed var(--yellow); background: rgba(255, 210, 31, .18); cursor: pointer; animation: tgt .7s infinite alternate; }
+.battle.grid .brow.gr > .slot.picked { opacity: 1; border: 3px solid var(--yellow); background: rgba(255, 210, 31, .4); }
+.battle.grid .unit .hpbar { margin-top: 5px; height: 10px; border-width: 1.5px; }
+.battle.grid .unit .hpbar > span { font-size: 9px; }
+.battle.grid .u-a, .battle.grid .u-t { height: 16px; min-width: 18px; font-size: 11px; bottom: -6px; padding: 0 3px 0 2px; }
+.battle.grid .u-a .ico, .battle.grid .u-t .ico { width: 8px; height: 8px; }
+.battle.grid .u-port .u-lv, .battle.grid .u-port .u-ty { height: 15px; min-width: 15px; font-size: 9px; top: -4px; }
+.battle.grid .u-port .u-ty .ico { width: 9px; height: 9px; }
+.battle.grid .unit.ro-G .u-a, .battle.grid .unit.ro-G .u-t { bottom: 8%; }
+.battle.grid { --cs: 5.4px; gap: 3px; }
+.battle.grid .bmid { margin-block: 0; }
+.walkb { margin-top: 6px; width: 100%; justify-content: center; gap: 6px; }
+.walkb small { opacity: .7; font-weight: 400; }

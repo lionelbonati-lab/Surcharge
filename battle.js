@@ -67,7 +67,7 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
   });
 };
@@ -76,7 +76,7 @@ ACT.playlocal = () => {
   if (!needDeck(f) || !needDeck(g)) return;
   const s2 = mySide(g, arena);
   s2.name = 'Joueur 2';
-  startBattle({ mode: 'local', me: 0, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
+  startBattle({ mode: 'local', me: 0, grid: DU.grid, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
 };
 
 /* ---------- Affichage ---------- */
@@ -84,7 +84,7 @@ const canPlay = () => !!B && !B.over && !BUSY && !PASSING && B.turn === VIEW && 
 function targetSet() {
   const m = new Map();
   if (!SEL || !canPlay()) return m;
-  if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi]; if (id) cardTargets(VIEW, id).forEach(t => m.set(t.uid, '')); }
+  if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi]; if (id && !gNeedCell(id)) cardTargets(VIEW, id).forEach(t => m.set(t.uid, '')); }
   else if (SEL.kind === 'power') { const p = powerOf(VIEW); if (p.target) targetsOf(p.target, VIEW).forEach(t => m.set(t.uid, '')); }
   else if (SEL.kind === 'move') {
     const u = find(SEL.uid), mv = MOVES[SEL.mid];
@@ -172,7 +172,26 @@ function unitHTML(u, tg, mine, ok) {
     ${prev ? `<span class="u-prev">${prev}</span>` : ''}
   </button>`;
 }
+/* Grille : un héros joué attend sa case tant qu'elle n'est pas choisie. */
+const gNeedCell = id => !!B.grid && CARDS[id] && CARDS[id].type === 'hero' && !(SEL && SEL.cell);
+function pickCells() {
+  if (!B.grid || !SEL || !canPlay()) return [];
+  if (SEL.kind === 'card' && gNeedCell(B.p[VIEW].hand[SEL.hi])) return freeCells(VIEW);
+  if (SEL.kind === 'walk') { const u = find(SEL.uid); return u ? walkCells(u) : []; }
+  return [];
+}
+function gridHTML(i, tg) {
+  const mine = i === VIEW, ok = canPlay(), b = B.p[i].board.filter(u => !u.gone), pc = mine ? pickCells() : [], ys = mine ? [0, 1, 2] : [2, 1, 0];
+  let h = '';
+  for (const y of ys) for (let x = 0; x < GW; x++) {
+    const u = b.find(o => o.x === x && o.y === y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
+    h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="grid-area:${ys.indexOf(y) + 1}/${x + 1};--tc:`)
+      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}" style="grid-area:${ys.indexOf(y) + 1}/${x + 1}"${mine ? ` data-act="cell" data-x="${x}" data-y="${y}"` : ''}></span>`;
+  }
+  return h;
+}
 function rowHTML(i, tg) {
+  if (B.grid) return gridHTML(i, tg);
   const mine = i === VIEW, ok = canPlay(), b = B.p[i].board;
   return b.map(u => unitHTML(u, tg, mine, ok)).join('') + '<span class="slot"></span>'.repeat(Math.max(0, BOARD_MAX - b.length));
 }
@@ -200,6 +219,8 @@ function midHTML() {
   else if (NET.on && NET.away) hint = 'Ton adversaire ne répond plus. Tu peux réclamer la victoire depuis le menu ☰.';
   else if (!canPlay()) hint = B.over || mineTurn ? '' : `${esc(B.p[B.turn].name)} joue…`;
   else if (!SEL) hint = 'Joue une carte, ou touche un héros pour attaquer.';
+  else if (SEL.kind === 'card' && gNeedCell(B.p[VIEW].hand[SEL.hi])) hint = `<b>${esc(CARDS[B.p[VIEW].hand[SEL.hi]].name)}</b> : choisis sa case sur ton terrain.`;
+  else if (SEL.kind === 'walk') hint = 'Déplacement : choisis une case libre à côté.';
   else if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi], c = CARDS[id]; hint = `<b>${esc(c.name)}</b> : ${c.target && cardTargets(VIEW, id).length ? 'choisis une cible.' : 'touche-la encore pour la jouer.'}`; }
   else if (SEL.kind === 'power') hint = `<b>${powerOf(VIEW).n}</b> : choisis une cible.`;
   else if (SEL.kind === 'surge') { const S = surgeOf(VIEW); hint = `<b>${S.n}</b> : ${S.text(kOf(B.p[VIEW].lv))} Touche encore la jauge pour la déclencher.`; }
@@ -232,6 +253,7 @@ function movePanelHTML() {
     <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
     <div class="mp-tal">${esc(tal)}${statusText(u) ? `<br><b class="mp-st">${esc(statusText(u))}</b>` : ''}</div>
     <div class="mp-grid">${u.mv.map(id => moveBtn(u, id, mine)).join('')}</div>
+    ${B.grid && u.own === VIEW && canWalk(u) ? `<button class="btn small walkb${walkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="walk">${icon('fist')}Se déplacer d’une case <small>gratuit, 1 fois par tour</small></button>` : ''}
   </div>`;
 }
 function layoutHand() {
@@ -255,11 +277,11 @@ SCR.battle = el => {
   if (SEL && SEL.uid && !find(SEL.uid)) SEL = null;
   if (SEL && SEL.kind === 'card' && !B.p[VIEW].hand[SEL.hi]) SEL = null;
   const m = VIEW, o = 1 - m, tg = targetSet();
-  el.innerHTML = `<div class="battle" style="background-image:url('${skyline(B.info.act || 2)}')">
+  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
-    <div class="brow foe">${rowHTML(o, tg)}</div>
+    <div class="brow foe${B.grid ? ' gr' : ''}">${rowHTML(o, tg)}</div>
     <div class="bmid">${midHTML()}</div>
-    <div class="brow me">${rowHTML(m, tg)}</div>
+    <div class="brow me${B.grid ? ' gr' : ''}">${rowHTML(m, tg)}</div>
     <div class="handwrap${SEL && SEL.uid ? ' mp' : ''}">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>
     ${stripHTML(m, true, tg)}
   </div>`;
@@ -863,7 +885,7 @@ async function endBattle() {
 /* ---------- Saisie en combat ---------- */
 function applyTarget(uid) {
   const s = SEL;
-  if (s.kind === 'card') return doAct(() => playCard(VIEW, s.hi, uid));
+  if (s.kind === 'card') return doAct(() => playCard(VIEW, s.hi, uid, s.cell));
   if (s.kind === 'move') return doAct(() => useMove(VIEW, s.uid, s.mid, uid));
   if (s.kind === 'power') return doAct(() => usePower(VIEW, uid));
 }
@@ -879,6 +901,9 @@ Object.assign(ACT, {
     const hi = +el.dataset.hi, id = B.p[VIEW].hand[hi], why = whyNot(VIEW, hi);
     if (why) { toast(why); nope(el); return; }
     const needT = CARDS[id].target && cardTargets(VIEW, id).length > 0;
+    if (B.grid && CARDS[id].type === 'hero') {   // grille : on choisit d'abord la case
+      SEL = SEL && SEL.kind === 'card' && SEL.hi === hi ? null : { kind: 'card', hi }; SFX.play('card'); draw(); return;
+    }
     if (SEL && SEL.kind === 'card' && SEL.hi === hi) { if (!needT) return doAct(() => playCard(VIEW, hi, null)); SEL = null; return draw(); }
     if (!needT && lastPT === 'mouse') return doAct(() => playCard(VIEW, hi, null));
     SEL = { kind: 'card', hi }; SFX.play('card'); draw();
@@ -893,6 +918,23 @@ Object.assign(ACT, {
     SFX.play('click'); draw();
   },
   chef: el => { if (targetSet().has('c' + el.dataset.i)) applyTarget('c' + el.dataset.i); },
+  /* Grille : case choisie pour poser un héros ou pour se déplacer. */
+  cell: el => {
+    if (!B || !B.grid || !canPlay()) return;
+    const x = +el.dataset.x, y = +el.dataset.y;
+    if (!pickCells().some(c => c.x === x && c.y === y)) { if (SEL) { SEL = null; draw(); autoNext(); } return; }
+    if (SEL.kind === 'walk') { const uid = SEL.uid; return doAct(() => walk(VIEW, uid, x, y)); }
+    const hi = SEL.hi, id = B.p[VIEW].hand[hi];
+    if (CARDS[id].target && cardTargets(VIEW, id).length) { SEL = { kind: 'card', hi, cell: { x, y } }; SFX.play('click'); draw(); return; }
+    return doAct(() => playCard(VIEW, hi, null, { x, y }));
+  },
+  walk: () => {
+    const u = SEL && find(SEL.uid);
+    if (!u || !canPlay()) return;
+    const why = walkWhyNot(VIEW, u);
+    if (why) { toast(why); return; }
+    SEL = { kind: 'walk', uid: u.uid }; SFX.play('click'); draw();
+  },
   move: el => {
     if (!SEL || !SEL.uid) return;
     const u = find(SEL.uid), m = MOVES[el.dataset.id];
