@@ -234,7 +234,7 @@ const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="btn small alt
 /* ---------- Navigation ---------- */
 let CUR = 'title', ARG = null;
 const SCR = {}, ACT = {};
-const BACK = { trials: 'hub', armory: 'hub', hub: 'title', story: 'hub', duel: 'hub', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
+const BACK = { modes: 'hub', trials: 'modes', armory: 'hub', hub: 'title', story: 'modes', duel: 'modes', collection: 'hub', deck: 'collection', quests: 'hub', season: 'hub', boosters: 'hub', result: 'hub', pick: 'hub' };
 function go(name, arg) { if (name !== 'battle' && typeof tipClear === 'function') tipClear(); CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
 function draw() {
   const top = SCREEN.scrollTop;
@@ -378,9 +378,24 @@ function loginPop() {
     <div class="dailyb">${LOGIN_RW.map((r, i) => `<span class="${i < n ? 'got' : i === n ? 'now' : ''}">Jour ${i + 1}<br>${rwText(r)}</span>`).join('')}</div>
     <div class="row center"><button class="btn primary big" data-act="loginclaim" data-n="${n}">Récupérer ${rwText(LOGIN_RW[n])}</button></div>`, true);
 }
+const hubTile = (to, ic, t, sub, badge, cls) => `<button class="tile${cls ? ' ' + cls : ''}" data-act="go" data-to="${to}">${icon(ic)}<b>${t}</b><span>${sub}</span>${badge ? `<i class="badge">${badge}</i>` : ''}</button>`;
+const patBadge = () => (runOf() || patMeta().dd[todayKey()] ? '' : 'Jour');
+/* Les modes de jeu réunis sur un seul écran. */
+SCR.modes = el => {
+  const done = STORY.filter(s => META.done[s.id]).length;
+  el.innerHTML = `<div class="page">
+    <h2 class="caption">Modes de jeu</h2>
+    <div class="tiles modes">
+      ${hubTile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
+      ${hubTile('patrol', 'eye', 'Patrouille de nuit', runOf() ? `En cours · ${PAT_ACTS[runOf().act].n} · ${runOf().hp} PV` : `Roguelite · Réputation ${patMeta().rep}`, patBadge())}
+      ${hubTile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
+      ${hubTile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
+    </div>
+  </div>`;
+};
 SCR.hub = el => {
   const F = FACTIONS[META.fac], ch = CHEFS[F.chef], done = STORY.filter(s => META.done[s.id]).length, S = SEASONS[seasonIdx()], qr = qready();
-  const tile = (to, ic, t, sub, badge) => `<button class="tile" data-act="go" data-to="${to}">${icon(ic)}<b>${t}</b><span>${sub}</span>${badge ? `<i class="badge">${badge}</i>` : ''}</button>`;
+  const tile = hubTile;
   el.innerHTML = `<div class="page">
     <div class="panel hubtop" style="--hc:${F.c}">
       <div class="hubfig">${figure(ch.art)}</div>
@@ -388,11 +403,8 @@ SCR.hub = el => {
       <div class="row"><button class="btn small alt" data-act="go" data-to="pick">Changer de faction</button></div></div>
     </div>
     <div class="tiles">
-      ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
-      ${tile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
+      ${tile('modes', 'blade', 'Jouer', runOf() ? 'Patrouille en cours · Histoire, Duel, Épreuves' : 'Histoire · Patrouille · Épreuves · Duel', patBadge(), 'big')}
       ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
-      ${tile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
-      ${tile('patrol', 'eye', 'Patrouille de nuit', runOf() ? `En cours · ${PAT_ACTS[runOf().act].n} · ${runOf().hp} PV` : `Roguelite · Réputation ${patMeta().rep}`, runOf() ? '' : patMeta().dd[todayKey()] ? '' : 'Jour')}
       ${tile('armory', 'shield', 'Armurerie', `${Object.keys(META.arts).length} / ${Object.keys(ARTS).length} artéfacts · bonus de faction`)}
       ${tile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}

@@ -488,7 +488,7 @@ Object.assign(ACT, {
     SFX.play('card'); save(); openModal(shopHTML(run, node)); drawHud();
   },
 });
-BACK.patrol = 'hub';
+BACK.patrol = 'modes';
 QUESTS.push(
   { id: 'pt1', n: 'Première ronde', d: 'Bats un boss de la Patrouille de nuit.', k: 'pat_boss', g: 1, sh: 80, b: 1 },
   { id: 'pt2', n: 'Ville sûre', d: 'Réussis une Patrouille de nuit complète.', k: 'pat_wins', g: 1, sh: 200, b: 2 },
