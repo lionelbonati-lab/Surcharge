@@ -59,9 +59,9 @@ function figure(a, cls) {
   const h = hashStr(a.id || a.c || ''), bit = (n, m) => (h >>> n) % m;
   const ty = a.ty || '', tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : '#ffd21f';
   let s = '';
-  if (a.rar === 'L') s += `<ellipse cx="60" cy="54" rx="48" ry="46" fill="none" stroke="#ffd21f" stroke-width="5" stroke-dasharray="3 7" opacity=".85"/><circle cx="60" cy="54" r="42" fill="#fff6c9" opacity=".45"/>`;
+  if (TOP(a.rar)) s += `<ellipse cx="60" cy="54" rx="48" ry="46" fill="none" stroke="#ffd21f" stroke-width="5" stroke-dasharray="3 7" opacity=".85"/><circle cx="60" cy="54" r="42" fill="#fff6c9" opacity=".45"/>`;
   s += k === 'beast' ? beastSVG() : humanSVG();
-  if (a.rar === 'E' || a.rar === 'L') s += `<path d="M102 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+  if (a.rar === 'E' || TOP(a.rar)) s += `<path d="M102 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
   if (defs.length) s += '<defs>' + defs.join('') + '</defs>';
   if (a.evo) {
     let back = `<circle class="burst" cx="60" cy="66" r="56" fill="${tcol}" opacity=".26"/><circle class="burst" cx="60" cy="66" r="56" fill="none" stroke="${tcol}" stroke-width="3" stroke-dasharray="2 6"/>`;

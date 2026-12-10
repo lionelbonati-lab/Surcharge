@@ -37,10 +37,10 @@ hero('reineglace', 'Reine des Glaces', 'givre', 'E', 6, 70, 9, 14, 'S', 'brasier
 hero('hyene', 'Hyène Rieuse', 'meute', 'C', 1, 22, 8, 3, 'C', 'psy', { k: 'beast', c: '#c9a46a', c2: '#5a3a22', eye: '#ff5a36' }, '', { kw: 'c', ty: 'neutre' });
 hero('mammouth', 'Mammouth Laineux', 'meute', 'E', 6, 96, 13, 4, 'G', 'brasier', { k: 'beast', c: '#6b4a2b', c2: '#e9e2cf', eye: '#5ad1ff' },
   k => `Quand un allié tombe : gagne +${k(3)} ATQ et ${k(5)} Armure.`, { kw: 'g', ty: 'givre', mate: (G, m) => { G.stat(m, G.sc(m, 3), 0); G.ar(m, G.sc(m, 5)); } });
-// L'Ordre Céleste
+// L'Ordre de l’Aube
 hero('ange', 'Ange Gardien', 'celeste', 'C', 2, 34, 5, 8, 'S', 'psy', { c: '#ffffff', hair: '#ffd21f', skin: '#e9c3a5', eye: '#2196e8', emblem: 'shield', ec: '#7fd6ff', cape: '#7fd6ff' },
   'Entrée : un héros allié gagne Champ de force.', { ty: 'acier', target: 'allyUnit', ai: 'shield', enter: (G, u, t) => G.kw(t, 's') });
-hero('jugement', 'Juge Céleste', 'celeste', 'E', 5, 56, 12, 12, 'T', 'psy', { w: 46, c: '#ffe9a8', cape: '#ffffff', hat: '#ffd21f', skin: '#8d5a3c', eye: '#ffd21f', emblem: 'star', ec: '#ffb300' },
+hero('jugement', 'Juge de l’Aube', 'celeste', 'E', 5, 56, 12, 12, 'T', 'psy', { w: 46, c: '#ffe9a8', cape: '#ffffff', hat: '#ffd21f', skin: '#8d5a3c', eye: '#ffd21f', emblem: 'star', ec: '#ffb300' },
   k => `Frappe : soigne ${k(6)} PV à vos héros.`, { ty: 'foudre', hit: (G, u) => G.allies(u.own).forEach(m => G.heal(m, G.sc(u, 6))) });
 
 /* ---------- Objets ---------- */

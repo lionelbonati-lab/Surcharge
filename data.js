@@ -31,11 +31,15 @@ const FACTIONS = {
 };
 const PLAYABLE = ['foudre', 'acier', 'psy', 'brasier', 'givre', 'neon'];
 PLAYABLE.forEach(f => { FACTIONS[f].d += ' ' + typeLine(f); });
+/* Raretés, de la plus commune à la plus rare. TOP : une seule copie par deck. */
+const RAR_ORD = ['C', 'R', 'E', 'L', 'M', 'X'], TOP = r => r === 'L' || r === 'M' || r === 'X';
 const RAR = {
   C: { n: 'Commun', c: '#b9b2a3', dup: 10 },
   R: { n: 'Rare', c: '#2196e8', dup: 20 },
   E: { n: 'Épique', c: '#8a3ffc', dup: 40 },
   L: { n: 'Légendaire', c: '#ffb300', dup: 100 },
+  M: { n: 'Mythique', c: '#e8233a', dup: 250 },
+  X: { n: 'Céleste', c: '#7fe9ff', dup: 600 },
   T: { n: 'Jeton', c: '#777777', dup: 0 },
 };
 const KW = {

@@ -1376,3 +1376,31 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .it-row.irC, .it-slot.irC { box-shadow: inset 4px 0 0 #a9b3c2; }
 .it-main .it-rar, .it-main .it-lv { align-self: flex-start; }
 .it-main .it-rar { font-size: 10px; }
+
+/* Raretés Mythique (rouge braise) et Céleste (prisme irisé). */
+@keyframes mythglow { 0%, 100% { box-shadow: 0 0 0 .28em #ff3b4e, 0 0 1.4em .4em rgba(232, 35, 58, .85), .35em .35em 0 rgba(0, 0, 0, .6); } 50% { box-shadow: 0 0 0 .28em #ff8a3d, 0 0 2em .6em rgba(255, 90, 54, .95), .35em .35em 0 rgba(0, 0, 0, .6); } }
+@keyframes celglow { 0% { box-shadow: 0 0 0 .3em #7fe9ff, 0 0 1.6em .5em rgba(127, 233, 255, .9), .35em .35em 0 rgba(0, 0, 0, .6); } 33% { box-shadow: 0 0 0 .3em #ff9be8, 0 0 1.8em .55em rgba(255, 155, 232, .9), .35em .35em 0 rgba(0, 0, 0, .6); } 66% { box-shadow: 0 0 0 .3em #fff3a0, 0 0 1.8em .55em rgba(255, 243, 160, .9), .35em .35em 0 rgba(0, 0, 0, .6); } 100% { box-shadow: 0 0 0 .3em #7fe9ff, 0 0 1.6em .5em rgba(127, 233, 255, .9), .35em .35em 0 rgba(0, 0, 0, .6); } }
+.card.rar-M { border-color: #5a0a14; background: linear-gradient(160deg, #ffd0c4, var(--paper) 40%, #ffb0a0); animation: mythglow 2.2s ease-in-out infinite; }
+.card.rar-M::after { background: #e8233a; box-shadow: 0 0 .7em .15em #ff3b4e; }
+.card.rar-M .c-rar { color: #ff5a6a; }
+.card.rar-M .c-name { background: linear-gradient(100deg, #a3162b, #ff5a36 45%, #ffd21f 60%, #e8233a); color: #fff; }
+.card.rar-X { border-color: #20305a; background: linear-gradient(160deg, #e6fbff, #fff 35%, #ffe6f7 65%, #fffbe0); animation: celglow 3.2s linear infinite; }
+.card.rar-X::after { background: linear-gradient(90deg, #7fe9ff, #ff9be8, #fff3a0); box-shadow: 0 0 .8em .2em #b8f4ff; }
+.card.rar-X .c-rar { color: #b8f4ff; text-shadow: 0 0 4px #ff9be8; }
+.card.rar-X .c-name { background: linear-gradient(100deg, #7fe9ff, #ffffff 30%, #ff9be8 55%, #fff3a0 80%, #7fe9ff); }
+.card.hero.rar-M .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #ff5a36 55%, #a3162b 95%); }
+.card.hero.rar-X .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #ffffff 0%, #7fe9ff 40%, #ff9be8 75%, #fff3a0 100%); }
+.fig.figimg.rM { outline: 2px solid #ff3b4e; outline-offset: -2px; box-shadow: 0 0 10px 2px rgba(232, 35, 58, .75); }
+.fig.figimg.rX { outline: 2px solid #b8f4ff; outline-offset: -2px; box-shadow: 0 0 12px 3px rgba(255, 155, 232, .75); }
+/* En combat */
+.unit.rar-M { --rc: #ff3b4e; } .unit.rar-X { --rc: #b8f4ff; }
+.unit.rar-M .u-port { filter: drop-shadow(0 0 7px rgba(255, 59, 78, .95)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
+.unit.rar-X .u-port { filter: drop-shadow(0 0 6px rgba(127, 233, 255, .95)) drop-shadow(0 0 10px rgba(255, 155, 232, .8)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
+/* Objets */
+.it-ic.rM { background: linear-gradient(160deg, #ffd0c4, #e8233a); }
+.it-ic.rX { background: linear-gradient(160deg, #e6fbff, #7fe9ff 40%, #ff9be8 75%, #fff3a0); }
+.it-rar.rM { background: linear-gradient(100deg, #a3162b, #ff5a36); color: #fff; }
+.it-rar.rX { background: linear-gradient(100deg, #7fe9ff, #fff 40%, #ff9be8 70%, #fff3a0); }
+.it-row.irM, .it-slot.irM { border-color: #5a0a14; box-shadow: inset 4px 0 0 #e8233a, 0 0 12px rgba(232, 35, 58, .55); }
+.it-row.irX, .it-slot.irX { border-color: #20305a; box-shadow: inset 4px 0 0 #7fe9ff, 0 0 14px rgba(255, 155, 232, .6); }
+@media (prefers-reduced-motion: reduce) { .card.rar-M, .card.rar-X { animation: none !important; } }

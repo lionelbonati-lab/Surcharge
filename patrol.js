@@ -109,7 +109,7 @@ function patNew(f, alert, daily) {
 /* ---------- Récompenses ---------- */
 const PRICE = { C: 35, R: 55, E: 85, L: 130 };
 function patOffer(run, n, boost) {
-  const pool = patPool(run).filter(c => !(c.rar === 'L' && run.deck.includes(c.id)) && run.deck.filter(x => x === c.id).length < 3);
+  const pool = patPool(run).filter(c => !(TOP(c.rar) && run.deck.includes(c.id)) && run.deck.filter(x => x === c.id).length < 3);
   const out = [];
   for (let k = 0; k < 40 && out.length < n; k++) {
     const x = prng(run) * 100 - (boost || 0), rar = x < 2 ? 'L' : x < 13 ? 'E' : x < 45 ? 'R' : 'C';
@@ -241,7 +241,7 @@ const PAT_EV = [
     ch: [['Y plonger une carte', 'une carte au hasard devient plus rare', run => {
       const up = { C: 'R', R: 'E', E: 'L' }, cand = run.deck.filter(id => up[CARDS[id].rar]);
       if (!cand.length) return 'Rien ne se passe.';
-      const id = ppick(run, cand), c = CARDS[id], to = patPool(run).filter(x => x.rar === up[c.rar] && x.type === c.type && !(x.rar === 'L' && run.deck.includes(x.id)));
+      const id = ppick(run, cand), c = CARDS[id], to = patPool(run).filter(x => x.rar === up[c.rar] && x.type === c.type && !(TOP(x.rar) && run.deck.includes(x.id)));
       if (!to.length) return 'Rien ne se passe.';
       const n = ppick(run, to); run.deck[run.deck.indexOf(id)] = n.id; return `${c.name} devient ${n.name} !`;
     }], ['S’éloigner', 'sans risque', () => 'L’Onde se dissipe.']] },

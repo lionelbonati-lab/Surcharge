@@ -28,7 +28,7 @@ Object.assign(CHEFS, {
   aurore: { n: 'Aurore', f: 'celeste', pw: 'benediction', alias: 'La lumière qui ne s’éteint pas', bio: 'Infirmière de nuit, elle a reçu l’Onde comme une aube. Depuis, ses mains soignent… et ses ailes protègent.', art: { c: '#ffffff', cape: '#7fd6ff', hair: '#ffd21f', skin: '#f1cdb7', crown: '#ffd21f', eye: '#2196e8', emblem: 'plus', ec: '#ffb300', hs: 'bun' } },
 });
 FACTIONS.meute = { n: 'La Meute Sauvage', c: '#a0703c', chef: 'croc', d: 'Bêtes, passifs de meute et frappes en nombre. Types mêlés : Acier, Givre, Brasier, Foudre.' };
-FACTIONS.celeste = { n: 'L’Ordre Céleste', c: '#7fd6ff', chef: 'aurore', d: 'Soins, Armure et passifs protecteurs. Types mêlés : Psy, Foudre, Acier.' };
+FACTIONS.celeste = { n: 'L’Ordre de l’Aube', c: '#7fd6ff', chef: 'aurore', d: 'Soins, Armure et passifs protecteurs. Types mêlés : Psy, Foudre, Acier.' };
 PLAYABLE.push('meute', 'celeste');
 /* La Meute Sauvage */
 hero('louveteau', 'Louveteau', 'meute', 'C', 1, 26, 9, 4, 'C', 'acier', { k: 'beast', c: '#8d99ae', c2: '#e9e2cf', eye: '#ffd21f' }, '', { kw: 'c' });
@@ -41,8 +41,8 @@ hero('tigredents', 'Tigre à Dents de Sabre', 'meute', 'E', 5, 60, 15, 6, 'C', '
 hero('fenrir', 'Fenrir', 'meute', 'L', 7, 92, 17, 8, 'C', 'foudre', { k: 'beast', c: '#e9f7ff', c2: '#5ad1ff', eye: '#ff4fd8' }, k => `${PASSIF}vos héros ont +${k(4)} ATQ ; les héros adverses −${k(2)} ATQ.`, { aura: { atq: 4, fatq: -2 } });
 obj('pistage', 'Pistage', 'meute', 'C', 2, 'target', k => `Un héros allié gagne +${k(3)} ATQ et Célérité.`, (G, k, t) => { G.stat(t, k(3), 0); G.kw(t, 'c'); }, { target: 'allyUnit', ai: 'up' });
 obj('appelmeute', 'Appel de la Meute', 'meute', 'R', 3, 'wave', () => 'Invoque deux Louveteaux.', (G, k, t, i) => { G.sum(i, 'louveteau'); G.sum(i, 'louveteau'); }, { ex: 1, aiok: (G, i) => G.allies(i).length <= 2 });
-/* L'Ordre Céleste */
-hero('novice', 'Novice Céleste', 'celeste', 'C', 1, 26, 5, 7, 'S', 'foudre', { c: '#ffffff', hair: '#ffd21f', skin: '#f6d7bd', emblem: 'plus', ec: '#7fd6ff', grin: 1 }, k => `Entrée : soigne ${k(8)} PV à votre chef.`, { enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 8)) });
+/* L'Ordre de l’Aube */
+hero('novice', 'Novice de l’Aube', 'celeste', 'C', 1, 26, 5, 7, 'S', 'foudre', { c: '#ffffff', hair: '#ffd21f', skin: '#f6d7bd', emblem: 'plus', ec: '#7fd6ff', grin: 1 }, k => `Entrée : soigne ${k(8)} PV à votre chef.`, { enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 8)) });
 hero('gardienlum', 'Gardien de Lumière', 'celeste', 'C', 2, 40, 7, 5, 'G', 'psy', { w: 50, c: '#ffe9a8', full: 1, hc: '#ffffff', visor: 1, eye: '#ffd21f', emblem: 'shield', ec: '#ffb300', mouth: 0 }, k => `Entrée : gagne ${k(6)} Armure.`, { kw: 'g', enter: (G, u) => G.ar(u, G.sc(u, 6)) });
 hero('paladin', 'Paladine', 'celeste', 'C', 3, 48, 11, 6, 'C', 'foudre', { w: 48, c: '#7fd6ff', cape: '#ffffff', hair: '#ffd21f', skin: '#d6a27e', emblem: 'crown', ec: '#ffffff', hs: 'ponytail' }, k => `Frappe : soigne ${k(4)} PV à votre chef.`, { hit: (G, u) => G.heal(G.chef(u.own), G.sc(u, 4)) });
 hero('archange', 'Archange', 'celeste', 'R', 4, 48, 10, 12, 'T', 'acier', { c: '#ffffff', cape: '#ffd21f', hair: '#fff6c9', skin: '#e9c3a5', eye: '#2196e8', emblem: 'star', ec: '#ffd21f', crown: '#ffd21f' }, '', { kw: 'c' });
@@ -90,11 +90,11 @@ const ARTS = {
 /* Deck d'un méchant : cartes de ses factions et mercenaires, plus de raretés hautes à mesure que l'histoire avance. */
 function storyDeck(facs, seed, tier) {
   let h = seed * 7919 + 17;
-  const rnd = () => (h = (h * 16807 + 11) % 2147483647) / 2147483647, rk = { C: 0, R: 1, E: 2, L: 3 };
+  const rnd = () => (h = (h * 16807 + 11) % 2147483647) / 2147483647, rk = { C: 0, R: 1, E: 2, L: 3, M: 4, X: 5 };
   const pool = Object.values(CARDS).filter(c => c.rar !== 'T' && !c.season && (facs.includes(c.f) || c.f === 'neutre') && (!c.ex || c.f === facs[0]));
   const sorted = pool.map(c => [rnd() + rk[c.rar] * tier * 0.55 + (facs.includes(c.f) ? 0.45 : 0) - (c.type === 'hero' && c.cost >= 6 ? 0.3 : 0), c]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   const deck = [], has = id => deck.filter(x => x === id).length;
-  const add = c => { for (let j = has(c.id); j < (c.rar === 'L' ? 1 : 2) && deck.length < DECK_SIZE; j++) deck.push(c.id); };
+  const add = c => { for (let j = has(c.id); j < maxCopies(c) && deck.length < DECK_SIZE; j++) deck.push(c.id); };
   const heroes = sorted.filter(c => c.type === 'hero');
   heroes.filter(c => c.cost <= 2).slice(0, 2).forEach(add);
   heroes.slice(0, 9).forEach(c => { if (deck.length < 14) add(c); });
@@ -189,8 +189,8 @@ VILLAINS.forEach(([key, , , facs, say], j) => {
 QUESTS.push(
   { id: 'm2', n: 'Chef de meute', d: 'Remporte 5 combats avec la Meute Sauvage.', k: 'wins_meute', g: 5, plv: 'croc', sh: 40, f: 'meute' },
   { id: 'm3', n: 'Horde', d: 'Remporte 15 combats avec la Meute Sauvage.', k: 'wins_meute', g: 15, plv: 'croc', sh: 80, f: 'meute' },
-  { id: 'ce2', n: 'Lumière naissante', d: 'Remporte 5 combats avec l’Ordre Céleste.', k: 'wins_celeste', g: 5, plv: 'aurore', sh: 40, f: 'celeste' },
-  { id: 'ce3', n: 'Grand jour', d: 'Remporte 15 combats avec l’Ordre Céleste.', k: 'wins_celeste', g: 15, plv: 'aurore', sh: 80, f: 'celeste' },
+  { id: 'ce2', n: 'Lumière naissante', d: 'Remporte 5 combats avec l’Ordre de l’Aube.', k: 'wins_celeste', g: 5, plv: 'aurore', sh: 40, f: 'celeste' },
+  { id: 'ce3', n: 'Grand jour', d: 'Remporte 15 combats avec l’Ordre de l’Aube.', k: 'wins_celeste', g: 15, plv: 'aurore', sh: 80, f: 'celeste' },
   { id: 'st48', n: 'Briseur de miroirs', d: 'Bats le Maître des Miroirs (fin du chapitre 12).', k: 'story:s48', g: 1, sh: 400, b: 3 },
   { id: 'st28', n: 'Gardien du ciel', d: 'Bats l’Archonte Déchu (fin du chapitre 7).', k: 'story:s28', g: 1, sh: 300, b: 2 },
   { id: 'st60', n: 'Cœur battant', d: 'Bats l’Onde (fin du chapitre 15).', k: 'story:s60', g: 1, sh: 600, b: 5 },

@@ -5,7 +5,7 @@
    art = Armure gagnée à chaque fin de tour ; up = tours de Survolté à l'entrée ; kw = mot-clé gagné (voir KW).
    Les valeurs ar, rg et art suivent le niveau du héros. p : description de l'objet pour le prompt d'image. */
 const ITEM_SLOTS = 3;
-const ITEM_PRICE = { C: 60, R: 150, E: 320, L: 700 }, ITEM_MAX = 5;
+const ITEM_PRICE = { C: 60, R: 150, E: 320, L: 700, M: 1500, X: 3200 }, ITEM_MAX = 5;
 /* Amélioration : chaque niveau ajoute 25 % aux effets chiffrés ; au niveau 5, Survolté dure un tour de plus. */
 const itUpCost = (x, l) => Math.round(ITEM_PRICE[ITEMS[x].rar] * 0.5 * l);
 const itMul = l => 1 + 0.25 * ((l || 1) - 1);
@@ -48,6 +48,13 @@ const ITEMS = {
   couronne: { n: 'Couronne de l’Onde', rar: 'L', icon: 'crown', e: { pv: 15, atq: 15, tir: 15 }, p: 'a radiant golden crown with a glowing violet gem' },
   noyau: { n: 'Noyau de Surcharge', rar: 'L', icon: 'burst', e: { atq: 20, up: 3 }, p: 'an unstable glowing energy core orb in a metal cage, crackling with power' },
   egide: { n: 'Égide éternelle', rar: 'L', icon: 'hex', e: { kw: 's', ar: 8, rg: 3 }, p: 'an ancient ornate round shield with a glowing golden rune in the center' },
+  // Mythiques
+  sceptre: { n: 'Sceptre du Néant', rar: 'M', icon: 'eye', e: { kw: 'd', tir: 20, up: 2 }, p: 'a dark obsidian royal scepter crowned with a swirling red and violet void orb' },
+  armurefeu: { n: 'Armure de Magma', rar: 'M', icon: 'flame', e: { kw: 'g', pv: 25, art: 4 }, p: 'a heavy armor chestplate made of cooling magma rock with glowing red cracks' },
+  marteau: { n: 'Marteau des Titans', rar: 'M', icon: 'fist', e: { atq: 35, ar: 6, kw: 'c' }, p: 'a colossal war hammer with a crimson metal head and lightning runes' },
+  // Célestes
+  aureole: { n: 'Auréole Céleste', rar: 'X', icon: 'star', e: { kw: 's', pv: 25, atq: 20, tir: 20, rg: 6 }, p: 'a floating iridescent halo ring shimmering with cyan, pink and gold prismatic light' },
+  ailes: { n: 'Ailes d’Astre', rar: 'X', icon: 'speed', e: { kw: 'd', atq: 25, tir: 25, up: 3 }, p: 'a pair of crystalline star wings made of prismatic light shards, cyan pink and gold' },
 };
 /* Liste d'objets valide : connus, sans doublon, 3 au plus. */
 const itList = a => { if (!Array.isArray(a)) return []; const seen = {}, out = []; for (const s of a) { if (typeof s !== 'string') continue; const [x, l] = itSplit(s); if (!ITEMS[x] || seen[x]) continue; seen[x] = 1; out.push(x + ':' + l); } return out.slice(0, ITEM_SLOTS); };

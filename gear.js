@@ -4,14 +4,14 @@ const itLv = x => (META.it && META.it[x]) || 0;
 const eqOf = id => ((META.eq && META.eq[id]) || []).filter(x => ITEMS[x] && itLv(x));
 const eqLo = id => eqOf(id).map(x => x + ':' + itLv(x));
 const wearer = x => Object.keys(META.eq || {}).find(h => (META.eq[h] || []).includes(x)) || '';
-const IT_RN = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire' };
+const IT_RN = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', X: 'Céleste' };
 const itIcon = x => (typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x]
   ? `<span class="it-ic r${ITEMS[x].rar}"><img src="illus/items/${ILLUS_ITEM[x]}" alt=""></span>`
   : `<span class="it-ic r${ITEMS[x].rar}">${icon(ITEMS[x].icon)}</span>`);
 const itStars = x => `<span class="it-lv">${'★'.repeat(itLv(x))}${'☆'.repeat(ITEM_MAX - itLv(x))}</span>`;
 /* Butin de victoire : un objet pas encore possédé, les plus rares étant les moins fréquents. */
 function itemDrop() {
-  const W = { C: 55, R: 30, E: 12, L: 3 }, pool = Object.keys(ITEMS).filter(x => !itLv(x));
+  const W = { C: 55, R: 30, E: 12, L: 3, M: 0.8, X: 0.2 }, pool = Object.keys(ITEMS).filter(x => !itLv(x));
   if (!pool.length) return '';
   let t = pool.reduce((n, x) => n + W[ITEMS[x].rar], 0) * Math.random();
   for (const x of pool) { t -= W[ITEMS[x].rar]; if (t <= 0) { META.it[x] = 1; return x; } }
@@ -40,7 +40,7 @@ function itPickHTML(id) {
 }
 /* Atelier : tous les objets, achat et amélioration. */
 SCR.gear = el => {
-  const n = Object.keys(ITEMS).filter(x => itLv(x)).length, rars = ['C', 'R', 'E', 'L'];
+  const n = Object.keys(ITEMS).filter(x => itLv(x)).length, rars = RAR_ORD;
   el.innerHTML = `<div class="page">
     <h2 class="caption">Atelier · ${n} / ${Object.keys(ITEMS).length} objets</h2>
     <p class="narr">Chaque héros porte jusqu’à ${ITEM_SLOTS} objets, à équiper depuis sa fiche. Un objet ne se porte que par un seul héros à la fois. Améliore un objet jusqu’au niveau ${ITEM_MAX} : +25 % d’effet par niveau, et un tour de Survolté en plus au niveau ${ITEM_MAX}. Des objets se trouvent aussi après les victoires. Tu as ${META.sh} Éclats.</p>

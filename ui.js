@@ -174,7 +174,7 @@ function openBooster() {
   const pool = boosterPool(), out = [];
   for (let i = 0; i < 3; i++) {
     const r = Math.random() * 100;
-    let rar = r < 3 ? 'L' : r < 13 ? 'E' : r < 40 ? 'R' : 'C';
+    let rar = r < 0.3 ? 'X' : r < 1.3 ? 'M' : r < 4 ? 'L' : r < 14 ? 'E' : r < 41 ? 'R' : 'C';
     if (i === 2 && rar === 'C') rar = 'R';
     let cands = pool.filter(c => c.rar === rar && !out.some(p => p.id === c.id));
     if (!cands.length) cands = pool;
@@ -204,7 +204,7 @@ const qready = () => QUESTS.filter(q => qshown(q) && !META.claimed[q.id] && qval
 const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal');
 const tyChip = ty => `<span class="tchip" style="--tc:${TYPES[ty].c}">${icon(TYPES[ty].i)}${TYPES[ty].n}</span>`;
 const rarChip = r => `<span class="tchip" style="--tc:${RAR[r].c}">${RAR[r].n}</span>`;
-const RSTARS = { C: '★', R: '★★', E: '★★★', L: '★★★★' };
+const RSTARS = { C: '★', R: '★★', E: '★★★', L: '★★★★', M: '★★★★★', X: '✦✦✦✦✦✦' };
 function cardHTML(id, o) {
   o = o || {};
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
@@ -504,7 +504,7 @@ SCR.collection = el => {
 let DF = { k: '', r: '', ty: '' };
 const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.ty || (c.type === 'hero' ? c.ty : c.f) === DF.ty); };
 /* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
-const cardVal = id => { const c = CARDS[id], rk = { C: 1, R: 2, E: 3, L: 4 }[c.rar] || 1; if (c.type !== 'hero') return 18 + rk * 9; const s = heroStats(c, hlv(id)); return (s.atq + s.tir) * 1.4 + s.pv / 3 + rk * 4 - c.cost * 2; };
+const cardVal = id => { const c = CARDS[id], rk = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 }[c.rar] || 1; if (c.type !== 'hero') return 18 + rk * 9; const s = heroStats(c, hlv(id)); return (s.atq + s.tir) * 1.4 + s.pv / 3 + rk * 4 - c.cost * 2; };
 function autoFill(f, fresh) {
   const d = fresh ? [] : deckOf(f).slice(), cnt = {};
   d.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });

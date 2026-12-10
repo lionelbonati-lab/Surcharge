@@ -182,7 +182,7 @@ function figure(a, cls) {
       return (memo.k = `url(#${id})`);
     };
     const hairF = hairC ? gr(hairC) : '';
-    if (a.rar === 'L') s += `<ellipse cx="60" cy="58" rx="46" ry="44" fill="none" stroke="#ffd21f" stroke-width="6" stroke-dasharray="3 7" opacity=".9"/><circle cx="60" cy="58" r="40" fill="#fff6c9" opacity=".55"/>`;
+    if (TOP(a.rar)) s += `<ellipse cx="60" cy="58" rx="46" ry="44" fill="none" stroke="#ffd21f" stroke-width="6" stroke-dasharray="3 7" opacity=".9"/><circle cx="60" cy="58" r="40" fill="#fff6c9" opacity=".55"/>`;
     s += aura(ty, w, bit(19, 3));
     if (a.cape) s += S(`M${64 - w} 150C${46 - w} 122 ${60 - w} 98 ${76 - w} 92H${44 + w}C${60 + w} 98 ${74 + w} 122 ${56 + w} 150Z`, gr(a.cape));
     /* Proportions de comics : tête plus petite que les épaules (groupe réduit autour du cou). */
@@ -299,7 +299,7 @@ function figure(a, cls) {
     if (a.scar) s += S('M71 44L78 72', 'none', 3);
     s += '</g>';
     if (a.headOnly) return { back: s.slice(hb0, hb1), head: s.slice(h0), defs: defs.join('') };
-    if (a.rar === 'E' || a.rar === 'L') s += `<path d="M98 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
+    if (a.rar === 'E' || TOP(a.rar)) s += `<path d="M98 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
     if (defs.length) s += '<defs>' + defs.join('') + '</defs>';
   }
   /* Évolution : Éveillé au niveau 25 (halo du type, insigne), Ultime au niveau 50 (rayons dorés, insigne d'or). */

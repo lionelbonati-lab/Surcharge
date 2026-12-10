@@ -11,7 +11,7 @@ const trialOpen = () => !!META.done.s4;
 function trialChampion(f, c, i) {
   const pool = Object.values(CARDS).filter(x => x.type === 'hero' && x.f === f && x.rar !== 'T' && !x.season);
   const boss = i === TRIAL_N - 1;
-  const list = boss ? pool.filter(x => x.rar === 'L' || x.rar === 'E') : pool.filter(x => x.rar !== 'L');
+  const list = boss ? pool.filter(x => x.rar === 'E' || TOP(x.rar)) : pool.filter(x => !TOP(x.rar));
   const src = (list.length ? list : pool).slice().sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id));
   const h = src[(c * (boss ? 1 : 4) + i) % src.length], id = 't_' + h.id;
   if (!CHEFS[id]) CHEFS[id] = { n: h.name, pw: CHEFS[FACTIONS[f].chef].pw, art: Object.assign({ id: h.id, role: h.role, ty: h.ty, rar: h.rar, evo: boss ? 1 : 0 }, h.art) };

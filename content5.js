@@ -37,7 +37,7 @@ hero('chacal', 'Chacal', 'meute', 'C', 1, 20, 7, 3, 'C', 'psy', { k: 'beast', c:
   k => `Frappe : gagne +${k(1)} ATQ.`, { kw: 'c', ty: 'neutre', hit: (G, u) => G.stat(u, G.sc(u, 1), 0) });
 hero('lycan', 'Lycanthrope', 'meute', 'E', 5, 58, 12, 5, 'C', 'acier', { w: 50, c: '#3b2a1e', cape: '#5a3a22', hair: '#5a5a66', skin: '#a8704e', eye: '#ffd21f', emblem: 'fist', ec: '#ffd21f', scar: 1, hs: 'spiky' },
   '', { kw: 'd', ty: 'brasier' });
-// L'Ordre Céleste
+// L'Ordre de l’Aube
 hero('templier', 'Templier', 'celeste', 'R', 3, 48, 8, 6, 'G', 'psy', { w: 50, c: '#ffffff', cape: '#e8392f', full: 1, hc: '#e9e2cf', visor: 1, eye: '#ffd21f', emblem: 'shield', ec: '#e8392f', mouth: 0 },
   k => `Entrée : soigne ${k(10)} PV à votre chef.`, { kw: 'g', ty: 'acier', enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 10)) });
 hero('valkyrie', 'Valkyrie', 'celeste', 'L', 7, 72, 15, 10, 'C', 'acier', { w: 48, c: '#e9e2cf', cape: '#7fd6ff', hair: '#ffd76a', skin: '#f0c8a0', eye: '#7fd6ff', emblem: 'star', ec: '#ffd21f', crown: '#ffd21f', hs: 'long' },
