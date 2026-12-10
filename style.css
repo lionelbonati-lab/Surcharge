@@ -1628,3 +1628,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
   .battle.grid:not(.dragging) .hand .card:first-child:hover { transform-origin: 0 100%; }
   .battle.grid:not(.dragging) .hand .card:last-child:hover { transform-origin: 100% 100%; }
 }
+/* v99 : pendant le glisser, la carte d'origine laisse juste sa place vide (plus de copie fantôme) */
+.battle.dragging .hand .card.sel { opacity: 0; transform: none; transition: none; }
+.dragghost { will-change: transform; }

@@ -1339,6 +1339,7 @@ function dragHover(x, y) {
 document.addEventListener('pointerdown', e => {
   if (CUR !== 'battle' || !B || !B.grid || e.button > 0) return;
   if (!canPlay() || !e.target.closest) return;
+  if (DRAG.on) dragEnd(null);   // un glisser précédent jamais terminé (doigt relâché hors de la fenêtre)
   // Attaque d'un héros : on attrape le bouton d'attaque et on le glisse sur la cible.
   const mb = e.target.closest('.battle.grid .mvb[data-act="move"]:not(.off)');
   if (mb) {
@@ -1356,38 +1357,81 @@ document.addEventListener('pointermove', e => {
   if (!DRAG.on) {
     if (Math.hypot(e.clientX - DRAG.x0, e.clientY - DRAG.y0) < 12) return;
     DRAG.on = true;
-    const r = DRAG.src.getBoundingClientRect(), g = DRAG.src.cloneNode(true);
+    document.querySelectorAll('.dragghost').forEach(x => x.remove());   // jamais deux copies à la fois
+    const r0 = DRAG.src.getBoundingClientRect(), ow = DRAG.src.offsetWidth, oh = DRAG.src.offsetHeight, g = DRAG.src.cloneNode(true);
+    const r = { width: ow, height: oh, left: r0.left + r0.width / 2 - ow / 2, top: r0.top + r0.height / 2 - oh / 2 };   // taille réelle, même si la carte est agrandie
     g.classList.add('dragghost'); g.removeAttribute('data-act');
     Object.assign(g.style, { width: r.width + 'px', height: r.height + 'px' });
     document.body.appendChild(g); DRAG.ghost = g; DRAG.w = r.width; DRAG.h = r.height;
+    // la copie part de la place exacte de la carte, puis suit le doigt en douceur
+    Object.assign(DRAG, { gx: r.left, gy: r.top, gr: 0, gs: 1, px: e.clientX, py: e.clientY });
+    ghostPaint();
     if (DRAG.kind === 'move') { SEL = { kind: 'move', uid: DRAG.uid, mid: DRAG.mid }; SFX.play('click'); }
     else { SEL = { kind: 'card', hi: DRAG.hi }; SFX.play('card'); }
     draw();
     SCREEN.querySelector('.battle') && SCREEN.querySelector('.battle').classList.add('dragging');
+    cancelAnimationFrame(DRAG.raf); DRAG.raf = requestAnimationFrame(ghostLoop);
   }
   e.preventDefault();
-  DRAG.ghost.style.transform = DRAG.kind === 'move' ? `translate(${e.clientX - DRAG.w / 2}px, ${e.clientY - DRAG.h - 18}px) scale(.85)` : `translate(${e.clientX - DRAG.w / 2}px, ${e.clientY - DRAG.h * 0.75}px) rotate(-4deg) scale(.9)`;
-  dragHover(e.clientX, e.clientY);
+  DRAG.px = e.clientX; DRAG.py = e.clientY;
+  if (!DRAG.hov) DRAG.hov = requestAnimationFrame(() => { DRAG.hov = 0; if (DRAG.on) dragHover(DRAG.px, DRAG.py); });
 }, { passive: false });
+function ghostPaint() {
+  const g = DRAG.ghost; if (!g) return;
+  g.style.transform = `translate3d(${DRAG.gx}px, ${DRAG.gy}px, 0) rotate(${DRAG.gr}deg) scale(${DRAG.gs})`;
+}
+// La copie glisse vers le doigt (amorti), et penche selon la vitesse : un mouvement fluide plutôt que saccadé.
+function ghostLoop() {
+  if (!DRAG.on || !DRAG.ghost) return;
+  const mv = DRAG.kind === 'move', s = mv ? .85 : .95;
+  const tx = DRAG.px - DRAG.w / 2, ty = mv ? DRAG.py - DRAG.h - 18 : DRAG.py - DRAG.h * .75;
+  const dx = tx - DRAG.gx;
+  DRAG.gx += dx * .38; DRAG.gy += (ty - DRAG.gy) * .38;
+  DRAG.gr += (Math.max(-14, Math.min(14, dx * .25)) - DRAG.gr) * .25;
+  DRAG.gs += (s - DRAG.gs) * .3;
+  ghostPaint();
+  DRAG.raf = requestAnimationFrame(ghostLoop);
+}
+// Fin du glisser : la copie file vers sa destination (ou revient à sa place) au lieu de disparaître d'un coup.
+function ghostAway(g, to) {
+  if (!g) return;
+  const from = g.style.transform;
+  let end = 'scale(.4)', op = 0;
+  if (to) { const r = to.getBoundingClientRect(); end = `translate3d(${r.left + r.width / 2 - DRAG.w / 2}px, ${r.top + r.height / 2 - DRAG.h / 2}px, 0) rotate(0deg) scale(${to.dataset.back ? 1 : .5})`; op = to.dataset.back ? 1 : 0; }
+  try {
+    const a = g.animate([{ transform: from, opacity: .95 }, { transform: end, opacity: op }], { duration: to && to.dataset.back ? 200 : 170, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    setTimeout(() => g.remove(), 400);   // filet de sécurité : la copie disparaît toujours
+    a.onfinish = () => { g.remove(); if (to && to.dataset.back) { to.style.visibility = ''; delete to.dataset.back; } };
+  } catch (x) { g.remove(); if (to) to.style.visibility = ''; }
+}
 function dragEnd(e) {
   if (DRAG.hi < 0) return;
   const hi = DRAG.hi, was = DRAG.on;
   DRAG.hi = -1; DRAG.on = false;
   if (!was) return;
   DRAG.end = Date.now();
-  if (DRAG.ghost) { DRAG.ghost.remove(); DRAG.ghost = null; }
+  cancelAnimationFrame(DRAG.raf); cancelAnimationFrame(DRAG.hov); DRAG.hov = 0;
+  const g = DRAG.ghost; DRAG.ghost = null;
   SCREEN.querySelectorAll('.drophov').forEach(x => x.classList.remove('drophov'));
   const bt = SCREEN.querySelector('.battle'); if (bt) bt.classList.remove('dragging');
-  if (!e || e.type === 'pointercancel' || !canPlay()) { SEL = null; draw(); return; }
+  // la carte revient se ranger dans la main
+  const back = () => {
+    SEL = null; draw();
+    const c = DRAG.kind === 'card' && SCREEN.querySelector(`.hand .card[data-hi="${hi}"]`);
+    if (c) { c.style.visibility = 'hidden'; c.dataset.back = 1; }
+    ghostAway(g, c || null);
+  };
+  if (!e || e.type === 'pointercancel' || !canPlay()) return back();
   const t = dropTarget(e.clientX, e.clientY);
-  if (t) { DRAG.prog = true; try { t.click(); } finally { DRAG.prog = false; } return; }
-  if (DRAG.kind === 'move') { SEL = find(DRAG.uid) ? { kind: 'unit', uid: DRAG.uid } : null; draw(); return; }   // attaque lâchée dans le vide : on revient au héros
+  if (t) { ghostAway(g, t); DRAG.prog = true; try { t.click(); } finally { DRAG.prog = false; } return; }
+  if (DRAG.kind === 'move') { ghostAway(g, null); SEL = find(DRAG.uid) ? { kind: 'unit', uid: DRAG.uid } : null; draw(); return; }   // attaque lâchée dans le vide : on revient au héros
   const id = B.p[VIEW].hand[hi], hw = SCREEN.querySelector('.handwrap'), onBoard = hw && e.clientY < hw.getBoundingClientRect().top;
   const free = !(CARDS[id].target && cardTargets(VIEW, id).length) && !(CARDS[id].type === 'hero' || thrown(CARDS[id]));
-  if (onBoard && free) { SEL = null; return doAct(() => playCard(VIEW, hi, null)); }
-  SEL = null; draw();   // lâchée ailleurs : la carte revient dans la main
+  if (onBoard && free) { ghostAway(g, null); SEL = null; return doAct(() => playCard(VIEW, hi, null)); }
+  back();   // lâchée ailleurs : la carte revient dans la main
 }
 document.addEventListener('pointerup', dragEnd);
 document.addEventListener('pointercancel', dragEnd);
+window.addEventListener('blur', () => { if (DRAG.on) dragEnd(null); });
 // Après un glisser, le clic qui suit n'est pas un vrai clic.
 document.addEventListener('click', e => { if (!DRAG.prog && Date.now() - DRAG.end < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
