@@ -93,9 +93,10 @@ function gPlace(i, u, cell) {
 const cardTxt = c => (typeof c.text === 'function' ? c.text(n => n) : c.text || '');
 const thrown = c => !!c && c.type === 'obj' && !c.target && /tous les (héros adverses|ennemis)/.test(cardTxt(c));
 /* Hexagones : le plateau est plus petit (aucune case à plus de 2 pas de la première ligne), les rayons y perdent 1 case (minimum 1). */
-/* Explosions : les dégâts baissent en s'éloignant de l'épicentre (100 % au centre, 70 % à 1 case, 45 % à 2). Objets lancés compris. */
-const FALL = { b6: 1, b8: 1, n7: 1 };
+/* Explosions : les dégâts baissent en s'éloignant de l'épicentre (100 % au centre, 70 % à 1 case, 45 % à 2). */
+const FALL = { b6: 1, b8: 1, n7: 1, essence: 1, ondechoc: 1, bobine: 1, napalm: 1, frappeorbitale: 1 };   // attaques et objets qui explosent ; pluies, tempêtes et vagues frappent pareil partout
 const fallK = d => (d <= 0 ? 1 : d === 1 ? 0.7 : 0.45);
+const NEG = ['tor', 'brn', 'frz', 'weak', 'vuln'];   // statuts négatifs : un seul à la fois (le Sonné, lui, se cumule)
 const hexR = r => (hexG() ? Math.max(1, r - 1) : r);
 const throwR = c => hexR(c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
 const inZc = (i, x) => !B.zc || B.zc.i !== i || gdist(x, B.zc) <= B.zc.r;
@@ -215,7 +216,7 @@ const G = {
     if (!t || n <= 0 || B.over) return 0;
     if (!t.isChef) {
       if (!alive(t)) return 0;
-      if (B.zc && B.zc.i !== t.own) n = Math.max(1, Math.round(n * fallK(gdist(t, B.zc))));   // objet lancé : moins fort loin de l'impact
+      if (B.zc && B.zc.fall && B.zc.i !== t.own) n = Math.max(1, Math.round(n * fallK(gdist(t, B.zc))));   // objet lancé : moins fort loin de l'impact
       if (t.s) { t.s = 0; ev('txt', t.uid, 'Bloqué !', 'blk'); return 0; }
     }
     let d = n;
@@ -243,16 +244,18 @@ const G = {
     ev('txt', t.uid, [a ? '+' + a + ' ATQ' : '', d ? '+' + d + ' TIR' : ''].filter(Boolean).join(' '), 'buff');
   },
   hpmax(t, n) { if (!unitOk(t)) return; t.maxHp += n; t.hp += n; ev('txt', t.uid, '+' + n + ' PV max', 'buff'); },
+  /* Un seul statut négatif à la fois (Tourment, Brûlure, Gelé, Affaibli, Fissuré) : le nouveau remplace l'ancien. Le Sonné se cumule avec eux. */
+  only(t, k) { for (const s of NEG) if (s !== k && t[s]) t[s] = 0; },
   stun(t) { if (!unitOk(t)) return; t.stun = B.turn === t.own ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
-  tor(t, n) { if (!unitOk(t)) return; t.tor += n; ev('txt', t.uid, '+' + n + ' Tourment', 'deb'); },
-  brn(t, n) { if (!unitOk(t) || n <= 0) return; t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
-  frz(t, n) { if (!unitOk(t)) return; t.frz = Math.max(t.frz, n + (B.turn === t.own ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
+  tor(t, n) { if (!unitOk(t)) return; G.only(t, 'tor'); t.tor += n; ev('txt', t.uid, '+' + n + ' Tourment', 'deb'); },
+  brn(t, n) { if (!unitOk(t) || n <= 0) return; G.only(t, 'brn'); t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
+  frz(t, n) { if (!unitOk(t)) return; G.only(t, 'frz'); t.frz = Math.max(t.frz, n + (B.turn === t.own ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
   /* Voisins directs d'un héros sur son terrain. */
   near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && gdist(o, t) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
   /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
   zone(t, n, ty, f) { if (!unitOk(t)) return; const nb = G.near(t); G.hurt(t, n, ty); nb.forEach(x => G.hurt(x, Math.round(n * f), ty)); },
-  weak(t, n) { if (!unitOk(t)) return; t.weak = Math.max(t.weak, n); ev('txt', t.uid, 'Affaibli', 'deb'); },
-  vuln(t, n) { if (!unitOk(t)) return; t.vuln = Math.max(t.vuln, n); ev('txt', t.uid, 'Fissuré', 'deb'); },
+  weak(t, n) { if (!unitOk(t)) return; G.only(t, 'weak'); t.weak = Math.max(t.weak, n); ev('txt', t.uid, 'Affaibli', 'deb'); },
+  vuln(t, n) { if (!unitOk(t)) return; G.only(t, 'vuln'); t.vuln = Math.max(t.vuln, n); ev('txt', t.uid, 'Fissuré', 'deb'); },
   up(t, n) { if (!unitOk(t)) return; t.up = Math.max(t.up, n); ev('txt', t.uid, 'Survolté !', 'buff'); },
   kw(t, k) { if (!unitOk(t)) return; t[k] = 1; if (k === 'c') t.sick = 0; ev('txt', t.uid, KW[k][0], 'buff'); },
   strip(t, all) { if (!unitOk(t)) return; if (t.ar || t.s || (all && t.g)) ev('txt', t.uid, 'Défenses brisées', 'deb'); t.ar = 0; t.s = 0; if (all) t.g = 0; },
@@ -374,7 +377,7 @@ function playCard(i, hi, tuid, cell) {
     s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
-  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; if (B.zc) ev('zc', i, B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).map(x => [x.uid, gdist(x, B.zc)]));   // onde de l'objet lancé
+  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), fall: !!FALL[id], ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; if (B.zc) ev('zc', i, B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).map(x => [x.uid, gdist(x, B.zc)]));   // onde de l'objet lancé
     try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
   sweep();
   return true;
@@ -450,7 +453,7 @@ function gridEnd(i) {
     if (facOf(u) === 'celeste') mates(u).forEach(o => { if (o.hp < o.maxHp) G.heal(o, G.sc(u, gv('halo'))); });
     if (facOf(u) === 'givre' && u.y === 0) { const o = b.find(o => o.y === 1 && sameCol(o, u)); if (o) G.ar(o, G.sc(u, 3)); }
   }
-  for (const u of b) if (u.brn >= 4) mates(u).forEach(o => { if (!o.brn) { o.brn = Math.floor(u.brn / 2); ev('txt', o.uid, 'Propagation !', 'deb'); } });
+  for (const u of b) if (u.brn >= 4) mates(u).forEach(o => { if (!o.brn) { G.only(o, 'brn'); o.brn = Math.floor(u.brn / 2); ev('txt', o.uid, 'Propagation !', 'deb'); } });
 }
 /* Brèche : un cogneur en première ligne dont la colonne d'en face est vide peut frapper le chef adverse (dégâts réduits). */
 const breach = u => !!B.grid && u.y === 0 && !G.foes(u.own).some(o => sameCol(o, u));
@@ -563,8 +566,8 @@ const SURGES = {
     use: (G, i, k) => { G.enemies(i).forEach(t => G.hurt(t, k(6), 'foudre')); G.allies(i).forEach(u => G.up(u, 2)); }, v: (G, i) => G.foes(i).length * 4 + G.allies(i).filter(canAct).length * 4 },
   acier: { n: 'Rempart Total', icon: 'wall', text: k => `Votre chef et vos héros sont soignés de ${k(10)} PV et gagnent ${k(10)} Armure.`,
     use: (G, i, k) => G.allies(i).concat([G.chef(i)]).forEach(u => { G.heal(u, k(10)); G.ar(u, k(10)); }), v: (G, i) => G.allies(i).length * 5 + (G.chef(i).hp < G.chef(i).maxHp * 0.6 ? 8 : 0) },
-  psy: { n: 'Cauchemar Collectif', icon: 'eye', ok: (G, i) => G.foes(i).length > 0, text: k => `Tous les héros adverses deviennent Affaiblis (2 tours) et subissent ${k(12)} Tourment. Le plus dangereux est Sonné.`,
-    use: (G, i, k) => { const f = G.foes(i); f.forEach(t => { G.weak(t, 2); G.tor(t, k(12)); }); const s = strongest(f); if (s) G.stun(s); }, v: (G, i) => G.foes(i).length * 5 },
+  psy: { n: 'Cauchemar Collectif', icon: 'eye', ok: (G, i) => G.foes(i).length > 0, text: k => `Tous les héros adverses subissent ${k(14)} Tourment. Le plus dangereux est aussi Sonné.`,
+    use: (G, i, k) => { const f = G.foes(i), s = strongest(f); f.forEach(t => G.tor(t, k(14))); if (s) G.stun(s); }, v: (G, i) => G.foes(i).length * 5 },
   neon: { n: 'Black-out', icon: 'hex', text: k => `Retire Armure et Champ de force de tous les héros adverses et leur inflige ${k(13)} dégâts Néon. Invoque ensuite un Drone.`,
     use: (G, i, k) => { G.foes(i).forEach(t => { G.strip(t); G.hurt(t, k(13), 'neon'); }); G.sum(i, 'drone'); }, v: (G, i) => G.foes(i).reduce((n, t) => n + 3 + (t.ar || t.s ? 4 : 0), 0) + (G.allies(i).length < bmax() ? 4 : 0) },
   brasier: { n: 'Embrasement', icon: 'flame', ok: (G, i) => G.foes(i).length > 0, text: k => `Inflige ${k(14)} dégâts Brasier à tous les héros adverses et leur applique ${k(8)} Brûlure.`,
@@ -632,7 +635,7 @@ function endTurn(i) {
   if (B.grid && B.round >= GT.sd && !B.over) { const d = Math.round(s.chef.maxHp * 0.08 * (B.round - GT.sd + 1)); ev('txt', s.chef.uid, 'Surtension !', 'deb'); G.dmg(s.chef, d); }   // grille : à partir du tour 6, la Surtension ronge les chefs de plus en plus fort
   sweep();
   for (const u of s.board) {
-    if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor / 2); }
+    if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor * 2 / 3); }
     if (u.brn > 0 && u.hp > 0) { u.hp -= u.brn; ev('dmg', u.uid, u.brn); u.brn = Math.floor(u.brn * 2 / 3); }
     if (u.rg && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(u.rg, u.maxHp - u.hp); u.hp += h; ev('heal', u.uid, h); }   // équipement : soin
     if (u.art && u.hp > 0) { u.ar += u.art; ev('txt', u.uid, 'Armure +' + u.art, 'blk'); }   // équipement : Armure
@@ -674,7 +677,9 @@ function newBattle(cfg) {
 const tval = u => (CARDS[u.id].aura && !u.mute ? 7 : 0) + (u.atq + u.tir) * 0.6 + (u.hp + u.ar) * 0.25 + (u.g ? 3 : 0) + (u.d ? 5 : 0) + (u.s ? 3 : 0);
 const best = (arr, f) => arr.slice().sort((a, b) => f(b) - f(a))[0] || null;
 function aiTarget(tag, list, n, i) {
-  const units = list.filter(x => !x.isChef), chef = list.find(x => x.isChef);
+  const all = list.filter(x => !x.isChef), chef = list.find(x => x.isChef);
+  // Un seul statut à la fois : pour poser un statut, l'IA vise d'abord un héros qui n'en porte pas un autre (sinon il l'effacerait).
+  const nk = tag === 'brnall' ? 'brn' : tag, fr = NEG.includes(nk) ? all.filter(x => !NEG.some(s => s !== nk && x[s])) : all, units = fr.length ? fr : all;
   if (tag === 'dmg') {
     if (chef && n >= chef.hp + chef.ar) return chef;
     const kills = units.filter(u => !u.s && u.hp + u.ar <= n);
@@ -744,6 +749,7 @@ function aiMoveScore(i, u, m, t, rush) {
     return sc + (m.fx ? 1.5 : 0) - cost;
   }
   const a = m.ai, later = G.allies(i).filter(x => x !== u && canAct(x)).length;
+  if (t && !t.isChef && NEG.includes(a) && NEG.some(s => s !== a && t[s])) return -9 - cost;   // effacerait un autre statut déjà posé
   if (a === 'stun') return (t.stun ? -9 : tval(t) * 0.7) - cost;
   if (a === 'tor') return (t.tor > 4 ? 1 : Math.min(G.sc(u, 12), t.hp)) - cost;
   if (a === 'vuln') return (t.vuln ? -9 : 3 + later * 3) - cost;

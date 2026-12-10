@@ -17,7 +17,7 @@ hero('blindor', 'Blindor', 'acier', 'R', 4, 64, 9, 4, 'G', 'psy', { w: 54, c: '#
 hero('mentaliste', 'Mentaliste', 'psy', 'R', 3, 38, 6, 11, 'T', 'neon', { c: '#2a1050', cape: '#b98cff', hair: '#16131f', skin: '#c98f6b', third: '#ff4fd8', eye: '#b98cff', emblem: 'eye', ec: '#ff4fd8', hs: 'swept' },
   'Frappe : si la cible a du Tourment, elle est Sonnée.', { hit: (G, u, t) => { if (heroOnly(t) && t.tor > 0) G.stun(t); } });
 hero('sibylle', 'Sibylle', 'psy', 'E', 6, 60, 8, 15, 'S', 'acier', { w: 46, c: '#8a3ffc', hood: '#2a1050', skin: '#e9c3a5', eye: '#ff4fd8', emblem: 'spiral', ec: '#ff4fd8' },
-  k => `Entrée : Affaiblit tous les héros adverses (1 tour) et leur inflige ${k(4)} Tourment.`, { enter: (G, u) => G.foes(u.own).forEach(f => { G.weak(f, 1); G.tor(f, G.sc(u, 4)); }) });
+  k => `Entrée : Affaiblit tous les héros adverses (2 tours) et leur inflige ${k(4)} dégâts Psy.`, { enter: (G, u) => G.foes(u.own).forEach(f => { G.weak(f, 2); G.hurt(f, G.sc(u, 4), 'psy'); }) });
 // Le Syndicat Néon
 hero('coureuse', 'Coureuse Néon', 'neon', 'C', 2, 28, 9, 6, 'C', 'givre', { c: '#16131f', c2: '#ff4fa3', hair: '#6ef3ff', skin: '#a8704e', emblem: 'speed', ec: '#ff4fa3', hs: 'spiky' }, '', { kw: 'c' });
 hero('hacktiviste', 'Hacktiviste', 'neon', 'R', 3, 36, 5, 11, 'T', 'psy', { c: '#2a2a35', hood: '#16131f', skin: '#c3cfc7', maskc: '#6ef3ff', eye: '#6ef3ff', emblem: 'hex', ec: '#6ef3ff' },

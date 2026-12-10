@@ -50,7 +50,7 @@ const KW = {
 };
 const STATUS = {
   stun: ['Sonné', 'Ne peut pas attaquer à son prochain tour.', 'spiral', '#ffd21f'],
-  tor: ['Tourment', 'Subit autant de dégâts à la fin de son tour (l’Armure protège), puis le Tourment diminue de moitié.', 'skull', '#b98cff'],
+  tor: ['Tourment', 'Subit autant de dégâts à la fin de son tour (l’Armure protège), puis le Tourment baisse d’un tiers.', 'skull', '#b98cff'],
   weak: ['Affaibli', 'Inflige 30 % de dégâts en moins.', 'down', '#9aa3b5'],
   vuln: ['Fissuré', 'Subit 30 % de dégâts en plus.', 'target', '#ff8a3d'],
   up: ['Survolté', 'Inflige 30 % de dégâts en plus.', 'up', '#6df09a'],
@@ -165,7 +165,7 @@ function autoMoves(c, lv) {
 const POWERS = {
   decharge: { n: 'Décharge', icon: 'bolt', target: 'foe', ai: 'dmg', an: l => 3 + 3 * l, text: (l, k) => `Inflige ${k(3 + 3 * l)} dégâts Foudre à une cible ennemie.`, use: (G, i, t, l, k) => G.hurt(t, k(3 + 3 * l), 'foudre') },
   renfort: { n: 'Renfort', icon: 'wall', target: 'allyUnit', ai: 'ar', text: (l, k) => `Un héros allié gagne ${k(6 + 4 * l)} Armure.`, use: (G, i, t, l, k) => G.ar(t, k(6 + 4 * l)) },
-  suggestion: { n: 'Suggestion', icon: 'eye', target: 'foeUnit', ai: 'weak', text: (l, k) => `Affaiblit un héros adverse (2 tours)${l > 1 ? ` et lui applique ${k(5 * l - 5)} Tourment` : ''}.`, use: (G, i, t, l, k) => { G.weak(t, 2); if (l > 1) G.tor(t, k(5 * l - 5)); } },
+  suggestion: { n: 'Suggestion', icon: 'eye', target: 'foeUnit', ai: 'tor', text: (l, k) => `Applique ${k(2 + 5 * l)} Tourment à un héros adverse.`, use: (G, i, t, l, k) => G.tor(t, k(2 + 5 * l)) },
   drones: { n: 'Appel aux drones', icon: 'hex', ok: (G, i) => G.allies(i).length < 4, text: (l, k) => `Invoque un Drone${l > 1 ? ` avec ${k(6 * l - 6)} Armure` : ''}.`, use: (G, i, t, l, k) => { const d = G.sum(i, 'drone'); if (d && l > 1) G.ar(d, k(6 * l - 6)); } },
   rustine: { n: 'Rustine', icon: 'wall', text: (l, k) => `Gagne ${k(3 + 3 * l)} Armure.`, use: (G, i, t, l, k) => G.ar(G.chef(i), k(3 + 3 * l)) },
   neant: { n: 'Néant', icon: 'skull', ok: (G, i) => G.foes(i).length > 0, text: (l, k) => `Inflige ${k(2 + 3 * l)} dégâts à tous les héros adverses.`, use: (G, i, t, l, k) => G.foes(i).forEach(u => G.hurt(u, k(2 + 3 * l), 'neutre')) },
@@ -229,7 +229,7 @@ hero('marchand', 'Marchand de Sable', 'psy', 'C', 3, 42, 8, 11, 'S', 'foudre', {
 hero('oracle', 'Oracle', 'psy', 'C', 2, 32, 5, 10, 'S', 'acier', { c: '#6ef3ff', hair: '#ffffff', skin: '#8d5a3c', third: '#ff4fa3', emblem: 'star', ec: '#8a3ffc' }, 'Entrée : piochez 1 carte.', { enter: (G, u) => G.draw(u.own, 1) });
 hero('cauchemar', 'Cauchemar Ambulant', 'psy', 'R', 3, 44, 12, 7, 'C', 'neon', { w: 48, c: '#1d0d33', full: 1, hc: '#0b0b12', eye: '#ff4fa3', horns: '#8a3ffc', emblem: 'skull', ec: '#ff4fa3', grin: 1 }, k => `Frappe : applique ${k(6)} Tourment au héros frappé.`, { hit: (G, u, t) => { if (t && !t.isChef) G.tor(t, G.sc(u, 6)); } });
 hero('miroir', 'Dame Miroir', 'psy', 'R', 4, 50, 7, 11, 'T', 'acier', { c: '#d9e3ea', cape: '#6ef3ff', hair: '#b98cff', maskc: '#ffffff', skin: '#f6d7bd', emblem: 'hex', ec: '#6ef3ff' }, '', { kw: 's' });
-hero('insomnie', 'Insomnie', 'psy', 'R', 2, 34, 6, 9, 'T', 'foudre', { c: '#23232e', hair: '#8a3ffc', skin: '#cfe0c8', eye: '#ff4fa3', emblem: 'eye', ec: '#ff4fa3' }, 'Fin de tour : Affaiblit le héros adverse le plus dangereux (1 tour).', { end: (G, u) => { const f = strongest(G.foes(u.own)); if (f) G.weak(f, 1); } });
+hero('insomnie', 'Insomnie', 'psy', 'R', 2, 34, 6, 9, 'T', 'foudre', { c: '#23232e', hair: '#8a3ffc', skin: '#cfe0c8', eye: '#ff4fa3', emblem: 'eye', ec: '#ff4fa3' }, 'Fin de tour : Affaiblit le héros adverse le plus dangereux qui n’a pas encore de statut (1 tour).', { end: (G, u) => { const f = strongest(G.foes(u.own).filter(x => !NEG.some(s => x[s]))); if (f) G.weak(f, 1); } });
 hero('hypno', 'Hypnotiseur', 'psy', 'R', 5, 54, 8, 12, 'S', 'neon', { w: 44, c: '#8a3ffc', hat: '#16131f', skin: '#d6a27e', cyclops: 1, eye: '#6ef3ff', emblem: 'echo', ec: '#6ef3ff', mouth: 0 }, 'Entrée : renvoie un héros adverse dans la main de son chef.', { target: 'foeUnit', ai: 'bounce', enter: (G, u, t) => G.bounce(t) });
 hero('morphee', 'Morphée', 'psy', 'L', 7, 76, 9, 15, 'T', 'foudre', { w: 48, c: '#3a2a6b', cape: '#b98cff', hair: '#e9f7ff', skin: '#c3cfc7', crown: '#6ef3ff', third: '#ffd21f', eye: '#6ef3ff', emblem: 'star', ec: '#ffd21f' }, 'Entrée : Sonne tous les héros adverses.', { enter: (G, u) => G.foes(u.own).forEach(f => G.stun(f)) });
 obj('migraine', 'Migraine', 'psy', 'C', 1, 'spiral', k => `Applique ${k(12)} Tourment à un héros adverse.`, (G, k, t) => G.tor(t, k(12)), { target: 'foeUnit', ai: 'tor' });
@@ -282,7 +282,7 @@ obj('amnesie', 'Amnésie', 'psy', 'R', 2, 'question', () => 'Un héros adverse p
 hero('receleur', 'Receleur', 'neon', 'R', 2, 32, 9, 7, 'C', 'psy', { c: '#5a2d0c', hat: '#23232e', skin: '#e9c3a5', eye: '#ffd21f', emblem: 'coin', ec: '#ffd21f', grin: 1 }, 'Entrée : gagnez 1 Énergie ce tour.', { enter: (G, u) => G.energy(u.own, 1) });
 hero('fusible', 'Fusible', 'foudre', 'C', 1, 22, 10, 6, 'C', 'acier', { c: '#ffd21f', full: 1, hc: '#16131f', cyclops: 1, eye: '#ffd21f', emblem: 'bolt', ec: '#16131f', mouth: 0 }, k => `Dernier mot : inflige ${k(10)} dégâts Foudre à un héros adverse au hasard.`, { death: (G, u) => G.hurt(G.rnd(G.foes(u.own)), G.sc(u, 10), 'foudre') });
 hero('vaillant', 'Cœur Vaillant', 'acier', 'E', 5, 70, 12, 7, 'G', 'psy', { w: 52, c: '#e8392f', cape: '#ffffff', full: 1, hc: '#aab4c4', visor: 1, eye: '#e8392f', emblem: 'heart', ec: '#ffffff', mouth: 0 }, k => `Entrée : soigne ${k(15)} PV à votre chef.`, { kw: 'g', enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 15)) });
-hero('cupidon', 'Cupidon Noir', 'psy', 'E', 4, 44, 8, 12, 'T', 'foudre', { c: '#16131f', cape: '#ff4fa3', hair: '#ff4fa3', skin: '#f6d7bd', maskc: '#16131f', emblem: 'heart', ec: '#ff4fa3', grin: 1 }, 'Entrée : un héros adverse devient Fissuré et Affaibli (2 tours).', { target: 'foeUnit', ai: 'weak', enter: (G, u, t) => { G.vuln(t, 2); G.weak(t, 2); } });
+hero('cupidon', 'Cupidon Noir', 'psy', 'E', 4, 44, 8, 12, 'T', 'foudre', { c: '#16131f', cape: '#ff4fa3', hair: '#ff4fa3', skin: '#f6d7bd', maskc: '#16131f', emblem: 'heart', ec: '#ff4fa3', grin: 1 }, 'Entrée : un héros adverse devient Fissuré (3 tours).', { target: 'foeUnit', ai: 'vuln', enter: (G, u, t) => G.vuln(t, 3) });
 obj('contrebande', 'Contrebande', 'neon', 'R', 2, 'lock', k => `Piochez 3 cartes. Votre chef perd ${k(6)} PV.`, (G, k, t, i) => { G.draw(i, 3); G.lose(G.chef(i), k(6)); }, { aiok: (G, i) => G.handSize(i) <= 4 && G.chef(i).hp > 30 });
 obj('giboulee', 'Giboulée', 'foudre', 'E', 4, 'wave', k => `Inflige 6 fois ${k(5)} dégâts Foudre, répartis au hasard entre les ennemis.`, (G, k, t, i) => { for (let j = 0; j < 6; j++) G.hurt(G.rnd(G.enemies(i)), k(5), 'foudre'); });
 hero('paratonnerre', 'Paratonnerre', 'acier', 'R', 3, 50, 7, 6, 'G', 'foudre', { w: 50, c: '#5d6778', full: 1, hc: '#8d99ae', cyclops: 1, eye: '#6ef3ff', horns: '#ffd21f', emblem: 'bolt', ec: '#6ef3ff', mouth: 0 }, '', { kw: 'gs' });

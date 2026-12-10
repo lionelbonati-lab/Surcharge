@@ -239,7 +239,7 @@ function midHTML() {
   else if (!SEL) hint = 'Joue une carte, ou touche un héros pour attaquer.';
   else if (SEL.kind === 'card' && gNeedCell(B.p[VIEW].hand[SEL.hi])) hint = `<b>${esc(CARDS[B.p[VIEW].hand[SEL.hi]].name)}</b> : choisis sa case sur ton terrain.`;
   else if (SEL.kind === 'walk') hint = hasBond(find(SEL.uid) || { id: 'drone' }) ? 'Bond : choisis n’importe quelle case libre.' : 'Déplacement : choisis une case libre à côté.';
-  else if (selThrown()) { const c = CARDS[B.p[VIEW].hand[SEL.hi]], r = throwR(c); hint = `<b>${esc(c.name)}</b> : lance-le sur une case en face. Il touche les héros à ${r} case${r > 1 ? 's' : ''} ou moins de l’impact, moins fort en s’éloignant du centre.`; }
+  else if (selThrown()) { const c = CARDS[B.p[VIEW].hand[SEL.hi]], r = throwR(c); hint = `<b>${esc(c.name)}</b> : lance-le sur une case en face. Il touche les héros à ${r} case${r > 1 ? 's' : ''} ou moins de l’impact${FALL[B.p[VIEW].hand[SEL.hi]] ? ', moins fort en s’éloignant du centre' : ''}.`; }
   else if (SEL.kind === 'tk') hint = '<b>Télékinésie</b> : choisis le héros adverse à déplacer.';
   else if (SEL.kind === 'tk2') hint = '<b>Télékinésie</b> : choisis sa nouvelle case, en face.';
   else if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi], c = CARDS[id]; hint = `<b>${esc(c.name)}</b> : ${c.target && cardTargets(VIEW, id).length ? 'choisis une cible.' : 'touche-la encore pour la jouer.'}`; }
