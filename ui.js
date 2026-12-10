@@ -205,7 +205,7 @@ function cardHTML(id, o) {
   const tag = o.act ? 'button' : 'div';
   return `<${tag} class="card rar-${c.rar}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>${RSTARS[c.rar] ? `<span class="c-rar" title="${RAR[c.rar].n}">${RSTARS[c.rar]}</span>` : ''}
-    <span class="c-name${c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
+    <span class="c-name${c.name.length > 18 ? ' long xlong' : c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
     <span class="c-art">${hero ? figure(heroArt(c, lv)) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' ? '<i class="holo"></i>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
     ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
     <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>

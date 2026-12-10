@@ -92,6 +92,7 @@ button.card { cursor: pointer; }
   background: var(--sc); border-bottom: .16em solid var(--ink); border-radius: .3em .3em 0 0;
 }
 .c-name.long { font-size: 1.42em; min-height: 2.2em; }
+.c-name.xlong { font-size: 1.2em; text-align: center; }
 .c-name i { font-style: normal; color: var(--red); margin-left: .1em; }
 .card.up .c-name { background: linear-gradient(100deg, var(--sc) 30%, #fff 50%, var(--sc) 70%); }
 .c-art {
