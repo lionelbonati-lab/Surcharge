@@ -1313,3 +1313,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .hand .card .c-text::before { top: auto; bottom: -1.35em; border-width: 1.35em .55em 0 .9em; border-color: var(--ink) transparent transparent transparent; }
 .hand .card .c-text::after { top: auto; bottom: -.98em; border-width: 1.05em .32em 0 .55em; border-color: #fff transparent transparent transparent; }
 .reveal .card { margin-bottom: 0; }
+/* Lueur des héros éveillés : autour de la carte seulement (un filtre toucherait aussi la bulle de texte). */
+@keyframes evocard2 { 0%, 100% { box-shadow: 0 0 .3em .08em var(--sc), .35em .35em 0 rgba(0, 0, 0, .6); } 50% { box-shadow: 0 0 1.1em .3em var(--sc), .35em .35em 0 rgba(0, 0, 0, .6); } }
+@keyframes evogold2 { 0%, 100% { box-shadow: 0 0 0 .2em #ffd21f, 0 0 .6em .15em #ffb300, .35em .35em 0 rgba(0, 0, 0, .6); } 50% { box-shadow: 0 0 0 .2em #fff6c9, 0 0 1.5em .45em #ffd21f, .35em .35em 0 rgba(0, 0, 0, .6); } }
+.card.evo1 { animation-name: evocard2; filter: none; }
+.card.evo2 { animation-name: evogold2; filter: none; }
