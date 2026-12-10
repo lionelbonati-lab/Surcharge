@@ -1440,3 +1440,22 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .unit.ro-G .hpbar { bottom: 25%; }
 .battle.grid .mpanel .walkb { margin-top: 1px; min-height: 0; padding: 5px 8px; font-size: 12px; line-height: 1.1; }
 .battle.grid .mpanel .walkb small { font-size: 10px; }
+
+/* v77 — proportions : cases vides cachées (sauf à choisir), héros plus gros, main qui dépasse du bas, infos sur les côtés en grand écran */
+.battle.grid .brow.gr > .slot:not(.pick):not(.picked) { visibility: hidden; }
+.battle.grid .brow.gr > .unit { width: min(112%, (100cqh / 3 + 2px) * .86); z-index: 1; }
+.battle.grid .brow.gr > .unit.sel, .battle.grid .brow.gr > .unit:hover { z-index: 3; }
+.battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 * .42); overflow: hidden; }
+.battle.grid .handwrap.gh.peek .hand { position: absolute; inset: 6px 0 auto; height: calc(var(--cs) * 21.5 + 20px); align-items: flex-start; padding: 0; pointer-events: none; }
+.battle.grid .handwrap.gh.peek .peekcover { position: absolute; inset: 0; background: none; border: 0; cursor: pointer; z-index: 2; }
+.battle.grid .handwrap.gh.peek:hover .hand { transform: translateY(-4px); transition: transform .12s; }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .battle.grid { display: grid; grid-template-columns: minmax(290px, 340px) minmax(0, 1fr) minmax(290px, 340px); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; column-gap: 14px; padding-bottom: 6px; }
+  .battle.grid > .bstrip { flex-wrap: wrap; align-content: flex-start; margin: 0; }
+  .battle.grid > .bstrip.foe { grid-column: 3; grid-row: 1; align-self: start; }
+  .battle.grid > .bstrip.me { grid-column: 1; grid-row: 3 / 5; align-self: end; }
+  .battle.grid > .brow.foe { grid-column: 2; grid-row: 1; }
+  .battle.grid > .bmid { grid-column: 1 / 4; grid-row: 2; }
+  .battle.grid > .brow.me { grid-column: 2; grid-row: 3; }
+  .battle.grid > .handwrap { grid-column: 2; grid-row: 4; }
+}

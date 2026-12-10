@@ -278,9 +278,10 @@ function gridHandHTML(m) {
   const s = B.p[m], card = SEL && SEL.kind === 'card' ? CARDS[s.hand[SEL.hi]] : null;
   const panel = SEL && SEL.kind === 'unit' && find(SEL.uid), open = HANDOPEN && !SEL;
   const tab = card ? `${icon('down')}Annuler : ${esc(card.name)}` : SEL && SEL.uid && !panel ? `${icon('down')}Annuler` : open ? `${icon('down')}Cacher la main` : `${icon('cards')}Main · ${s.hand.length} carte${s.hand.length > 1 ? 's' : ''}`;
-  return `<div class="handwrap gh${open ? ' open' : ''}${panel ? ' mp' : ''}">
-    ${panel ? movePanelHTML() : open ? handHTML(m) : ''}
-    ${panel ? '' : `<button class="handtab${card || SEL ? ' cancel' : ''}" data-act="handtog">${tab}</button>`}
+  const peek = !panel && !open && !SEL && s.hand.length;   // main repliée : les cartes dépassent du bas de l'écran
+  return `<div class="handwrap gh${open ? ' open' : ''}${panel ? ' mp' : ''}${peek ? ' peek' : ''}">
+    ${panel ? movePanelHTML() : open || peek ? handHTML(m) : ''}
+    ${peek ? `<button class="peekcover" data-act="handtog" aria-label="Montrer la main"></button>` : panel ? '' : `<button class="handtab${card || SEL ? ' cancel' : ''}" data-act="handtog">${tab}</button>`}
   </div>`;
 }
 function layoutHand() {
