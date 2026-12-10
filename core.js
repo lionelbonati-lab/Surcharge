@@ -383,14 +383,14 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
    Élan : un cogneur qui s'est déplacé ce tour frappe plus fort. Perchoir : un tireur au dernier rang tire plus fort.
    Formation serrée : un héros entouré d'au moins deux alliés encaisse moins (mais les zones et les chaînes l'adorent).
    Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
-const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.25 };
+const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
 const adj = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 const mates = u => B.p[u.own].board.filter(o => o !== u && alive(o) && adj(o, u));
 const facOf = u => CARDS[u.id].f;
 const flank = (u, m, t) => !!B.grid && m.k === 'm' && !!t && !t.isChef && t.x !== u.x;
 function gridMul(u, m, t) {
   if (!B || !B.grid || !u || u.isChef) return 1;
-  let k = 1;
+  let k = GT.dmg;   // grille : combats plus nerveux
   if (flank(u, m, t)) k *= GT.flank;
   if (m.k === 'm' && u.walked && CARDS[u.id].role === 'C') k *= GT.elan;
   if (u.walked && facOf(u) === 'neon') k *= GT.eclat;   // Éclat : un héros Néon qui vient de bondir frappe plus fort
@@ -400,6 +400,8 @@ function gridMul(u, m, t) {
   else if (t && mates(t).length >= 2) k *= GT.tight;
   if (t && !t.isChef && facOf(t) === 'acier' && t.y === 0) k *= GT.rempart;   // Rempart : l'Acier tient la première ligne
   if (t && !t.isChef && facOf(t) === 'givre') k *= GT.givre;
+  if (t && !t.isChef && facOf(t) === 'neon' && m.k === 'd') k *= GT.neon;   // Reflets : les néons dévient les tirs
+  if (t && !t.isChef && facOf(t) === 'foudre') k *= GT.foudre;
   if (m.k === 'd' && t && !t.isChef && t.x === u.x && (facOf(u) === 'neon' || facOf(u) === 'psy')) k *= GT.focus;   // Ligne de mire : Néon et Psy visent mieux droit devant
   return k;
 }
@@ -583,6 +585,7 @@ function useSurge(i) {
 function startTurn(i) {
   const s = B.p[i];
   if (s.emax < E_CAP) s.emax++;
+  if (B.grid && s.emax < Math.min(E_CAP, GT.e0)) s.emax = Math.min(E_CAP, GT.e0);   // grille : on démarre avec plus d'Énergie
   s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
   s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; u.tk = 0; });
   ev('turn', i);
@@ -597,6 +600,7 @@ function endTurn(i) {
   if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
   for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
   if (B.grid) gridEnd(i);
+  if (B.grid && B.round >= GT.sd && !B.over) { const d = Math.round(s.chef.maxHp * 0.08 * (B.round - GT.sd + 1)); ev('txt', s.chef.uid, 'Surtension !', 'deb'); G.dmg(s.chef, d); }   // grille : à partir du tour 6, la Surtension ronge les chefs de plus en plus fort
   sweep();
   for (const u of s.board) {
     if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor / 2); }
@@ -618,7 +622,7 @@ function newBattle(cfg) {
   LOG = [];
   B = {
     mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: cfg.grid && cfg.mode !== 'net' ? 1 : 0, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
-    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = d.hpAbs || kOf(lv)(d.hp || CHEF_HP), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
+    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (cfg.grid && cfg.mode !== 'net' && !d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
       deck: shuffle(d.deck.slice()), hand: [], board: [],
