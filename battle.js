@@ -226,7 +226,7 @@ function stripHTML(i, mine, tg) {
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
   const ok = canPlay(), why = powerWhyNot(i);
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
-    ${B.grid ? `<button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button>` : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
+    ${B.grid ? '' : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
     <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span></div>`;
 }
@@ -249,7 +249,8 @@ function midHTML() {
   else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
   const ok = canPlay();
   // Grille : plus de bande au centre. Seule une consigne flotte sur la ligne centrale quand il y a quelque chose à choisir.
-  if (B.grid) return SEL || NET.on || !mineTurn ? `<span class="bhint gfloat">${hint}</span>` : '';
+  // Grille : pendant ton tour, le bouton Fin du tour trône au centre du plateau ; sinon une consigne y flotte.
+  if (B.grid) return mineTurn && !SEL && !B.over ? `<button class="btn endturn gend${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button>` : `<span class="bhint gfloat">${hint}</span>`;
   return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>
     <span class="bacts"><button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button><button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></span>`;
 }

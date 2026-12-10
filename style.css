@@ -1544,3 +1544,11 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v89 : les deux camps s'écartent du trait central, trait plus net */
 .battle.grid .bmid { margin-block: 9px; }
 .battle.grid .bmid::before { height: 3px; top: -1.5px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85) 10%, rgba(255, 255, 255, .85) 90%, transparent); box-shadow: 0 0 8px rgba(255, 255, 255, .5), 0 0 2px #000; }
+/* v90 : bandeaux des joueurs translucides, le décor se voit à travers */
+.battle .bstrip { background: rgba(14, 8, 34, .38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border-color: rgba(255, 255, 255, .55); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.battle .bstrip .pw, .battle .bstrip .pw b, .battle .bstrip .slimn, .battle .bstrip .sgtxt { color: #fff; text-shadow: 0 1px 2px #000; }
+/* v90 : bouton Fin du tour au centre du plateau pendant ton tour */
+.battle.grid .bmid .gend { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; padding: 6px 18px; font-size: 15px; white-space: nowrap; box-shadow: 0 0 0 3px rgba(255, 255, 255, .25), 3px 3px 0 #000; }
+.battle.grid .bmid .gend.primary { animation: gendpulse 1.2s ease-in-out infinite alternate; }
+.battle.grid .bmid .gend:active { transform: translate(-50%, -50%) scale(.95); }
+@keyframes gendpulse { to { box-shadow: 0 0 0 4px rgba(255, 210, 31, .55), 0 0 14px 4px rgba(255, 210, 31, .35), 3px 3px 0 #000; } }
