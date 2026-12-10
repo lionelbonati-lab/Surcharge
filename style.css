@@ -1231,22 +1231,56 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .card.hero.rar-E .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #a76cff 85%); }
 .card.hero.rar-R .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #4fa8f0 85%); }
 .card.hero.rar-C .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #a9b3c2 85%); }
-/* Version chromatique (« shiny ») : couleurs décalées, cadre arc-en-ciel animé, étincelles. */
+/* Fenêtre du héros agrandie : on voit plus de l'illustration. */
+.c-artw { position: relative; flex: none; display: block; margin: .55em .65em 0; }
+.c-artw > .c-art { margin: 0; }
+.card.hero .c-art { height: 9.6em; }
+.card.hero.tl .c-art { height: 8em; }
+.c-art .fig.figimg { height: 100%; }
+.c-art .fig2 { height: 12.4em; margin-top: -.5em; }
+
+/* Finitions rares. Variante : couleurs alternatives propres au héros. */
+.fig.alt-0 { filter: sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.alt-1 { filter: grayscale(1) contrast(1.25) brightness(1.12) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.alt-2 { filter: hue-rotate(200deg) saturate(1.15) brightness(.8) contrast(1.15) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.alt-3 { filter: hue-rotate(95deg) saturate(1.3) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.alt-4 { filter: hue-rotate(-38deg) saturate(1.7) contrast(1.05) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.alt-5 { filter: hue-rotate(250deg) saturate(1.7) contrast(1.1) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.alt-6 { filter: hue-rotate(165deg) saturate(.65) brightness(1.18) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
 @property --sha { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes shinyrot { to { --sha: 360deg; } }
-.fig.shiny { filter: hue-rotate(160deg) saturate(1.3) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
-.u-fig .fig.shiny { filter: hue-rotate(160deg) saturate(1.3) drop-shadow(0 0 6px #fff) drop-shadow(3px 2px 0 rgba(22, 19, 31, .3)); }
-.card.shiny { border-color: transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, conic-gradient(from var(--sha), #ff4fd8, #ffd21f, #6ef3ff, #7dff6e, #a76cff, #ff4fd8) border-box; animation: shinyrot 4s linear infinite; }
-.card.shiny .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(135deg, #ffd6f5, #d6fbff 35%, #fff6c2 65%, #e3d4ff); }
-.card.shiny .c-art .holo { opacity: .9; animation-duration: 2.2s; }
-.c-shiny { position: absolute; left: .3em; top: .3em; z-index: 3; padding: .05em .45em; font-size: .85em; font-weight: 700; letter-spacing: .05em; color: #fff; background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); border: .1em solid var(--ink); border-radius: .5em; white-space: nowrap; }
-.shinyfx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.shinyfx b { position: absolute; width: .9em; height: .9em; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 .2em #ff4fd8); animation: twinkle 1.8s ease-in-out infinite; opacity: 0; }
-.shinyfx b:nth-child(1) { left: 12%; top: 26%; }
-.shinyfx b:nth-child(2) { left: 80%; top: 14%; animation-delay: .4s; width: 1.2em; height: 1.2em; }
-.shinyfx b:nth-child(3) { left: 72%; top: 56%; animation-delay: .9s; }
-.shinyfx b:nth-child(4) { left: 20%; top: 62%; animation-delay: 1.3s; width: .7em; height: .7em; }
-.shinyfx b:nth-child(5) { left: 50%; top: 8%; animation-delay: .65s; width: .6em; height: .6em; }
+@keyframes finrot { to { --sha: 360deg; } }
+.card.fin2, .card.fin3 { border-color: transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, conic-gradient(from var(--sha), #ff4fd8, #ffd21f, #6ef3ff, #7dff6e, #a76cff, #ff4fd8) border-box; animation: finrot 4s linear infinite; }
+.card.fin2 .c-art .holo, .card.fin3 .c-art .holo { opacity: .9; animation-duration: 2.2s; }
+.c-fin { position: absolute; left: .3em; bottom: 1.6em; z-index: 3; padding: .05em .45em; font-size: .85em; font-weight: 700; letter-spacing: .05em; color: #fff; background: linear-gradient(90deg, #2bc3ff, #a76cff); border: .1em solid var(--ink); border-radius: .5em; white-space: nowrap; }
+.card.fin2 .c-fin, .card.fin3 .c-fin { background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); }
+.card.fin3 .c-fin { background: linear-gradient(90deg, #ffd21f, #ff4fd8, #2bc3ff); color: var(--ink); }
+.finfx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.finfx b { position: absolute; width: .9em; height: .9em; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 .2em #ff4fd8); animation: twinkle 1.8s ease-in-out infinite; opacity: 0; }
+.finfx b:nth-child(1) { left: 10%; top: 24%; }
+.finfx b:nth-child(2) { left: 82%; top: 14%; animation-delay: .4s; width: 1.2em; height: 1.2em; }
+.finfx b:nth-child(3) { left: 76%; top: 52%; animation-delay: .9s; }
+.finfx b:nth-child(4) { left: 16%; top: 58%; animation-delay: 1.3s; width: .7em; height: .7em; }
+.finfx b:nth-child(5) { left: 52%; top: 6%; animation-delay: .65s; width: .6em; height: .6em; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
-.caption.shinycap { color: #fff; background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); padding: .1em .5em; border-radius: .4em; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .card.shiny, .shinyfx b { animation: none !important; } .shinyfx b { opacity: .8; } }
+
+/* Hors-cadre : le héros est décalé vers le bas dans son cadre ; une copie, au-dessus, déborde du bord haut sur le bandeau du nom. */
+.card.pop { --pt: -3em; }
+.card.pop .c-cost, .card.pop .c-rar { z-index: 6; }
+.card.pop .c-art .fig, .c-pop .fig { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
+.card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 112%; height: auto; object-fit: initial; }
+.card.pop .c-art .fig.figimg { top: var(--pt); }
+.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 13.6em; width: auto; }
+.card.pop .c-art .fig2:not(.figimg) { top: -2.6em; }
+.c-pop { position: absolute; z-index: 4; left: .2em; right: .2em; top: -3.4em; bottom: .2em; pointer-events: none; }
+.c-popin { position: absolute; inset: 0; }
+/* Dessin (fond transparent) : seule la silhouette déborde. */
+.c-pop.vec .c-popin { clip-path: inset(1.9em -2em calc(100% - 3.75em) -2em); }
+.c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 2.6em); }
+/* Illustration : le haut de l'image crève le cadre, en éclat de BD cerné d'encre. */
+.c-pop.img { filter: drop-shadow(.13em 0 0 var(--ink)) drop-shadow(-.13em 0 0 var(--ink)) drop-shadow(0 -.13em 0 var(--ink)); }
+.c-pop.img .c-popin { clip-path: polygon(20% 3.75em, 25% 3em, 31% 3.25em, 36% 2.5em, 42% 2.95em, 48% 2.25em, 54% 2.85em, 60% 2.4em, 65% 3.1em, 71% 2.9em, 77% 3.75em); }
+.c-pop .fig.fig2.figimg { top: calc(3.6em + var(--pt)); }
+.caption.fincap { color: #fff; background: linear-gradient(90deg, #2bc3ff, #a76cff); padding: .1em .5em; border-radius: .4em; font-weight: 700; }
+.caption.fincap.f2 { background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); }
+.caption.fincap.f3 { background: linear-gradient(90deg, #ffd21f, #ff4fd8, #2bc3ff); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .card.fin2, .card.fin3, .finfx b { animation: none !important; } .finfx b { opacity: .8; } }

@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, shiny: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {} });
 let META = DEF();
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -90,7 +90,13 @@ function cloudHTML(note) {
 
 /* ---------- Collection et progression ---------- */
 const owned = id => META.col[id] || 0;
-const SHINY_RATE = 0.01, isShiny = id => !!(META.shiny && META.shiny[id]);
+/* Finitions rares d'un héros : 1 Hors-cadre (un bout du héros sort de la carte), 2 Variante (autres couleurs), 3 les deux. */
+const FIN_RATE = { 1: 1 / 40, 2: 1 / 600, 3: 1 / 3000 };
+const finOf = id => (META.fin && META.fin[id]) || (META.shiny && META.shiny[id] ? 2 : 0);
+const altIdx = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % ALT_PAL.length; };
+const altOf = id => (finOf(id) >= 2 ? altIdx(id) : -1);
+const finName = (id, f) => f === 1 ? 'Hors-cadre' : f === 2 ? 'Variante ' + ALT_PAL[altIdx(id)] : ALT_PAL[altIdx(id)] + ' hors-cadre';
+const FIN_CAP = { 1: '✦ HORS-CADRE ! ✦', 2: '✦✦ VARIANTE ! ✦✦', 3: '✦✦✦ VARIANTE HORS-CADRE !!! ✦✦✦' };
 const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
 /* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Éclats. */
 const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 400;
@@ -176,10 +182,11 @@ function openBooster() {
     const fresh = cands.filter(c => owned(c.id) < maxCopies(c));
     const c = pick(fresh.length && Math.random() < 0.75 ? fresh : cands);
     const isNew = !owned(c.id);
-    /* Version chromatique : 1 héros sur 100, purement visuelle, gardée pour toujours. */
-    const shiny = c.type === 'hero' && !isShiny(c.id) && Math.random() < SHINY_RATE;
-    if (shiny) { META.shiny[c.id] = 1; META.cnt.shiny = (META.cnt.shiny || 0) + 1; }
-    out.push({ id: c.id, isNew, shiny, back: grant(c.id) });
+    /* Finition rare (purement visuelle, gardée pour toujours) : on garde la plus rare obtenue. */
+    let fin = 0;
+    if (c.type === 'hero') { const x = Math.random(); fin = x < FIN_RATE[3] ? 3 : x < FIN_RATE[3] + FIN_RATE[2] ? 2 : x < FIN_RATE[3] + FIN_RATE[2] + FIN_RATE[1] ? 1 : 0; }
+    if (fin && fin > finOf(c.id)) { META.fin[c.id] = fin; META.cnt.fin = (META.cnt.fin || 0) + 1; } else fin = 0;
+    out.push({ id: c.id, isNew, fin, back: grant(c.id) });
   }
   META.bo--;
   save();
@@ -207,11 +214,12 @@ function cardHTML(id, o) {
   const txt = [kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : '');
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
-  const shy = hero && isShiny(id);
-  return `<${tag} class="card rar-${c.rar}${shy ? ' shiny' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
+  const fin = hero ? (o.fin !== undefined ? o.fin : finOf(id)) : 0, art = hero ? heroArt(c, lv) : null;
+  if (hero && o.fin !== undefined) art.alt = fin >= 2 ? altIdx(id) : -1;
+  return `<${tag} class="card rar-${c.rar}${fin ? ' fin' + fin : ''}${fin === 1 || fin === 3 ? ' pop' : ''}${hero && txt.replace(/<[^>]+>/g, '').length > 75 ? ' tl' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>${RSTARS[c.rar] ? `<span class="c-rar" title="${RAR[c.rar].n}">${RSTARS[c.rar]}</span>` : ''}
     <span class="c-name${c.name.length > 18 ? ' long xlong' : c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
-    <span class="c-art">${hero ? figure(heroArt(c, lv)) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || shy ? '<i class="holo"></i>' : ''}${shy ? '<i class="shinyfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span class="c-shiny" title="Version chromatique">✦ Chromatique</span>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
+    <span class="c-artw"><span class="c-art">${hero ? figure(art) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || fin >= 2 ? '<i class="holo"></i>' : ''}${fin >= 2 ? '<i class="finfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : ''}${fin ? `<span class="c-fin" title="Finition rare">✦ ${finName(id, fin)}</span>` : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>${fin === 1 || fin === 3 ? `<span class="c-pop ${!art.vector && typeof ILLUS !== 'undefined' && ILLUS[id] ? 'img' : 'vec'}" aria-hidden="true"><span class="c-popin">${figure(Object.assign({}, art))}</span></span>` : ''}</span>
     ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
     <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>
     ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}
@@ -583,8 +591,8 @@ SCR.boosters = el => {
     <p class="narr">Trois cartes par booster, dont au moins une Rare. Un doublon en trop se change en Éclats.</p>
     <div class="row center"><button class="btn primary big" data-act="openb"${META.bo ? '' : ' disabled'}>Ouvrir un booster (${META.bo})</button>
     <button class="btn" data-act="buyb"${META.sh >= BOOSTER_PRICE ? '' : ' disabled'}>Acheter · ${BOOSTER_PRICE} Éclats</button></div>
-    ${PULL ? `<div class="cards pull">${PULL.map((p, i) => `<div class="slot" style="--i:${i}">${cardHTML(p.id, { act: 'sheet' })}<span class="caption${p.shiny ? ' shinycap' : ''}">${p.shiny ? '✦ CHROMATIQUE ! ✦' : p.back ? `Doublon · +${p.back} Éclats` : p.isNew ? 'Nouvelle carte !' : '2ᵉ exemplaire'}</span>${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>` : ''}
-    <div class="panel"><h3>Chances par carte</h3><p>Commun 60 % · Rare 27 % · Épique 10 % · Légendaire 3 %. On gagne des boosters dans l’histoire et les quêtes.</p><p>✦ Très rarement (1 héros sur 100), un héros sort en <b>version chromatique</b> : couleurs inédites et reflets arc-en-ciel, pour toujours. Tu en as ${Object.keys(META.shiny).length}.</p></div>
+    ${PULL ? `<div class="cards pull">${PULL.map((p, i) => `<div class="slot" style="--i:${i}">${cardHTML(p.id, { act: 'sheet' })}<span class="caption${p.fin ? ' fincap f' + p.fin : ''}">${p.fin ? FIN_CAP[p.fin] : p.back ? `Doublon · +${p.back} Éclats` : p.isNew ? 'Nouvelle carte !' : '2ᵉ exemplaire'}</span>${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>` : ''}
+    <div class="panel"><h3>Chances par carte</h3><p>Commun 60 % · Rare 27 % · Épique 10 % · Légendaire 3 %. On gagne des boosters dans l’histoire et les quêtes.</p><p>✦ <b>Finitions rares</b> (pour toujours, purement visuelles) : un héros peut sortir <b>Hors-cadre</b> (il déborde de la carte, 1 sur 40), en <b>Variante</b> (couleurs alternatives et reflets arc-en-ciel, 1 sur 600), ou en <b>Variante hors-cadre</b> (1 sur 3000). Tu en as ${Object.keys(META.fin).length}.</p></div>
   </div>`;
 };
 SCR.result = (el, r) => {
@@ -800,7 +808,7 @@ Object.assign(ACT, {
     if (META.seas[S.key]) return;
     META.seas[S.key] = 1; S.cards.forEach(grant); save(); SFX.play('ult'); toast('Les cartes de la saison rejoignent ta collection !'); draw();
   },
-  openb: () => { if (META.bo < 1) return; PULL = openBooster(); SFX.play('ult'); draw(); if (PULL.some(p => p.shiny)) setTimeout(() => splash('Chromatique !', '#ff4fd8'), 700); },
+  openb: () => { if (META.bo < 1) return; PULL = openBooster(); SFX.play('ult'); draw(); { const f = Math.max(0, ...PULL.map(p => p.fin || 0)); if (f) setTimeout(() => splash(['', 'Hors-cadre !', 'Variante !', 'Variante hors-cadre !'][f], ['', '#2bc3ff', '#ff4fd8', '#ffd21f'][f]), 700); } },
   buyb: () => { if (META.sh < BOOSTER_PRICE) return; META.sh -= BOOSTER_PRICE; META.bo++; save(); SFX.play('coin'); draw(); },
   duai: el => { DU.ai = el.dataset.f; draw(); },
   dulvl: el => { DU.lvl = +el.dataset.f; draw(); },

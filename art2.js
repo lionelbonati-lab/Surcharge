@@ -14,8 +14,10 @@ const SPECIES = {
 /* Postures possibles selon le rôle : cogneur, tireur, soutien, gardien. */
 const POSES = { C: ['punch', 'fistup', 'guard', 'punch'], T: ['aim', 'cast', 'punch', 'aim'], S: ['cast', 'temple', 'channel', 'fistup'], G: ['cross', 'punch', 'guard', 'hips'] };
 
+/* Palettes des Variantes (finition rare) : chaque héros a la sienne, fixe. Les filtres sont dans style.css (.fig.alt-N). */
+const ALT_PAL = ['Or', 'Argent', 'Nuit', 'Jade', 'Braise', 'Cosmos', 'Givre'];
 function figure(a, cls) {
-if (a.shiny) cls = (cls ? cls + ' ' : '') + 'shiny';
+  if (a.alt != null && a.alt >= 0) cls = (cls ? cls + ' ' : '') + 'alt alt-' + a.alt;
   const k = a.k || 'human';
   // Vraie illustration fournie pour ce héros : elle remplace le dessin (costumes et évolutions non appliqués).
   if (a.id && !a.vector && typeof ILLUS !== 'undefined' && ILLUS[a.id])
