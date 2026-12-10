@@ -71,7 +71,7 @@ const ECHO_ACTS = [
   ['Les Échos', 'L’Onde est vaincue, mais ses échos rôdent encore. Des visages connus reviennent, changés, et parlent avec sa voix.'],
   ['Le Dernier Rivage', 'Les Échos fuient vers la mer. Sur une côte battue par les vents, un phare s’allume pour les appeler tous.'],
 ];
-ECHOS.forEach(([key, n, pw, , , art]) => { CHEFS['v_' + key] = { n, pw, art }; });
+ECHOS.forEach(([key, n, pw, , , art]) => { CHEFS['v_' + key] = { n, pw, art: Object.assign({ id: key }, art) }; });
 ECHO_ACTS.forEach(([n, intro]) => ACTS.push({ n, intro }));
 /* Réglés au simulateur (deck de départ, niveau 50) : de 55 % à 40 % de victoires. */
 const ECHO_HP = [215, 270, 470, 260, 240, 290, 290, 300];

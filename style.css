@@ -1215,3 +1215,7 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .u-fig .fig { top: -30%; height: 190%; left: -7.5%; width: 115%; }
 .hubfig .fig { left: -14%; top: -12%; width: 128%; }
 .nface .fig { width: 72px; margin: -24px 0 0 -20px; }
+/* Nouveau dessin (art2) : la tête est plus haut dans le cadre, on recadre moins. */
+.c-art .fig2 { height: 9.2em; margin-top: -.3em; }
+.u-fig .fig2 { top: -6%; }
+.nface .fig2 { margin-top: -4px; }

@@ -167,7 +167,7 @@ const NEW_ACTS = [
   ['La Tour de l’Onde', 'Une tour a poussé en une nuit au milieu de la ville. Tout en haut, quelqu’un attend.'],
   ['Le Cœur de l’Onde', 'Au sommet de la tour, l’Onde elle-même prend forme. Le dernier combat commence.'],
 ];
-VILLAINS.forEach(([key, n, pw, , , art]) => { CHEFS['v_' + key] = { n, pw, art }; });
+VILLAINS.forEach(([key, n, pw, , , art]) => { CHEFS['v_' + key] = { n, pw, art: Object.assign({ id: key }, art) }; });
 NEW_ACTS.forEach(([n, intro]) => ACTS.push({ n, intro }));
 /* Réglés au simulateur : PV et tirage du deck de chaque méchant, pour une difficulté qui monte doucement. */
 const STORY_SEED = [6,1,12,3,4,3,4,4,3,14,1,5,1,1,4,6,3,6,14,2,2,2,6,2,4,2,8,5,2,6,4,11,8,5,7,9,13,9,1,1];

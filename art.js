@@ -187,6 +187,7 @@ function figure(a, cls) {
     if (a.cape) s += S(`M${64 - w} 150C${46 - w} 122 ${60 - w} 98 ${76 - w} 92H${44 + w}C${60 + w} 98 ${74 + w} 122 ${56 + w} 150Z`, gr(a.cape));
     /* Proportions de comics : tête plus petite que les épaules (groupe réduit autour du cou). */
     const HEAD = '<g transform="translate(15 23) scale(.75)">';
+    const hb0 = s.length;
     if (hairC && !helmet && ['long', 'bob', 'ponytail', 'afro'].includes(style)) {
       s += HEAD;
       if (style === 'long') s += S('M34 64C24 100 30 124 24 146H96C90 124 96 100 86 64 86 24 34 24 34 64Z', hairF) + Ln('M32 90q-2 26-4 50M40 96q0 24-4 46M88 90q2 26 4 50M80 96q0 24 4 46', shade(hairC, -0.4), 1.6);
@@ -195,6 +196,7 @@ function figure(a, cls) {
       else if (style === 'afro') s += `<circle cx="60" cy="50" r="36" fill="${hairF}" stroke="${INK}" stroke-width="4"/>`;
       s += '</g>';
     }
+    const hb1 = s.length;
     if (role === 'S') s += S(`M${62 - w} 150C${58 - w} 116 ${70 - w} 100 60 100S${62 + w} 116 ${58 + w} 150Z`, dark);
     /* Buste humain : trapèzes qui montent vers le cou, épaules rondes, deltoïdes, bras le long du corps. */
     const body = `M${60 - w} 150L${61 - w} 128C${60 - w} 114 ${64 - w} 106 ${74 - w} 103C${80 - w * .5} 101 47 98 49 94Q60 97 71 94C73 98 ${40 + w * .5} 101 ${46 + w} 103C${56 + w} 106 ${60 + w} 114 ${59 + w} 128L${60 + w} 150Z`;
@@ -226,6 +228,7 @@ function figure(a, cls) {
       + `<path d="M54 82Q57 92 60 99M66 82Q63 92 60 99" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.6" opacity=".7" stroke-linecap="round"/>`
       + `<path d="M58.5 99q1.5 2 3 0" fill="none" stroke="${shade(face, -0.5)}" stroke-width="1.4" stroke-linecap="round"/>`;
     s += `<path d="M58 102Q48 101 ${78 - w} 106M62 102Q72 101 ${42 + w} 106" fill="none" stroke="${INK}" stroke-width="1.6" opacity=".4" stroke-linecap="round"/>`;
+    const h0 = s.length;
     s += HEAD;
     // Visage anguleux : pommettes, mâchoire carrée, menton marqué.
     const fx = 22 + bit(25, 3), fy = 31 + bit(27, 3), jw = fx - 6 - bit(1, 3);
@@ -295,6 +298,7 @@ function figure(a, cls) {
     if (a.crown) s += S('M38 36V16L49 27 60 10 71 27 82 16V36Z', a.crown) + `<path d="M60 10L71 27 82 16V36H62Z" fill="${INK}" opacity=".18"/><circle cx="49" cy="31" r="2.6" fill="#e8392f" stroke="${INK}" stroke-width="1.5"/><circle cx="60" cy="30" r="3" fill="#2196e8" stroke="${INK}" stroke-width="1.5"/><circle cx="71" cy="31" r="2.6" fill="#6df09a" stroke="${INK}" stroke-width="1.5"/>`;
     if (a.scar) s += S('M71 44L78 72', 'none', 3);
     s += '</g>';
+    if (a.headOnly) return { back: s.slice(hb0, hb1), head: s.slice(h0), defs: defs.join('') };
     if (a.rar === 'E' || a.rar === 'L') s += `<path d="M98 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
     if (defs.length) s += '<defs>' + defs.join('') + '</defs>';
   }
@@ -429,3 +433,4 @@ const SFX = (function () {
     play(name, delayMs) { if (!on) return; const f = S[name]; if (f) f((delayMs || 0) / 1000); },
   };
 })();
+const figureOld = figure;   // premier moteur de dessin, réutilisé par art2.js
