@@ -1112,7 +1112,7 @@ claude-share { display: inline-flex; }
 .unit.frozen .hpbar { border-color: #2196e8; box-shadow: 0 0 0 2px #bfefff; }
 /* En feu : lueur, flammes qui montent du bas et débordent des bords, braises */
 .st-fire::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, rgba(232, 57, 47, .6), rgba(255, 140, 30, .28) 45%, transparent 75%); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75), 0 0 16px 6px rgba(255, 90, 54, .75); animation: burnglow .45s ease-in-out infinite alternate; }
-.unit:not(.f-neutre) .st-fire::before { border-radius: 0; clip-path: var(--clip); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75); }
+.unit .st-fire::before { border-radius: 0; clip-path: var(--clip); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75); }
 @keyframes burnglow { from { opacity: .75; } to { opacity: 1; } }
 .st-fire i { bottom: -4%; width: 24%; height: 40%; clip-path: polygon(50% 0, 58% 18%, 74% 40%, 88% 62%, 90% 82%, 76% 97%, 50% 100%, 24% 97%, 10% 82%, 12% 62%, 26% 40%, 42% 18%); background: radial-gradient(ellipse 60% 75% at 50% 88%, #fff6c2 0 18%, #ffd21f 34%, #ff8a3d 58%, #e8392f 85%); transform-origin: 50% 100%; animation: flame .6s ease-in-out infinite alternate; }
 .st-fire i:nth-of-type(1) { left: -10%; height: 34%; bottom: 14%; animation-delay: -.2s; } .st-fire i:nth-of-type(2) { left: 6%; height: 44%; animation-delay: -.45s; } .st-fire i:nth-of-type(3) { left: 24%; height: 30%; } .st-fire i:nth-of-type(4) { left: 38%; height: 48%; animation-delay: -.3s; }
@@ -1398,19 +1398,10 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .it-row.irX, .it-slot.irX { border-color: #20305a; box-shadow: inset 4px 0 0 #7fe9ff, 0 0 14px rgba(255, 155, 232, .6); }
 @media (prefers-reduced-motion: reduce) { .card.rar-M, .card.rar-X { animation: none !important; } }
 
-/* ========== v67 : un écusson différent par faction ========== */
-.unit.f-foudre { --clip: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
-.unit.f-acier { --clip: var(--shield); }
-.unit.f-psy { --clip: ellipse(50% 50% at 50% 50%); }
-.unit.f-neon { --clip: polygon(16% 0, 84% 0, 100% 12%, 100% 88%, 84% 100%, 16% 100%, 0 88%, 0 12%); }
-.unit.f-brasier { --clip: polygon(0 100%, 0 34%, 9% 8%, 19% 30%, 32% 0, 43% 26%, 50% 10%, 57% 26%, 68% 0, 81% 30%, 91% 8%, 100% 34%, 100% 100%); }
-.unit.f-givre { --clip: polygon(50% 0, 100% 20%, 100% 80%, 50% 100%, 0 80%, 0 20%); }
-.unit.f-meute { --clip: polygon(0 14%, 14% 0, 30% 12%, 70% 12%, 86% 0, 100% 14%, 100% 74%, 50% 100%, 0 74%); }
-.unit.f-celeste { --clip: polygon(50% 0, 74% 7%, 92% 22%, 100% 40%, 100% 100%, 0 100%, 0 40%, 8% 22%, 26% 7%); }
-.unit:not(.f-neutre) .u-frame, .unit:not(.f-neutre) .u-frame::before, .unit:not(.f-neutre) .u-frame::after, .unit:not(.f-neutre) .u-port .u-fig, .unit:not(.f-neutre) .stfx { border-radius: 0; clip-path: var(--clip); }
-.unit:not(.f-neutre) .u-port .u-fig { border: 0; inset: 6px; }
-.unit:not(.f-neutre) .u-port .u-fig::after { box-shadow: inset 0 0 16px 6px rgba(22, 19, 31, .5); }
-/* Gardiens : petit bouclier en bas de l'écusson. */
-.unit.ro-G .u-port::before, .unit.ro-G .u-port::after { content: ''; position: absolute; z-index: 4; left: 50%; clip-path: var(--shield); pointer-events: none; }
-.unit.ro-G .u-port::before { bottom: -7px; width: 20px; height: 23px; margin-left: -10px; background: var(--ink); }
-.unit.ro-G .u-port::after { bottom: -4px; width: 14px; height: 17px; margin-left: -7px; background: linear-gradient(160deg, #fff, #c9d1db 45%, #7d8794); }
+/* ========== v68 : écusson ovale pour tous, bouclier pour les gardiens ========== */
+.unit { --clip: ellipse(50% 50% at 50% 50%); }
+.unit.ro-G { --clip: var(--shield); }
+.unit .u-frame, .unit .u-frame::before, .unit .u-frame::after, .unit .u-port .u-fig, .unit .stfx { border-radius: 0; clip-path: var(--clip); }
+.unit .u-port .u-fig { border: 0; inset: 6px; }
+.unit .u-port .u-fig::after { box-shadow: inset 0 0 16px 6px rgba(22, 19, 31, .5); }
+.unit.ro-G .u-a, .unit.ro-G .u-t { bottom: 12%; }
