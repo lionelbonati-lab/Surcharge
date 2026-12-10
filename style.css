@@ -1598,3 +1598,27 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .handwrap.gh.peek.shown { height: calc(var(--cs) * 21.5 + 44px); }
 .battle.grid .handwrap.gh.peek.shown .hand { inset: 38px 0 auto; }
 .battle.grid .handwrap .gend2 { top: 4px; }
+/* v97 : plus de bouton Fin du tour : on appuie sur la pastille d'énergie */
+.battle.grid .handwrap.gh.peek.shown { height: calc(var(--cs) * 21.5 + 12px); }
+.battle.grid .handwrap.gh.peek.shown .hand { inset: 6px 0 auto; }
+.bstrip .energy.endb { position: relative; cursor: pointer; font: inherit; font-family: var(--font-display); color: inherit; }
+.bstrip .energy.endb i { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 5px; font: 900 9px/1.2 var(--font-display, sans-serif); font-style: normal; letter-spacing: .04em; color: #fff; background: var(--red); border: 2px solid var(--ink); border-radius: 6px; white-space: nowrap; }
+.bstrip .energy.endb:active { transform: scale(.93); }
+/* plus rien à jouer : la pastille appelle à finir le tour */
+.bstrip .energy.endb.done { animation: endcall 1s ease-in-out infinite alternate; }
+@keyframes endcall { from { box-shadow: 0 0 0 0 rgba(255, 210, 31, .0), 2px 2px 0 #000; } to { box-shadow: 0 0 0 5px rgba(255, 210, 31, .75), 0 0 16px 6px rgba(255, 210, 31, .5), 2px 2px 0 #000; } }
+/* v97 : halo du joueur actif bien plus visible */
+.battle.grid .bstrip.act .pface { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--fc), 0 0 22px 10px color-mix(in srgb, var(--fc) 85%, transparent); animation: actglow 1.4s ease-in-out infinite alternate; }
+@keyframes actglow { to { box-shadow: 0 0 0 3px #fff, 0 0 0 8px var(--fc), 0 0 32px 16px color-mix(in srgb, var(--fc) 95%, transparent); } }
+/* v97 : carte touchée nettement agrandie, pour bien lire son texte */
+.battle.grid .hand .card.sel { transform: translateY(-6px) scale(1.8); transform-origin: 50% 100%; z-index: 60; box-shadow: 0 10px 24px rgba(0, 0, 0, .65); transition: transform .14s ease-out; }
+.battle.grid .hand .card.sel:first-child { transform-origin: 0 100%; }
+.battle.grid .hand .card.sel:last-child { transform-origin: 100% 100%; }
+/* v97 : halo du joueur actif = silhouette qui brille + grande lumière derrière le chef */
+.battle.grid .bstrip.act .pface { box-shadow: none; animation: none; }
+.battle.grid .bstrip.act .pface .fig { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--fc)) drop-shadow(0 0 12px var(--fc)); }
+.battle.grid .bstrip .pfw::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%) scale(.6); border-radius: 50%; pointer-events: none; z-index: -1; opacity: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fc) 90%, #fff) 0 18%, color-mix(in srgb, var(--fc) 60%, transparent) 40%, transparent 70%); transition: opacity .3s, transform .3s; }
+.battle.grid .bstrip.act .pfw::before { opacity: 1; transform: translate(-50%, -50%) scale(1); animation: actpulse 1.4s ease-in-out infinite alternate; }
+@keyframes actpulse { from { transform: translate(-50%, -50%) scale(.85); opacity: .75; } to { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } }
+.battle.grid .bstrip .pfw { isolation: isolate; }

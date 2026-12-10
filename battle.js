@@ -228,7 +228,7 @@ function stripHTML(i, mine, tg) {
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     ${B.grid ? '' : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
-    <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span></div>`;
+    ${B.grid && ok ? `<button class="energy endb${s.energy ? '' : ' zero'}${hasAction(i) ? '' : ' done'}" data-act="endturn" aria-label="Fin du tour" title="Appuie pour finir ton tour">${s.energy}<small>/${s.emax}</small><i>FIN</i></button>` : `<span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>`}</div>`;   // grille : la pastille d'énergie sert aussi à finir le tour
 }
 function midHTML() {
   const mineTurn = B.turn === VIEW;
@@ -293,7 +293,7 @@ function gridHandHTML(m) {
   // La main reste toujours visible, cartes entières ; seul le panneau d'attaques d'un héros prend sa place.
   return `<div class="handwrap gh${panel ? ' mp' : ' peek shown'}">
     ${panel ? movePanelHTML() : handHTML(m)}
-    ${!panel && B.turn === VIEW && !SEL && !B.over ? `<button class="btn small endturn gend2${canPlay() ? ' primary' : ''}" data-act="endturn"${canPlay() ? '' : ' disabled'}>Fin du tour</button>` : ''}
+    
   </div>`;
 }
 function layoutHand() {
