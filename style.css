@@ -111,8 +111,6 @@ button.card { cursor: pointer; }
 .card.rar-E::after { background: var(--violet); }
 .card.rar-L::after { background: #ffb300; box-shadow: 0 0 .6em .12em #ffb300; }
 .card.rar-T::after { display: none; }
-.card.rar-L { border-color: #6b4a00; }
-.card.rar-E { border-color: #3a1670; }
 .card.off { filter: saturate(.3) brightness(.86); }
 .card.off .c-cost { background: #cf5148; color: #fff; }
 .cards { display: flex; flex-wrap: wrap; gap: 24px 16px; justify-content: center; --cs: 9.5px; padding: 6px 4px 10px; }
@@ -286,7 +284,6 @@ button.card { cursor: pointer; }
 .track i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--yellow)); }
 .unl { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 2px; }
 .unl li.got { text-decoration: line-through; opacity: .55; }
-#app.shake { animation: shake .3s; }
 #splash { position: absolute; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: repeating-conic-gradient(from 0deg, var(--hc, var(--yellow)) 0 7deg, #fff 7deg 14deg); animation: splash .9s both; }
 #splash span { font-family: var(--font-display); font-size: clamp(3rem, 13vw, 8.5rem); line-height: .9; text-align: center; color: #fff; -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; text-shadow: 8px 8px 0 var(--ink); transform: rotate(-6deg); padding: 0 16px; animation: splashtxt .9s both; }
 #tip { position: fixed; z-index: 120; max-width: min(300px, 88vw); background: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 7px 10px 8px; font-size: 15px; line-height: 1.2; box-shadow: 3px 3px 0 #000; pointer-events: none; user-select: none; }
@@ -418,7 +415,6 @@ claude-share { display: inline-flex; }
 .q-rw { font-weight: 700; font-size: .92rem; }
 .ups { width: 100%; max-width: 560px; text-align: left; }
 .ups p { padding: 2px 0; border-bottom: 2px dashed #c9bfa3; }
-.bigcode { font-family: var(--font-display); font-size: 4rem; letter-spacing: .25em; text-align: center; background: var(--yellow); border: 4px solid var(--ink); padding: 0 0 0 .25em; user-select: text; -webkit-user-select: text; }
 .quote { font-style: italic; font-weight: 700; font-size: 1.2rem; }
 
 /* Fiche de héros */
@@ -470,9 +466,7 @@ claude-share { display: inline-flex; }
 .unit > * { pointer-events: none; }
 .u-fig { position: relative; flex: 1 1 0; min-height: 0; display: block; overflow: hidden; background: var(--dots) 0 0 / 6px 6px, linear-gradient(160deg, #fff, var(--tc)); border: 2px solid var(--ink); border-radius: 4px; }
 .u-fig .fig { position: absolute; left: 0; top: -18%; width: 100%; height: 165%; }
-.u-fig::before { content: ""; position: absolute; inset: -50%; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255, 255, 255, .38) 0 7deg, transparent 7deg 18deg); }
 .u-fig .fig { z-index: 1; filter: drop-shadow(3px 2px 0 rgba(22, 19, 31, .3)); }
-.unit.foe .u-fig .fig { transform: scaleX(-1); }
 .u-name { font-family: var(--font-display); font-size: 1.05em; letter-spacing: .03em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .unit .hpbar { flex: none; min-width: 0; width: 100%; height: 15px; border-width: 2px; }
 .unit.mine .hpbar i { background: #2fb45a; }
@@ -498,7 +492,6 @@ claude-share { display: inline-flex; }
 .u-prev b { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1; }
 .u-prev i { font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .u-prev i.sup { color: var(--yellow); } .u-prev i.res { opacity: .8; }
-.unit.hit, .pface.hit { animation: hit .28s; }
 .unit.lunge { animation: ulunge .3s; }
 .unit.pop { animation: upop .3s; }
 .bmid { flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; margin-block: auto; }
@@ -518,7 +511,6 @@ claude-share { display: inline-flex; }
 .mvb small { font-size: .84rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mvb .mv-i b { font-family: var(--font-display); font-weight: 400; font-size: 1.15em; color: var(--red); }
 .mvb.off { background: var(--paper-2); opacity: .7; box-shadow: none; }
-.mvb.sel { background: var(--yellow); box-shadow: 0 0 0 3px var(--blue); }
 .float.txt.mvn { color: #fff; font-size: 1.5rem; }
 .float.txt.sup { color: #ffe14a; font-size: 1.6rem; } .float.txt.res { color: #c9c4d6; } .float.txt.deb { color: #ff9ed8; } .float.txt.buff { color: #8dffb0; } .float.txt.blk { color: #7cc8ff; }
 @keyframes tgt { from { box-shadow: 0 0 0 3px var(--red), 3px 3px 0 #000; } to { box-shadow: 0 0 0 6px var(--red), 0 0 14px 4px var(--red); } }
@@ -561,9 +553,7 @@ claude-share { display: inline-flex; }
 .flash { position: fixed; left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; }
 .banner { position: fixed; z-index: 110; padding: .2em 1.1em; background: var(--c); border: 4px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); font-family: var(--font-display); font-size: clamp(1.8rem, 6vw, 3rem); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .banner span { display: inline-block; transform: skewX(12deg); }
-.float.dmg.big { font-size: 3.1rem; color: #ff3b30; }
 .float.txt.mvn.ult { font-size: 2rem; color: #ffe14a; }
-.unit.ko { animation: uko .34s ease-in forwards; }
 @keyframes uko { to { transform: translateY(20px) rotate(-9deg) scale(.82); opacity: 0; filter: grayscale(1) brightness(1.7); } }
 .unit.burn::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 48%; border-radius: 0 0 5px 5px; background: linear-gradient(0deg, rgba(255, 90, 54, .6), rgba(255, 179, 0, .18) 70%, transparent); pointer-events: none; transform-origin: bottom; animation: flick .55s ease-in-out infinite alternate; }
 @keyframes flick { from { opacity: .55; transform: scaleY(.85); } to { opacity: 1; transform: scaleY(1.08); } }
@@ -592,7 +582,6 @@ claude-share { display: inline-flex; }
 .unit.rar-R { border-color: #0f4f8a; }
 .unit.rar-E { border-color: #3a1670; box-shadow: 0 0 0 2px #c69cff, 3px 3px 0 rgba(0, 0, 0, .6); }
 .unit.rar-L { border-color: #6b4a00; background: linear-gradient(160deg, #fff6c9, var(--paper) 50%); box-shadow: 0 0 0 2px #ffd21f, 0 0 12px 2px rgba(255, 179, 0, .8), 3px 3px 0 rgba(0, 0, 0, .6); }
-.unit.rar-L .u-name { color: #8a5a00; }
 
 /* ---------- Héros vivants : chacun sa façon de bouger ---------- */
 .u-fig .fig { transform-origin: 50% 80%; }
@@ -667,7 +656,6 @@ claude-share { display: inline-flex; }
 /* Ultime : rayons dorés qui tournent, éclat qui balaie la carte, étincelles dorées. */
 .card.evo2 .evofx::before { content: ''; position: absolute; inset: -60%; background: repeating-conic-gradient(from 0deg, #ffd21f66 0 9deg, transparent 9deg 30deg); animation: evospin 9s linear infinite; mix-blend-mode: screen; }
 .card.evo2 .evofx::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, #fff9 50%, transparent 65%); background-size: 250% 100%; animation: evoshine 3s ease-in-out infinite; }
-.card.evo2 .evofx b { background: #ffd21f; box-shadow: 0 0 .6em .2em #ffb300; }
 .card.evo2 .c-art { box-shadow: inset 0 0 0 .18em #ffd21f, inset 0 0 1.3em .4em #ffd21f99; }
 .card.evo2 { animation: evogold 2.4s ease-in-out infinite; }
 @keyframes evospin { to { transform: rotate(360deg); } }
@@ -883,7 +871,6 @@ claude-share { display: inline-flex; }
 .u-fig { border-radius: 5px; background: var(--dots) 0 0 / 6px 6px, radial-gradient(circle at 50% 38%, #fff 0 18%, var(--tc) 75%, color-mix(in srgb, var(--tc), #16131f 35%)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
 .u-fig::before { content: ''; position: absolute; inset: 0; z-index: 0; background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255, 255, 255, .28) 0 6deg, transparent 6deg 18deg); pointer-events: none; }
 .u-name { background: var(--yellow); border: 2px solid var(--ink); border-radius: 3px; margin-top: -9px; position: relative; z-index: 3; align-self: center; max-width: 100%; padding: 0 4px; box-shadow: 2px 2px 0 var(--ink); transform: rotate(-1.5deg); text-align: center; }
-.unit.foe .u-name { background: #ffd1c9; }
 .battle { box-shadow: inset 0 0 90px 30px rgba(10, 6, 25, .55); }
 @media (max-width: 640px) {
   .brow { container-type: normal; flex: none; height: auto; max-height: none; }
@@ -904,7 +891,6 @@ claude-share { display: inline-flex; }
 .u-port { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; flex: none; border-radius: 46% 46% 12px 12px / 36% 36% 12px 12px; border: 3px solid var(--ink); background: var(--ink);
   box-shadow: 0 0 0 3px var(--tc), 0 0 0 5px var(--ink), 3px 5px 0 5px rgba(0, 0, 0, .45); transition: transform .12s, box-shadow .12s; }
 .u-port .u-fig { position: absolute; inset: 0; border: 0; border-radius: inherit; container-type: size; }
-.u-port .u-fig .fig, .u-fig .fig { height: 98cqh; width: 78.4cqh; left: calc(50% - 39.2cqh); top: auto; bottom: -3%; }
 .u-port .u-lv, .u-port .u-ty { top: -6px; z-index: 4; }
 .u-port .u-lv { left: -8px; } .u-port .u-ty { right: -8px; }
 .u-a, .u-t { position: absolute; bottom: -9px; z-index: 4; display: inline-flex; align-items: center; gap: 1px; height: 22px; min-width: 26px; padding: 0 5px 0 3px; border: 2px solid var(--ink); border-radius: 11px;
@@ -962,7 +948,6 @@ claude-share { display: inline-flex; }
 .unit.rar-L .u-port { filter: drop-shadow(0 0 6px rgba(255, 207, 31, .95)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
 .unit.can .u-port { filter: drop-shadow(0 0 3px #ffd21f) drop-shadow(0 0 7px #ffd21f) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
 .unit.sel .u-port { filter: drop-shadow(0 0 3px #2196e8) drop-shadow(0 0 9px #2196e8) drop-shadow(2px 6px 0 rgba(0, 0, 0, .5)); transform: translateY(-5px) scale(1.06); }
-.unit.tgt .u-port { animation: tgtglow .6s ease-in-out infinite alternate; }
 @keyframes tgtglow { from { filter: drop-shadow(0 0 2px #e8392f) drop-shadow(0 0 4px #e8392f); } to { filter: drop-shadow(0 0 4px #ff5a3c) drop-shadow(0 0 12px #e8392f); } }
 .unit.idle .u-port .u-fig::after { background: rgba(22, 19, 31, .28); }
 .u-a, .u-t { box-shadow: 1px 2px 0 var(--ink); }
@@ -1011,9 +996,7 @@ claude-share { display: inline-flex; }
 .hitstar.big { width: 150px; height: 150px; mix-blend-mode: normal; opacity: .95; }
 .streak { position: fixed; z-index: 60; width: 34px; height: 5px; margin-top: -2.5px; transform-origin: 0 50%; pointer-events: none; border-radius: 3px; --c: #ffd21f;
   background: linear-gradient(90deg, transparent, #fff 40%, var(--c)); box-shadow: 0 0 6px var(--c); }
-.unit.hitflash .u-fig::after, .unit.hitflash .u-port .u-fig::after { animation: hitwhite .32s ease-out; }
 @keyframes hitwhite { 0% { background: rgba(255, 255, 255, .95); } 35% { background: rgba(255, 60, 40, .55); } 100% { background: transparent; } }
-.unit.hitflash .u-fig .fig { animation: hitjolt .3s ease-out; }
 @keyframes hitjolt { 0% { translate: 0 0; } 20% { translate: -6% 2%; } 45% { translate: 5% -1%; } 70% { translate: -2% 0; } 100% { translate: 0 0; } }
 #app.bigshake { animation: bigshake .45s cubic-bezier(.36, .07, .19, .97); }
 @keyframes bigshake { 0%, 100% { transform: none; } 10% { transform: translate(-12px, 6px) rotate(-.6deg); } 25% { transform: translate(11px, -8px) rotate(.5deg); } 40% { transform: translate(-9px, 4px); } 55% { transform: translate(7px, -3px); } 70% { transform: translate(-4px, 2px); } 85% { transform: translate(2px, -1px); } }
@@ -1209,7 +1192,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .hubfig .fig { left: -14%; top: -12%; width: 128%; }
 .nface .fig { width: 72px; margin: -24px 0 0 -20px; }
 /* Nouveau dessin (art2) : la tête est plus haut dans le cadre, on recadre moins. */
-.c-art .fig2 { height: 9.2em; margin-top: -.3em; }
 .u-fig .fig2 { top: -6%; }
 .nface .fig2 { margin-top: -4px; }
 /* Vraies illustrations (illus/) : même cadre que le dessin vectoriel. */
@@ -1227,7 +1209,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .c-artw { position: relative; flex: none; display: block; margin: .55em .65em 0; }
 .c-artw > .c-art { margin: 0; }
 .c-art .fig.figimg { height: 100%; }
-.c-art .fig2 { height: 12.4em; margin-top: -.5em; }
 
 /* Finitions rares. Variante : couleurs alternatives propres au héros. */
 .fig.alt-0 { filter: sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.06) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
@@ -1260,12 +1241,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 112%; height: auto; object-fit: initial; }
 .card.pop .c-art .fig.figimg { top: var(--pt); }
 .card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 13.6em; width: auto; }
-.card.pop .c-art .fig2:not(.figimg) { top: -2.6em; }
 .c-pop { position: absolute; z-index: 4; left: .2em; right: .2em; top: -3.4em; bottom: .2em; pointer-events: none; }
 .c-popin { position: absolute; inset: 0; }
 /* Dessin (fond transparent) : seule la silhouette déborde. */
-.c-pop.vec .c-popin { clip-path: inset(1.9em -2em calc(100% - 3.75em) -2em); }
-.c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 2.6em); }
 /* Illustration : le haut de l'image crève le cadre, en éclat de BD cerné d'encre. */
 .c-pop.img { filter: drop-shadow(.13em 0 0 var(--ink)) drop-shadow(-.13em 0 0 var(--ink)) drop-shadow(0 -.13em 0 var(--ink)); }
 .c-pop.img .c-popin { clip-path: polygon(20% 3.75em, 25% 3em, 31% 3.25em, 36% 2.5em, 42% 2.95em, 48% 2.25em, 54% 2.85em, 60% 2.4em, 65% 3.1em, 71% 2.9em, 77% 3.75em); }
@@ -1283,7 +1261,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .75em; }
 .c-artw > .c-art { height: 100%; }
 .c-art .fig2 { height: 17.5em; margin-top: -.6em; }
-.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 18.5em; }
 .card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: .95em; margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
 .card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
 .c-fin { bottom: 4.05em; }
@@ -1401,31 +1378,24 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 
 /* ========== v71 : grille tactique 3 × 5 (essai) ========== */
 .battle.grid .brow.gr { flex: 1 1 0; min-height: 0; height: auto; max-height: none; container-type: size; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1px 5px; margin-top: 0; }
-.battle.grid .brow.gr > .unit { width: min(100%, (100cqh / 3 - 15px) * .8); }
 .battle.grid .brow.gr > .slot { width: min(86%, (100cqh / 3 - 15px) * .8); aspect-ratio: 4 / 5; opacity: .35; }
 .battle.grid .brow.gr > .slot.pick { opacity: 1; border: 3px dashed var(--yellow); background: rgba(255, 210, 31, .18); cursor: pointer; animation: tgt .7s infinite alternate; }
 .battle.grid .brow.gr > .slot.picked { opacity: 1; border: 3px solid var(--yellow); background: rgba(255, 210, 31, .4); }
 .battle.grid .unit .hpbar { margin-top: 5px; height: 10px; border-width: 1.5px; }
-.battle.grid .unit .hpbar > span { font-size: 9px; }
 .battle.grid .u-a, .battle.grid .u-t { height: 16px; min-width: 18px; font-size: 11px; bottom: -6px; padding: 0 3px 0 2px; }
 .battle.grid .u-a .ico, .battle.grid .u-t .ico { width: 8px; height: 8px; }
 .battle.grid .u-port .u-lv, .battle.grid .u-port .u-ty { height: 15px; min-width: 15px; font-size: 9px; top: -4px; }
 .battle.grid .u-port .u-ty .ico { width: 9px; height: 9px; }
-.battle.grid .unit.ro-G .u-a, .battle.grid .unit.ro-G .u-t { bottom: 8%; }
 .battle.grid { --cs: 5.4px; gap: 3px; }
-.battle.grid .bmid { margin-block: 0; }
 .walkb { margin-top: 6px; width: 100%; justify-content: center; gap: 6px; }
 .walkb small { opacity: .7; font-weight: 400; }
 
 /* v76 — grille : demi-colonnes (hexagones 4-3-4), PV dans l'écusson, main repliable, panneau d'attaques qui monte jusqu'au centre */
 .battle.grid .brow.gr { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-.battle.grid .brow.gr.hx { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px 3px; }
 .battle.grid .brow.gr > .unit { width: min(100%, (100cqh / 3 - 3px) * .8); position: relative; }
 .battle.grid .brow.gr > .slot { width: min(86%, (100cqh / 3 - 3px) * .8); }
 .battle.grid .brow.gr.hx > .slot { clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%); border-radius: 0; aspect-ratio: 4 / 4.6; }
-.battle.grid .brow.gr.hx > .slot.pick { background: rgba(255, 210, 31, .45); }
 .battle.grid .unit .hpbar { position: absolute; left: 16%; right: 16%; bottom: 11%; margin: 0; z-index: 4; height: 9px; box-shadow: 0 1px 0 #000; }
-.battle.grid .unit.ro-G .hpbar { bottom: 21%; }
 .battle.grid .unit .hpbar > span { font-size: 8px; }
 .battle.grid .u-a, .battle.grid .u-t { bottom: -3px; }
 .battle.grid .handwrap.gh { flex: none; height: 34px; margin: 0; position: relative; z-index: 30; }
@@ -1445,7 +1415,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .brow.gr > .slot:not(.pick):not(.picked) { visibility: hidden; }
 .battle.grid .brow.gr > .unit { width: min(112%, (100cqh / 3 + 2px) * .86); z-index: 1; }
 .battle.grid .brow.gr > .unit.sel, .battle.grid .brow.gr > .unit:hover { z-index: 3; }
-.battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 * .42); overflow: hidden; }
 .battle.grid .handwrap.gh.peek .hand { position: absolute; inset: 6px 0 auto; height: calc(var(--cs) * 21.5 + 20px); align-items: flex-start; padding: 0; pointer-events: none; }
 .battle.grid .handwrap.gh.peek .peekcover { position: absolute; inset: 0; background: none; border: 0; cursor: pointer; z-index: 2; }
 .battle.grid .handwrap.gh.peek:hover .hand { transform: translateY(-4px); transition: transform .12s; }
@@ -1497,8 +1466,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .brow.gr.hx > .slot, .battle.grid .brow.gr.hx > .slot:not(.pick):not(.picked), .battle.grid .brow.gr.hx > .hexc { margin: calc(2px - var(--hw) * .1443) 2px; max-height: none; min-height: 0; }
 .battle.grid .brow.gr.hx > .unit { margin-block: calc(var(--hw) * -.12); }
 /* Pastilles des héros posées sur le bord de leur cadre : niveau et type sur le bord du haut, attaque et défense à cheval sur les côtés. */
-.battle.grid .u-port .u-lv { left: 4%; top: -6px; }
-.battle.grid .u-port .u-ty { right: 4%; top: -6px; }
 .battle.grid .u-a, .battle.grid .unit.ro-G .u-a { left: -6px; bottom: 30%; }
 .battle.grid .u-t, .battle.grid .unit.ro-G .u-t { right: -6px; bottom: 30%; }
 .battle.grid .unit.ro-G .u-a, .battle.grid .unit.ro-G .u-t { bottom: 38%; }
@@ -1539,7 +1506,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .bmid::before { content: ''; position: absolute; left: 4%; right: 4%; top: -1px; height: 2px; border-radius: 2px; pointer-events: none; z-index: -1;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6) 12%, rgba(255, 255, 255, .6) 88%, transparent); box-shadow: 0 0 6px rgba(255, 255, 255, .35); }
 /* v89 : main repliée plus lisible (on voit le coût, le nom et l'illustration) */
-.battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 * .64); }
 .battle.grid .handwrap.gh.peek .hand { filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, .55)); }
 /* v89 : les deux camps s'écartent du trait central, trait plus net */
 .battle.grid .bmid { margin-block: 9px; }
@@ -1557,7 +1523,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle .bstrip.tgt { box-shadow: none; animation: none; }
 .battle .bstrip.tgt .pface { box-shadow: 0 0 0 3px var(--red); animation: tgt .7s infinite alternate; }
 /* le joueur qui joue : son portrait s'illumine à la couleur de sa faction */
-.battle.grid .bstrip.act .pface { box-shadow: 0 0 0 3px var(--fc), 0 0 14px 4px color-mix(in srgb, var(--fc) 70%, transparent); }
 /* v92 : main repliée = cartes entières, plus rien de coupé */
 .battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 + 12px); overflow: visible; }
 .battle.grid .handwrap.gh.peek .hand { inset: 6px 0 auto; height: calc(var(--cs) * 21.5 + 6px); }
@@ -1569,7 +1534,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v94 : glisser une carte de la main */
 .battle.grid .hand .card { touch-action: none; }
 .dragghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; margin: 0; opacity: .95; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .6)); transition: none; }
-.battle.dragging .hand .card.sel { opacity: .35; }
 .battle.grid .drophov { outline: 3px solid #ffd21f; outline-offset: 2px; filter: brightness(1.25); }
 .battle.grid .slot.pick.drophov { visibility: visible; }
 /* v95 : glisser une attaque vers sa cible */
@@ -1595,8 +1559,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v96 : Fin du tour posé à droite, juste au-dessus de la main */
 .battle.grid .handwrap .gend2 { position: absolute; right: 8px; top: -34px; z-index: 32; padding: 4px 12px; font-size: 13px; white-space: nowrap; box-shadow: 2px 2px 0 #000; }
 .battle.grid .handwrap .gend2.primary { animation: gendpulse 1.2s ease-in-out infinite alternate; }
-.battle.grid .handwrap.gh.peek.shown { height: calc(var(--cs) * 21.5 + 44px); }
-.battle.grid .handwrap.gh.peek.shown .hand { inset: 38px 0 auto; }
 .battle.grid .handwrap .gend2 { top: 4px; }
 /* v97 : plus de bouton Fin du tour : on appuie sur la pastille d'énergie */
 .battle.grid .handwrap.gh.peek.shown { height: calc(var(--cs) * 21.5 + 12px); }
@@ -1608,7 +1570,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .bstrip .energy.endb.done { animation: endcall 1s ease-in-out infinite alternate; }
 @keyframes endcall { from { box-shadow: 0 0 0 0 rgba(255, 210, 31, .0), 2px 2px 0 #000; } to { box-shadow: 0 0 0 5px rgba(255, 210, 31, .75), 0 0 16px 6px rgba(255, 210, 31, .5), 2px 2px 0 #000; } }
 /* v97 : halo du joueur actif bien plus visible */
-.battle.grid .bstrip.act .pface { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--fc), 0 0 22px 10px color-mix(in srgb, var(--fc) 85%, transparent); animation: actglow 1.4s ease-in-out infinite alternate; }
 @keyframes actglow { to { box-shadow: 0 0 0 3px #fff, 0 0 0 8px var(--fc), 0 0 32px 16px color-mix(in srgb, var(--fc) 95%, transparent); } }
 /* v97 : carte touchée nettement agrandie, pour bien lire son texte */
 .battle.grid .hand .card.sel { transform: translateY(-6px) scale(1.8); transform-origin: 50% 100%; z-index: 60; box-shadow: 0 10px 24px rgba(0, 0, 0, .65); transition: transform .14s ease-out; }
@@ -1647,7 +1608,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .mp .mp-tal { font-size: .74rem; }
 .battle.grid .mp .mp-tal br { display: none; }
 .battle.grid .mp .mp-tal .mp-st::before { content: ' · '; }
-.battle.grid .mp .mp-grid { flex: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr; gap: 4px; }
 .battle.grid .mp .mvb { padding: 3px 3px 2px; align-items: center; justify-content: space-between; text-align: center; gap: 0; border-radius: 8px; }
 .battle.grid .mp .mvb .mv-c { position: absolute; left: -3px; top: -3px; transform: none; width: 20px; height: 20px; font-size: .8rem; }
 .battle.grid .mp .mvb .mv-n { margin-top: 10px; font-size: .7rem; line-height: 1.05; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -1664,17 +1624,12 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .mp .mp-head .chip, .battle.grid .mp .mp-head > span { font-size: .78rem; }
 .battle.grid .mp .mp-tal { line-height: 1.15; }
 .battle.grid .mp .mp-grid { flex: 1 1 0; min-height: 44px; }
-.battle.grid .mp .mvb .mv-n { margin-top: 8px; }
 .battle.grid .mp .walkb { height: 22px; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 2px 2px 0 var(--ink); }
 .battle.grid .mp .walkb .ico { width: 12px; height: 12px; }
-.battle.grid .mp .mp-grid { min-height: 34px; }
 .battle.grid .handwrap.gh.mp .mpanel { gap: 2px; padding-top: 2px; padding-bottom: 4px; }
-.battle.grid .mp .mvb .mv-n { margin-top: 6px; }
 .battle.grid .mp .mvb .mv-d { font-size: .85rem; padding: 0 5px; }
 .battle.grid .mp .walkb { height: 20px; }
 .battle.grid .mp .mvb .mv-n { padding-left: 12px; align-self: stretch; }
-.battle.grid .mp .mvb .mv-n { padding-left: 0; margin-top: 3px; text-indent: 13px; font-size: .66rem; }
-.battle.grid .mp .mvb { justify-content: flex-start; padding-bottom: 18px; }
 .battle.grid .mp .mvb .mv-d { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); margin: 0; }
 .battle.grid .mp .mvb { justify-content: center; align-items: stretch; text-align: left; padding: 3px 30px 3px 5px; }
 .battle.grid .mp .mvb .mv-n { margin: 0; text-indent: 0; padding-left: 10px; }
@@ -1702,3 +1657,18 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .strip > .case { min-width: 0; }
 .strip .node { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+/* v103 : accessoires d'attaque façon cartoon (matraque, boulons, pavé…) */
+.prop { position: absolute; z-index: 40; pointer-events: none; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); will-change: transform; }
+.dizzy { position: absolute; z-index: 41; pointer-events: none; color: #ffd21f; font-size: 15px; line-height: 1; -webkit-text-stroke: 1.5px #16131f; }
+/* v103 : textes flottants un peu plus longs à l'écran */
+.float { animation-duration: 1.25s; }
+.burstw.more .burst { transform: scale(.78); }
+/* v103 : bulles d'onomatopée plus petites : elles ne masquent plus le héros ni ses dégâts */
+.burstw .burst { width: 98px; height: 98px; font-size: 1.3rem; }
+.burstw.ko .burst { width: 120px; height: 120px; font-size: 1.6rem; }
+/* v103 : ordi en paysage : héros plus grands dans leurs hexagones, main un peu plus compacte pour laisser la place au plateau */
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .battle.grid .brow.gr.hx > .unit { width: calc(var(--hw) * .92); }
+  .battle.grid .handwrap.gh.peek.shown, .battle.grid .handwrap.gh.mp { height: calc(var(--cs) * 21.5 * .85 + 12px); }
+  .battle.grid .handwrap.gh.peek.shown .hand { transform: scale(.85); transform-origin: 50% 0; }
+}

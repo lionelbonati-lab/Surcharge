@@ -334,18 +334,31 @@ SCR.battle = el => {
 /* ---------- Effets ---------- */
 function snap() { $$('[data-uid]', SCREEN).forEach(el => { const r = el.getBoundingClientRect(); if (r.width) RECT[el.dataset.uid] = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; }); }
 const at = uid => RECT[uid] || { x: innerWidth / 2, y: innerHeight / 2, h: 60 };
+/* Textes flottants : chaque nouveau texte sur un même héros prend la ligne libre suivante (ils ne se chevauchent plus)
+   et reste un peu plus longtemps à l'écran. Les noms d'attaque et effets montent, les dégâts descendent. */
+const FLOATS = {};
 function floatAt(uid, text, cls) {
-  const p = at(uid), d = document.createElement('div');
+  const p = at(uid), d = document.createElement('div'), now = performance.now(), life = 1300 / SPD();
+  const txt = cls.startsWith('txt'), key = uid + (txt ? 't' : 'd');
+  const used = (FLOATS[key] || []).filter(x => x.end > now), taken = new Set(used.map(x => x.slot));
+  let slot = 0; while (taken.has(slot)) slot++;
+  used.push({ slot, end: now + life * .55 }); FLOATS[key] = used;
   d.className = 'float ' + cls; d.textContent = text;
-  d.style.left = clamp(p.x + (Math.random() * 30 - 15), 70, innerWidth - 70) + 'px';
-  d.style.top = (p.y - (cls.startsWith('txt') ? p.h * 0.28 : 0) + (Math.random() * 14 - 7)) + 'px';
-  FXL.appendChild(d); setTimeout(() => d.remove(), 980 / SPD());
+  d.style.left = clamp(p.x + (slot % 2 ? 14 : -6) + (Math.random() * 8 - 4), 70, innerWidth - 70) + 'px';
+  d.style.top = (txt ? p.y - p.h * 0.62 - slot * 25 : p.y + p.h * 0.05 + slot * 40) + 'px';
+  FXL.appendChild(d); setTimeout(() => d.remove(), life);
 }
+/* Bulle d'onomatopée : au-dessus de la tête ; si une autre bulle est encore là, la suivante se décale sur le côté. */
+const BURSTS = {};
 function burstAt(uid, text, cls) {
-  const p = at(uid), w = document.createElement('div');
-  w.className = 'burstw ' + (cls || ''); w.innerHTML = `<div class="burst">${esc(text)}</div>`;
-  w.style.left = p.x + 'px'; w.style.top = p.y + 'px';
-  FXL.appendChild(w); setTimeout(() => w.remove(), 640 / SPD());
+  const p = at(uid), w = document.createElement('div'), now = performance.now(), life = 640 / SPD();
+  const used = (BURSTS[uid] || []).filter(x => x.end > now), taken = new Set(used.map(x => x.slot));
+  let slot = 0; while (taken.has(slot)) slot++;
+  used.push({ slot, end: now + life * .7 }); BURSTS[uid] = used;
+  const dx = slot ? (slot % 2 ? 1 : -1) * p.h * .55 * Math.ceil(slot / 2) : 0;
+  w.className = 'burstw ' + (cls || '') + (slot ? ' more' : ''); w.innerHTML = `<div class="burst">${esc(text)}</div>`;
+  w.style.left = clamp(p.x + dx, 60, innerWidth - 60) + 'px'; w.style.top = (p.y - (cls ? 0 : p.h * .5) - slot * 12) + 'px';
+  FXL.appendChild(w); setTimeout(() => w.remove(), life);
 }
 function bump(uid, cls) { const el = SCREEN.querySelector(`[data-uid="${uid}"]`); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function shake() { const a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); }
@@ -532,9 +545,10 @@ function moveFx(e) {
     return 470;
   }
   const sg = sigOf(src);
-  const hit = m.k === 'm' ? meleeFx(sg ? sg.m : 'xslash', src, t, col) : distFx(sg ? sg.d : 'shards', src, t, col, big);
+  const pr = t && !CALM ? propOf(m) : null;   // accessoire réel (matraque, boulons…) quand l'attaque en a un
+  const hit = pr ? propFx(pr, src, t, col) : m.k === 'm' ? meleeFx(sg ? sg.m : 'xslash', src, t, col) : distFx(sg ? sg.d : 'shards', src, t, col, big);
   if (m.k === 'm' && m.hits > 1) later(hit + 120, () => slash(t, '#ffffff', true));
-  if (sg && (big || (m.k === 'm' && sg.m === 'pow'))) later(hit, () => burstAt(t, sg.word));
+  if (!pr && sg && (big || (m.k === 'm' && sg.m === 'pow'))) later(hit, () => burstAt(t, sg.word));   // l'accessoire a déjà son mot
   if (m.spl) later(hit + 20, () => { ring(t, col, true); shake(); });
   return Math.max(big ? 430 : 350, hit + 140);
 }
@@ -910,7 +924,9 @@ const tipClear = () => { const el = document.querySelector('.tipbox'); if (el) e
 /* Mode auto (l'IA joue pour toi) et fin de tour automatique quand plus rien n'est jouable. */
 let AUTO_T = 0;
 /* Rythme des effets : un peu plus lent que les durées de base, pour bien voir chaque attaque. */
-const SPD = () => 0.36;
+/* Vitesse des combats (menu ☰) : Normale garde le rythme posé d'origine. */
+const SPEEDS = [['Normale', 0.36, 'Chaque attaque bien visible.'], ['Rapide', 0.6, 'Les effets s’enchaînent plus vite.'], ['Éclair', 1, 'Le plus vif : pour les joueurs pressés.']];
+const SPD = () => (SPEEDS[META.spd | 0] || SPEEDS[0])[1];
 /* Accélère les animations du combat (pas les mouvements de repos des héros). */
 function fastAnims() { const s = SPD(); if (s === 1 || !document.getAnimations) return; document.getAnimations().forEach(a => { const el = a.effect && a.effect.target; if (el && el.closest && !el.closest('.u-fig, .card, .stfx')) a.playbackRate = s; }); }
 function autoNext() {
@@ -1095,7 +1111,7 @@ Object.assign(ACT, {
     SEL = { kind: 'surge' }; SFX.play('click'); draw();
   },
   endturn: () => doAct(() => endTurn(VIEW)),
-  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>L’IA joue pour toi.</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
+  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bspeed"><b>Vitesse des combats : ${(SPEEDS[META.spd | 0] || SPEEDS[0])[0]}</b>${(SPEEDS[META.spd | 0] || SPEEDS[0])[2]} Touche pour changer.</button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>L’IA joue pour toi.</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
   claimwin: () => {
     closeModal();
     if (!B || B.over || CUR !== 'battle' || B.mode !== 'net' || !netAway()) return;
@@ -1103,6 +1119,7 @@ Object.assign(ACT, {
     endBattle();
   },
   bsound: () => { SFX.on = !SFX.on; META.sfx = SFX.on; save(); ACT.bmenu(); },
+  bspeed: () => { META.spd = ((META.spd | 0) + 1) % SPEEDS.length; save(); ACT.bmenu(); },
   forfeit: () => {
     closeModal();
     if (!B || B.over || CUR !== 'battle') return;
@@ -1437,3 +1454,112 @@ document.addEventListener('pointercancel', dragEnd);
 window.addEventListener('blur', () => { if (DRAG.on) dragEnd(null); });
 // Après un glisser, le clic qui suit n'est pas un vrai clic.
 document.addEventListener('click', e => { if (!DRAG.prog && Date.now() - DRAG.end < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+/* ---------- Accessoires d'attaque façon dessin animé ----------
+   Certaines attaques montrent l'objet réel : la matraque s'abat sur le héros, les boulons volent jusqu'à lui, etc.
+   Chaque dessin a sa poignée en bas (pivot du coup) et sa tête en haut. */
+const PK = '#16131f';
+const PROP_SVG = {
+  matraque: `<rect x="41" y="6" width="18" height="78" rx="8" fill="#2b2b3a" stroke="${PK}" stroke-width="5"/><rect x="45" y="10" width="5" height="60" rx="2" fill="#6b6b85"/><rect x="24" y="58" width="22" height="11" rx="5" fill="#2b2b3a" stroke="${PK}" stroke-width="5"/><rect x="39" y="80" width="22" height="14" rx="5" fill="#ffd21f" stroke="${PK}" stroke-width="5"/>`,
+  massue: `<path d="M44 94 L40 52 C26 46 22 20 36 9 C50 0 70 4 74 22 C78 40 66 50 58 53 L56 94 Z" fill="#a8683a" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><circle cx="48" cy="22" r="4" fill="#6e3f1d"/><circle cx="62" cy="34" r="3" fill="#6e3f1d"/><path d="M44 18 C46 12 52 10 56 11" stroke="#e3a571" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  marteau: `<rect x="45" y="30" width="10" height="66" rx="4" fill="#a8683a" stroke="${PK}" stroke-width="5"/><rect x="16" y="6" width="68" height="30" rx="6" fill="#8d96a8" stroke="${PK}" stroke-width="5"/><rect x="20" y="10" width="40" height="7" rx="3" fill="#d6dbe5"/>`,
+  tison: `<path d="M40 96 L42 40 L58 40 L60 96 Z" fill="#6e3f1d" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M50 4 C64 18 70 26 64 38 C60 46 40 46 36 38 C30 26 40 20 42 12 C46 20 48 22 50 4 Z" fill="#ff7a1a" stroke="${PK}" stroke-width="4" stroke-linejoin="round"/><path d="M50 22 C56 28 58 34 54 38 C50 41 46 39 45 35 C44 30 48 28 50 22 Z" fill="#ffd21f"/>`,
+  lame: `<path d="M46 70 L44 10 L50 2 L56 10 L54 70 Z" fill="#7df9ff" stroke="${PK}" stroke-width="4" stroke-linejoin="round"/><path d="M50 8 L50 66" stroke="#fff" stroke-width="3"/><rect x="30" y="68" width="40" height="9" rx="4" fill="#ff2fd6" stroke="${PK}" stroke-width="4"/><rect x="45" y="76" width="10" height="20" rx="4" fill="#2b2b3a" stroke="${PK}" stroke-width="4"/>`,
+  gant: `<path d="M24 50 C20 26 40 14 58 16 C78 18 84 36 80 52 C78 66 68 74 54 74 L50 74 L50 92 L28 92 L28 72 C24 66 24 58 24 50 Z" fill="#e8392f" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M36 30 C44 24 56 24 62 28" stroke="#ff9a8f" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="24" y="80" width="30" height="14" rx="4" fill="#fff" stroke="${PK}" stroke-width="4"/>`,
+  main: `<path d="M30 92 L30 58 L22 40 C20 34 28 32 31 38 L36 48 L36 16 C36 10 44 10 44 16 L44 42 L46 10 C46 4 54 4 54 10 L54 42 L57 14 C57 8 65 8 65 14 L63 44 L67 24 C68 18 75 19 74 26 L70 62 L66 92 Z" fill="#d7b4ff" stroke="${PK}" stroke-width="4.5" stroke-linejoin="round"/>`,
+  boulon: `<polygon points="32,10 68,10 84,30 68,50 32,50 16,30" fill="#9aa3b5" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><polygon points="38,18 62,18 70,30 50,30 30,30" fill="#d6dbe5"/><rect x="40" y="48" width="20" height="46" rx="3" fill="#8d96a8" stroke="${PK}" stroke-width="5"/><path d="M40 60 L60 56 M40 70 L60 66 M40 80 L60 76" stroke="${PK}" stroke-width="3"/>`,
+  rivet: `<path d="M18 40 C18 16 82 16 82 40 Z" fill="#c9893a" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><rect x="40" y="38" width="20" height="50" rx="4" fill="#b07428" stroke="${PK}" stroke-width="5"/><path d="M30 28 C38 22 50 22 56 24" stroke="#f2c27a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  pave: `<path d="M14 34 L30 14 L76 16 L88 40 L78 82 L28 86 L12 62 Z" fill="#8a8f99" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M30 26 L70 26" stroke="#c4c8d0" stroke-width="6" stroke-linecap="round"/><path d="M40 56 L52 62 M60 48 L66 58" stroke="#5c616b" stroke-width="4" stroke-linecap="round"/>`,
+  glace: `<path d="M50 4 L78 30 L70 76 L50 96 L28 74 L22 30 Z" fill="#c9f1ff" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M50 10 L40 40 L50 88 M50 10 L64 34" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+};
+/* Quel accessoire pour quelle attaque : swing = coup porté avec l'objet, jab = le poing part vers la cible, throw = objets lancés. */
+function propOf(m) {
+  const n = m.n.toLowerCase();
+  if (/matraque/.test(n)) return { s: 'matraque', k: 'swing', w: 'BONK !' };
+  if (/massue/.test(n)) return { s: 'massue', k: 'swing', w: 'BAM !' };
+  if (/marteau/.test(n)) return { s: 'marteau', k: 'swing', w: 'CLANG !', big: 1 };
+  if (/tison/.test(n)) return { s: 'tison', k: 'swing', w: 'FSSHH !' };
+  if (/lame/.test(n)) return { s: 'lame', k: 'swing', w: 'SHING !' };
+  if (/gifle/.test(n)) return { s: 'main', k: 'jab', w: 'CLAC !' };
+  if (/uppercut/.test(n)) return { s: 'gant', k: 'jab', up: 1, w: 'POW !' };
+  if (/poing/.test(n)) return { s: 'gant', k: 'jab', w: 'PAF !' };
+  if (/boulon/.test(n)) return { s: 'boulon', k: 'throw', c: 3, w: 'CLONK !' };
+  if (/rivet/.test(n)) return { s: 'rivet', k: 'throw', c: 2, w: 'TONK !' };
+  if (/mitraille/.test(n)) return { s: 'boulon', k: 'throw', c: 6, w: 'CLING CLANG !', small: 1 };
+  if (/pavé/.test(n)) return { s: 'pave', k: 'throw', c: 1, w: 'BONG !', big: 1 };
+  if (/grêlon|éclat de glace/.test(n)) return { s: 'glace', k: 'throw', c: /grêlon/.test(n) ? 3 : 2, w: 'CRAC !' };
+  return null;
+}
+function propEl(s, x, y, size) {
+  const d = fxDiv('prop', x, y);
+  d.style.width = d.style.height = size + 'px';
+  d.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%">${PROP_SVG[s]}</svg>`;
+  return d;
+}
+/* Le héros touché s'écrase sous le coup, façon cartoon, puis reprend sa forme. */
+function squash(uid, up) {
+  const el = SCREEN.querySelector(`.unit[data-uid="${uid}"] .u-port, [data-uid="${uid}"].pface`);
+  if (!el || CALM) return;
+  try { el.animate(up ? [{ transform: 'none' }, { transform: 'translateY(-14%) scale(.86, 1.18)', offset: .3 }, { transform: 'translateY(2%) scale(1.08, .92)', offset: .65 }, { transform: 'none' }]
+    : [{ transform: 'none' }, { transform: 'scale(1.22, .7)', offset: .25 }, { transform: 'scale(.9, 1.12)', offset: .6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); } catch (e) {}
+}
+/* Petites étoiles qui tournent au-dessus de la tête après un gros coup. */
+function dizzy(uid) {
+  if (CALM) return;
+  const p = at(uid);
+  for (let i = 0; i < 3; i++) {
+    const d = fxDiv('dizzy', p.x, p.y - p.h * .5); d.textContent = '★';
+    const a0 = i * 120;
+    anim(d, Array.from({ length: 7 }, (_, j) => { const a = (a0 + j * 60) * Math.PI / 180; return { transform: `translate(calc(-50% + ${Math.cos(a) * p.h * .32}px), calc(-50% + ${Math.sin(a) * p.h * .1}px)) scale(${1 - j * .08})`, opacity: j < 5 ? 1 : 0 }; }), 760, 'linear');
+  }
+}
+function propFx(pr, src, t, col) {
+  const a = at(src), b = at(t), side = a.x <= b.x ? -1 : 1, size = Math.max(62, b.h * (pr.big ? 1.25 : 1.05));
+  if (pr.k === 'swing') {
+    lungeTo(src, t);
+    // L'objet arrive levé au-dessus de la cible, côté attaquant, puis s'abat d'un coup sec.
+    const d = propEl(pr.s, b.x + side * b.h * .32, b.y - b.h * .1, size);
+    d.style.transformOrigin = '50% 92%';
+    const mir = side > 0 ? ' scaleX(-1)' : '', r = side > 0 ? -1 : 1;
+    anim(d, [
+      { transform: `translate(-50%, -90%) rotate(${-r * 120}deg)${mir}`, opacity: 0 },
+      { transform: `translate(-50%, -90%) rotate(${-r * 145}deg)${mir}`, opacity: 1, offset: .3 },
+      { transform: `translate(-50%, -90%) rotate(${r * 28}deg)${mir}`, opacity: 1, offset: .5, easing: 'ease-out' },
+      { transform: `translate(-50%, -90%) rotate(${r * 18}deg)${mir}`, opacity: 1, offset: .78 },
+      { transform: `translate(-50%, -80%) rotate(${r * 22}deg)${mir}`, opacity: 0 }], 520, 'cubic-bezier(.5, 0, .9, .4)');
+    later(260, () => { squash(t); burstAt(t, pr.w); sparks(t, '#ffd21f', 8, 50); if (pr.big) shake(); later(140, () => dizzy(t)); });
+    return 300;
+  }
+  if (pr.k === 'jab') {
+    lungeTo(src, t);
+    // Le poing (ou la main) jaillit de l'attaquant, frappe et repart.
+    const d = propEl(pr.s, a.x, a.y, size * .9), dx = b.x - a.x, dy = b.y - a.y, ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    const rot = pr.up ? 'rotate(0deg)' : `rotate(${ang}deg)`;
+    anim(d, [
+      { transform: `translate(-50%, -50%) ${rot} scale(.5)`, opacity: 0 },
+      { transform: `translate(calc(-50% + ${dx * .15}px), calc(-50% + ${dy * .15}px)) ${rot} scale(.9)`, opacity: 1, offset: .2 },
+      { transform: `translate(calc(-50% + ${dx * .92}px), calc(-50% + ${dy * .92 + (pr.up ? b.h * .25 : 0)}px)) ${rot} scale(1.15)`, opacity: 1, offset: .5, easing: 'ease-out' },
+      { transform: `translate(calc(-50% + ${dx * .85}px), calc(-50% + ${dy * .85}px)) ${rot} scale(1)`, opacity: 1, offset: .7 },
+      { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5}px)) ${rot} scale(.6)`, opacity: 0 }], 480, 'cubic-bezier(.4, 0, .8, .5)');
+    later(240, () => { squash(t, pr.up); burstAt(t, pr.w); sparks(t, col, 8, 50); });
+    return 280;
+  }
+  // Lancer : les objets partent en cloche en tournoyant, l'un après l'autre.
+  recoil(src, t, col);
+  const n = pr.c || 1, fly = 340, gap = pr.small ? 55 : 95, s = size * (pr.small ? .45 : n > 1 ? .66 : .85);
+  for (let i = 0; i < n; i++) {
+    const jx = (Math.random() - .5) * b.h * .35, jy = (Math.random() - .5) * b.h * .25, top = Math.min(a.y, b.y) - 50 - Math.random() * 30;
+    later(i * gap, () => {
+      const d = propEl(pr.s, a.x, a.y, s), spin = (Math.random() < .5 ? -1 : 1) * (540 + Math.random() * 360);
+      const mx = (a.x + b.x) / 2 - a.x, ex = b.x + jx - a.x, ey = b.y + jy - a.y;
+      anim(d, [
+        { transform: 'translate(-50%, -50%) rotate(0deg) scale(.6)' },
+        { transform: `translate(calc(-50% + ${mx}px), calc(-50% + ${top - a.y}px)) rotate(${spin / 2}deg) scale(1)`, offset: .5, easing: 'ease-in' },
+        { transform: `translate(calc(-50% + ${ex}px), calc(-50% + ${ey}px)) rotate(${spin}deg) scale(1)`, offset: .88 },
+        { transform: `translate(calc(-50% + ${ex + side * -14}px), calc(-50% + ${ey + 26}px)) rotate(${spin + 90}deg) scale(.8)`, opacity: 0 }], fly / .88, 'ease-out');
+      later(fly, () => { sparks(t, '#ffd21f', 4, 30); bump(t, 'hitflash'); if (i === 0) squash(t); });
+    });
+  }
+  later(fly + (n - 1) * gap, () => burstAt(t, pr.w));
+  return fly + (n - 1) * gap + 40;
+}
