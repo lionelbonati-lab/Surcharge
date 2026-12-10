@@ -653,8 +653,8 @@ const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0, s
 function newBattle(cfg) {
   LOG = [];
   B = {
-    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: cfg.grid && cfg.mode !== 'net' ? (cfg.grid === 2 ? 2 : 1) : 0, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
-    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (cfg.grid && cfg.mode !== 'net' && !d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
+    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: 2, turn: 0,   /* tout le jeu se joue sur le plateau en hexagones */ round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
+    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (!d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
       deck: shuffle(d.deck.slice()), hand: [], board: [],
@@ -843,10 +843,10 @@ function aiAct(i) {
 const UF = ['sick', 'g', 'c', 'd', 's', 'mute'];
 function pack() {
   return {
-    t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner,
+    t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner, g: B.grid,
     p: B.p.map(s => ({
       c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus, s.sg], d: s.deck.join(' '), h: s.hand.join(' '),
-      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '']),
+      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '', u.x | 0, u.y | 0]),
     })),
   };
 }
@@ -860,10 +860,10 @@ function unpack(o, keep) {
     return a;
   };
   if (!o || typeof o !== 'object' || !Array.isArray(o.p) || o.p.length !== 2) throw new Error('forme');
-  const nb = { mode: keep.mode, me: keep.me, info: keep.info, st: keep.st, turn: int(o.t, 0, 1), round: int(o.r, 1, 999), first: int(o.f, 0, 1), n: int(o.n, 0, 1e6), over: o.o ? 1 : 0, winner: int(o.w, -1, 1) };
+  const nb = { mode: keep.mode, me: keep.me, info: keep.info, st: keep.st, grid: o.g === 1 ? 1 : 2, turn: int(o.t, 0, 1), round: int(o.r, 1, 999), first: int(o.f, 0, 1), n: int(o.n, 0, 1e6), over: o.o ? 1 : 0, winner: int(o.w, -1, 1) };
   nb.p = o.p.map((s, i) => {
     const k = keep.p[i];
-    if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > BOARD_MAX) throw new Error('camp');
+    if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > GRID_MAX) throw new Error('camp');
     return {
       name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2), sg: int(s.e[4] || 0, 0, SURGE_MAX), sf: k.sf || 'neutre',
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0 },
@@ -873,6 +873,7 @@ function unpack(o, keep) {
         const f = int(a[8], 0, 63), mvs = a[15].match(/../g) || [];
         if (mvs.some(m => !(m in MOVES))) throw new Error('attaque inconnue');
         const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), tir: int(a[6], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9), xa: typeof a[18] === 'string' && a[18] in CARDS && CARDS[a[18]].aura ? a[18] : '' };
+        u.x = int(a[19] || 0, 0, 3); u.y = int(a[20] || 0, 0, GH - 1);   // case sur le plateau
         UF.forEach((key, j) => { if (f & (1 << j)) u[key] = 1; });
         if (!u.sick) u.sick = 0;
         return u;

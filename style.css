@@ -1531,3 +1531,10 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .unit.ro-G .u-fig .fig.figimg, .unit .u-fig .fig.figimg[src^="illus/recrue"] { top: 6%; }   /* écusson de gardien : le haut est plus bas */
 .battle.grid .u-port .u-lv { left: 9%; top: 0; }
 .battle.grid .u-port .u-ty { right: 9%; top: 0; }
+
+/* v88 : barre de PV des héros adverses bien rouge (elle n'avait plus de couleur de fond) */
+.unit.foe .hpbar i { background-color: #ff3b30; }
+.unit.foe .hpbar.low i { background-color: #ff6a3d; }
+/* v88 : trait fin au centre du plateau, entre les deux camps */
+.battle.grid .bmid::before { content: ''; position: absolute; left: 4%; right: 4%; top: -1px; height: 2px; border-radius: 2px; pointer-events: none; z-index: -1;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6) 12%, rgba(255, 255, 255, .6) 88%, transparent); box-shadow: 0 0 6px rgba(255, 255, 255, .35); }
