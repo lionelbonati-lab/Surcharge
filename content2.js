@@ -23,7 +23,7 @@ hero('somnambule', 'Somnambule', 'psy', 'C', 2, 30, 6, 9, 'S', 'givre', { c: '#5
   k => `Entrée : applique ${k(7)} Tourment à un héros adverse.`, { target: 'foeUnit', ai: 'tor', enter: (G, u, t) => G.tor(t, G.sc(u, 7)) });
 hero('psyche', 'Psyché', 'psy', 'L', 7, 70, 9, 16, 'T', 'neon', { w: 46, c: '#1d0d33', cape: '#8a3ffc', hair: '#ff4fa3', skin: '#f1cdb7', third: '#6ef3ff', crown: '#b98cff', eye: '#6ef3ff', emblem: 'eye', ec: '#ff4fa3' },
   k => `Entrée : Sonne tous les héros adverses et leur applique ${k(6)} Tourment.`, { enter: (G, u) => foesOf(G, u).forEach(f => { G.stun(f); G.tor(f, G.sc(u, 6)); }) });
-obj('labyrinthe', 'Labyrinthe Mental', 'psy', 'E', 3, 'spiral', () => 'Sonne un héros adverse et l’Affaiblit (2 tours).', (G, k, t) => { G.stun(t); G.weak(t, 2); }, { ex: 1, target: 'foeUnit', ai: 'stun' });
+obj('labyrinthe', 'Labyrinthe Mental', 'psy', 'E', 3, 'spiral', () => 'Sonne un héros adverse et le Brise (2 tours).', (G, k, t) => { G.stun(t); G.weak(t, 2); }, { ex: 1, target: 'foeUnit', ai: 'stun' });
 
 /* ---------- Le Syndicat Néon ---------- */
 hero('glitch', 'Glitch', 'neon', 'C', 1, 22, 8, 8, 'C', 'psy', { c: '#16131f', hair: '#6ef3ff', maskc: '#ff4fa3', skin: '#f0c8a0', emblem: 'hex', ec: '#6ef3ff', hs: 'spiky' }, 'Dernier mot : piochez 1 carte.', { kw: 'c', death: (G, u) => G.draw(u.own, 1) });

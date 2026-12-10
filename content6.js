@@ -19,10 +19,10 @@ hero('zeroabs', 'Zéro Absolu', 'givre', 'M', 7, 88, 11, 18, 'T', 'psy', { w: 48
   k => `Entrée : inflige ${k(10)} dégâts Givre à tous les ennemis et Gèle les héros adverses (2 tours).`,
   { enter: (G, u) => { G.enemies(u.own).forEach(t => G.hurt(t, G.sc(u, 10), 'givre')); foesOf(G, u).forEach(t => G.frz(t, 2)); } });
 hero('binaire', 'Spectre Binaire', 'neon', 'M', 7, 78, 11, 19, 'T', 'psy', { w: 46, c: '#120a1f', cape: '#6ef3ff', hair: '#ff4fa3', skin: '#f1cdb7', visor: 1, eye: '#6ef3ff', crown: '#ff4fa3', emblem: 'hex', ec: '#6ef3ff', third: '#ff4fa3' },
-  'Entrée : +2 Énergie et piochez 2 cartes ; les héros adverses sont Fissurés (2 tours).',
+  'Entrée : +2 Énergie et piochez 2 cartes ; les héros adverses sont Brisés (2 tours).',
   { enter: (G, u) => { G.energy(u.own, 2); G.draw(u.own, 2); foesOf(G, u).forEach(t => G.vuln(t, 2)); } });
 hero('behemoth', 'Béhémoth', 'meute', 'M', 7, 124, 21, 8, 'C', 'givre', { k: 'beast', c: '#3d2a1a', c2: '#ff5a36', eye: '#ffd21f' },
-  'Entrée : Affaiblit tous les héros adverses (2 tours).',
+  'Entrée : Brise tous les héros adverses (2 tours).',
   { ty: 'givre', kw: 'd', enter: (G, u) => foesOf(G, u).forEach(t => G.weak(t, 2)) });
 hero('astreaube', 'Astre de l’Aube', 'celeste', 'M', 7, 96, 12, 16, 'S', 'foudre', { w: 50, c: '#fff6c9', cape: '#ff8a3d', hair: '#ffd21f', skin: '#e9b98f', crown: '#ffd21f', third: '#7fd6ff', eye: '#ff8a3d', emblem: 'star', ec: '#ff8a3d' },
   k => `Entrée : purifie vos héros. Fin de tour : soigne ${k(8)} PV à vos héros et à votre chef.`,

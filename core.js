@@ -44,6 +44,7 @@ const loLevel = lo => { const v = Object.values(lo); return v.length ? Math.roun
 function mkUnit(id, lo, own) {
   const c = CARDS[id], st = heroStats(c, lo.lv);
   const u = { uid: 'u' + (++B.n), id, lv: lo.lv, own, hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, mv: lo.mv.slice(0, 4), att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, ar: 0, brn: 0, frz: 0 };
+  (B.seen = B.seen || [{}, {}])[own][id] = 1;   // héros entrés en jeu : eux seuls gagnent l’expérience
   for (const k of c.kw) u[k] = 1;
   if (lo.it && lo.it.length && typeof applyItems === 'function') applyItems(u, lo.it, lo.lv);   // équipement du héros
   if (u.c) u.sick = 0;
@@ -96,7 +97,9 @@ const thrown = c => !!c && c.type === 'obj' && !c.target && /tous les (héros ad
 /* Explosions : les dégâts baissent en s'éloignant de l'épicentre (100 % au centre, 70 % à 1 case, 45 % à 2). */
 const FALL = { b6: 1, b8: 1, n7: 1, essence: 1, ondechoc: 1, bobine: 1, napalm: 1, frappeorbitale: 1 };   // attaques et objets qui explosent ; pluies, tempêtes et vagues frappent pareil partout
 const fallK = d => (d <= 0 ? 1 : d === 1 ? 0.7 : 0.45);
-const NEG = ['tor', 'brn', 'frz', 'weak', 'vuln'];   // statuts négatifs : un seul à la fois (le Sonné, lui, se cumule)
+/* Brisé : inflige moins de dégâts et en subit plus. */
+const BRISE_OUT = 0.8, BRISE_IN = 1.2;
+const NEG = ['tor', 'brn', 'frz', 'weak'];   // Brisé (weak) réunit les anciens Affaibli et Fissuré   // statuts négatifs : un seul à la fois (le Sonné, lui, se cumule)
 const hexR = r => (hexG() ? Math.max(1, r - 1) : r);
 const throwR = c => hexR(c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
 const inZc = (i, x) => !B.zc || B.zc.i !== i || gdist(x, B.zc) <= B.zc.r;
@@ -113,14 +116,14 @@ function bestImpact(i, r) {
 }
 /* Exposé : aucun allié devant lui dans sa colonne. Seuls les héros exposés peuvent être frappés en mêlée, et frapper en mêlée. */
 const gExposed = t => !B.p[t.own].board.some(o => o !== t && alive(o) && sameCol(o, t) && o.y < t.y);
-/* Talents de grille. Bond : les Soutiens et les héros Néon sautent sur n'importe quelle case libre de leur terrain.
-   Télékinésie : les héros Psy déplacent un héros adverse sur la case libre de leur choix (1 Énergie, une fois par tour). */
-const hasBond = u => CARDS[u.id].role === 'S' || CARDS[u.id].ty === 'neon';
-const hasTk = u => CARDS[u.id].ty === 'psy';
+/* Talents de grille. Bond : les héros Néon sautent sur n'importe quelle case libre de leur terrain.
+   (La Télékinésie a été retirée : hasTk est toujours faux, son code reste inactif.) */
+const hasBond = u => CARDS[u.id].ty === 'neon';
+const hasTk = u => false;
 const TK_COST = 1;
-/* Se déplacer : cogneurs et héros avec Célérité d'une case (haut, bas, gauche, droite), héros avec Bond sur n'importe quelle case libre.
-   Une fois par tour, sans Énergie. */
-const mobile = u => CARDS[u.id].role === 'C' || !!u.c || hasBond(u);
+/* Se déplacer : seuls les héros avec Célérité (une case, deux pour la Foudre) et les Néon (Bond) bougent d'eux-mêmes.
+   Une fois par tour, sans Énergie. Les attaques de charge font aussi avancer l'attaquant. */
+const mobile = u => !!u.c || hasBond(u);
 const canWalk = u => !!B.grid && alive(u) && mobile(u) && !u.walked && !u.stun && !u.frz;
 /* Survitesse : les héros Foudre qui se déplacent vont jusqu’à 2 cases. */
 const walkCells = u => (hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = gdist(c, u); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }));
@@ -148,7 +151,7 @@ function walkWhyNot(i, u) {
   if (!B.grid) return 'Pas de grille';
   if (B.over) return 'Le combat est terminé';
   if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
-  if (!mobile(u)) return 'Seuls les cogneurs, les héros avec Célérité et ceux avec Bond se déplacent';
+  if (!mobile(u)) return 'Seuls les héros avec Célérité et les Néon (Bond) se déplacent';
   if (u.walked) return 'Déjà déplacé ce tour';
   if (u.stun || u.frz) return u.stun ? 'Sonné : il ne bouge pas' : 'Gelé : il ne bouge pas';
   if (!walkCells(u).length) return 'Aucune case libre à côté';
@@ -229,7 +232,7 @@ const G = {
     if (!t) return 0;
     if (t.isChef) return G.dmg(t, n);
     if (!alive(t)) return 0;
-    return G.dmg(t, Math.max(1, Math.round(n * typeMult(ty || 'neutre', utype(t)) * (t.vuln ? 1.3 : 1))));
+    return G.dmg(t, Math.max(1, Math.round(n * typeMult(ty || 'neutre', utype(t)) * (t.weak ? BRISE_IN : 1))));
   },
   lose(t, n) { if (!t || n <= 0 || t.hp <= 0) return; t.hp -= n; ev('dmg', t.uid, n); },
   heal(t, n) {
@@ -244,7 +247,7 @@ const G = {
     ev('txt', t.uid, [a ? '+' + a + ' ATQ' : '', d ? '+' + d + ' TIR' : ''].filter(Boolean).join(' '), 'buff');
   },
   hpmax(t, n) { if (!unitOk(t)) return; t.maxHp += n; t.hp += n; ev('txt', t.uid, '+' + n + ' PV max', 'buff'); },
-  /* Un seul statut négatif à la fois (Tourment, Brûlure, Gelé, Affaibli, Fissuré) : le nouveau remplace l'ancien. Le Sonné se cumule avec eux. */
+  /* Un seul statut négatif à la fois (Tourment, Brûlure, Gelé, Brisé) : le nouveau remplace l'ancien. Le Sonné se cumule avec eux. */
   only(t, k) { for (const s of NEG) if (s !== k && t[s]) t[s] = 0; },
   stun(t) { if (!unitOk(t)) return; t.stun = B.turn === t.own ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
   tor(t, n) { if (!unitOk(t)) return; G.only(t, 'tor'); t.tor += n; ev('txt', t.uid, '+' + n + ' Tourment', 'deb'); },
@@ -254,8 +257,8 @@ const G = {
   near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && gdist(o, t) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
   /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
   zone(t, n, ty, f) { if (!unitOk(t)) return; const nb = G.near(t); G.hurt(t, n, ty); nb.forEach(x => G.hurt(x, Math.round(n * f), ty)); },
-  weak(t, n) { if (!unitOk(t)) return; G.only(t, 'weak'); t.weak = Math.max(t.weak, n); ev('txt', t.uid, 'Affaibli', 'deb'); },
-  vuln(t, n) { if (!unitOk(t)) return; G.only(t, 'vuln'); t.vuln = Math.max(t.vuln, n); ev('txt', t.uid, 'Fissuré', 'deb'); },
+  weak(t, n) { if (!unitOk(t)) return; G.only(t, 'weak'); t.weak = Math.max(t.weak, n); t.vuln = 0; ev('txt', t.uid, 'Brisé', 'deb'); },
+  vuln(t, n) { G.weak(t, n); },   // ancien Fissuré : devenu Brisé
   up(t, n) { if (!unitOk(t)) return; t.up = Math.max(t.up, n); ev('txt', t.uid, 'Survolté !', 'buff'); },
   kw(t, k) { if (!unitOk(t)) return; t[k] = 1; if (k === 'c') t.sick = 0; ev('txt', t.uid, KW[k][0], 'buff'); },
   strip(t, all) { if (!unitOk(t)) return; if (t.ar || t.s || (all && t.g)) ev('txt', t.uid, 'Défenses brisées', 'deb'); t.ar = 0; t.s = 0; if (all) t.g = 0; },
@@ -459,13 +462,25 @@ function gridEnd(i) {
 }
 /* Brèche : un cogneur en première ligne dont la colonne d'en face est vide peut frapper le chef adverse (dégâts réduits). */
 const breach = u => !!B.grid && u.y === 0 && !G.foes(u.own).some(o => sameCol(o, u));
+/* Portée sur la grille. Mêlée : au contact seulement. Jets (objets lancés) : 2 cases. Tirs, rayons, sorts et zones : partout.
+   Distance entre deux héros = héros alliés devant l'attaquant + héros alliés devant la cible + 1 (les cases vides ne comptent pas). */
+const THROWS = ['a1', 'a4', 'z1', 'g1', 'g4'], CHARGES = ['a3', 'f6', 'g7'];
+const isThrow = m => THROWS.some(k => MOVES[k] === m), isCharge = m => CHARGES.some(k => MOVES[k] === m);
+const depthOf = t => B.p[t.own].board.filter(o => o !== t && alive(o) && sameCol(o, t) && o.y < t.y).length;
+const reachD = (u, t) => depthOf(u) + depthOf(t) + 1;
+/* Charge : l'attaquant fonce sur la case libre de sa première ligne la plus proche de la cible. */
+function chargeTo(u, t) {
+  if (!B.grid || !t || t.isChef || (u.y === 0 && nearCol(u, t))) return;
+  const c = freeCells(u.own).filter(c => c.y === 0).sort((a, b) => ldiff(a, t) - ldiff(b, t))[0];
+  if (c && (u.y !== 0 || ldiff(c, t) < ldiff(u, t))) { u.x = c.x; u.y = c.y; u.walked = 1; ev('txt', u.uid, 'Charge !', 'buff'); }
+}
 function moveDmg(u, m, t) {
   let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
   d *= gridMul(u, m, t);
   if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
   if (u.up) d *= 1.3;
-  if (u.weak) d *= 0.7;
-  if (t && !t.isChef) { d *= typeMult(m.t, utype(t)); if (t.vuln) d *= 1.3; }
+  if (u.weak) d *= BRISE_OUT;
+  if (t && !t.isChef) { d *= typeMult(m.t, utype(t)); if (t.weak) d *= BRISE_IN; }
   return Math.max(1, Math.round(d));
 }
 /* Face-à-face : chaque héros a en face de lui le héros adverse de la même place (ou le dernier, si l'adversaire en a moins). */
@@ -478,10 +493,11 @@ function moveTargets(i, u, m) {
   if (m.k === 's') return targetsOf(m.tg, i);
   const op = G.foes(i);
   if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
-  if (m.k === 'm' && B.grid) {   // grille : un héros exposé, dans sa colonne ou une colonne voisine (sinon n'importe quel exposé), la Garde d'abord
-    const ex = op.filter(gExposed), near = ex.filter(t => nearCol(t, u)), r = near.length ? near : ex, g = r.filter(x => x.g);
+  if (m.k === 'm' && B.grid) {   // grille : mêlée au contact (héros exposé de la colonne d'en face ou voisine) ; une charge va chercher n'importe quel exposé. La Garde d'abord.
+    const ex = op.filter(gExposed), near = ex.filter(t => nearCol(t, u)), r = isCharge(m) && !near.length ? ex : near, g = r.filter(x => x.g);
     return (g.length ? g : r).concat(breach(u) ? [G.chef(1 - i)] : []);
   }
+  if (isThrow(m) && B.grid) return op.filter(t => reachD(u, t) <= 2 && ldiff(u, t) <= 4);   // jet : 2 cases
   if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; const f = facing(u); return f ? [f] : op; }   // mêlée : la Garde d'abord, sinon le héros d'en face
   return op;
 }
@@ -492,10 +508,10 @@ function moveWhyNot(i, u, m) {
   if (u.stun) return 'Sonné : il passe son tour';
   if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
   if (mcost(u, m) > B.p[i].energy) return u.frz && m.c <= B.p[i].energy ? 'Gelé : cette attaque coûte 1 Énergie de plus' : 'Pas assez d’Énergie';
-  if (B.grid && m.k === 'm' && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
+  if (B.grid && m.k === 'm' && !isCharge(m) && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
   if (m.aoe === 1 && !G.foes(i).length) return 'Aucun héros adverse';
   if (m.ai === 'sum' && G.allies(i).length >= bmax()) return 'Terrain plein';
-  if (needsTarget(m) && !moveTargets(i, u, m).length) return 'Aucune cible valable';
+  if (needsTarget(m) && !moveTargets(i, u, m).length) return B.grid && m.k === 'm' ? 'Trop loin : la mêlée ne touche que le héros au contact' : B.grid && isThrow(m) ? 'Trop loin : un jet porte à 2 cases' : 'Aucune cible valable';
   return '';
 }
 function useMove(i, uid, mid, tuid) {
@@ -504,6 +520,7 @@ function useMove(i, uid, mid, tuid) {
   let t = null;
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
+  if (isCharge(m)) chargeTo(u, t);
   const zl = m.aoe ? zoneOf(i, m, t) : [t];
   B.fc = B.grid && FALL[mid] && t && !t.isChef ? { x: t.x, y: t.y } : null;   // explosion : épicentre pour l'atténuation
   const zs = B.grid && m.aoe && t && typeof zshape(m) === 'number';   // zone ronde : distance de chaque héros touché à l'épicentre, pour l'onde
@@ -714,7 +731,7 @@ function aiCardPlan(i, hi) {
   if (!t) return c.type === 'hero' ? { t: ts[0].uid } : null;
   if (c.type === 'obj') {
     if (c.ai === 'dmg') {
-      const kill = !t.isChef && !t.s && t.hp + t.ar <= n * (t.vuln ? 1.3 : 1), lethal = t.isChef && n >= t.hp + t.ar;
+      const kill = !t.isChef && !t.s && t.hp + t.ar <= n * (t.weak ? BRISE_IN : 1), lethal = t.isChef && n >= t.hp + t.ar;
       if (!kill && !lethal && (t.isChef ? t.hp > 40 && s.hand.length < 6 : tval(t) < 14 && s.hand.length < 6)) return null;
     }
     if (c.ai === 'heal' && t.maxHp - t.hp < k(14)) return null;
@@ -750,11 +767,10 @@ function aiMoveScore(i, u, m, t, rush) {
     }
     return sc + (m.fx ? 1.5 : 0) - cost;
   }
-  const a = m.ai, later = G.allies(i).filter(x => x !== u && canAct(x)).length;
+  const a = m.ai === 'vuln' ? 'weak' : m.ai, later = G.allies(i).filter(x => x !== u && canAct(x)).length;   // Fissuré est devenu Brisé
   if (t && !t.isChef && NEG.includes(a) && NEG.some(s => s !== a && t[s])) return -9 - cost;   // effacerait un autre statut déjà posé
   if (a === 'stun') return (t.stun ? -9 : tval(t) * 0.7) - cost;
   if (a === 'tor') return (t.tor > 4 ? 1 : Math.min(G.sc(u, 12), t.hp)) - cost;
-  if (a === 'vuln') return (t.vuln ? -9 : 3 + later * 3) - cost;
   if (a === 'weak') return (t.weak ? -9 : tval(t) * 0.35) - cost;
   if (a === 'up') return (t.up ? -9 : t === u ? 2 : canAct(t) ? 8 : 4) - cost;
   if (a === 'upself') return (u.up ? -9 : 4.5) - cost;

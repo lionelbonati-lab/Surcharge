@@ -1672,3 +1672,11 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
   .battle.grid .handwrap.gh.peek.shown, .battle.grid .handwrap.gh.mp { height: calc(var(--cs) * 21.5 * .85 + 12px); }
   .battle.grid .handwrap.gh.peek.shown .hand { transform: scale(.85); transform-origin: 50% 0; }
 }
+/* v104 : textes d'effet plus discrets ; cartes en main sans fond animé pendant le combat (des bandes parasites apparaissaient sur certains téléphones) */
+.float.txt { font-size: 1.15rem; -webkit-text-stroke: 4px var(--ink); }
+.float.blk, .float.heal { font-size: 1.45rem; -webkit-text-stroke: 4px var(--ink); }
+.battle .hand .evofx::before, .battle .hand .c-art .holo { animation: none !important; }
+.battle .hand .evofx::before { display: none; }
+.battle .hand .card { contain: paint; }
+/* v104 : sur le plateau, plus de liseré doré rectangulaire (ancien cadre carré) autour des héros légendaires */
+.unit .fig.figimg.rL, .pface .fig.figimg.rL, .u-port .fig.figimg.rL { outline: none; box-shadow: none; }

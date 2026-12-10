@@ -15,7 +15,7 @@ hero('forteresse', 'Forteresse Vivante', 'acier', 'E', 6, 90, 10, 5, 'G', 'brasi
   k => `Fin de tour : vos héros gagnent ${k(3)} Armure.`, { kw: 'g', end: (G, u) => G.allies(u.own).forEach(m => G.ar(m, G.sc(u, 3))) });
 // Le Cercle Onirique
 hero('somnambule', 'Somnambule', 'psy', 'C', 2, 30, 5, 9, 'T', 'neon', { c: '#e9e2cf', hood: '#5a3fa8', skin: '#c3cfc7', eye: '#b98cff', emblem: 'spiral', ec: '#5a3fa8' },
-  'Frappe : Affaiblit la cible (1 tour).', { hit: (G, u, t) => { if (onlyHero(t)) G.weak(t, 1); } });
+  'Frappe : Brise la cible (1 tour).', { hit: (G, u, t) => { if (onlyHero(t)) G.weak(t, 1); } });
 hero('tisseuse', 'Tisseuse de Rêves', 'psy', 'L', 7, 76, 9, 15, 'S', 'acier', { w: 46, c: '#2a1050', cape: '#b98cff', hair: '#e9e2cf', skin: '#d9e3ea', third: '#ff4fd8', eye: '#ff4fd8', emblem: 'eye', ec: '#ff4fd8', crown: '#b98cff' },
   k => `${PASSIF}les héros adverses ont −${k(3)} ATQ. Fin de tour : ${k(4)} Tourment à chaque héros adverse.`, { aura: { fatq: -3 }, end: (G, u) => G.foes(u.own).forEach(f => G.tor(f, G.sc(u, 4))) });
 // Le Syndicat Néon

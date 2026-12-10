@@ -51,8 +51,7 @@ const KW = {
 const STATUS = {
   stun: ['Sonné', 'Ne peut pas attaquer à son prochain tour.', 'spiral', '#ffd21f'],
   tor: ['Tourment', 'Subit autant de dégâts à la fin de son tour (l’Armure protège), puis le Tourment baisse d’un tiers.', 'skull', '#b98cff'],
-  weak: ['Affaibli', 'Inflige 30 % de dégâts en moins.', 'down', '#9aa3b5'],
-  vuln: ['Fissuré', 'Subit 30 % de dégâts en plus.', 'target', '#ff8a3d'],
+  weak: ['Brisé', 'Inflige 20 % de dégâts en moins et en subit 20 % de plus.', 'down', '#ff8a3d'],
   up: ['Survolté', 'Inflige 30 % de dégâts en plus.', 'up', '#6df09a'],
   ar: ['Armure', 'Absorbe les dégâts avant les PV.', 'wall', '#7cc8ff'],
   brn: ['Brûlure', 'Subit autant de dégâts à la fin de son tour, même sous Armure, puis la Brûlure baisse d’un tiers.', 'flame', '#ff5a36'],
@@ -98,14 +97,14 @@ mv('a2', 'Blindage', 'acier', 's', 1, 0, { tg: 'allyUnit', ai: 'ar', txt: k => `
 mv('a3', 'Charge Blindée', 'acier', 'm', 1, 12, { txt: k => `Gagne ${k(8)} Armure.`, fx: (G, u) => G.ar(u, G.sc(u, 8)) });
 mv('a4', 'Tir de Rivet', 'acier', 'd', 1, 10);
 mv('a5', 'Provocation', 'acier', 's', 1, 0, { tg: 'self', ai: 'garde', txt: k => `Gagne Garde et ${k(8)} Armure.`, fx: (G, u) => { G.kw(u, 'g'); G.ar(u, G.sc(u, 8)); } });
-mv('a6', 'Marteau-Pilon', 'acier', 'm', 2, 18, { txt: 'Fissure la cible (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
+mv('a6', 'Marteau-Pilon', 'acier', 'm', 2, 18, { txt: 'Brise la cible (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
 mv('a7', 'Mitraille', 'acier', 'd', 2, 8, { aoe: 1, txt: 'Touche tous les héros adverses.' });
 mv('a8', 'Séisme d’Acier', 'acier', 'm', 3, 22, { spl: 0.5, txt: 'Sonne la cible. Éclats : ses voisins subissent la moitié des dégâts.', fx: (G, u, t) => G.stun(t) });
 // Psy
 mv('p0', 'Gifle Mentale', 'psy', 'm', 0, 7);
 mv('p1', 'Onde Psy', 'psy', 'd', 0, 7);
 mv('p2', 'Cauchemar', 'psy', 's', 1, 0, { tg: 'foeUnit', ai: 'tor', txt: k => `Applique ${k(8)} Tourment.`, fx: (G, u, t) => G.tor(t, G.sc(u, 8)) });
-mv('p3', 'Choc Mental', 'psy', 'm', 1, 12, { txt: 'Affaiblit la cible (1 tour).', fx: (G, u, t) => G.weak(t, 1) });
+mv('p3', 'Choc Mental', 'psy', 'm', 1, 12, { txt: 'Brise la cible (1 tour).', fx: (G, u, t) => G.weak(t, 1) });
 mv('p4', 'Rayon Psy', 'psy', 'd', 1, 11);
 mv('p5', 'Hypnose', 'psy', 's', 3, 0, { tg: 'foeUnit', ai: 'stun', txt: 'Sonne un héros adverse.', fx: (G, u, t) => G.stun(t) });
 mv('p6', 'Drain Psychique', 'psy', 'd', 2, 14, { txt: 'Soigne l’attaquant des dégâts infligés.', fx: (G, u, t, d) => G.heal(u, d) });
@@ -114,7 +113,7 @@ mv('p8', 'Emprise Totale', 'psy', 'd', 3, 22, { txt: k => `Applique ${k(8)} Tour
 // Néon
 mv('n0', 'Coup de Matraque', 'neon', 'm', 0, 8);
 mv('n1', 'Tir Laser', 'neon', 'd', 0, 6);
-mv('n2', 'Piratage', 'neon', 's', 1, 0, { tg: 'foeUnit', ai: 'vuln', txt: 'Fissure un héros adverse (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
+mv('n2', 'Piratage', 'neon', 's', 1, 0, { tg: 'foeUnit', ai: 'weak', txt: 'Brise un héros adverse (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
 mv('n3', 'Lame Néon', 'neon', 'm', 1, 13);
 mv('n4', 'Rayon Néon', 'neon', 'd', 1, 11);
 mv('n5', 'Appel de Drone', 'neon', 's', 2, 0, { tg: 'none', ai: 'sum', txt: 'Invoque un Drone.', fx: (G, u) => G.sum(u.own, 'drone') });
@@ -224,12 +223,12 @@ obj('plastron', 'Plastron', 'acier', 'C', 1, 'shield', k => `Votre chef ou un h�
 obj('rivets', 'Pluie de Rivets', 'acier', 'R', 3, 'wall', k => `Inflige ${k(10)} dégâts Acier à tous les héros adverses.`, (G, k, t, i) => G.foes(i).forEach(u => G.hurt(u, k(10), 'acier')), { aiok: (G, i) => G.foes(i).length >= 2 });
 
 // Le Cercle Onirique
-hero('apprentie', 'Apprentie Télépathe', 'psy', 'C', 1, 26, 5, 10, 'T', 'neon', { c: '#b98cff', hair: '#ff4fa3', skin: '#f0c8a0', emblem: 'eye', ec: '#ffffff', grin: 1 }, 'Entrée : Affaiblit un héros adverse (2 tours).', { target: 'foeUnit', ai: 'weak', enter: (G, u, t) => G.weak(t, 2) });
+hero('apprentie', 'Apprentie Télépathe', 'psy', 'C', 1, 26, 5, 10, 'T', 'neon', { c: '#b98cff', hair: '#ff4fa3', skin: '#f0c8a0', emblem: 'eye', ec: '#ffffff', grin: 1 }, 'Entrée : Brise un héros adverse (2 tours).', { target: 'foeUnit', ai: 'weak', enter: (G, u, t) => G.weak(t, 2) });
 hero('marchand', 'Marchand de Sable', 'psy', 'C', 3, 42, 8, 11, 'S', 'foudre', { w: 44, c: '#3a2a6b', hood: '#5a3fa8', skin: '#e9c3a5', eye: '#ffd21f', emblem: 'hourglass', ec: '#ffd21f' }, 'Entrée : Sonne un héros adverse.', { target: 'foeUnit', ai: 'stun', enter: (G, u, t) => G.stun(t) });
 hero('oracle', 'Oracle', 'psy', 'C', 2, 32, 5, 10, 'S', 'acier', { c: '#6ef3ff', hair: '#ffffff', skin: '#8d5a3c', third: '#ff4fa3', emblem: 'star', ec: '#8a3ffc' }, 'Entrée : piochez 1 carte.', { enter: (G, u) => G.draw(u.own, 1) });
 hero('cauchemar', 'Cauchemar Ambulant', 'psy', 'R', 3, 44, 12, 7, 'C', 'neon', { w: 48, c: '#1d0d33', full: 1, hc: '#0b0b12', eye: '#ff4fa3', horns: '#8a3ffc', emblem: 'skull', ec: '#ff4fa3', grin: 1 }, k => `Frappe : applique ${k(6)} Tourment au héros frappé.`, { hit: (G, u, t) => { if (t && !t.isChef) G.tor(t, G.sc(u, 6)); } });
 hero('miroir', 'Dame Miroir', 'psy', 'R', 4, 50, 7, 11, 'T', 'acier', { c: '#d9e3ea', cape: '#6ef3ff', hair: '#b98cff', maskc: '#ffffff', skin: '#f6d7bd', emblem: 'hex', ec: '#6ef3ff' }, '', { kw: 's' });
-hero('insomnie', 'Insomnie', 'psy', 'R', 2, 34, 6, 9, 'T', 'foudre', { c: '#23232e', hair: '#8a3ffc', skin: '#cfe0c8', eye: '#ff4fa3', emblem: 'eye', ec: '#ff4fa3' }, 'Fin de tour : Affaiblit le héros adverse le plus dangereux qui n’a pas encore de statut (1 tour).', { end: (G, u) => { const f = strongest(G.foes(u.own).filter(x => !NEG.some(s => x[s]))); if (f) G.weak(f, 1); } });
+hero('insomnie', 'Insomnie', 'psy', 'R', 2, 34, 6, 9, 'T', 'foudre', { c: '#23232e', hair: '#8a3ffc', skin: '#cfe0c8', eye: '#ff4fa3', emblem: 'eye', ec: '#ff4fa3' }, 'Fin de tour : Brise le héros adverse le plus dangereux qui n’a pas encore de statut (1 tour).', { end: (G, u) => { const f = strongest(G.foes(u.own).filter(x => !NEG.some(s => x[s]))); if (f) G.weak(f, 1); } });
 hero('hypno', 'Hypnotiseur', 'psy', 'R', 5, 54, 8, 12, 'S', 'neon', { w: 44, c: '#8a3ffc', hat: '#16131f', skin: '#d6a27e', cyclops: 1, eye: '#6ef3ff', emblem: 'echo', ec: '#6ef3ff', mouth: 0 }, 'Entrée : renvoie un héros adverse dans la main de son chef.', { target: 'foeUnit', ai: 'bounce', enter: (G, u, t) => G.bounce(t) });
 hero('morphee', 'Morphée', 'psy', 'L', 7, 76, 9, 15, 'T', 'foudre', { w: 48, c: '#3a2a6b', cape: '#b98cff', hair: '#e9f7ff', skin: '#c3cfc7', crown: '#6ef3ff', third: '#ffd21f', eye: '#6ef3ff', emblem: 'star', ec: '#ffd21f' }, 'Entrée : Sonne tous les héros adverses.', { enter: (G, u) => G.foes(u.own).forEach(f => G.stun(f)) });
 obj('migraine', 'Migraine', 'psy', 'C', 1, 'spiral', k => `Applique ${k(12)} Tourment à un héros adverse.`, (G, k, t) => G.tor(t, k(12)), { target: 'foeUnit', ai: 'tor' });
@@ -255,7 +254,7 @@ hero('spectre', 'Spectre', 'neutre', 'E', 4, 38, 13, 9, 'C', 'neon', { c: '#aebb
 obj('grappin', 'Grappin', 'neutre', 'C', 2, 'blade', () => 'Piochez 2 cartes.', (G, k, t, i) => G.draw(i, 2), { aiok: (G, i) => G.handSize(i) <= 5 });
 obj('serum', 'Sérum', 'neutre', 'C', 1, 'plus', k => `Soigne ${k(22)} PV à votre chef ou à un héros allié.`, (G, k, t) => G.heal(t, k(22)), { target: 'ally', ai: 'heal' });
 obj('grenade', 'Grenade', 'neutre', 'C', 3, 'flame', k => `Inflige ${k(20)} dégâts à un héros adverse.`, (G, k, t) => G.hurt(t, k(20), 'neutre'), { target: 'foeUnit', ai: 'dmg', an: 20 });
-obj('remontant', 'Remontant', 'neutre', 'C', 1, 'heart', k => `Retire Sonné, Tourment, Affaibli et Fissuré d’un héros allié, et le soigne de ${k(10)} PV.`, (G, k, t) => { G.cleanse(t); G.heal(t, k(10)); }, { target: 'allyUnit', ai: 'cleanse' });
+obj('remontant', 'Remontant', 'neutre', 'C', 1, 'heart', k => `Retire Sonné, Tourment et Brisé d’un héros allié, et le soigne de ${k(10)} PV.`, (G, k, t) => { G.cleanse(t); G.heal(t, k(10)); }, { target: 'allyUnit', ai: 'cleanse' });
 obj('gants', 'Gants de Choc', 'neutre', 'C', 2, 'fist', () => 'Équipement : un héros allié gagne définitivement +3 ATQ.', (G, k, t) => G.stat(t, 3, 0), { target: 'allyUnit', ai: 'eqm' });
 obj('lunette', 'Lunette de Visée', 'neutre', 'C', 2, 'target', () => 'Équipement : un héros allié gagne définitivement +3 TIR.', (G, k, t) => G.stat(t, 0, 3), { target: 'allyUnit', ai: 'eqd' });
 obj('gilet', 'Gilet Renforcé', 'neutre', 'R', 2, 'wall', k => `Équipement : un héros allié gagne +${k(15)} PV max.`, (G, k, t) => G.hpmax(t, k(15)), { target: 'allyUnit', ai: 'ar' });
@@ -282,7 +281,7 @@ obj('amnesie', 'Amnésie', 'psy', 'R', 2, 'question', () => 'Un héros adverse p
 hero('receleur', 'Receleur', 'neon', 'R', 2, 32, 9, 7, 'C', 'psy', { c: '#5a2d0c', hat: '#23232e', skin: '#e9c3a5', eye: '#ffd21f', emblem: 'coin', ec: '#ffd21f', grin: 1 }, 'Entrée : gagnez 1 Énergie ce tour.', { enter: (G, u) => G.energy(u.own, 1) });
 hero('fusible', 'Fusible', 'foudre', 'C', 1, 22, 10, 6, 'C', 'acier', { c: '#ffd21f', full: 1, hc: '#16131f', cyclops: 1, eye: '#ffd21f', emblem: 'bolt', ec: '#16131f', mouth: 0 }, k => `Dernier mot : inflige ${k(10)} dégâts Foudre à un héros adverse au hasard.`, { death: (G, u) => G.hurt(G.rnd(G.foes(u.own)), G.sc(u, 10), 'foudre') });
 hero('vaillant', 'Cœur Vaillant', 'acier', 'E', 5, 70, 12, 7, 'G', 'psy', { w: 52, c: '#e8392f', cape: '#ffffff', full: 1, hc: '#aab4c4', visor: 1, eye: '#e8392f', emblem: 'heart', ec: '#ffffff', mouth: 0 }, k => `Entrée : soigne ${k(15)} PV à votre chef.`, { kw: 'g', enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 15)) });
-hero('cupidon', 'Cupidon Noir', 'psy', 'E', 4, 44, 8, 12, 'T', 'foudre', { c: '#16131f', cape: '#ff4fa3', hair: '#ff4fa3', skin: '#f6d7bd', maskc: '#16131f', emblem: 'heart', ec: '#ff4fa3', grin: 1 }, 'Entrée : un héros adverse devient Fissuré (3 tours).', { target: 'foeUnit', ai: 'vuln', enter: (G, u, t) => G.vuln(t, 3) });
+hero('cupidon', 'Cupidon Noir', 'psy', 'E', 4, 44, 8, 12, 'T', 'foudre', { c: '#16131f', cape: '#ff4fa3', hair: '#ff4fa3', skin: '#f6d7bd', maskc: '#16131f', emblem: 'heart', ec: '#ff4fa3', grin: 1 }, 'Entrée : un héros adverse devient Brisé (3 tours).', { target: 'foeUnit', ai: 'vuln', enter: (G, u, t) => G.vuln(t, 3) });
 obj('contrebande', 'Contrebande', 'neon', 'R', 2, 'lock', k => `Piochez 3 cartes. Votre chef perd ${k(6)} PV.`, (G, k, t, i) => { G.draw(i, 3); G.lose(G.chef(i), k(6)); }, { aiok: (G, i) => G.handSize(i) <= 4 && G.chef(i).hp > 30 });
 obj('giboulee', 'Giboulée', 'foudre', 'E', 4, 'wave', k => `Inflige 6 fois ${k(5)} dégâts Foudre, répartis au hasard entre les ennemis.`, (G, k, t, i) => { for (let j = 0; j < 6; j++) G.hurt(G.rnd(G.enemies(i)), k(5), 'foudre'); });
 hero('paratonnerre', 'Paratonnerre', 'acier', 'R', 3, 50, 7, 6, 'G', 'foudre', { w: 50, c: '#5d6778', full: 1, hc: '#8d99ae', cyclops: 1, eye: '#6ef3ff', horns: '#ffd21f', emblem: 'bolt', ec: '#6ef3ff', mouth: 0 }, '', { kw: 'gs' });

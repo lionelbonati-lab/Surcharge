@@ -106,7 +106,7 @@ function chipsHTML(u) {
   if (u.stun) h += chip('stun');
   if (u.tor) h += chip('tor', u.tor);
   if (u.weak) h += chip('weak');
-  if (u.vuln) h += chip('vuln');
+  // (Fissuré a rejoint Brisé)
   if (u.up) h += chip('up');
   if (u.brn) h += chip('brn', u.brn);
   if (u.frz) h += chip('frz');
@@ -123,8 +123,8 @@ function fxHTML(u) {
   if (u.s) h += L('fx-field');
   if (u.g) h += L('fx-guard');
   if (u.up) h += L('fx-up', 5);
-  if (u.weak) h += L('fx-weak', 4);
-  if (u.vuln) h += `<span class="fx fx-vuln"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M52 8L46 30 58 38 40 56 54 64 44 92M46 30L26 26M58 38L80 30M40 56L18 62M54 64L78 74" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-linejoin="round"/><path d="M52 8L46 30 58 38 40 56 54 64 44 92" fill="none" stroke="#fff" stroke-width="1"/></svg></span>`;
+  // Brisé : la silhouette se fissure
+  if (u.weak) h += `<span class="fx fx-vuln"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M52 8L46 30 58 38 40 56 54 64 44 92M46 30L26 26M58 38L80 30M40 56L18 62M54 64L78 74" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-linejoin="round"/><path d="M52 8L46 30 58 38 40 56 54 64 44 92" fill="none" stroke="#fff" stroke-width="1"/></svg></span>`;
   if (u.tor) h += L('fx-tor', 5);
   if (u.c) h += L('fx-haste', 4);
   if (u.d) h += L('fx-double', 2);
@@ -154,7 +154,7 @@ const ZAP_ARCS = (() => {
 function statusText(u) {
   const out = [];
   for (const k of 'gcds') if (u[k]) out.push(KW[k][0]);
-  for (const k of ['stun', 'tor', 'weak', 'vuln', 'up', 'brn', 'frz']) if (u[k]) out.push(STATUS[k][0] + (k === 'tor' || k === 'brn' ? ' ' + u[k] : ''));
+  for (const k of ['stun', 'tor', 'weak', 'up', 'brn', 'frz']) if (u[k]) out.push(STATUS[k][0] + (k === 'tor' || k === 'brn' ? ' ' + u[k] : ''));
   if (u.ar) out.push('Armure ' + u.ar);
   if (u.mute) out.push('Talent annulé');
   if (u.sick && !u.stun && !u.c) out.push('Arrive tout juste : attaque au prochain tour');
@@ -334,19 +334,26 @@ SCR.battle = el => {
 /* ---------- Effets ---------- */
 function snap() { $$('[data-uid]', SCREEN).forEach(el => { const r = el.getBoundingClientRect(); if (r.width) RECT[el.dataset.uid] = { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; }); }
 const at = uid => RECT[uid] || { x: innerWidth / 2, y: innerHeight / 2, h: 60 };
-/* Textes flottants : chaque nouveau texte sur un même héros prend la ligne libre suivante (ils ne se chevauchent plus)
-   et reste un peu plus longtemps à l'écran. Les noms d'attaque et effets montent, les dégâts descendent. */
-const FLOATS = {};
+/* Textes flottants : chacun cherche une place libre (aucun chevauchement entre héros voisins) ; au-delà de 7 textes à l'écran, les effets secondaires sont regroupés. */
+const FLOATS = {}, FLIVE = [];
 function floatAt(uid, text, cls) {
-  const p = at(uid), d = document.createElement('div'), now = performance.now(), life = 1300 / SPD();
-  const txt = cls.startsWith('txt'), key = uid + (txt ? 't' : 'd');
-  const used = (FLOATS[key] || []).filter(x => x.end > now), taken = new Set(used.map(x => x.slot));
-  let slot = 0; while (taken.has(slot)) slot++;
-  used.push({ slot, end: now + life * .55 }); FLOATS[key] = used;
-  d.className = 'float ' + cls; d.textContent = text;
-  d.style.left = clamp(p.x + (slot % 2 ? 14 : -6) + (Math.random() * 8 - 4), 70, innerWidth - 70) + 'px';
-  d.style.top = (txt ? p.y - p.h * 0.62 - slot * 25 : p.y + p.h * 0.05 + slot * 40) + 'px';
-  FXL.appendChild(d); setTimeout(() => d.remove(), life);
+  const p = at(uid), now = performance.now(), life = 1300 / SPD(), txt = cls.startsWith('txt');
+  for (let k = FLIVE.length - 1; k >= 0; k--) if (FLIVE[k].end < now) FLIVE.splice(k, 1);
+  const dmg = /dmg|heal/.test(cls);
+  if (!dmg && FLIVE.some(f => f.t === text && f.end > now + life * .2 && Math.abs(f.y - p.y) < p.h * 1.6)) {   // même effet sur toute l'équipe : un seul texte, avec le nombre de héros touchés
+    const f = FLIVE.find(f => f.t === text && f.end > now + life * .2); if (f && f.el) { f.el.dataset.n = (+f.el.dataset.n || 1) + 1; f.el.textContent = text + ' ×' + f.el.dataset.n; } return;
+  }
+  if (!dmg && FLIVE.length >= 7) return;
+  const d = document.createElement('div');
+  d.className = 'float ' + cls; d.textContent = text; d.style.visibility = 'hidden';
+  FXL.appendChild(d);
+  const w = d.offsetWidth, h = d.offsetHeight * .8;
+  let x = clamp(p.x, w / 2 + 6, innerWidth - w / 2 - 6), y = txt ? p.y - p.h * 0.6 : p.y + p.h * 0.05;
+  const hit = (x, y) => FLIVE.some(f => Math.abs(f.x - x) < (f.w + w) / 2 && Math.abs(f.y - y) < (f.h + h) / 2);
+  for (let k = 0; k < 6 && hit(x, y); k++) y += (txt ? -1 : 1) * h;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.visibility = '';
+  FLIVE.push({ x, y, w, h, t: text, el: d, end: now + life * .6 });
+  setTimeout(() => d.remove(), life);
 }
 /* Bulle d'onomatopée : au-dessus de la tête ; si une autre bulle est encore là, la suivante se décale sur le côté. */
 const BURSTS = {};
@@ -985,9 +992,9 @@ function settle() {
   META.sh += r.sh; META.bo += r.bo;
   if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) r.unlock = (r.unlock ? r.unlock + ' ' : '') + `Équipement trouvé : ${ITEMS[x].n} ! Équipe-le depuis la fiche d’un héros.`; }
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
-  const inDeck = new Set(info.deck);
-  for (const id in META.hl) { const up = addXp(id, inDeck.has(id) ? r.xp : Math.round(r.xp / 2)); if (up && (inDeck.has(id) || up.learned.length)) r.ups.push(up); }
-  r.ups.sort((a, b) => (inDeck.has(b.id) ? 1 : 0) - (inDeck.has(a.id) ? 1 : 0) || b.learned.length - a.learned.length);
+  const mi = B.me || 0, inDeck = new Set(Object.keys((B.seen && B.seen[mi]) || {}).concat(B.p[mi].board.map(u => u.id)));   // seuls les héros entrés en jeu progressent
+  for (const id of inDeck) { const up = META.hl[id] && addXp(id, r.xp); if (up) r.ups.push(up); }
+  r.ups.sort((a, b) => b.learned.length - a.learned.length);
   save();
   return r;
 }
