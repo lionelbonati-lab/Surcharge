@@ -370,7 +370,6 @@ claude-share { display: inline-flex; }
 .code { width: 5.2em; text-align: center; text-transform: uppercase; letter-spacing: .2em; font-family: var(--font-display); font-size: 1.3rem; }
 
 /* Cartes : héros et objets */
-.card.hero .c-art { height: 6.4em; }
 .c-art .fig { height: 8.7em; width: auto; align-self: start; margin-top: -1.15em; filter: drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
 .card.hero .c-art::before { content: ""; position: absolute; inset: -40%; z-index: 0; pointer-events: none; background: repeating-conic-gradient(from 0deg at 50% 42%, rgba(255, 255, 255, .42) 0 7deg, transparent 7deg 18deg); }
 .card.hero .c-art::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .55), transparent 55%), linear-gradient(transparent 70%, rgba(22, 19, 31, .28)); }
@@ -1234,8 +1233,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* Fenêtre du héros agrandie : on voit plus de l'illustration. */
 .c-artw { position: relative; flex: none; display: block; margin: .55em .65em 0; }
 .c-artw > .c-art { margin: 0; }
-.card.hero .c-art { height: 9.6em; }
-.card.hero.tl .c-art { height: 8em; }
 .c-art .fig.figimg { height: 100%; }
 .c-art .fig2 { height: 12.4em; margin-top: -.5em; }
 
@@ -1284,3 +1281,21 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .caption.fincap.f2 { background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); }
 .caption.fincap.f3 { background: linear-gradient(90deg, #ffd21f, #ff4fd8, #2bc3ff); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .card.fin2, .card.fin3, .finfx b { animation: none !important; } .finfx b { opacity: .8; } }
+/* Carte « grand héros » : le cadre ne garde que le nom, l'illustration et les stats (posées sur l'image) ;
+   le texte sort de la carte et se pose dessous, dans un récitatif de BD. L'encombrement total reste 21,5em. */
+.card { height: 16.6em; margin-bottom: 4.9em; }
+.c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .55em; }
+.c-artw > .c-art { height: 100%; }
+.card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: .75em; margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
+.card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
+.c-fin { bottom: 4.05em; }
+.card .c-text, .card.hero .c-text, .card .c-text.long { position: absolute; z-index: 3; left: .15em; right: .15em; top: calc(100% - .1em); height: 4.9em; padding: .2em .45em; font-size: 1em !important; line-height: 1;
+  background: #fff6c9; border: .2em solid var(--ink); border-radius: .2em; box-shadow: .28em .28em 0 rgba(0, 0, 0, .55); transform: rotate(-.7deg); }
+.c-text > span { font-size: 1.16em; line-height: 1.05; }
+.c-text.long > span { font-size: 1.02em; }
+.c-text.xl > span { font-size: .93em; }
+.card::after { z-index: 4; bottom: -5.05em; left: auto; right: .5em; }
+.card.off .c-text { filter: grayscale(.6); opacity: .85; }
+/* Héros détouré (illus/<id>-detoure.png) : posé sur le fond de rareté dessiné par la carte. */
+.c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 112%; height: auto; top: -.4em; margin: 0; object-fit: initial; }
+.card.pop .c-art .fig.figcut { top: var(--pt); }

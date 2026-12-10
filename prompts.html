@@ -90,7 +90,8 @@ function render() {
       <div class="meta"><b>${escP(c.name)}</b><span class="tag">${escP(fac)}</span><span class="tag r-${c.rar}">${RNAME[c.rar] || c.rar}</span><span class="tag">${escP(c.ty)}</span>${done ? '<span class="tag ok">illustré</span>' : ''}
       <span>fichier : <code>${ILLUS[c.id] || file(c)}</code></span><button data-id="${c.id}">Copier le prompt</button></div>
       <textarea readonly id="p-${c.id}">${escP(PROMPTS.prompt(c))}</textarea>
-      <details class="var"><summary>Variante ${PROMPTS.palName(c)} (finition rare) · fichier <code>${c.id}-variante.jpg</code>${ILLUS_ALT[c.id] ? ' · faite' : ''}</summary><p class="vnote">Dans ChatGPT, joins l'illustration normale du héros puis colle ce texte.</p><button data-id="v-${c.id}">Copier le prompt</button><textarea readonly id="p-v-${c.id}">${escP(PROMPTS.variant(c))}</textarea></details></div></div>`;
+      <details class="var"><summary>Variante ${PROMPTS.palName(c)} (finition rare) · fichier <code>${c.id}-variante.jpg</code>${ILLUS_ALT[c.id] ? ' · faite' : ''}</summary><p class="vnote">Dans ChatGPT, joins l'illustration normale du héros puis colle ce texte.</p><button data-id="v-${c.id}">Copier le prompt</button><textarea readonly id="p-v-${c.id}">${escP(PROMPTS.variant(c))}</textarea></details>
+      <details class="var"><summary>Détouré (sans fond, pour sortir de la carte) · fichier <code>${c.id}-detoure.png</code>${ILLUS_CUT[c.id] ? ' · fait' : ''}</summary><p class="vnote">Dans ChatGPT, joins l'illustration (ou la variante) du héros puis colle ce texte.</p><button data-id="c-${c.id}">Copier le prompt</button><textarea readonly id="p-c-${c.id}">${escP(PROMPTS.cutout(c))}</textarea></details></div></div>`;
   }).join('');
 }
 document.addEventListener('click', e => {

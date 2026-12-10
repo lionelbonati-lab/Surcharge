@@ -213,14 +213,14 @@ function cardHTML(id, o) {
   const txt = [kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : '');
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
-  const fin = hero ? (o.fin !== undefined ? o.fin : finOf(id)) : 0, art = hero ? heroArt(c, lv) : null;
+  const fin = hero ? (o.fin !== undefined ? o.fin : finOf(id)) : 0, art = hero ? Object.assign(heroArt(c, lv), { cut: 1 }) : null;
   if (hero && o.fin !== undefined) art.alt = fin >= 2 ? altIdx(id) : -1;
   return `<${tag} class="card rar-${c.rar}${fin ? ' fin' + fin : ''}${fin === 1 || fin === 3 ? ' pop' : ''}${hero && txt.replace(/<[^>]+>/g, '').length > 75 ? ' tl' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>${RSTARS[c.rar] ? `<span class="c-rar" title="${RAR[c.rar].n}">${RSTARS[c.rar]}</span>` : ''}
     <span class="c-name${c.name.length > 18 ? ' long xlong' : c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
-    <span class="c-artw"><span class="c-art">${hero ? figure(art) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || fin >= 2 ? '<i class="holo"></i>' : ''}${fin >= 2 ? '<i class="finfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : ''}${fin ? `<span class="c-fin" title="Finition rare">✦ ${finName(id, fin)}</span>` : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>${fin === 1 || fin === 3 ? `<span class="c-pop ${!art.vector && typeof ILLUS !== 'undefined' && ILLUS[id] ? 'img' : 'vec'}" aria-hidden="true"><span class="c-popin">${figure(Object.assign({}, art))}</span></span>` : ''}</span>
+    <span class="c-artw"><span class="c-art">${hero ? figure(art) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || fin >= 2 ? '<i class="holo"></i>' : ''}${fin >= 2 ? '<i class="finfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : ''}${fin ? `<span class="c-fin" title="Finition rare">✦ ${finName(id, fin)}</span>` : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>${fin === 1 || fin === 3 ? `<span class="c-pop ${(() => { const pk = illusPick(art); return pk && !pk.cut ? 'img' : 'vec'; })()}" aria-hidden="true"><span class="c-popin">${figure(Object.assign({}, art))}</span></span>` : ''}</span>
     ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
-    <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>
+    <span class="c-text${txt.replace(/<[^>]+>/g, '').length > 96 ? ' long xl' : txt.replace(/<[^>]+>/g, '').length > 68 ? ' long' : ''}"><span>${txt}</span></span>
     ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}
   </${tag}>`;
 }
@@ -742,12 +742,15 @@ Object.assign(ACT, {
   /* Prompt d'illustration du héros, à copier dans un générateur d'images. */
   hprompt: el => {
     const id = el.dataset.id, c = CARDS[id]; if (!c) return;
-    const v = !!el.dataset.v, pal = PROMPTS.palName(c);
+    const v = el.dataset.v || '', pal = PROMPTS.palName(c), CUT = typeof ILLUS_CUT !== 'undefined' ? ILLUS_CUT : {};
+    const tab = (k, t) => `<button class="pill${v === k ? ' on' : ''}" data-act="hprompt" data-id="${id}"${k ? ` data-v="${k}"` : ''}>${t}</button>`;
+    const note = { '': `Colle ce texte dans ton générateur d'images (format vertical 4:5), puis envoie l'image à Claude. Nom de fichier : <b>${id}.jpg</b>${ILLUS[id] ? ' · déjà illustré' : ''}.`,
+      '1': `Dans ChatGPT, joins l'illustration normale de ${esc(c.name)} et colle ce texte. Nom de fichier : <b>${id}-variante.jpg</b>${typeof ILLUS_ALT !== 'undefined' && ILLUS_ALT[id] ? ' · déjà faite' : ''}.`,
+      cut: `Dans ChatGPT, joins l'illustration de ${esc(c.name)} (ou sa variante) et colle ce texte : tu obtiens le héros sans fond, qui pourra sortir de la carte. Nom de fichier : <b>${id}-detoure.png</b>${CUT[id] ? ' · déjà fait' : ''} (ou <b>${id}-variante-detoure.png</b>${CUT[id + '-variante'] ? ' · déjà fait' : ''}).` }[v];
     openModal(`${mhead('Prompt · ' + esc(c.name))}
-      <div class="row"><button class="pill${v ? '' : ' on'}" data-act="hprompt" data-id="${id}">Illustration</button><button class="pill${v ? ' on' : ''}" data-act="hprompt" data-id="${id}" data-v="1">Variante ${pal}</button></div>
-      <p class="muted">${v ? `Dans ChatGPT, joins l'illustration normale de ${esc(c.name)} et colle ce texte. Nom de fichier : <b>${id}-variante.jpg</b>${typeof ILLUS_ALT !== 'undefined' && ILLUS_ALT[id] ? ' · déjà faite' : ''}.`
-        : `Colle ce texte dans ton générateur d'images (format vertical 4:5), puis envoie l'image à Claude. Nom de fichier : <b>${id}.jpg</b>${ILLUS[id] ? ' · déjà illustré' : ''}.`}</p>
-      <textarea class="ptxt" readonly>${esc(v ? PROMPTS.variant(c) : PROMPTS.prompt(c))}</textarea>
+      <div class="row">${tab('', 'Illustration')}${tab('1', 'Variante ' + pal)}${tab('cut', 'Détouré')}</div>
+      <p class="muted">${note}</p>
+      <textarea class="ptxt" readonly>${esc(v === '1' ? PROMPTS.variant(c) : v === 'cut' ? PROMPTS.cutout(c) : PROMPTS.prompt(c))}</textarea>
       <div class="row"><button class="btn" data-act="pcopy">Copier le prompt</button><button class="btn small" data-act="sheet" data-id="${id}">Retour au héros</button><a class="btn small" href="prompts.html" target="_blank" rel="noopener">Tous les prompts</a></div>`);
   },
   pcopy: el => {

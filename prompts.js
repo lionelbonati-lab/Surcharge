@@ -111,6 +111,14 @@ function variant(c) {
 }
 const palName = c => ALT_PAL[altIdx(c.id)];
 
-return { STYLE, prompt, logo, variant, palName };
+/* Prompt du détourage : la même image, sans aucun fond, pour que le héros puisse sortir de la carte. */
+function cutout(c, v) {
+  return `Using the attached image of "${c.name}"${v ? ' (variant edition)' : ''}, give me exactly the same character: same pose, same framing, same colors, same clean comic style, nothing redrawn. `
+    + `Remove the background completely: output a PNG with a fully transparent background. Remove the rays, the halftone dots, the glow behind the character and every background element. `
+    + `Keep the whole character, its black outlines and the power effects touching its body. Do not crop the character. `
+    + `If a transparent background is not possible, use a plain flat pure white background with nothing else on it.`;
+}
+
+return { STYLE, prompt, logo, variant, palName, cutout };
 })();
 

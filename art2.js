@@ -17,7 +17,19 @@ const POSES = { C: ['punch', 'fistup', 'guard', 'punch'], T: ['aim', 'cast', 'pu
 /* Palettes des Variantes (finition rare) : chaque héros a la sienne, fixe. Les filtres sont dans style.css (.fig.alt-N). */
 const ALT_PAL = ['Or', 'Argent', 'Nuit', 'Jade', 'Braise', 'Cosmos', 'Givre'];
 const altIdx = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % ALT_PAL.length; };
+/* Image à utiliser pour un héros sur une carte : détourée si on l'a (le fond de rareté est alors dessiné par la carte). */
+function illusPick(a) {
+  if (!a.id || a.vector || typeof ILLUS === 'undefined') return null;
+  const alt = a.alt != null && a.alt >= 0, CUT = typeof ILLUS_CUT !== 'undefined' ? ILLUS_CUT : {}, ALT = typeof ILLUS_ALT !== 'undefined' ? ILLUS_ALT : {};
+  if (a.cut && alt && CUT[a.id + '-variante']) return { src: CUT[a.id + '-variante'], cut: 1, own: 1 };
+  if (alt && ALT[a.id]) return { src: ALT[a.id], own: 1 };
+  if (a.cut && CUT[a.id]) return { src: CUT[a.id], cut: 1 };
+  return ILLUS[a.id] ? { src: ILLUS[a.id] } : null;
+}
 function figure(a, cls) {
+  const pk = illusPick(a);
+  if (pk && (pk.cut || pk.own))
+    return `<img class="fig fig2 figimg${pk.cut ? ' figcut' : ''}${pk.own ? ' altimg' : ''} r${a.rar || "C"}${!pk.own && a.alt != null && a.alt >= 0 ? ' alt alt-' + a.alt : ''}${cls ? ' ' + cls : ''}" src="illus/${pk.src}" alt="" draggable="false" decoding="async">`;
   // Variante dessinée pour ce héros (illus/<id>-variante.jpg) : elle remplace le filtre de couleurs.
   if (a.alt != null && a.alt >= 0 && a.id && !a.vector && typeof ILLUS_ALT !== 'undefined' && ILLUS_ALT[a.id])
     return `<img class="fig fig2 figimg altimg r${a.rar || "C"}${cls ? ' ' + cls : ''}" src="illus/${ILLUS_ALT[a.id]}" alt="" draggable="false" decoding="async">`;

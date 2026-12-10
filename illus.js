@@ -17,3 +17,9 @@ const ILLUS = {
 /* Variantes dessinées (finition rare) : illus/<id>-variante.jpg. Sans image, la Variante recolore l’illustration normale. */
 const ILLUS_ALT = {
 };
+
+/* Héros détourés, sans fond (illus/<id>-detoure.png, et <id>-variante-detoure.png pour une variante).
+   Sur les cartes, ils remplacent l'illustration : la carte dessine elle-même le fond de rareté, et le héros peut vraiment sortir du cadre.
+   Clé : identifiant du héros, ou identifiant + '-variante'. */
+const ILLUS_CUT = {
+};
