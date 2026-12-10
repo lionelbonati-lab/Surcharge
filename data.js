@@ -39,7 +39,7 @@ const RAR = {
   T: { n: 'Jeton', c: '#777777', dup: 0 },
 };
 const KW = {
-  g: ['Garde', 'Les attaques de mêlée ennemies doivent le viser en premier.', 'shield'],
+  g: ['Garde', 'Les attaques de mêlée ennemies doivent le viser en premier, et il riposte deux fois plus fort.', 'shield'],
   c: ['Célérité', 'Peut attaquer dès son arrivée.', 'speed'],
   d: ['Double frappe', 'Peut attaquer deux fois par tour.', 'blade'],
   s: ['Champ de force', 'Annule entièrement la prochaine attaque subie.', 'hex'],
@@ -70,6 +70,8 @@ const GLOSS = [
   ['Drone', 'Petit héros Néon invoqué, au niveau moyen de votre deck.'],
   ['Énergie', 'Paie les cartes, les attaques et le pouvoir du chef. +1 par tour, jusqu’à 8.'],
   ['Surcharge', 'Jauge d’équipe qui se remplit en combat. Pleine, elle libère gratuitement le super-pouvoir de la faction.'],
+  ['Riposte', 'Un héros frappé en mêlée qui reste debout renvoie à l’attaquant 40 % de son ATQ (80 % avec Garde). La distance ne subit jamais de riposte.'],
+  ['Face-à-face', 'En mêlée, un héros ne peut viser que le héros adverse placé en face de lui (ou un héros avec Garde).'],
 ];
 
 /* ---------- Attaques (k : m = mêlée, d = distance, s = statut) ---------- */

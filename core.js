@@ -277,11 +277,17 @@ function moveDmg(u, m, t) {
   if (t && !t.isChef) { d *= typeMult(m.t, utype(t)); if (t.vuln) d *= 1.3; }
   return Math.max(1, Math.round(d));
 }
+/* Face-à-face : chaque héros a en face de lui le héros adverse de la même place (ou le dernier, si l'adversaire en a moins). */
+function facing(u) {
+  const me = G.allies(u.own), op = G.foes(u.own), j = me.indexOf(u);
+  return op.length && j >= 0 ? op[Math.min(j, op.length - 1)] : null;
+}
+const RIPOSTE = { p: 0.4, g: 0.8 };   // part de l'ATQ du défenseur renvoyée à un attaquant de mêlée (p), plus forte pour un héros avec Garde (g)
 function moveTargets(i, u, m) {
   if (m.k === 's') return targetsOf(m.tg, i);
   const op = G.foes(i);
   if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
-  if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; }
+  if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; const f = facing(u); return f ? [f] : op; }   // mêlée : la Garde d'abord, sinon le héros d'en face
   return op;
 }
 function moveWhyNot(i, u, m) {
@@ -315,6 +321,7 @@ function useMove(i, uid, mid, tuid) {
       if (!x.isChef && x.hp < 0) { const over = -x.hp; x.hp = 0; ev('txt', 'c' + x.own, 'Percée !', 'deb'); G.dmg(B.p[x.own].chef, over); }   // les dégâts en trop touchent le chef
       if (m.fx && !m.pre) m.fx(G, u, x, total);
       for (const n of nb) if (alive(n)) G.dmg(n, Math.max(1, Math.round(moveDmg(u, m, n) * m.spl)));   // éclats
+      if (m.k === 'm' && !x.isChef && alive(x) && !x.stun && !x.frz && alive(u)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p)))); }   // riposte du défenseur
     }
     const c = CARDS[u.id];
     if (c.hit && !u.mute && alive(u)) c.hit(G, u, t);

@@ -759,6 +759,7 @@ async function after() {
 const TIPS = [
   { id: 'hand', t: 'Jouer une carte', d: 'Touche une carte de ta main pour la jouer. Elle coûte de l’Énergie : le chiffre en haut à gauche de la carte.', ok: () => B.p[VIEW].hand.some((id, hi) => !whyNot(VIEW, hi)) },
   { id: 'atk', t: 'Attaquer', d: 'Touche un de tes héros sur le terrain pour choisir une de ses attaques, puis touche la cible.', ok: () => B.p[VIEW].board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(VIEW, u, MOVES[m]))) },
+  { id: 'face', t: 'Face-à-face', d: 'En mêlée, ton héros ne peut frapper que le héros d’en face (ou une Garde), et le défenseur riposte. La distance vise qui elle veut, sans riposte.', ok: () => B.p[VIEW].board.length > 0 && B.p[1 - VIEW].board.length > 1 },
   { id: 'pow', t: 'Pouvoir du chef', d: 'Le bouton de ton chef lance son pouvoir : 2 Énergie, une fois par tour.', ok: () => !powerWhyNot(VIEW) },
   { id: 'surge', t: 'Surcharge d’équipe', d: 'La jauge sous ton chef se remplit quand tes héros attaquent, mettent un adversaire K.O. ou tombent, et avec l’Énergie que tu ne dépenses pas. Pleine, touche-la deux fois : ton équipe libère son super-pouvoir, gratuitement.', ok: () => B.p[VIEW].sg >= 30 },
   { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
