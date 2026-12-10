@@ -16,6 +16,7 @@ const ILLUS = {
 
 /* Variantes dessinées (finition rare) : illus/<id>-variante.jpg. Sans image, la Variante recolore l’illustration normale. */
 const ILLUS_ALT = {
+  atlas: 'atlas-variante.jpg',
 };
 
 /* Héros détourés, sans fond (illus/<id>-detoure.png, et <id>-variante-detoure.png pour une variante).
