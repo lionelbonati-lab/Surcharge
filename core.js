@@ -85,6 +85,7 @@ function hooks(i, k, u) {
   const fb = s.fb && typeof FBONUS !== 'undefined' && FBONUS[s.fb], ar = s.art && typeof ARTS !== 'undefined' && ARTS[s.art];
   if (fb && fb[k]) fb[k](G, i, kk, u);
   if (ar && ar[k]) ar[k](G, i, kk, u);
+  if (s.imp && typeof IMPLANTS !== 'undefined') for (const id of s.imp) { const m = IMPLANTS[id]; if (m && m[k]) m[k](G, i, kk, u); }
 }
 
 /* ---------- Effets : tout ce que les attaques, talents, objets et pouvoirs peuvent faire ---------- */
@@ -441,9 +442,9 @@ function newBattle(cfg) {
   LOG = [];
   B = {
     mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
-    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = kOf(lv)(d.hp || CHEF_HP); return {
+    p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = d.hpAbs || kOf(lv)(d.hp || CHEF_HP), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
-      chef: { uid: 'c' + i, isChef: 1, own: i, hp, maxHp: hp, ar: 0, used: 0 },
+      chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
       deck: shuffle(d.deck.slice()), hand: [], board: [],
     }; }),
   };

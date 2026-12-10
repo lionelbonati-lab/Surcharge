@@ -51,6 +51,20 @@
       }
       return this.gStart();
     },
+    /* Patrouille du jour : un score par joueur et par jour (daily/<jour>/<identifiant>), les 20 meilleurs sont lus. */
+    async lbPut(day, id, o) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(day) || !okCode(id)) throw new Error('bad');
+      const { db, f } = await load();
+      await f.set(f.ref(db, 'daily/' + day + '/' + id), { n: String(o.n || 'Recrue').slice(0, 20), s: Math.max(0, Math.min(99999, Math.round(+o.s) || 0)), f: String(o.f || '').slice(0, 10), t: Date.now() });
+    },
+    async lbTop(day) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(day)) throw new Error('bad');
+      const { db, f } = await load();
+      const s = await f.get(f.query(f.ref(db, 'daily/' + day), f.orderByChild('s'), f.limitToLast(20)));
+      const out = [];
+      s.forEach(c => { const v = c.val(); if (v && typeof v.s === 'number') out.push({ id: c.key, n: String(v.n || '').slice(0, 20), s: v.s, f: String(v.f || '') }); });
+      return out.sort((a, b) => b.s - a.s);
+    },
     async gSignOut() { const { a, m } = await gAuth(); await m.signOut(a); this.user = null; },
     async gPut(text) {
       if (!this.user || typeof text !== 'string' || text.length > 400000) throw new Error('bad');

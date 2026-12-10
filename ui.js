@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {} });
 let META = DEF();
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -392,6 +392,7 @@ SCR.hub = el => {
       ${tile('duel', 'blade', 'Duel', 'Contre l’IA, à deux ou en ligne')}
       ${tile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
       ${tile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
+      ${tile('patrol', 'eye', 'Patrouille de nuit', runOf() ? `En cours · ${PAT_ACTS[runOf().act].n} · ${runOf().hp} PV` : `Roguelite · Réputation ${patMeta().rep}`, runOf() ? '' : patMeta().dd[todayKey()] ? '' : 'Jour')}
       ${tile('armory', 'shield', 'Armurerie', `${Object.keys(META.arts).length} / ${Object.keys(ARTS).length} artéfacts · bonus de faction`)}
       ${tile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
       ${tile('quests', 'target', 'Quêtes', 'Éclats, boosters, pouvoirs de chef', qr || '')}
@@ -629,6 +630,7 @@ function helpHTML() {
     ${sec('6. Types', ['Chaque type est fort contre deux autres : +50 % de dégâts, et −25 % dans l’autre sens. Une attaque du même type que son héros gagne +20 % (affinité).'])}
     ${sec('7. Fin du combat', [`Deck vide : chaque pioche manquée blesse ton chef, de plus en plus fort. À partir du tour ${SUDDEN}, c’est la mort subite : les deux chefs perdent des PV au début de chaque tour.`, 'Le joueur qui commence en second reçoit une carte de plus et +1 Énergie à ses deux premiers tours.'])}
     ${sec('8. Progression', ['Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.'])}
+    ${sec('9. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Les PV de ton chef se gardent d’un combat à l’autre, et une défaite termine la patrouille. Planques, marchands et événements t’aident à tenir. Les élites et les boss donnent des <b>implants</b>, des bonus qui se cumulent jusqu’à la fin de la run.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> (nouveaux implants) et des Éclats. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
     <h3 class="sub">Forces et faiblesses</h3>
     <div class="tytable">${ty.map(t => `<div class="tyrow">${tyChip(t)}<span class="arrow">bat</span>${TYPES[t].beats.map(tyChip).join('')}<span class="arrow">craint</span>${weakTo(t).map(tyChip).join('')}</div>`).join('')}</div>
     <p class="muted">Le type Neutre n’a ni force ni faiblesse.</p>

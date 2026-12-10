@@ -817,7 +817,7 @@ function settle() {
   const add = (k, n) => { c[k] = (c[k] || 0) + n; };
   const r = { win, sh: 0, bo: 0, ups: [], unlock: '', back: info.kind === 'story' ? 'story' : info.kind === 'trial' ? 'trials' : 'duel', retry: '', title: win ? 'Victoire !' : 'Défaite', sub: '' };
   add('play_hero', st.hero); add('play_obj', st.obj); add('moves', st.moves); add('super', st.sup); add('power', st.power); add('kills', st.kills);
-  if (info.kind !== 'story' && info.kind !== 'trial') { add('duels', 1); if (win) add('duelwins', 1); }
+  if (info.kind !== 'story' && info.kind !== 'trial' && info.kind !== 'patrol') { add('duels', 1); if (win) add('duelwins', 1); }
   if (win) { add('wins', 1); add('wins_' + f, 1); const d = daily(); if (d.w < DAILY.g) d.w++; }
   if (info.kind === 'story') {
     const s = STORY.find(x => x.id === info.sid), ch = CHEFS[s.chef];
@@ -834,6 +834,7 @@ function settle() {
       r.unlock = msg.join(' ');
     }
   } else if (info.kind === 'trial') trialSettle(r, win, info);
+  else if (info.kind === 'patrol') patrolSettle(r, win, info);
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   META.sh += r.sh; META.bo += r.bo;
