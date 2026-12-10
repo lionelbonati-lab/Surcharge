@@ -15,6 +15,7 @@ const SPECIES = {
 const POSES = { C: ['punch', 'fistup', 'guard', 'punch'], T: ['aim', 'cast', 'punch', 'aim'], S: ['cast', 'temple', 'channel', 'fistup'], G: ['cross', 'punch', 'guard', 'hips'] };
 
 function figure(a, cls) {
+if (a.shiny) cls = (cls ? cls + ' ' : '') + 'shiny';
   const k = a.k || 'human';
   // Vraie illustration fournie pour ce héros : elle remplace le dessin (costumes et évolutions non appliqués).
   if (a.id && !a.vector && typeof ILLUS !== 'undefined' && ILLUS[a.id])

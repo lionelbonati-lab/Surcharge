@@ -95,7 +95,7 @@ function skinArt(art, k) {
   return o;
 }
 /* sk : costume ; non précisé, celui choisi par le joueur pour ce héros. */
-const heroArt = (c, lv, sk) => skinArt(Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar, evo: evoOf(lv || 1) }, c.art), sk === undefined ? (typeof skinOf === 'function' ? skinOf(c.id) : 0) : sk);
+const heroArt = (c, lv, sk) => skinArt(Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar, evo: evoOf(lv || 1), shiny: sk === undefined && typeof isShiny === 'function' && isShiny(c.id) }, c.art), sk === undefined ? (typeof skinOf === 'function' ? skinOf(c.id) : 0) : sk);
 /* Signature de chaque héros : son effet de tir, son coup au contact, son cri, sa façon de bouger et d'entrer en jeu.
    Tirée de son identifiant (une carte peut la fixer avec sig: {...}). */
 const SIG_D = { foudre: ['zap', 'laser', 'orbs', 'meteor'], neon: ['laser', 'shards', 'orbs', 'zap'], psy: ['rings', 'orbs', 'laser', 'shards'], acier: ['shards', 'meteor', 'laser', 'rings'],

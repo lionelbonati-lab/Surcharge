@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, shiny: {} });
 let META = DEF();
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -90,6 +90,7 @@ function cloudHTML(note) {
 
 /* ---------- Collection et progression ---------- */
 const owned = id => META.col[id] || 0;
+const SHINY_RATE = 0.01, isShiny = id => !!(META.shiny && META.shiny[id]);
 const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
 /* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Éclats. */
 const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 400;
@@ -175,7 +176,10 @@ function openBooster() {
     const fresh = cands.filter(c => owned(c.id) < maxCopies(c));
     const c = pick(fresh.length && Math.random() < 0.75 ? fresh : cands);
     const isNew = !owned(c.id);
-    out.push({ id: c.id, isNew, back: grant(c.id) });
+    /* Version chromatique : 1 héros sur 100, purement visuelle, gardée pour toujours. */
+    const shiny = c.type === 'hero' && !isShiny(c.id) && Math.random() < SHINY_RATE;
+    if (shiny) { META.shiny[c.id] = 1; META.cnt.shiny = (META.cnt.shiny || 0) + 1; }
+    out.push({ id: c.id, isNew, shiny, back: grant(c.id) });
   }
   META.bo--;
   save();
@@ -203,10 +207,11 @@ function cardHTML(id, o) {
   const txt = [kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : '');
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
-  return `<${tag} class="card rar-${c.rar}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
+  const shy = hero && isShiny(id);
+  return `<${tag} class="card rar-${c.rar}${shy ? ' shiny' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>${RSTARS[c.rar] ? `<span class="c-rar" title="${RAR[c.rar].n}">${RSTARS[c.rar]}</span>` : ''}
     <span class="c-name${c.name.length > 18 ? ' long xlong' : c.name.length > 15 ? ' long' : ''}">${esc(c.name)}</span>
-    <span class="c-art">${hero ? figure(heroArt(c, lv)) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' ? '<i class="holo"></i>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
+    <span class="c-art">${hero ? figure(heroArt(c, lv)) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || shy ? '<i class="holo"></i>' : ''}${shy ? '<i class="shinyfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span class="c-shiny" title="Version chromatique">✦ Chromatique</span>' : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>
     ${hero ? `<span class="c-stats"><b>${icon('heart')}${st.pv}</b><b>${icon('fist')}${st.atq}</b><b>${icon('target')}${st.tir}</b></span>` : ''}
     <span class="c-text${txt.length > 95 ? ' long' : ''}"><span>${txt}</span></span>
     ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}
@@ -578,8 +583,8 @@ SCR.boosters = el => {
     <p class="narr">Trois cartes par booster, dont au moins une Rare. Un doublon en trop se change en Éclats.</p>
     <div class="row center"><button class="btn primary big" data-act="openb"${META.bo ? '' : ' disabled'}>Ouvrir un booster (${META.bo})</button>
     <button class="btn" data-act="buyb"${META.sh >= BOOSTER_PRICE ? '' : ' disabled'}>Acheter · ${BOOSTER_PRICE} Éclats</button></div>
-    ${PULL ? `<div class="cards pull">${PULL.map((p, i) => `<div class="slot" style="--i:${i}">${cardHTML(p.id, { act: 'sheet' })}<span class="caption">${p.back ? `Doublon · +${p.back} Éclats` : p.isNew ? 'Nouvelle carte !' : '2ᵉ exemplaire'}</span>${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>` : ''}
-    <div class="panel"><h3>Chances par carte</h3><p>Commun 60 % · Rare 27 % · Épique 10 % · Légendaire 3 %. On gagne des boosters dans l’histoire et les quêtes.</p></div>
+    ${PULL ? `<div class="cards pull">${PULL.map((p, i) => `<div class="slot" style="--i:${i}">${cardHTML(p.id, { act: 'sheet' })}<span class="caption${p.shiny ? ' shinycap' : ''}">${p.shiny ? '✦ CHROMATIQUE ! ✦' : p.back ? `Doublon · +${p.back} Éclats` : p.isNew ? 'Nouvelle carte !' : '2ᵉ exemplaire'}</span>${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>` : ''}
+    <div class="panel"><h3>Chances par carte</h3><p>Commun 60 % · Rare 27 % · Épique 10 % · Légendaire 3 %. On gagne des boosters dans l’histoire et les quêtes.</p><p>✦ Très rarement (1 héros sur 100), un héros sort en <b>version chromatique</b> : couleurs inédites et reflets arc-en-ciel, pour toujours. Tu en as ${Object.keys(META.shiny).length}.</p></div>
   </div>`;
 };
 SCR.result = (el, r) => {
@@ -795,7 +800,7 @@ Object.assign(ACT, {
     if (META.seas[S.key]) return;
     META.seas[S.key] = 1; S.cards.forEach(grant); save(); SFX.play('ult'); toast('Les cartes de la saison rejoignent ta collection !'); draw();
   },
-  openb: () => { if (META.bo < 1) return; PULL = openBooster(); SFX.play('ult'); draw(); },
+  openb: () => { if (META.bo < 1) return; PULL = openBooster(); SFX.play('ult'); draw(); if (PULL.some(p => p.shiny)) setTimeout(() => splash('Chromatique !', '#ff4fd8'), 700); },
   buyb: () => { if (META.sh < BOOSTER_PRICE) return; META.sh -= BOOSTER_PRICE; META.bo++; save(); SFX.play('coin'); draw(); },
   duai: el => { DU.ai = el.dataset.f; draw(); },
   dulvl: el => { DU.lvl = +el.dataset.f; draw(); },
