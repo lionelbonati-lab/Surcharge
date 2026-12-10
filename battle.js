@@ -67,7 +67,7 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, conq: DU.conq, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
   });
 };
@@ -76,7 +76,7 @@ ACT.playlocal = () => {
   if (!needDeck(f) || !needDeck(g)) return;
   const s2 = mySide(g, arena);
   s2.name = 'Joueur 2';
-  startBattle({ mode: 'local', me: 0, grid: DU.grid, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
+  startBattle({ mode: 'local', me: 0, grid: DU.grid, conq: DU.conq, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
 };
 
 /* ---------- Affichage ---------- */
@@ -192,10 +192,17 @@ function gridHTML(i, tg) {
   const mine = i === VIEW, ok = canPlay(), b = B.p[i].board.filter(u => !u.gone), pc = pickCells(i), ys = mine ? [0, 1, 2] : [2, 1, 0];
   let h = '';
   for (const y of ys) for (let x = 0; x < rowW(y); x++) {   // chaque case couvre 2 demi-colonnes : la rangée décalée des hexagones tombe entre deux cases
-    const u = b.find(o => o.x === x && o.y === y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
+    // Conquête : un héros adverse avancé ici est rangé dans son propre repère, rangée −1 − y
+    const inv = conq() ? B.p[1 - i].board.find(o => !o.gone && o.x === x && o.y === -1 - y) : null;
+    const u = b.find(o => o.x === x && o.y === y) || inv, sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
     const ga = `grid-area:${ys.indexOf(y) + 1}/${dc({ x, y }) + 1}/span 1/span 2`;
-    h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
-      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
+    const tc = conq() ? (tileOf(i, x, y) === VIEW ? ' t-me' : ' t-foe') : '';
+    // en Conquête, les cases adverses s'adressent dans le repère du camp qui choisit (−1 − y)
+    const pk = (j, cx, cy) => pickCells(j).some(c => c.x === cx && c.y === cy);
+    const pickHere = pk(i, x, y) || (conq() && pk(1 - i, x, -1 - y)), di = conq() && !pk(i, x, y) && pk(1 - i, x, -1 - y) ? 1 - i : i, dy = di === i ? y : -1 - y;
+    if (conq()) h += `<span class="slot tile${tc}${pickHere ? ' pick' : ''}${sel ? ' picked' : ''}" style="${ga}" data-act="cell" data-i="${di}" data-x="${x}" data-y="${dy}"></span>`;
+    h += u ? unitHTML(u, tg, u.own === VIEW, ok).replace('style="--tc:', `style="${ga};--tc:`)
+      : conq() ? '' : `<span class="slot${pickHere ? ' pick' : ''}${sel ? ' picked' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
   }
   return h;
 }
@@ -239,7 +246,7 @@ function midHTML() {
   else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
   else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
   const ok = canPlay();
-  return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>
+  return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round}${conq() ? `/${cqEnd()}` : ''} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span>${conq() ? `<span class="tscore"><b class="me">${tileCount(VIEW)}</b> tuiles <b class="foe">${tileCount(1 - VIEW)}</b></span>` : ''}<span class="bhint">${hint}</span>
     <span class="bacts"><button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button><button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></span>`;
 }
 function handHTML(i) {
@@ -305,7 +312,7 @@ SCR.battle = el => {
   if (SEL && SEL.uid && !find(SEL.uid)) SEL = null;
   if (SEL && SEL.kind === 'card' && !B.p[VIEW].hand[SEL.hi]) SEL = null;
   const m = VIEW, o = 1 - m, tg = targetSet();
-  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
+  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}${conq() ? ' cq' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
     <div class="brow foe${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(o, tg)}</div>
     <div class="bmid">${midHTML()}</div>

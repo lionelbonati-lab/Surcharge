@@ -63,17 +63,32 @@ const alive = u => u.hp > 0 && !u.gone;
 const GH = 3, GRID_MAX = 6;
 const hexG = () => !!B && B.grid === 2;
 const gW = () => (hexG() ? 4 : 5);
-const rowW = y => (hexG() && y === 1 ? 3 : gW());
-const cellOk = (x, y) => y >= 0 && y < GH && x >= 0 && x < rowW(y);
-const dc = c => 2 * c.x + (hexG() && c.y === 1 ? 1 : 0);
+const shifted = y => hexG() && (y === 1 || y === -2);   // rangée décalée (aussi vue depuis l'autre camp)
+const rowW = y => (shifted(y) ? 3 : gW());
+/* Conquête : les deux terrains forment un seul plateau. Un héros peut avancer chez l'adversaire : rangées −1 à −3 de son repère
+   (la rangée −1 de l'un est la rangée 0 de l'autre). Chaque case est une tuile colorée ; on ne pose un héros que sur sa couleur,
+   et avancer sur une case la prend. Fin du tour CQ.end : le plus de tuiles gagne. Pas de chef à abattre en Conquête. */
+const conq = () => !!B && !!B.conq;
+const CQ = { end: 4, neon: 1, acier: 0.8, tok: 0, bondNeon: 0, halo: 1 };   // réglages de la Conquête
+const cqEnd = () => CQ.end;
+const cellOk = (x, y) => y >= (conq() ? -GH : 0) && y < GH && x >= 0 && x < rowW(y);
+const gyOf = (i, y) => (i === 0 ? GH - 1 - y : GH + y);
+const tileOf = (i, x, y) => B.tiles[gyOf(i, y) + ',' + x];
+const takeTile = (i, x, y) => { const k = gyOf(i, y) + ',' + x; if (B.tiles[k] !== i) { B.tiles[k] = i; return true; } return false; };
+const tileCount = i => Object.values(B.tiles || {}).filter(o => o === i).length;
+function initTiles() { B.tiles = {}; for (const i of [0, 1]) for (let y = 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) B.tiles[gyOf(i, y) + ',' + x] = i; }
+const dc = c => 2 * c.x + (shifted(c.y) ? 1 : 0);
 const ldiff = (a, b) => Math.abs(dc(a) - dc(b));
 const gdist = (a, b) => { const dy = Math.abs(a.y - b.y), dx = ldiff(a, b); return hexG() ? dy + Math.max(0, (dx - dy) / 2) : dy + dx / 2; };
 const sameCol = (a, b) => ldiff(a, b) <= (hexG() ? 1 : 0);
 const nearCol = (a, b) => ldiff(a, b) <= 2;
 const bmax = () => (B && B.grid ? GRID_MAX : BOARD_MAX);
-const cellFree = (i, x, y) => cellOk(x, y) && !B.p[i].board.some(u => alive(u) && u.x === x && u.y === y);
-function allCells() { const a = []; for (let y = 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) a.push({ x, y }); return a; }
-function freeCells(i) { return allCells().filter(c => cellFree(i, c.x, c.y)); }
+const cellFree = (i, x, y) => cellOk(x, y) && !B.p[i].board.some(u => alive(u) && u.x === x && u.y === y) && !(conq() && B.p[1 - i].board.some(u => alive(u) && u.x === x && u.y === -1 - y));
+function allCells() { const a = []; for (let y = conq() ? -GH : 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) a.push({ x, y }); return a; }
+/* Cases libres où poser (ou faire bondir) un héros : en Conquête, seulement les tuiles de sa couleur, où qu'elles soient. */
+function freeCells(i) { return allCells().filter(c => cellFree(i, c.x, c.y) && (conq() ? tileOf(i, c.x, c.y) === i : c.y >= 0)); }
+/* En Conquête, un pas vers n'importe quelle case libre voisine, même adverse : c'est comme ça qu'on conquiert. */
+const stepCells = u => allCells().filter(c => cellFree(u.own, c.x, c.y) && gdist(c, u) === 1);
 /* Case choisie d'office (IA, invocations) : cogneurs et gardiens devant, tireurs et soutiens derrière, plutôt au centre. */
 function autoCell(i, id) {
   const r = CARDS[id].role, front = r === 'C' || r === 'G', cells = freeCells(i), mid = gW() - 1;
@@ -108,15 +123,15 @@ function bestImpact(i, r) {
 const gExposed = t => !B.p[t.own].board.some(o => o !== t && alive(o) && sameCol(o, t) && o.y < t.y);
 /* Talents de grille. Bond : les Soutiens et les héros Néon sautent sur n'importe quelle case libre de leur terrain.
    Télékinésie : les héros Psy déplacent un héros adverse sur la case libre de leur choix (1 Énergie, une fois par tour). */
-const hasBond = u => CARDS[u.id].role === 'S' || CARDS[u.id].ty === 'neon';
+const hasBond = u => CARDS[u.id].role === 'S' || (CARDS[u.id].ty === 'neon' && !(conq() && !CQ.bondNeon));
 const hasTk = u => CARDS[u.id].ty === 'psy';
 const TK_COST = 1;
 /* Se déplacer : cogneurs et héros avec Célérité d'une case (haut, bas, gauche, droite), héros avec Bond sur n'importe quelle case libre.
    Une fois par tour, sans Énergie. */
-const mobile = u => CARDS[u.id].role === 'C' || !!u.c || hasBond(u);
+const mobile = u => conq() || CARDS[u.id].role === 'C' || !!u.c || hasBond(u);   // en Conquête, tout le monde marche
 const canWalk = u => !!B.grid && alive(u) && mobile(u) && !u.walked && !u.stun && !u.frz;
 /* Survitesse : les héros Foudre qui se déplacent vont jusqu’à 2 cases. */
-const walkCells = u => (hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = gdist(c, u); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }));
+const walkCells = u => { const own = hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = gdist(c, u); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }); if (!conq()) return own; const far = CARDS[u.id].f === 'foudre' ? 2 : 1, more = allCells().filter(c => cellFree(u.own, c.x, c.y) && gdist(c, u) >= 1 && gdist(c, u) <= far); return own.concat(more.filter(c => !own.some(o => o.x === c.x && o.y === c.y))); };
 function tkWhyNot(i, u) {
   if (!B.grid || !hasTk(u)) return 'Pas de Télékinésie';
   if (B.over) return 'Le combat est terminé';
@@ -152,6 +167,7 @@ function walk(i, uid, x, y) {
   if (!u || u.isChef || walkWhyNot(i, u) || !walkCells(u).some(c => c.x === x && c.y === y)) return false;
   const bond = hasBond(u) && gdist(u, { x, y }) > 1; u.x = x; u.y = y; u.walked = 1;
   ev('txt', u.uid, bond ? 'Bond !' : 'Déplacement', 'buff');
+  if (conq() && (CQ.tok || CARDS[u.id].rar !== 'T') && takeTile(i, x, y)) ev('txt', u.uid, 'Conquis !', 'buff');   // les jetons invoqués ne conquièrent pas
   return true;
 }
 /* Être déplacé : dy = +1 repousse vers l'arrière, −1 attire vers l'avant. */
@@ -198,7 +214,7 @@ const G = {
   chef: i => B.p[i].chef,
   allies: i => B.p[i].board.filter(alive),
   foes: i => B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)),
-  enemies: i => B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).concat([B.p[1 - i].chef]),
+  enemies: i => B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).concat(conq() ? [] : [B.p[1 - i].chef]),
   all: () => B.p[0].board.concat(B.p[1].board).filter(alive),
   rnd: a => (a && a.length ? a[R(a.length)] : null),
   handSize: i => B.p[i].hand.length,
@@ -206,7 +222,7 @@ const G = {
   sc: (u, n) => Math.round(n * lvm(u.lv)),
   /* Dégâts bruts : Champ de force, puis Armure, puis PV. Renvoie les dégâts encaissés. */
   dmg(t, n) {
-    if (!t || n <= 0 || B.over) return 0;
+    if (!t || n <= 0 || B.over || (t.isChef && conq())) return 0;   // Conquête : pas de chef à abattre
     if (!t.isChef) {
       if (!alive(t)) return 0;
       if (t.s) { t.s = 0; ev('txt', t.uid, 'Bloqué !', 'blk'); return 0; }
@@ -218,7 +234,7 @@ const G = {
   },
   /* Dégâts d'effet typés (talents, objets, pouvoirs). */
   hurt(t, n, ty) {
-    if (!t) return 0;
+    if (!t || (t.isChef && conq())) return 0;
     if (t.isChef) return G.dmg(t, n);
     if (!alive(t)) return 0;
     return G.dmg(t, Math.max(1, Math.round(n * typeMult(ty || 'neutre', utype(t)) * (t.vuln ? 1.3 : 1))));
@@ -264,7 +280,7 @@ const G = {
   emax(i, n) { const s = B.p[i]; s.emax = Math.min(E_HARD, s.emax + n); ev('txt', 'c' + i, 'Énergie max +' + n, 'buff'); },
   sum(i, id) {
     const s = B.p[i];
-    if (s.board.filter(alive).length >= bmax()) return null;
+    if (s.board.filter(alive).length >= bmax() || (B.grid && !freeCells(i).length)) return null;
     const u = mkUnit(id, loOf(i, id), i);
     s.board.push(u); gPlace(i, u); ev('sum', u.uid);
     return u;
@@ -286,7 +302,7 @@ const G = {
   },
   steal(t, i) {
     if (!unitOk(t) || t.own === i) return;
-    if (B.p[i].board.filter(alive).length >= bmax()) { G.kill(t); return; }
+    if (B.p[i].board.filter(alive).length >= bmax() || (B.grid && !freeCells(i).length)) { G.kill(t); return; }
     B.p[t.own].board = B.p[t.own].board.filter(u => u !== t);
     t.own = i; t.att = 0; t.sick = t.c ? 0 : 1;
     B.p[i].board.push(t); gPlace(i, t); ev('txt', t.uid, 'Sous contrôle !', 'buff');
@@ -322,6 +338,12 @@ function sweep() {
   const a = B.p[0].chef.hp <= 0, b = B.p[1].chef.hp <= 0;
   if ((a || b) && !B.over) { B.over = 1; B.winner = a && b ? B.turn : a ? 1 : 0; ev('over', B.winner); }
 }
+/* Conquête : fin du tour CQ.end, le plus de tuiles gagne ; à égalité, le plus de PV de héros. */
+function conqEnd() {
+  if (!conq() || B.over || B.round < cqEnd()) return;
+  const t0 = tileCount(0), t1 = tileCount(1), hp = j => B.p[j].board.filter(alive).reduce((n, u) => n + u.hp, 0), h0 = hp(0), h1 = hp(1);   // égalité : le plus de PV de héros
+  B.over = 1; B.winner = t0 !== t1 ? (t0 > t1 ? 0 : 1) : h0 >= h1 ? 0 : 1; ev('over', B.winner);
+}
 
 /* ---------- Règles : cibles, cartes, attaques, pouvoir ---------- */
 function targetsOf(spec, i) {
@@ -347,6 +369,7 @@ function whyNot(i, hi) {
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (c.cost > s.energy) return 'Pas assez d’Énergie';
   if (c.type === 'hero' && s.board.length >= bmax()) return 'Terrain plein : ' + bmax() + ' héros maximum';
+  if (c.type === 'hero' && B.grid && !freeCells(i).length) return conq() ? 'Aucune tuile libre de ta couleur' : 'Aucune case libre';
   if (c.type === 'obj' && c.target && !cardTargets(i, id).length) return 'Aucune cible valable';
   return '';
 }
@@ -410,9 +433,10 @@ function gridMul(u, m, t) {
   if (facOf(u) === 'meute') k *= 1 + GT.pack * Math.min(3, mates(u).filter(o => facOf(o) === 'meute').length);
   if (t && t.isChef) { if (m.k === 'm' && G.foes(u.own).length) k *= GT.breach; }
   else if (t && mates(t).length >= 2) k *= GT.tight;
-  if (t && !t.isChef && facOf(t) === 'acier' && t.y === 0) k *= GT.rempart;   // Rempart : l'Acier tient la première ligne
+  if (t && !t.isChef && facOf(t) === 'acier' && t.y === 0) k *= GT.rempart;
+  if (conq() && t && !t.isChef && facOf(t) === 'acier') k *= CQ.acier;   // Rempart : l'Acier tient la première ligne
   if (t && !t.isChef && facOf(t) === 'givre') k *= GT.givre;
-  if (t && !t.isChef && facOf(t) === 'neon' && m.k === 'd') k *= GT.neon;   // Reflets : les néons dévient les tirs
+  if (t && !t.isChef && facOf(t) === 'neon' && m.k === 'd') k *= conq() ? CQ.neon : GT.neon;   // Reflets : les néons dévient les tirs
   if (t && !t.isChef && facOf(t) === 'foudre') k *= GT.foudre;
   if (m.k === 'd' && t && !t.isChef && sameCol(t, u) && (facOf(u) === 'neon' || facOf(u) === 'psy')) k *= GT.focus;   // Ligne de mire : Néon et Psy visent mieux droit devant
   return k;
@@ -434,12 +458,16 @@ function gridEnd(i) {
   for (const u of b) {
     if (u.mute) continue;
     if (facOf(u) === 'celeste') mates(u).forEach(o => { if (o.hp < o.maxHp) G.heal(o, G.sc(u, GT.halo)); });
+    if (facOf(u) === 'celeste' && conq() && CQ.halo) {   // Rayonnement : en Conquête, la lumière de l'Aube prend une case libre voisine
+      const c = allCells().find(c => gdist(c, u) === 1 && cellFree(i, c.x, c.y) && tileOf(i, c.x, c.y) !== i);
+      if (c) { takeTile(i, c.x, c.y); ev('txt', u.uid, 'Rayonnement !', 'buff'); }
+    }
     if (facOf(u) === 'givre' && u.y === 0) { const o = b.find(o => o.y === 1 && sameCol(o, u)); if (o) G.ar(o, G.sc(u, 3)); }
   }
   for (const u of b) if (u.brn >= 4) mates(u).forEach(o => { if (!o.brn) { o.brn = Math.floor(u.brn / 2); ev('txt', o.uid, 'Propagation !', 'deb'); } });
 }
 /* Brèche : un cogneur en première ligne dont la colonne d'en face est vide peut frapper le chef adverse (dégâts réduits). */
-const breach = u => !!B.grid && u.y === 0 && !G.foes(u.own).some(o => sameCol(o, u));
+const breach = u => !!B.grid && !conq() && u.y === 0 && !G.foes(u.own).some(o => sameCol(o, u));
 function moveDmg(u, m, t) {
   let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
   d *= gridMul(u, m, t);
@@ -458,7 +486,7 @@ const RIPOSTE = { p: 0.4, g: 0.8 };   // part de l'ATQ du défenseur renvoyée �
 function moveTargets(i, u, m) {
   if (m.k === 's') return targetsOf(m.tg, i);
   const op = G.foes(i);
-  if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
+  if (!op.length) return conq() ? [] : [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
   if (m.k === 'm' && B.grid) {   // grille : un héros exposé, dans sa colonne ou une colonne voisine (sinon n'importe quel exposé), la Garde d'abord
     const ex = op.filter(gExposed), near = ex.filter(t => nearCol(t, u)), r = near.length ? near : ex, g = r.filter(x => x.g);
     return (g.length ? g : r).concat(breach(u) ? [G.chef(1 - i)] : []);
@@ -612,7 +640,7 @@ function endTurn(i) {
   if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
   for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
   if (B.grid) gridEnd(i);
-  if (B.grid && B.round >= GT.sd && !B.over) { const d = Math.round(s.chef.maxHp * 0.08 * (B.round - GT.sd + 1)); ev('txt', s.chef.uid, 'Surtension !', 'deb'); G.dmg(s.chef, d); }   // grille : à partir du tour 6, la Surtension ronge les chefs de plus en plus fort
+  if (B.grid && !conq() && B.round >= GT.sd && !B.over) { const d = Math.round(s.chef.maxHp * 0.08 * (B.round - GT.sd + 1)); ev('txt', s.chef.uid, 'Surtension !', 'deb'); G.dmg(s.chef, d); }   // grille : à partir du tour 6, la Surtension ronge les chefs de plus en plus fort
   sweep();
   for (const u of s.board) {
     if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor / 2); }
@@ -624,6 +652,7 @@ function endTurn(i) {
   sweep();
   if (B.over) return true;
   B.turn = 1 - i;
+  if (B.turn === B.first && B.round >= cqEnd() && conq()) { conqEnd(); if (B.over) return true; }
   if (B.turn === B.first) B.round++;
   startTurn(B.turn);
   return true;
@@ -640,6 +669,7 @@ function newBattle(cfg) {
       deck: shuffle(d.deck.slice()), hand: [], board: [],
     }; }),
   };
+  B.conq = B.grid && cfg.conq ? 1 : 0; if (B.conq) initTiles();
   B.first = cfg.first != null ? cfg.first : R(2);
   B.turn = B.first;
   B.p.forEach((s, i) => {
@@ -771,6 +801,18 @@ function aiMovePlan(i) {
 function aiWalkPlan(i) {
   if (!B.grid) return null;
   const op = G.foes(i);
+  if (conq()) {   // Conquête : prendre des tuiles adverses, en gardant un tireur sur deux en retrait
+    const tiles = tileCount(i) - tileCount(1 - i), late = B.round >= cqEnd() - 2;
+    for (const u of G.allies(i)) {
+      if (walkWhyNot(i, u)) continue;
+      const back = CARDS[u.id].role === 'T' && !late && tiles > 0;
+      const tok = !CQ.tok && CARDS[u.id].rar === 'T';
+      const sc = c => (!tok && tileOf(i, c.x, c.y) !== i ? 6 + (late ? 4 : 0) : 0) - c.y * (back ? -0.6 : 0.4) + (op.some(t => gExposed(t) && nearCol(t, c)) ? 1 : 0);
+      const c = best(walkCells(u), sc);
+      if (c && sc(c) > (tileOf(i, u.x, u.y) !== i ? 6 : 0) - u.y * (back ? -0.6 : 0.4) + 0.5) return { u: u.uid, x: c.x, y: c.y };
+    }
+    return null;
+  }
   for (const u of G.allies(i)) {
     if (walkWhyNot(i, u) || !canAct(u) || !u.mv.some(id => MOVES[id] && MOVES[id].k === 'm')) continue;
     const reach = (x, y) => (B.p[i].board.some(o => o !== u && alive(o) && o.y < y && sameCol(o, { x, y })) ? -5 : 0) + (op.some(t => gExposed(t) && nearCol(t, { x, y })) ? 3 : 0) - y * 0.5;
