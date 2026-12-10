@@ -1304,3 +1304,64 @@ window.addEventListener('resize', () => { if (CUR === 'battle') layoutHand(); })
   try { if (hot && hot.snapshot) hot.snapshot(() => ({ scr: CUR, arg: typeof ARG === 'string' ? ARG : null, tab: TAB })); } catch (e) {}
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 })();
+
+/* ---------- Plateau : jouer une carte en la glissant ----------
+   On attrape une carte de la main, on la fait glisser sur une case, un héros ou le chef visé, et on la lâche.
+   Une carte sans cible se joue en la lâchant sur le plateau. Lâchée sur la main ou loin de tout, elle y revient. */
+const DRAG = { on: false, hi: -1, x0: 0, y0: 0, ghost: null, end: 0 };
+const dropSpots = () => [...SCREEN.querySelectorAll('.slot.pick, .unit.tgt, .unit.pick, .bstrip.tgt')];
+function dropTarget(x, y) {
+  let best = null, bd = 70;   // tolérance : on accepte un lâcher à moins de 70 px d'une cible valable
+  for (const el of dropSpots()) {
+    const r = el.getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy);
+    if (d < bd) { bd = d; best = el; }
+  }
+  return best;
+}
+function dragHover(x, y) {
+  SCREEN.querySelectorAll('.drophov').forEach(e => e.classList.remove('drophov'));
+  const t = dropTarget(x, y); if (t) t.classList.add('drophov');
+}
+document.addEventListener('pointerdown', e => {
+  if (CUR !== 'battle' || !B || !B.grid || e.button > 0) return;
+  const c = e.target.closest && e.target.closest('.battle.grid .hand .card[data-hi]');
+  if (!c || !canPlay() || whyNot(VIEW, +c.dataset.hi)) return;
+  Object.assign(DRAG, { on: false, hi: +c.dataset.hi, x0: e.clientX, y0: e.clientY, src: c });
+});
+document.addEventListener('pointermove', e => {
+  if (DRAG.hi < 0) return;
+  if (!DRAG.on) {
+    if (Math.hypot(e.clientX - DRAG.x0, e.clientY - DRAG.y0) < 12) return;
+    DRAG.on = true;
+    const r = DRAG.src.getBoundingClientRect(), g = DRAG.src.cloneNode(true);
+    g.classList.add('dragghost'); g.removeAttribute('data-act');
+    Object.assign(g.style, { width: r.width + 'px', height: r.height + 'px' });
+    document.body.appendChild(g); DRAG.ghost = g; DRAG.w = r.width; DRAG.h = r.height;
+    SEL = { kind: 'card', hi: DRAG.hi }; SFX.play('card'); draw();
+    SCREEN.querySelector('.battle') && SCREEN.querySelector('.battle').classList.add('dragging');
+  }
+  e.preventDefault();
+  DRAG.ghost.style.transform = `translate(${e.clientX - DRAG.w / 2}px, ${e.clientY - DRAG.h * 0.75}px) rotate(-4deg) scale(.9)`;
+  dragHover(e.clientX, e.clientY);
+}, { passive: false });
+function dragEnd(e) {
+  if (DRAG.hi < 0) return;
+  const hi = DRAG.hi, was = DRAG.on;
+  DRAG.hi = -1; DRAG.on = false;
+  if (!was) return;
+  DRAG.end = Date.now();
+  if (DRAG.ghost) { DRAG.ghost.remove(); DRAG.ghost = null; }
+  SCREEN.querySelectorAll('.drophov').forEach(x => x.classList.remove('drophov'));
+  const bt = SCREEN.querySelector('.battle'); if (bt) bt.classList.remove('dragging');
+  if (!e || e.type === 'pointercancel' || !canPlay()) { SEL = null; draw(); return; }
+  const t = dropTarget(e.clientX, e.clientY);
+  if (t) { DRAG.prog = true; try { t.click(); } finally { DRAG.prog = false; } return; }
+  const id = B.p[VIEW].hand[hi], hw = SCREEN.querySelector('.handwrap'), onBoard = hw && e.clientY < hw.getBoundingClientRect().top;
+  const free = !(CARDS[id].target && cardTargets(VIEW, id).length) && !(CARDS[id].type === 'hero' || thrown(CARDS[id]));
+  if (onBoard && free) { SEL = null; return doAct(() => playCard(VIEW, hi, null)); }
+  SEL = null; draw();   // lâchée ailleurs : la carte revient dans la main
+}
+document.addEventListener('pointerup', dragEnd);
+document.addEventListener('pointercancel', dragEnd);
+// Après un glisser, le clic qui suit n'est pas un vrai clic.
+document.addEventListener('click', e => { if (!DRAG.prog && Date.now() - DRAG.end < 350) { e.stopPropagation(); e.preventDefault(); } }, true);

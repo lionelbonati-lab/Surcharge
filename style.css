@@ -1566,3 +1566,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .handwrap.gh.peek.shown:hover .hand { transform: none; }
 .battle.grid .bhint.gfloat .gcancel { margin-left: 8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--yellow); color: var(--ink); font-weight: 900; font-size: 12px; line-height: 1; cursor: pointer; vertical-align: middle; }
 .battle.grid .bhint.gfloat:has(.gcancel) { pointer-events: auto; }
+/* v94 : glisser une carte de la main */
+.battle.grid .hand .card { touch-action: none; }
+.dragghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; margin: 0; opacity: .95; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .6)); transition: none; }
+.battle.dragging .hand .card.sel { opacity: .35; }
+.battle.grid .drophov { outline: 3px solid #ffd21f; outline-offset: 2px; filter: brightness(1.25); }
+.battle.grid .slot.pick.drophov { visibility: visible; }
