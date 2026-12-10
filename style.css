@@ -1465,3 +1465,15 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* Héros avec une vraie illustration : leur fond d'image reste tel quel, sans rayons dessinés par-dessus (combat, hub, dialogues). */
 .u-fig:has(.figimg)::before, .c-art:has(.figimg)::before, .hubfig:has(.figimg), .talkfig:has(.figimg) { background-image: none; }
 .u-fig:has(.figimg)::before, .c-art:has(.figimg)::before { display: none; }
+
+/* v81 — Hexagones en nid d'abeille, façon plateau : tuiles jointives, rangées imbriquées, toujours visibles. */
+.battle.grid .brow.gr.hx { --hw: min(25cqw, 100cqh / 3 / .75 / 1.1547); gap: 0; grid-template-columns: repeat(8, calc(var(--hw) / 2)); grid-template-rows: repeat(3, calc(var(--hw) * 1.1547 * .75)); justify-content: center; align-content: center; }
+.battle.grid .brow.gr.hx > .slot, .battle.grid .brow.gr.hx > .slot:not(.pick):not(.picked), .battle.grid .brow.gr.hx > .hexc { visibility: visible; max-width: none; width: calc(var(--hw) - 4px); height: calc(var(--hw) * 1.1547 - 4px); aspect-ratio: auto; place-self: center; opacity: 1; border: 0; border-radius: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .26), rgba(255, 255, 255, .12) 70%); box-shadow: none; animation: none; }
+.battle.grid .brow.gr.hx > .hexc { pointer-events: none; z-index: 0; }
+.battle.grid .brow.gr.hx > .slot.pick { background: rgba(255, 210, 31, .5); animation: tgt .7s infinite alternate; cursor: pointer; }
+.battle.grid .brow.gr.hx > .slot.picked { background: rgba(255, 210, 31, .8); }
+.battle.grid .brow.gr.hx > .unit { width: calc(var(--hw) * .8); place-self: center; }
+/* Barre de PV centrée sous l'écusson. */
+.battle.grid .unit .hpbar { width: auto; left: 16%; right: 16%; }
+/* Recrue blindée : son casque touche le haut de l'image, on la descend dans le cadre. */
+.u-fig .figimg[src^="illus/recrue"] { top: 4%; }

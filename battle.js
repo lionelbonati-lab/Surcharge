@@ -194,6 +194,7 @@ function gridHTML(i, tg) {
   for (const y of ys) for (let x = 0; x < rowW(y); x++) {   // chaque case couvre 2 demi-colonnes : la rangée décalée des hexagones tombe entre deux cases
     const u = b.find(o => o.x === x && o.y === y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
     const ga = `grid-area:${ys.indexOf(y) + 1}/${dc({ x, y }) + 1}/span 1/span 2`;
+    if (u && hexG()) h += `<span class="hexc" style="${ga}"></span>`;   // plateau : la tuile reste visible sous le héros
     h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
       : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
   }
