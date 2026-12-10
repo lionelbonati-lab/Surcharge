@@ -1538,3 +1538,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v88 : trait fin au centre du plateau, entre les deux camps */
 .battle.grid .bmid::before { content: ''; position: absolute; left: 4%; right: 4%; top: -1px; height: 2px; border-radius: 2px; pointer-events: none; z-index: -1;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6) 12%, rgba(255, 255, 255, .6) 88%, transparent); box-shadow: 0 0 6px rgba(255, 255, 255, .35); }
+/* v89 : main repliée plus lisible (on voit le coût, le nom et l'illustration) */
+.battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 * .64); }
+.battle.grid .handwrap.gh.peek .hand { filter: drop-shadow(0 -3px 6px rgba(0, 0, 0, .55)); }
+/* v89 : les deux camps s'écartent du trait central, trait plus net */
+.battle.grid .bmid { margin-block: 9px; }
+.battle.grid .bmid::before { height: 3px; top: -1.5px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85) 10%, rgba(255, 255, 255, .85) 90%, transparent); box-shadow: 0 0 8px rgba(255, 255, 255, .5), 0 0 2px #000; }
