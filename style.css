@@ -1365,8 +1365,10 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .unit.f-brasier { background: radial-gradient(ellipse 11px 22px at 50% 100%, #ffd21f, transparent 70%) 0 100% / 18px 30px repeat-x, radial-gradient(ellipse 9px 18px at 50% 100%, #ff7a1a, transparent 75%) 9px 100% / 18px 40px repeat-x, linear-gradient(0deg, #ff7a1a, #e8392f 45%, #a3162b); }
 .unit.f-givre { background: repeating-linear-gradient(60deg, transparent 0 13px, rgba(255, 255, 255, .75) 13px 14px), repeating-linear-gradient(-60deg, transparent 0 13px, rgba(255, 255, 255, .75) 13px 14px), linear-gradient(160deg, #f4fdff, #9fe6ff 55%, #5ad1ff); }
 .unit.f-neutre { background: var(--dots) 0 0 / 6px 6px, linear-gradient(160deg, #d9fff6, #63d8c1); }
-/* Le nom reste lisible sur tous les cadres. */
-.unit .u-name, .unit.rar-L .u-name, .unit.foe .u-name { background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; padding: 0 4px; color: var(--ink); text-shadow: none; -webkit-text-stroke: 0; font-family: var(--font-body, sans-serif); font-weight: 800; font-size: 10.5px; letter-spacing: 0; }
+/* Le nom forme une languette noire accrochée sous la barre de vie : une seule plaque, lisible sur tous les cadres. */
+.unit .u-name, .unit.rar-L .u-name, .unit.foe .u-name { position: relative; z-index: 0; align-self: center; max-width: calc(100% - 4px); margin: -2px 0 0; padding: 1px 5px 2px; background: var(--ink); border: 0; border-radius: 0 0 8px 8px; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); transform: none; color: #fff; text-shadow: none; -webkit-text-stroke: 0; font-family: var(--font-body, sans-serif); font-weight: 800; font-size: 10.5px; line-height: 1.25; letter-spacing: -.01em; }
+.unit .hpbar { position: relative; z-index: 1; }
+.unit.rar-L .u-name, .unit.rar-M .u-name, .unit.rar-X .u-name { color: #ffd84a; }
 /* Rareté des objets bien visible : étiquette et bordure colorées. */
 .it-rar { display: inline-block; padding: 0 6px; border: 2px solid var(--ink); border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; vertical-align: 1px; }
 .it-rar.rC { background: #d8dee6; } .it-rar.rR { background: #5ab8ff; } .it-rar.rE { background: #b98cff; } .it-rar.rL { background: linear-gradient(100deg, #ffb300, #fff6c9 50%, #ffd21f); }
