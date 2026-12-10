@@ -364,7 +364,10 @@ function skyline(act) {
     layer(P.far, 40, 90, 230, false);
     layer(P.near, 0, 50, 150, true);
     g.fillStyle = INK; g.fillRect(0, H - 26, W, 26);
-    return (_bg[act] = cv.toDataURL('image/jpeg', .82));
+    // adresse courte (blob) plutôt que 50 Ko de texte recopiés dans la page à chaque redessin
+    const d = cv.toDataURL('image/jpeg', .82);
+    try { const b = atob(d.split(',')[1]), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); return (_bg[act] = URL.createObjectURL(new Blob([u8], { type: 'image/jpeg' }))); }
+    catch (e) { return (_bg[act] = d); }
   } catch (e) { return (_bg[act] = ''); }
 }
 

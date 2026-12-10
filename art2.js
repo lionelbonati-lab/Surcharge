@@ -354,3 +354,21 @@ function figure(a, cls) {
     return o;
   }
 }
+
+/* Performance : une figure dessinée (SVG de ~10 Ko) est transformée une seule fois en image en cache.
+   Le combat se redessine à chaque appui : recopier ces SVG dans la page coûtait l'essentiel du temps. */
+const FIG_CACHE = new Map();
+const figureSVG = figure;
+figure = function (a, cls) {
+  const html = figureSVG(a, cls);
+  if (!html.startsWith('<svg') || typeof Blob === 'undefined') return html;
+  const m = html.match(/^<svg class="([^"]*)"/), klass = m ? m[1] : 'fig';
+  const body = html.replace(/^<svg class="[^"]*"/, '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150"').replace(/f2\d+/g, 'fx').replace(/\bfg\d+/g, 'fx');
+  let url = FIG_CACHE.get(body);
+  if (!url) {
+    try { url = URL.createObjectURL(new Blob([body], { type: 'image/svg+xml' })); } catch (e) { return html; }
+    if (FIG_CACHE.size > 400) FIG_CACHE.clear();   // (les anciennes adresses restent valides)
+    FIG_CACHE.set(body, url);
+  }
+  return `<img class="${klass} figsvg" src="${url}" alt="" draggable="false">`;
+};

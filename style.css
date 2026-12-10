@@ -1686,3 +1686,19 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .mp .mvb .mv-n { padding: 0; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; -webkit-line-clamp: unset; }
 .battle.grid .mp .mvb .mv-d { transform: translateY(-50%) scale(.72); right: 0; }
 .battle.grid .mp .mvb .mv-d { transform: translateY(-50%) scale(.85); }
+/* v102 : barre du joueur étroite (ordi en paysage, colonne de jeu fine) : le pouvoir se réduit à son icône
+   et son coût, la barre de PV garde sa place et la pastille d'armure reste visible */
+.battle .bstrip.me { container-type: inline-size; }
+.bstrip.me .pbars { min-width: 120px; }
+.bstrip .hprow { min-width: 0; }
+.bstrip .hprow .hpbar { flex: 1 1 auto; min-width: 0; }
+.bstrip .hprow .blk { flex: none; }
+@container (max-width: 470px) {
+  .bstrip.me .pw > span { display: none; }
+  .bstrip.me .pw { padding-inline: 8px; gap: 4px; }
+}
+/* v102 : Histoire : les cases du chapitre ne débordent plus de l'écran sur téléphone */
+.strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.strip > .case { min-width: 0; }
+.strip .node { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
