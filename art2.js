@@ -91,7 +91,7 @@ function figure(a, cls) {
     for (let i = 0; i < 18; i++) { const t = i * Math.PI / 9 + bit(27, 5) * .07, u = t + .09; rays += `M60 40L${(60 + 110 * Math.cos(t)).toFixed(1)} ${(40 + 110 * Math.sin(t)).toFixed(1)}L${(60 + 110 * Math.cos(u)).toFixed(1)} ${(40 + 110 * Math.sin(u)).toFixed(1)}Z`; }
     const mk = uid + "m";
     defs.push(`<radialGradient id="${mk}g"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="${mk}"><circle cx="60" cy="42" r="60" fill="url(#${mk}g)"/></mask>`);
-    o += `<path d="${rays}" fill="${tcol}" opacity=".35" mask="url(#${mk})"/><circle cx="60" cy="44" r="34" fill="${glowG(tcol)}" opacity=".55"/>`;
+    o += `<path d="${rays}" fill="${({ L: "#ffd21f", E: "#8a3ffc", R: "#2196e8", C: "#8d99ae" })[a.rar] || tcol}" opacity=".4" mask="url(#${mk})"/><circle cx="60" cy="44" r="34" fill="${glowG(tcol)}" opacity=".55"/>`;
     const auraW = sw - 4;
     o += aura(ty, auraW, bit(23, 3));
     if (a.cape) {

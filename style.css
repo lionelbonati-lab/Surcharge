@@ -1226,3 +1226,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .fig.figimg.rL { outline: 2px solid #ffd21f; outline-offset: -2px; box-shadow: 0 0 10px 2px rgba(255, 210, 31, .75); }
 .fig.figimg.rE { outline: 2px solid #b98cff; outline-offset: -2px; box-shadow: 0 0 7px 1px rgba(138, 63, 252, .55); }
 .ptxt { width: 100%; min-height: 9em; margin: .6em 0; font: .82em/1.4 ui-monospace, monospace; border: 2px solid var(--ink, #16131f); border-radius: 8px; padding: .6em; resize: vertical; background: #fff; color: #16131f; }
+/* Fond de l'illustration des héros : couleur de la rareté (rayons compris). */
+.card.hero.rar-L .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #ffd21f 85%); }
+.card.hero.rar-E .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #a76cff 85%); }
+.card.hero.rar-R .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #4fa8f0 85%); }
+.card.hero.rar-C .c-art { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #fff 0%, #a9b3c2 85%); }

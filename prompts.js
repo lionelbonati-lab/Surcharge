@@ -67,7 +67,8 @@ function prompt(c) {
     if (a.w >= 52 || c.role === 'G') bits.push('huge powerful build');
     bits.push(ROLE[c.role] || ROLE.C);
   }
-  bits.push(POWER[ty] || POWER.neutre, `background burst in ${BG[ty] || BG.neutre}`);
+  const BGR = { L: "bright gold and yellow", E: "purple and violet", R: "blue and sky blue", C: "grey and silver" };
+  bits.push(POWER[ty] || POWER.neutre, `radial burst background rays in ${BGR[c.rar] || BG[ty] || BG.neutre} (the color of its rarity)`);
   if (RARP[c.rar]) bits.push(RARP[c.rar]);
   return (bits.join(', ') + '. ' + STYLE).replace(/\ba ([aeio])/g, 'an $1');
 }
