@@ -1330,3 +1330,30 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .card.pop .c-type, .card.pop .c-fin { z-index: 6; }
 /* La copie Hors-cadre ne garde que le personnage, sans le fond du dessin (rayons, halo). */
 .c-pop .burst { display: none; }
+
+/* Cadres de faction : le bord de la carte autour du héros. La rareté reste dans le liseré lumineux extérieur. */
+.card.f-foudre { background:
+  repeating-linear-gradient(-55deg, transparent 0 1.1em, #1b2f6b 1.1em 1.35em, transparent 1.35em 1.6em, #1b2f6b 1.6em 1.7em, transparent 1.7em 2.6em),
+  linear-gradient(160deg, #fff6b0, #ffd21f 55%, #ffb300); }
+.card.f-acier { background:
+  radial-gradient(circle at .55em .55em, #f4f4f4 0 .13em, #3d404a .14em .2em, transparent .21em) 0 0 / 2.4em 2.4em,
+  repeating-linear-gradient(90deg, #c9d1db 0 .12em, #aab3bf .12em .26em, #d8dee6 .26em .34em),
+  linear-gradient(180deg, #8d99ae, #c9d1db 40%, #6b7280); }
+.card.f-psy { background:
+  repeating-radial-gradient(circle at 50% 42%, #b98cff 0 .5em, #8a3ffc .5em .62em, #d6c2ff .62em 1.1em, #8a3ffc 1.1em 1.2em),
+  #b98cff; }
+.card.f-neon { background:
+  linear-gradient(#ff4fa3 .08em, transparent .08em) 0 0 / 1.3em 1.3em,
+  linear-gradient(90deg, #6ef3ff .08em, transparent .08em) 0 0 / 1.3em 1.3em,
+  linear-gradient(170deg, #2a1240, #120a1f); }
+.card.f-brasier { background:
+  radial-gradient(ellipse 1.2em 2.4em at 50% 100%, #ffd21f, transparent 70%) 0 100% / 2em 3.2em repeat-x,
+  radial-gradient(ellipse 1em 2em at 50% 100%, #ff7a1a, transparent 75%) 1em 100% / 2em 4.2em repeat-x,
+  linear-gradient(0deg, #ff7a1a, #e8392f 45%, #a3162b); }
+.card.f-givre { background:
+  repeating-linear-gradient(60deg, transparent 0 1.4em, rgba(255, 255, 255, .75) 1.4em 1.5em),
+  repeating-linear-gradient(-60deg, transparent 0 1.4em, rgba(255, 255, 255, .75) 1.4em 1.5em),
+  linear-gradient(160deg, #f4fdff, #9fe6ff 55%, #5ad1ff); }
+.card.f-neutre { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #d9fff6, #63d8c1); }
+/* Cadre un peu plus large pour qu'on le voie. */
+.card .c-artw { margin: .75em .8em 0; }

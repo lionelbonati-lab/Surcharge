@@ -24,3 +24,7 @@ const ILLUS_ALT = {
    Clé : identifiant du héros, ou identifiant + '-variante'. */
 const ILLUS_CUT = {
 };
+
+/* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : L, E, R, C. */
+const ILLUS_FOND = {
+};
