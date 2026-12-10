@@ -18,7 +18,7 @@ function figure(a, cls) {
   const k = a.k || 'human';
   // Vraie illustration fournie pour ce héros : elle remplace le dessin (costumes et évolutions non appliqués).
   if (a.id && !a.vector && typeof ILLUS !== 'undefined' && ILLUS[a.id])
-    return `<img class="fig fig2 figimg${a.evo ? ' evo' + a.evo : ''}${cls ? ' ' + cls : ''}" src="illus/${ILLUS[a.id]}" alt="" draggable="false" decoding="async">`;
+    return `<img class="fig fig2 figimg r${a.rar || "C"}${a.evo ? ' evo' + a.evo : ''}${cls ? ' ' + cls : ''}" src="illus/${ILLUS[a.id]}" alt="" draggable="false" decoding="async">`;
   if (k === 'drone' || k === 'mech' || k === 'entropie') return figureV1(a, cls);
   const uid = 'f2' + (++FIG_N), defs = [], memo = {};
   /* Dégradé de lumière : clair en haut à gauche, sombre en bas à droite. */
