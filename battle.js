@@ -67,7 +67,7 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, conq: DU.conq, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
   });
 };
@@ -76,7 +76,7 @@ ACT.playlocal = () => {
   if (!needDeck(f) || !needDeck(g)) return;
   const s2 = mySide(g, arena);
   s2.name = 'Joueur 2';
-  startBattle({ mode: 'local', me: 0, grid: DU.grid, conq: DU.conq, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
+  startBattle({ mode: 'local', me: 0, grid: DU.grid, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
 };
 
 /* ---------- Affichage ---------- */
