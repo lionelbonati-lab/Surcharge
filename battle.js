@@ -215,6 +215,12 @@ function stripHTML(i, mine, tg) {
     <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div>${gauge}</div>`;
   // En grille, le cadre du camp qui joue s'allume à la couleur de sa faction.
   const tgt = (tg.has('c' + i) ? ' tgt' : '') + (B.grid && B.turn === i && !B.over ? ' act' : ''), fc = FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#ffd21f';
+  // Grille : la barre adverse tient sur une ligne fine (portrait, PV avec un filet de Surcharge, main, énergie, menu).
+  if (!mine && B.grid) return `<div class="bstrip foe slim${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">
+    <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span></span>
+    <span class="slimhp" title="${esc(s.name)} · Surcharge ${s.sg} %"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span><i class="sgline${full ? ' full' : ''}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'};width:${s.sg}%"></i></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}
+    <span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
+    <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
   if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     <span class="pile">Main<b>${s.hand.length}</b></span>${B.grid ? '' : `<span class="pile">Deck<b>${s.deck.length}</b></span>`}<span class="energy mini">${s.energy}</span>
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
@@ -310,7 +316,8 @@ SCR.battle = el => {
   if (SEL && SEL.uid && !find(SEL.uid)) SEL = null;
   if (SEL && SEL.kind === 'card' && !B.p[VIEW].hand[SEL.hi]) SEL = null;
   const m = VIEW, o = 1 - m, tg = targetSet();
-  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
+  const moving = B.grid && SEL && (SEL.kind === 'walk' || SEL.kind === 'tk2');   // le plateau hexagonal ne se montre qu'en déplacement
+  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}${moving ? ' moving' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
     <div class="brow foe${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(o, tg)}</div>
     <div class="bmid">${midHTML()}</div>

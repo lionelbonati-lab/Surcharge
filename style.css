@@ -1506,3 +1506,22 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
   .battle.grid .bstrip.me .pw > span { display: none; }
   .battle.grid .bstrip .endturn { font-size: .85rem; padding: .25em .5em; }
 }
+
+/* v83 — Barre adverse en une ligne fine ; tuiles hexagonales espacées, visibles seulement en déplacement. */
+.battle.grid .bstrip.foe.slim { min-height: 0; padding: 2px 6px; gap: 6px; }
+.battle.grid .bstrip.slim .pface { width: 28px; height: 28px; border-width: 2px; }
+.battle.grid .bstrip.slim .pface .fig { width: 52px; margin: -12px 0 0 -14px; }
+.battle.grid .bstrip.slim .slimhp { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.battle.grid .bstrip.slim .hpbar { flex: none; width: 100%; max-width: none; height: 15px; border-width: 2px; }
+.battle.grid .bstrip.slim .hpbar i { background: var(--red); }
+.battle.grid .bstrip.slim .hpbar > span { font-size: 11px; }
+.battle.grid .bstrip.slim .sgline { display: block; height: 3px; max-width: 100%; border-radius: 2px; background: var(--sc); box-shadow: 0 0 0 1px var(--ink); transition: width .6s; }
+.battle.grid .bstrip.slim .sgline.full { box-shadow: 0 0 0 1px var(--ink), 0 0 6px 1px var(--sc); }
+.battle.grid .bstrip.slim .slimn { flex: none; display: inline-flex; align-items: center; gap: 2px; font: 400 1.05rem/1 var(--font-display); }
+.battle.grid .bstrip.slim .slimn .ico { width: 14px; height: 14px; }
+.battle.grid .bstrip.slim .energy.mini { width: 24px; height: 24px; font-size: .95rem; border-width: 2px; }
+.battle.grid .bstrip.slim .hud-btn { padding: 0 7px; font-size: 1rem; }
+/* Tuiles un peu plus espacées. */
+.battle.grid .brow.gr.hx > .slot, .battle.grid .brow.gr.hx > .slot:not(.pick):not(.picked), .battle.grid .brow.gr.hx > .hexc { width: calc(var(--hw) - 8px); height: calc(var(--hw) * 1.1547 - 8px); margin: calc(4px - var(--hw) * .1443) 4px; }
+/* Hors déplacement, les tuiles sont invisibles (les cases à choisir restent en jaune). */
+.battle.grid:not(.moving) .brow.gr.hx > .hexc, .battle.grid:not(.moving) .brow.gr.hx > .slot:not(.pick):not(.picked) { visibility: hidden; }
