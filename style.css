@@ -1558,3 +1558,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle .bstrip.tgt .pface { box-shadow: 0 0 0 3px var(--red); animation: tgt .7s infinite alternate; }
 /* le joueur qui joue : son portrait s'illumine à la couleur de sa faction */
 .battle.grid .bstrip.act .pface { box-shadow: 0 0 0 3px var(--fc), 0 0 14px 4px color-mix(in srgb, var(--fc) 70%, transparent); }
+/* v92 : main repliée = cartes entières, plus rien de coupé */
+.battle.grid .handwrap.gh.peek { height: calc(var(--cs) * 21.5 + 12px); overflow: visible; }
+.battle.grid .handwrap.gh.peek .hand { inset: 6px 0 auto; height: calc(var(--cs) * 21.5 + 6px); }
