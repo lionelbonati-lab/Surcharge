@@ -8,4 +8,5 @@
 const ILLUS = {
   atlas: 'atlas.jpg?2',
   solaris: 'solaris.jpg',
+  recrue: 'recrue.jpg',
 };

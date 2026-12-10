@@ -1,7 +1,7 @@
 /* Surcharge : cache hors ligne. Change VERSION à chaque mise à jour du jeu. */
-const VERSION = 'surcharge-v38';
-const FILES = ['./', 'index.html', 'style.css?v=38', 'art.js?v=38', 'art2.js?v=38', 'illus.js?v=38', 'data.js?v=38', 'core.js?v=38', 'content.js?v=38', 'content2.js?v=38', 'content3.js?v=38', 'content4.js?v=38', 'content5.js?v=38', 'ui.js?v=38', 'battle.js?v=38', 'trials.js?v=38', 'patrol.js?v=38',
-  'firebase-config.js?v=38', 'net-firebase.js?v=38', 'manifest.webmanifest', 'icon.svg'];
+const VERSION = 'surcharge-v39';
+const FILES = ['./', 'index.html', 'style.css?v=39', 'art.js?v=39', 'art2.js?v=39', 'illus.js?v=39', 'data.js?v=39', 'core.js?v=39', 'content.js?v=39', 'content2.js?v=39', 'content3.js?v=39', 'content4.js?v=39', 'content5.js?v=39', 'ui.js?v=39', 'battle.js?v=39', 'trials.js?v=39', 'patrol.js?v=39',
+  'firebase-config.js?v=39', 'net-firebase.js?v=39', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
