@@ -313,9 +313,19 @@ function playCard(i, hi, tuid, cell) {
   return true;
 }
 const canAct = u => alive(u) && !u.sick && !u.stun && u.att < (u.d ? 2 : 1);
-const needsTarget = m => (m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.aoe);
+const needsTarget = m => (m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.aoe || !!(B && B.grid));   // grille : une zone se centre sur une cible
 const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                              // Gelé : +1 Énergie
-const zoneOf = (i, m) => (m.aoe === 2 ? G.foes(i).concat([G.chef(1 - i)]) : G.foes(i));   // zone, ou zone totale
+/* Forme des attaques de zone sur la grille : rayon en cases (1, 2 ou 3, haut/bas/gauche/droite comptés un par un),
+   ou ligne droite (toute la colonne de la cible, de l'avant à l'arrière). */
+const GSHAPE = { f7: 'L', a7: 'L', z7: 1, g6: 1, n7: 2, b6: 2, p7: 3, b8: 3 };
+const zshape = m => GSHAPE[m.id] || (m.aoe === 2 ? 3 : m.aoe ? 2 : 0);
+const zoneLbl = m => { const s = zshape(m); return s === 'L' ? 'Ligne droite' : `Zone ${s} case${s > 1 ? 's' : ''}`; };
+function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros adverses touchés autour du point d'impact
+  if (!B.grid || !t) return m.aoe === 2 ? G.foes(i).concat([G.chef(1 - i)]) : G.foes(i);
+  if (t.isChef) return [t];
+  const s = zshape(m), a = G.foes(i).filter(x => (s === 'L' ? x.x === t.x : Math.abs(x.x - t.x) + Math.abs(x.y - t.y) <= s));
+  return m.aoe === 2 ? a.concat([G.chef(1 - i)]) : a;
+}
 function moveDmg(u, m, t) {
   let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
   if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
@@ -360,10 +370,11 @@ function useMove(i, uid, mid, tuid) {
   let t = null;
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
-  ev('mv', u.uid, mid, t ? t.uid : '');
+  const zl = m.aoe ? zoneOf(i, m, t) : [t];
+  ev('mv', u.uid, mid, t ? t.uid : '', B.grid && m.aoe ? zl.map(x => x.uid) : 0);
   if (m.k === 's') m.fx(G, u, t || u);
   else {
-    for (const x of m.aoe ? zoneOf(i, m) : [t]) {
+    for (const x of zl) {
       const nb = m.spl && !x.isChef ? G.near(x) : [];
       if (m.pre) m.fx(G, u, x);
       const tm = x.isChef ? 1 : typeMult(m.t, utype(x));
@@ -589,7 +600,7 @@ function aiMoveScore(i, u, m, t, rush) {
   if (m.k !== 's') {
     let sc = 0;
     if (m.spl && t && !t.isChef) for (const n of G.near(t)) sc += Math.min(moveDmg(u, m, n) * m.spl, n.hp + n.ar) * 0.8;
-    for (const x of m.aoe ? zoneOf(i, m) : [t]) {
+    for (const x of m.aoe ? zoneOf(i, m, t) : [t]) {
       const d = moveDmg(u, m, x) * (m.hits || 1);
       if (x.isChef) sc += d * 0.8 + (d >= x.hp + x.ar ? 1000 : 0) + (rush ? 500 : 0) + (x.hp <= 35 ? d * 0.3 : 0);
       else if (x.s) sc += m.hits ? d * 0.4 : 2;

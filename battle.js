@@ -91,7 +91,8 @@ function targetSet() {
     if (u && needsTarget(mv)) moveTargets(VIEW, u, mv).forEach(t => {
       if (mv.k === 's') { m.set(t.uid, ''); return; }
       const tm = t.isChef ? 1 : typeMult(mv.t, utype(t));
-      m.set(t.uid, `<b>−${moveDmg(u, mv, t) * (mv.hits || 1)}</b>${tm > 1 ? '<i class="sup">super efficace</i>' : tm < 1 ? '<i class="res">peu efficace</i>' : ''}${mv.spl && !t.isChef && G.near(t).length ? '<i>+ éclats</i>' : ''}`);
+      const nz = B.grid && mv.aoe && !t.isChef ? zoneOf(VIEW, mv, t).length : 0;
+      m.set(t.uid, `<b>−${moveDmg(u, mv, t) * (mv.hits || 1)}</b>${nz ? `<i>${nz} touché${nz > 1 ? 's' : ''}</i>` : ''}${tm > 1 ? '<i class="sup">super efficace</i>' : tm < 1 ? '<i class="res">peu efficace</i>' : ''}${mv.spl && !t.isChef && G.near(t).length ? '<i>+ éclats</i>' : ''}`);
     });
   }
   return m;
@@ -236,12 +237,14 @@ function handHTML(i) {
 }
 function moveBtn(u, id, mine) {
   const m = MOVES[id], T = TYPES[m.t], why = mine ? moveWhyNot(u.own, u, m) : '';
-  const dmg = m.k === 's' ? '' : moveDmg(u, m, null), zone = m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
+  const dmg = m.k === 's' ? '' : moveDmg(u, m, null), zone = B.grid && m.aoe ? zoneLbl(m) + (m.aoe === 2 ? ' + chef' : '') : m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
+  let mtx = moveText(m, u.lv);
+  if (B.grid && m.aoe) { const s = zshape(m); mtx = mtx.replace(/tous les (héros adverses|ennemis)/, s === 'L' ? 'les héros adverses de la colonne visée' : `les héros adverses à ${s} case${s > 1 ? 's' : ''} ou moins du point visé`); }
   return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}">
     <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
     <span class="mv-n">${esc(m.n)}</span>
     <span class="mv-i"><em>${icon(KIND[m.k][1])}${KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}</span>
-    <small>${esc(why || moveText(m, u.lv) || (m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
+    <small>${esc(why || mtx ||(m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
     ${dmg !== '' ? `<span class="mv-d"><b>${dmg}</b>${m.hits ? `<i>×${m.hits}</i>` : ''}</span>` : `<span class="mv-d st">${icon('star')}</span>`}
   </button>`;
 }
@@ -450,8 +453,8 @@ function moveFx(e) {
   }
   if (m.aoe) {
     bump(src, 'lunge');
-    const tg = $$(own === VIEW ? '.brow.foe .unit' : '.brow.me .unit', SCREEN).map(x => x.dataset.uid);
-    if (m.aoe === 2) tg.push('c' + (1 - own));
+    const tg = Array.isArray(e[4]) ? e[4].slice() : $$(own === VIEW ? '.brow.foe .unit' : '.brow.me .unit', SCREEN).map(x => x.dataset.uid);
+    if (m.aoe === 2 && !Array.isArray(e[4])) tg.push('c' + (1 - own));
     sweepRow(1 - own, col);
     tg.forEach((x, j) => { if (m.k === 'd') proj(src, x, col, 230 + j * 45); later(230 + j * 45, () => sparks(x, col, 7, 50)); });
     if (m.aoe === 2) later(300, shake);
