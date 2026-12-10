@@ -1552,3 +1552,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .bmid .gend.primary { animation: gendpulse 1.2s ease-in-out infinite alternate; }
 .battle.grid .bmid .gend:active { transform: translate(-50%, -50%) scale(.95); }
 @keyframes gendpulse { to { box-shadow: 0 0 0 4px rgba(255, 210, 31, .55), 0 0 14px 4px rgba(255, 210, 31, .35), 3px 3px 0 #000; } }
+/* v91 : plus de cadre autour des bandeaux des joueurs, seul le contenu reste */
+.battle .bstrip, .battle.grid .bstrip.act, .battle.grid .bstrip.foe.slim { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
+.battle .bstrip.tgt { box-shadow: none; animation: none; }
+.battle .bstrip.tgt .pface { box-shadow: 0 0 0 3px var(--red); animation: tgt .7s infinite alternate; }
+/* le joueur qui joue : son portrait s'illumine à la couleur de sa faction */
+.battle.grid .bstrip.act .pface { box-shadow: 0 0 0 3px var(--fc), 0 0 14px 4px color-mix(in srgb, var(--fc) 70%, transparent); }
