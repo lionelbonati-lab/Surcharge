@@ -1631,3 +1631,5 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v99 : pendant le glisser, la carte d'origine laisse juste sa place vide (plus de copie fantôme) */
 .battle.dragging .hand .card.sel { opacity: 0; transform: none; transition: none; }
 .dragghost { will-change: transform; }
+/* v100 : le panneau d'attaques prend exactement la place de la main : le plateau ne bouge plus */
+.battle.grid .handwrap.gh.mp { height: calc(var(--cs) * 21.5 + 12px); }
