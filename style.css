@@ -1460,16 +1460,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
   .battle.grid > .handwrap { grid-column: 2; grid-row: 4; }
 }
 
-/* v78 — Conquête : tuiles colorées, toujours visibles */
-.battle.grid .brow.gr > .slot.tile { visibility: visible; opacity: 1; border: 0; z-index: 0; }
-.battle.grid .brow.gr > .slot.tile.t-me { background: rgba(70, 170, 255, .42); box-shadow: inset 0 0 0 2px rgba(140, 210, 255, .7); }
-.battle.grid .brow.gr > .slot.tile.t-foe { background: rgba(240, 60, 70, .38); box-shadow: inset 0 0 0 2px rgba(255, 130, 130, .6); }
-.battle.grid .brow.gr > .slot.tile.pick { background: rgba(255, 210, 31, .6); animation: tgt .7s infinite alternate; }
-.battle.grid .brow.gr:not(.hx) > .slot.tile { border-radius: 10px; }
-.battle.grid .brow.gr.hx > .slot.tile { aspect-ratio: 4 / 4.6; }
-.tscore { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; font: 700 12px/1 var(--fh, inherit); text-transform: uppercase; color: var(--ink); box-shadow: 2px 2px 0 #000; }
-.tscore b { min-width: 22px; text-align: center; padding: 2px 4px; border-radius: 8px; color: #fff; font-size: 14px; }
-.tscore b.me { background: #2f8cff; }
-.tscore b.foe { background: #e43a48; }
-.battle.cq .bstrip .hprow { display: none; }
-.battle.grid.cq .brow.gr > .slot.tile:not(.pick):not(.picked) { visibility: visible; }
+/* Fonds de rareté en image (illus/fond-*.jpg) : pas de rayons dessinés par-dessus. */
+.card.hero .c-art[style*="fond-"]::before { display: none; }
+/* Héros avec une vraie illustration : leur fond d'image reste tel quel, sans rayons dessinés par-dessus (combat, hub, dialogues). */
+.u-fig:has(.figimg)::before, .c-art:has(.figimg)::before, .hubfig:has(.figimg), .talkfig:has(.figimg) { background-image: none; }
+.u-fig:has(.figimg)::before, .c-art:has(.figimg)::before { display: none; }
