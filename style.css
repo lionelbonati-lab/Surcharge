@@ -957,12 +957,6 @@ claude-share { display: inline-flex; }
 .u-port .u-fig::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 14px 4px rgba(22, 19, 31, .45), inset 0 3px 0 rgba(255, 255, 255, .35); }
 /* Héros plus grand : buste et visage remplissent le médaillon. */
 .u-port .u-fig .fig, .u-fig .fig { height: 114cqh; width: 91.2cqh; left: calc(50% - 45.6cqh); top: -13cqh; bottom: auto; }
-/* Gardiens : médaillon en bouclier. */
-.unit.ro-G .u-frame, .unit.ro-G .u-frame::before, .unit.ro-G .u-frame::after, .unit.ro-G .u-port .u-fig { border-radius: 0; clip-path: var(--shield); }
-.unit.ro-G .u-port .u-fig { border: 0; inset: 6px; }
-.unit.ro-G .u-port .u-fig::after { box-shadow: inset 0 0 16px 6px rgba(22, 19, 31, .5); }
-.unit.ro-G .u-a, .unit.ro-G .u-t { bottom: 12%; }
-.unit.ro-G .u-a { left: -10px; } .unit.ro-G .u-t { right: -10px; }
 /* Halo : peut agir, sélectionné, ciblé. */
 .unit.rar-E .u-port { filter: drop-shadow(0 0 5px rgba(185, 140, 255, .9)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
 .unit.rar-L .u-port { filter: drop-shadow(0 0 6px rgba(255, 207, 31, .95)) drop-shadow(2px 4px 0 rgba(0, 0, 0, .55)); }
@@ -1104,7 +1098,6 @@ claude-share { display: inline-flex; }
 .unit.stund { --rc: #ffe24a; } .unit.burn { --rc: #ff6a2a; } .unit.frozen { --rc: #c9f1ff; }
 .stfx { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: var(--arch); }
 .stfx i, .stfx b, .stfx em { position: absolute; display: block; }
-.unit.ro-G .st-ice { border-radius: 0; clip-path: var(--shield); }
 /* Gelé : croûte de givre, cristaux, stalactites, héros figé */
 .unit.frozen .u-fig { animation: none !important; }
 .st-ice { overflow: hidden; background: linear-gradient(170deg, rgba(233, 247, 255, .8) 0, rgba(191, 239, 255, .38) 22%, rgba(90, 209, 255, .2) 50%, rgba(191, 239, 255, .45) 80%, rgba(255, 255, 255, .85));
@@ -1119,7 +1112,7 @@ claude-share { display: inline-flex; }
 .unit.frozen .hpbar { border-color: #2196e8; box-shadow: 0 0 0 2px #bfefff; }
 /* En feu : lueur, flammes qui montent du bas et débordent des bords, braises */
 .st-fire::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, rgba(232, 57, 47, .6), rgba(255, 140, 30, .28) 45%, transparent 75%); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75), 0 0 16px 6px rgba(255, 90, 54, .75); animation: burnglow .45s ease-in-out infinite alternate; }
-.unit.ro-G .st-fire::before { border-radius: 0; clip-path: var(--shield); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75); }
+.unit:not(.f-neutre) .st-fire::before { border-radius: 0; clip-path: var(--clip); box-shadow: inset 0 -12px 18px 4px rgba(255, 90, 54, .75); }
 @keyframes burnglow { from { opacity: .75; } to { opacity: 1; } }
 .st-fire i { bottom: -4%; width: 24%; height: 40%; clip-path: polygon(50% 0, 58% 18%, 74% 40%, 88% 62%, 90% 82%, 76% 97%, 50% 100%, 24% 97%, 10% 82%, 12% 62%, 26% 40%, 42% 18%); background: radial-gradient(ellipse 60% 75% at 50% 88%, #fff6c2 0 18%, #ffd21f 34%, #ff8a3d 58%, #e8392f 85%); transform-origin: 50% 100%; animation: flame .6s ease-in-out infinite alternate; }
 .st-fire i:nth-of-type(1) { left: -10%; height: 34%; bottom: 14%; animation-delay: -.2s; } .st-fire i:nth-of-type(2) { left: 6%; height: 44%; animation-delay: -.45s; } .st-fire i:nth-of-type(3) { left: 24%; height: 30%; } .st-fire i:nth-of-type(4) { left: 38%; height: 48%; animation-delay: -.3s; }
@@ -1365,10 +1358,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .unit.f-brasier { background: radial-gradient(ellipse 11px 22px at 50% 100%, #ffd21f, transparent 70%) 0 100% / 18px 30px repeat-x, radial-gradient(ellipse 9px 18px at 50% 100%, #ff7a1a, transparent 75%) 9px 100% / 18px 40px repeat-x, linear-gradient(0deg, #ff7a1a, #e8392f 45%, #a3162b); }
 .unit.f-givre { background: repeating-linear-gradient(60deg, transparent 0 13px, rgba(255, 255, 255, .75) 13px 14px), repeating-linear-gradient(-60deg, transparent 0 13px, rgba(255, 255, 255, .75) 13px 14px), linear-gradient(160deg, #f4fdff, #9fe6ff 55%, #5ad1ff); }
 .unit.f-neutre { background: var(--dots) 0 0 / 6px 6px, linear-gradient(160deg, #d9fff6, #63d8c1); }
-/* Le nom forme une languette noire accrochée sous la barre de vie : une seule plaque, lisible sur tous les cadres. */
-.unit .u-name, .unit.rar-L .u-name, .unit.foe .u-name { position: relative; z-index: 0; align-self: center; max-width: calc(100% - 4px); margin: -2px 0 0; padding: 1px 5px 2px; background: var(--ink); border: 0; border-radius: 0 0 8px 8px; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); transform: none; color: #fff; text-shadow: none; -webkit-text-stroke: 0; font-family: var(--font-body, sans-serif); font-weight: 800; font-size: 10.5px; line-height: 1.25; letter-spacing: -.01em; }
-.unit .hpbar { position: relative; z-index: 1; }
-.unit.rar-L .u-name, .unit.rar-M .u-name, .unit.rar-X .u-name { color: #ffd84a; }
+/* Pas de nom sous les héros en combat : l'écusson et la barre de vie suffisent. */
+.unit .u-name { display: none; }
 /* Rareté des objets bien visible : étiquette et bordure colorées. */
 .it-rar { display: inline-block; padding: 0 6px; border: 2px solid var(--ink); border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; vertical-align: 1px; }
 .it-rar.rC { background: #d8dee6; } .it-rar.rR { background: #5ab8ff; } .it-rar.rE { background: #b98cff; } .it-rar.rL { background: linear-gradient(100deg, #ffb300, #fff6c9 50%, #ffd21f); }
@@ -1406,3 +1397,20 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .it-row.irM, .it-slot.irM { border-color: #5a0a14; box-shadow: inset 4px 0 0 #e8233a, 0 0 12px rgba(232, 35, 58, .55); }
 .it-row.irX, .it-slot.irX { border-color: #20305a; box-shadow: inset 4px 0 0 #7fe9ff, 0 0 14px rgba(255, 155, 232, .6); }
 @media (prefers-reduced-motion: reduce) { .card.rar-M, .card.rar-X { animation: none !important; } }
+
+/* ========== v67 : un écusson différent par faction ========== */
+.unit.f-foudre { --clip: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
+.unit.f-acier { --clip: var(--shield); }
+.unit.f-psy { --clip: ellipse(50% 50% at 50% 50%); }
+.unit.f-neon { --clip: polygon(16% 0, 84% 0, 100% 12%, 100% 88%, 84% 100%, 16% 100%, 0 88%, 0 12%); }
+.unit.f-brasier { --clip: polygon(0 100%, 0 34%, 9% 8%, 19% 30%, 32% 0, 43% 26%, 50% 10%, 57% 26%, 68% 0, 81% 30%, 91% 8%, 100% 34%, 100% 100%); }
+.unit.f-givre { --clip: polygon(50% 0, 100% 20%, 100% 80%, 50% 100%, 0 80%, 0 20%); }
+.unit.f-meute { --clip: polygon(0 14%, 14% 0, 30% 12%, 70% 12%, 86% 0, 100% 14%, 100% 74%, 50% 100%, 0 74%); }
+.unit.f-celeste { --clip: polygon(50% 0, 74% 7%, 92% 22%, 100% 40%, 100% 100%, 0 100%, 0 40%, 8% 22%, 26% 7%); }
+.unit:not(.f-neutre) .u-frame, .unit:not(.f-neutre) .u-frame::before, .unit:not(.f-neutre) .u-frame::after, .unit:not(.f-neutre) .u-port .u-fig, .unit:not(.f-neutre) .stfx { border-radius: 0; clip-path: var(--clip); }
+.unit:not(.f-neutre) .u-port .u-fig { border: 0; inset: 6px; }
+.unit:not(.f-neutre) .u-port .u-fig::after { box-shadow: inset 0 0 16px 6px rgba(22, 19, 31, .5); }
+/* Gardiens : petit bouclier en bas de l'écusson. */
+.unit.ro-G .u-port::before, .unit.ro-G .u-port::after { content: ''; position: absolute; z-index: 4; left: 50%; clip-path: var(--shield); pointer-events: none; }
+.unit.ro-G .u-port::before { bottom: -7px; width: 20px; height: 23px; margin-left: -10px; background: var(--ink); }
+.unit.ro-G .u-port::after { bottom: -4px; width: 14px; height: 17px; margin-left: -7px; background: linear-gradient(160deg, #fff, #c9d1db 45%, #7d8794); }
