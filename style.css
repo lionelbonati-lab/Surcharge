@@ -1592,3 +1592,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .unit.stund .u-fig { filter: saturate(.6); }
 .st-sleep b { font-size: 24px; color: #fff; -webkit-text-stroke: 2px #1a1440; text-shadow: 0 0 8px #8fb4ff, 0 2px 0 #1a1440; }
 .st-sleep b:nth-child(2) { font-size: 18px; } .st-sleep b:nth-child(3) { font-size: 14px; }
+/* v96 : Fin du tour posé à droite, juste au-dessus de la main */
+.battle.grid .handwrap .gend2 { position: absolute; right: 8px; top: -34px; z-index: 32; padding: 4px 12px; font-size: 13px; white-space: nowrap; box-shadow: 2px 2px 0 #000; }
+.battle.grid .handwrap .gend2.primary { animation: gendpulse 1.2s ease-in-out infinite alternate; }
+.battle.grid .handwrap.gh.peek.shown { height: calc(var(--cs) * 21.5 + 44px); }
+.battle.grid .handwrap.gh.peek.shown .hand { inset: 38px 0 auto; }
+.battle.grid .handwrap .gend2 { top: 4px; }

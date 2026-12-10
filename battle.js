@@ -251,7 +251,7 @@ function midHTML() {
   // Grille : plus de bande au centre. Seule une consigne flotte sur la ligne centrale quand il y a quelque chose à choisir.
   // Grille : pendant ton tour, le bouton Fin du tour trône au centre du plateau ; sinon une consigne y flotte.
   if (B.grid && SEL && canPlay()) return `<span class="bhint gfloat">${hint}<button class="gcancel" data-act="handtog" aria-label="Annuler">✕</button></span>`;
-  if (B.grid) return mineTurn && !SEL && !B.over ? `<button class="btn endturn gend${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button>` : `<span class="bhint gfloat">${hint}</span>`;
+  if (B.grid) return mineTurn && !SEL && !B.over ? '' : `<span class="bhint gfloat">${hint}</span>`;   // Fin du tour : au-dessus de la main (gridHandHTML)
   return `<span class="caption turncap${mineTurn ? '' : ' foe'}">Tour ${B.round} · ${mineTurn ? (B.mode === 'local' ? esc(B.p[VIEW].name) : 'à toi') : 'adversaire'}</span><span class="bhint">${hint}</span>
     <span class="bacts"><button class="btn small autob${META.auto ? ' on' : ''}" data-act="auto" aria-pressed="${META.auto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button><button class="btn small endturn${ok ? ' primary' : ''}" data-act="endturn"${ok ? '' : ' disabled'}>Fin du tour</button></span>`;
 }
@@ -293,6 +293,7 @@ function gridHandHTML(m) {
   // La main reste toujours visible, cartes entières ; seul le panneau d'attaques d'un héros prend sa place.
   return `<div class="handwrap gh${panel ? ' mp' : ' peek shown'}">
     ${panel ? movePanelHTML() : handHTML(m)}
+    ${!panel && B.turn === VIEW && !SEL && !B.over ? `<button class="btn small endturn gend2${canPlay() ? ' primary' : ''}" data-act="endturn"${canPlay() ? '' : ' disabled'}>Fin du tour</button>` : ''}
   </div>`;
 }
 function layoutHand() {
