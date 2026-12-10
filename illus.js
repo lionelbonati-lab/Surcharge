@@ -11,4 +11,5 @@ const ILLUS = {
   recrue: 'recrue.jpg',
   vaillant: 'vaillant.jpg',
   medic: 'medic.jpg',
+  matrice: 'matrice.jpg',
 };
