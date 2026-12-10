@@ -1525,3 +1525,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .brow.gr.hx > .slot, .battle.grid .brow.gr.hx > .slot:not(.pick):not(.picked), .battle.grid .brow.gr.hx > .hexc { width: calc(var(--hw) - 8px); height: calc(var(--hw) * 1.1547 - 8px); margin: calc(4px - var(--hw) * .1443) 4px; }
 /* Hors déplacement, les tuiles sont invisibles (les cases à choisir restent en jaune). */
 .battle.grid:not(.moving) .brow.gr.hx > .hexc, .battle.grid:not(.moving) .brow.gr.hx > .slot:not(.pick):not(.picked) { visibility: hidden; }
+
+/* v84 — Illustrations descendues dans l'écusson (visages entiers) et pastilles du haut collées au cadre. */
+.unit .u-fig .fig.figimg { top: 1%; }
+.unit.ro-G .u-fig .fig.figimg, .unit .u-fig .fig.figimg[src^="illus/recrue"] { top: 6%; }   /* écusson de gardien : le haut est plus bas */
+.battle.grid .u-port .u-lv { left: 9%; top: 0; }
+.battle.grid .u-port .u-ty { right: 9%; top: 0; }
