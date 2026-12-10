@@ -24,6 +24,7 @@ const ILLUS_ALT = {
    Clé : identifiant du héros, ou identifiant + '-variante'. */
 const ILLUS_CUT = {
   atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
+  medic: 'medic-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : L, E, R, C. */
