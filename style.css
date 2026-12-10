@@ -1318,3 +1318,15 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 @keyframes evogold2 { 0%, 100% { box-shadow: 0 0 0 .2em #ffd21f, 0 0 .6em .15em #ffb300, .35em .35em 0 rgba(0, 0, 0, .6); } 50% { box-shadow: 0 0 0 .2em #fff6c9, 0 0 1.5em .45em #ffd21f, .35em .35em 0 rgba(0, 0, 0, .6); } }
 .card.evo1 { animation-name: evocard2; filter: none; }
 .card.evo2 { animation-name: evogold2; filter: none; }
+/* Héros agrandi dans sa case, légèrement rogné sur les 4 côtés. */
+.c-art .fig.figimg, .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 118%; height: auto; top: -1.2em; margin: 0; object-fit: initial; }
+.c-art .fig2:not(.figimg) { height: 20em; margin-top: -1em; }
+/* Hors-cadre : encore plus grand, il passe devant le cadre et dépasse un peu de la carte (haut et côtés). */
+.card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 126%; }
+.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 21.5em; }
+.card.pop .c-art .fig2:not(.figimg) { top: -3.4em; }
+.c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 3.4em); }
+.c-pop.vec .c-popin { clip-path: inset(-1.2em -1.6em .3em -1.6em); }
+.card.pop .c-type, .card.pop .c-fin { z-index: 6; }
+/* La copie Hors-cadre ne garde que le personnage, sans le fond du dessin (rayons, halo). */
+.c-pop .burst { display: none; }

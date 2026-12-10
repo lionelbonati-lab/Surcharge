@@ -1,7 +1,7 @@
 /* Surcharge : cache hors ligne. Change VERSION à chaque mise à jour du jeu. */
-const VERSION = 'surcharge-v52';
-const FILES = ['./', 'index.html', 'style.css?v=52', 'art.js?v=52', 'art2.js?v=52', 'illus.js?v=52', 'prompts.js?v=52', 'data.js?v=52', 'core.js?v=52', 'content.js?v=52', 'content2.js?v=52', 'content3.js?v=52', 'content4.js?v=52', 'content5.js?v=52', 'ui.js?v=52', 'battle.js?v=52', 'trials.js?v=52', 'patrol.js?v=52',
-  'firebase-config.js?v=52', 'net-firebase.js?v=52', 'manifest.webmanifest', 'icon.svg'];
+const VERSION = 'surcharge-v53';
+const FILES = ['./', 'index.html', 'style.css?v=53', 'art.js?v=53', 'art2.js?v=53', 'illus.js?v=53', 'prompts.js?v=53', 'data.js?v=53', 'core.js?v=53', 'content.js?v=53', 'content2.js?v=53', 'content3.js?v=53', 'content4.js?v=53', 'content5.js?v=53', 'ui.js?v=53', 'battle.js?v=53', 'trials.js?v=53', 'patrol.js?v=53',
+  'firebase-config.js?v=53', 'net-firebase.js?v=53', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

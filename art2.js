@@ -64,7 +64,7 @@ function figure(a, cls) {
   if (a.rar === 'E' || a.rar === 'L') s += `<path d="M102 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
   if (defs.length) s += '<defs>' + defs.join('') + '</defs>';
   if (a.evo) {
-    let back = `<circle cx="60" cy="66" r="56" fill="${tcol}" opacity=".26"/><circle cx="60" cy="66" r="56" fill="none" stroke="${tcol}" stroke-width="3" stroke-dasharray="2 6"/>`;
+    let back = `<circle class="burst" cx="60" cy="66" r="56" fill="${tcol}" opacity=".26"/><circle class="burst" cx="60" cy="66" r="56" fill="none" stroke="${tcol}" stroke-width="3" stroke-dasharray="2 6"/>`;
     if (a.evo > 1) {
       let rays = '';
       for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, u = t + 0.13; rays += `M60 66L${(60 + 80 * Math.cos(t)).toFixed(1)} ${(66 + 80 * Math.sin(t)).toFixed(1)}L${(60 + 80 * Math.cos(u)).toFixed(1)} ${(66 + 80 * Math.sin(u)).toFixed(1)}Z`; }
@@ -110,9 +110,9 @@ function figure(a, cls) {
     for (let i = 0; i < 18; i++) { const t = i * Math.PI / 9 + bit(27, 5) * .07, u = t + .09; rays += `M60 40L${(60 + 110 * Math.cos(t)).toFixed(1)} ${(40 + 110 * Math.sin(t)).toFixed(1)}L${(60 + 110 * Math.cos(u)).toFixed(1)} ${(40 + 110 * Math.sin(u)).toFixed(1)}Z`; }
     const mk = uid + "m";
     defs.push(`<radialGradient id="${mk}g"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="${mk}"><circle cx="60" cy="42" r="60" fill="url(#${mk}g)"/></mask>`);
-    o += `<path d="${rays}" fill="${({ L: "#ffd21f", E: "#8a3ffc", R: "#2196e8", C: "#8d99ae" })[a.rar] || tcol}" opacity=".4" mask="url(#${mk})"/><circle cx="60" cy="44" r="34" fill="${glowG(tcol)}" opacity=".55"/>`;
+    o += `<path class="burst" d="${rays}" fill="${({ L: "#ffd21f", E: "#8a3ffc", R: "#2196e8", C: "#8d99ae" })[a.rar] || tcol}" opacity=".4" mask="url(#${mk})"/><circle class="burst" cx="60" cy="44" r="34" fill="${glowG(tcol)}" opacity=".55"/>`;
     const auraW = sw - 4;
-    o += aura(ty, auraW, bit(23, 3));
+    o += `<g class="burst">${aura(ty, auraW, bit(23, 3))}</g>`;
     if (a.cape) {
       // Cape au vent : elle s'ouvre largement et claque derrière une épaule.
       const cc = a.cape, cd = shade(cc, -0.55), side = bit(29, 2) ? 1 : -1, fx = x => 60 + side * (x - 60);
