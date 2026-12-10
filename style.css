@@ -1357,3 +1357,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .card.f-neutre { background: var(--dots) 0 0 / .62em .62em, linear-gradient(160deg, #d9fff6, #63d8c1); }
 /* Cadre un peu plus large pour qu'on le voie. */
 .card .c-artw { margin: .75em .8em 0; }
+
+/* Avec un fond de rareté en image, les héros dessinés ne tracent plus leurs propres rayons. */
+.c-art[style*="fond-"] .burst { display: none; }

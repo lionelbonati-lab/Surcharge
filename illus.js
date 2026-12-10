@@ -27,4 +27,5 @@ const ILLUS_CUT = {
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : L, E, R, C. */
 const ILLUS_FOND = {
+  L: 'fond-legendaire.jpg', E: 'fond-epique.jpg', R: 'fond-rare.jpg', C: 'fond-commun.jpg',
 };
