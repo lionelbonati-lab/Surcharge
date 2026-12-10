@@ -1281,21 +1281,35 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .caption.fincap.f2 { background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); }
 .caption.fincap.f3 { background: linear-gradient(90deg, #ffd21f, #ff4fd8, #2bc3ff); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .card.fin2, .card.fin3, .finfx b { animation: none !important; } .finfx b { opacity: .8; } }
-/* Carte « grand héros » : le cadre ne garde que le nom, l'illustration et les stats (posées sur l'image) ;
-   le texte sort de la carte et se pose dessous, dans un récitatif de BD. L'encombrement total reste 21,5em. */
-.card { height: 16.6em; margin-bottom: 4.9em; }
-.c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .55em; }
-.c-artw > .c-art { height: 100%; }
-.card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: .75em; margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
-.card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
-.c-fin { bottom: 4.05em; }
-.card .c-text, .card.hero .c-text, .card .c-text.long { position: absolute; z-index: 3; left: .15em; right: .15em; top: calc(100% - .1em); height: 4.9em; padding: .2em .45em; font-size: 1em !important; line-height: 1;
-  background: #fff6c9; border: .2em solid var(--ink); border-radius: .2em; box-shadow: .28em .28em 0 rgba(0, 0, 0, .55); transform: rotate(-.7deg); }
-.c-text > span { font-size: 1.16em; line-height: 1.05; }
-.c-text.long > span { font-size: 1.02em; }
-.c-text.xl > span { font-size: .93em; }
-.card::after { z-index: 4; bottom: -5.05em; left: auto; right: .5em; }
-.card.off .c-text { filter: grayscale(.6); opacity: .85; }
 /* Héros détouré (illus/<id>-detoure.png) : posé sur le fond de rareté dessiné par la carte. */
 .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 112%; height: auto; top: -.4em; margin: 0; object-fit: initial; }
 .card.pop .c-art .fig.figcut { top: var(--pt); }
+/* Carte « pleine image » au format d'origine (15 × 21,5) : le cadre garde le nom, l'illustration en grand et les stats posées dessus.
+   Le texte sort de la carte et se pose dessous, dans une bulle de BD dont la pointe remonte vers la carte. */
+.card { margin-bottom: 7em; }
+.c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .75em; }
+.c-artw > .c-art { height: 100%; }
+.c-art .fig2 { height: 17.5em; margin-top: -.6em; }
+.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 18.5em; }
+.card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: .95em; margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
+.card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
+.c-fin { bottom: 4.05em; }
+.card .c-text, .card.hero .c-text, .card .c-text.long { position: absolute; z-index: 3; left: -.1em; right: -.1em; top: calc(100% + 1.6em); height: 5em; padding: .25em .8em; font-size: 1em !important; line-height: 1;
+  background: #fff; border: .2em solid var(--ink); border-radius: 50% / 45%; box-shadow: .25em .25em 0 rgba(0, 0, 0, .5); }
+/* Pointe de la bulle : un triangle cerné d'encre, vers le haut. */
+.card .c-text::before, .card .c-text::after { content: ''; position: absolute; left: 24%; width: 0; height: 0; border-style: solid; }
+.card .c-text::before { top: -1.35em; border-width: 0 .55em 1.35em .9em; border-color: transparent transparent var(--ink) transparent; transform: skewX(-18deg); }
+.card .c-text::after { top: -.98em; left: calc(24% + .3em); border-width: 0 .32em 1.05em .55em; border-color: transparent transparent #fff transparent; transform: skewX(-18deg); }
+.c-text > span { font-size: 1.12em; line-height: 1.05; }
+.c-text.long > span { font-size: 1em; }
+.c-text.xl > span { font-size: .9em; }
+.card::after { z-index: 4; }
+.card.off .c-text { filter: grayscale(.6); opacity: .85; }
+/* En main : la bulle n'apparaît qu'au survol ou à la sélection, au-dessus de la carte, pointe vers le bas. */
+.hand .card { margin-bottom: 0; }
+.hand .card .c-text { display: none; }
+.hand .card.sel .c-text { display: flex; top: auto; bottom: calc(100% + 1.4em); }
+@media (hover: hover) { .hand .card:hover .c-text { display: flex; top: auto; bottom: calc(100% + 1.4em); } }
+.hand .card .c-text::before { top: auto; bottom: -1.35em; border-width: 1.35em .55em 0 .9em; border-color: var(--ink) transparent transparent transparent; }
+.hand .card .c-text::after { top: auto; bottom: -.98em; border-width: 1.05em .32em 0 .55em; border-color: #fff transparent transparent transparent; }
+.reveal .card { margin-bottom: 0; }
