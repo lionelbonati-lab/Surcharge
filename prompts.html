@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surcharge · prompts d'illustration</title>
+<style>
+  :root { --ink: #16131f; --paper: #fbf6e9; --acc: #e8392f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #efe6cf; color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; padding: 12px 18px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .02em; }
+  header input, header select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 0; }
+  header .count { opacity: .75; font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  .howto { background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
+  .howto h2 { margin: 0 0 6px; font-size: 16px; }
+  .howto ol { margin: 6px 0 0; padding-left: 20px; }
+  .howto code, .row code { background: #fff; border: 1px solid #d8ccb0; border-radius: 4px; padding: 0 4px; }
+  .style { white-space: pre-wrap; font-size: 13px; background: #fff; border: 1px dashed #b9a97f; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 96px 1fr; gap: 14px; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .row.done { border-color: #2f9e57; }
+  .pic { width: 96px; height: 120px; background: #e3d7b8; border-radius: 8px; overflow: hidden; }
+  .pic .fig { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .meta b { font-size: 16px; }
+  .tag { font-size: 12px; background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 8px; }
+  .tag.ok { background: #2f9e57; }
+  textarea { width: 100%; min-height: 92px; margin-top: 8px; font: 13px/1.4 ui-monospace, monospace; border: 1px solid #b9a97f; border-radius: 6px; padding: 8px; resize: vertical; background: #fff; }
+  button { font: inherit; font-weight: 700; background: var(--acc); color: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+  button.copied { background: #2f9e57; }
+  @media (max-width: 560px) { .row { grid-template-columns: 70px 1fr; } .pic { width: 70px; height: 88px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Surcharge · illustrations des héros</h1>
+  <input id="q" placeholder="Chercher un héros…">
+  <select id="fac"><option value="">Toutes les factions</option></select>
+  <select id="todo"><option value="">Tous</option><option value="todo">À faire</option><option value="done">Déjà illustrés</option></select>
+  <span class="count" id="count"></span>
+</header>
+<main>
+  <section class="howto">
+    <h2>Comment ça marche</h2>
+    <ol>
+      <li>Copie le prompt d'un héros et colle-le dans ton outil d'image (Midjourney, ChatGPT, etc.). Garde le même outil pour tous les héros, pour que le style reste cohérent.</li>
+      <li>Demande une image <b>verticale 4:5</b> (par exemple 800 × 1000). Le haut du corps doit être cadré, et la tête dans le tiers du haut.</li>
+      <li>Enregistre l'image sous le <b>nom de fichier indiqué</b> (WebP, PNG ou JPG) et envoie-la à Claude, qui l'ajoute dans le dossier <code>illus/</code> et dans <code>illus.js</code>.</li>
+    </ol>
+    <div>Le style commun, déjà inclus dans chaque prompt :</div>
+    <div class="style" id="style"></div>
+  </section>
+  <div id="list"></div>
+</main>
+<script src="art.js"></script>
+<script src="art2.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="content.js"></script>
+<script src="content2.js"></script>
+<script src="content3.js"></script>
+<script src="content4.js"></script>
+<script src="content5.js"></script>
+<script src="illus.js"></script>
+<script>
+'use strict';
+/* Le style commun à toutes les illustrations, calqué sur des couvertures de comics modernes. */
+const STYLE = 'Original character, modern American superhero comic book cover art, bold black ink linework, dramatic cel shading with heavy ink shadows and cross-hatching, strong rim light, dynamic heroic pose with slight low-angle perspective and foreshortening, muscular realistic anatomy, radial speed-line burst background, vibrant saturated colors, upper body (head to hips), vertical 4:5 portrait, character centered with the head in the upper third, no text, no logo, no watermark, no frame.';
+const POWER = {
+  foudre: 'crackling yellow lightning arcs around the body', brasier: 'roaring flames and glowing embers', givre: 'swirling frost, ice shards and cold mist',
+  psy: 'glowing purple psychic energy and floating orbs', neon: 'pink and cyan neon cyber glow, holographic glitches', acier: 'polished steel armor plating, sparks and rivets',
+  neutre: 'a warm golden heroic glow',
+};
+const BG = { foudre: 'electric yellow and deep blue', brasier: 'orange and crimson', givre: 'icy cyan and white', psy: 'violet and magenta', neon: 'hot pink and black', acier: 'steel grey and orange', neutre: 'gold and cream' };
+const ROLE = {
+  C: 'throwing a powerful punch toward the viewer, huge foreshortened fist in the foreground',
+  T: 'aiming and firing an energy blast from one outstretched hand toward the viewer',
+  S: 'one hand raised, channeling a glowing aura of support energy, calm determined expression',
+  G: 'standing guard like a wall, arms crossed or shield raised, massive armored shoulders',
+};
+const SPECIES_EN = { wolf: 'wolf', hyena: 'spotted hyena', bear: 'cave bear', ape: 'yeti', cat: 'sabre-toothed tiger', lion: 'lab-made chimera lion', bird: 'storm falcon',
+  lizard: 'salamander lizard', mammoth: 'woolly mammoth', fish: 'fish', scorpion: 'glass scorpion', golem: 'magma rock golem' };
+/* Nom de couleur le plus proche, pour qu'un outil d'image comprenne la palette. */
+const NAMES = [['black', '#16131f'], ['charcoal', '#3d404a'], ['grey', '#8d99ae'], ['silver', '#c9d1db'], ['white', '#f4f4f4'], ['red', '#e8392f'], ['crimson', '#a3162b'],
+  ['orange', '#ff7a1a'], ['gold', '#ffb300'], ['yellow', '#ffd21f'], ['lime green', '#8fd14f'], ['green', '#2f9e57'], ['teal', '#19b99a'], ['cyan', '#6ef3ff'],
+  ['sky blue', '#5ad1ff'], ['blue', '#2196e8'], ['navy blue', '#1b2f6b'], ['purple', '#8a3ffc'], ['violet', '#b98cff'], ['pink', '#ff4fa3'], ['magenta', '#d6249f'],
+  ['brown', '#6b4330'], ['tan', '#c9a27a'], ['burgundy', '#5a1a24']];
+const rgb = h => { const n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const cname = h => {
+  if (!h || h[0] !== '#') return '';
+  const [r, g, b] = rgb(h); let best = '', bd = 1e9;
+  for (const [n, x] of NAMES) { const [R, G, B] = rgb(x), d = (r - R) ** 2 * 2 + (g - G) ** 2 * 4 + (b - B) ** 2 * 3; if (d < bd) { bd = d; best = n; } }
+  return best;
+};
+const skinName = h => { const i = SKINS.indexOf(h); return i < 0 ? '' : ['fair', 'light', 'light olive', 'tan', 'medium brown', 'brown', 'dark brown', 'deep dark brown'][i] + ' skin'; };
+const hairName = a => {
+  if (!a.hair) return a.mohawk ? 'a mohawk' : '';
+  const st = { long: 'long', bob: 'bob-cut', ponytail: 'ponytail', bun: 'bun', afro: 'afro' }[a.hs] || 'short';
+  return `${st} ${cname(a.hair)} hair`;
+};
+
+function prompt(c) {
+  const a = heroArt(c, 1, 0), ty = c.ty || 'neutre';
+  const bits = [];
+  if (a.k === 'beast') {
+    bits.push(`A fierce real ${SPECIES_EN[SPECIES[c.id]] || "beast"} (an actual animal, not anthropomorphic) named "${c.name}", snarling, powerful, head and chest facing the viewer`,
+      `fur and body mainly ${cname(a.c)}${a.c2 ? ' with ' + cname(a.c2) + ' markings' : ''}, glowing ${cname(a.eye) || 'amber'} eyes`);
+  } else if (a.k === 'mech' || a.k === 'drone') {
+    bits.push(`A ${a.k === 'drone' ? 'flying combat drone' : 'heavy combat robot'} named "${c.name}"`, `armor mainly ${cname(a.c)}${a.c2 ? ' and ' + cname(a.c2) : ''}, glowing ${cname(a.eye) || 'cyan'} optics`);
+  } else {
+    bits.push(`A superhero named "${c.name}"`);
+    const look = [skinName(a.skin), hairName(a)].filter(Boolean);
+    if (look.length) bits.push(look.join(', '));
+    const head = a.visor ? `a ${cname(a.c2 || a.ec || '#6ef3ff')} visor helmet` : a.full ? `a full face ${cname(a.hc || a.c)} cowl with glowing white eye slits` : a.cowl ? `a ${cname(a.cowl)} cowl mask` : a.hood ? `a ${cname(a.hood)} hood` : a.maskc ? `a ${cname(a.maskc)} domino mask` : '';
+    if (head) bits.push('wearing ' + head);
+    if (a.crown) bits.push('a ' + cname(a.crown) + ' crown');
+    if (a.hat) bits.push('a ' + cname(a.hat) + ' hat');
+    if (a.horns) bits.push('small horns');
+    if (a.scar) bits.push('a scar across the face');
+    bits.push(`skintight super suit mainly ${cname(a.c)}${a.c2 || a.ec ? ' with ' + cname(a.c2 || a.ec) + ' accents' : ''}${a.emblem ? ', a bold chest emblem' : ''}`);
+    if (a.cape) bits.push(`a long ${cname(a.cape)} cape billowing in the wind`);
+    if (a.w >= 52 || c.role === 'G') bits.push('huge powerful build');
+    bits.push(ROLE[c.role] || ROLE.C);
+  }
+  bits.push(POWER[ty] || POWER.neutre, `background burst in ${BG[ty] || BG.neutre}`);
+  return (bits.join(', ') + '. ' + STYLE).replace(/\ba ([aeiou])/g, 'an $1');
+}
+
+const HEROES = Object.values(CARDS).filter(c => c.type === 'hero').sort((x, y) => (x.f || '').localeCompare(y.f || '') || x.cost - y.cost);
+const file = c => c.id + '.webp';
+document.getElementById('style').textContent = STYLE;
+const fsel = document.getElementById('fac');
+[...new Set(HEROES.map(c => c.f))].forEach(f => fsel.insertAdjacentHTML('beforeend', `<option value="${f}">${(FACTIONS[f] && FACTIONS[f].n) || f}</option>`));
+const escP = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase(), f = fsel.value, td = document.getElementById('todo').value;
+  const list = HEROES.filter(c => (!q || c.name.toLowerCase().includes(q) || c.id.includes(q)) && (!f || c.f === f)
+    && (!td || (td === 'done') === !!ILLUS[c.id]));
+  document.getElementById('count').textContent = `${list.length} héros · ${Object.keys(ILLUS).length} illustrés`;
+  document.getElementById('list').innerHTML = list.map(c => {
+    const done = !!ILLUS[c.id], fac = (FACTIONS[c.f] && FACTIONS[c.f].n) || c.f;
+    return `<div class="row${done ? ' done' : ''}"><div class="pic">${figure(Object.assign(heroArt(c, 1, 0), { vector: 1 }))}</div><div>
+      <div class="meta"><b>${escP(c.name)}</b><span class="tag">${escP(fac)}</span><span class="tag">${escP(c.ty)}</span>${done ? '<span class="tag ok">illustré</span>' : ''}
+      <span>fichier : <code>${file(c)}</code></span><button data-id="${c.id}">Copier le prompt</button></div>
+      <textarea readonly id="p-${c.id}">${escP(prompt(c))}</textarea></div></div>`;
+  }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  const t = document.getElementById('p-' + b.dataset.id);
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); document.execCommand('copy'); })
+    .finally(() => { b.textContent = 'Copié !'; b.classList.add('copied'); setTimeout(() => { b.textContent = 'Copier le prompt'; b.classList.remove('copied'); }, 1400); });
+});
+['q', 'fac', 'todo'].forEach(id => document.getElementById(id).addEventListener('input', render));
+render();
+</script>
+</body>
+</html>

@@ -12,10 +12,13 @@ const SPECIES = {
   cameleon: 'lizard', xeno: 'lizard', mammouth: 'mammoth', poisson: 'fish', scorpion: 'scorpion', golem: 'golem',
 };
 /* Postures possibles selon le rôle : cogneur, tireur, soutien, gardien. */
-const POSES = { C: ['fistup', 'guard', 'cross', 'hips'], T: ['aim', 'cast', 'hips', 'aim'], S: ['cast', 'temple', 'channel', 'relaxed'], G: ['cross', 'hips', 'guard', 'relaxed'] };
+const POSES = { C: ['punch', 'fistup', 'guard', 'punch'], T: ['aim', 'cast', 'punch', 'aim'], S: ['cast', 'temple', 'channel', 'fistup'], G: ['cross', 'punch', 'guard', 'hips'] };
 
 function figure(a, cls) {
   const k = a.k || 'human';
+  // Vraie illustration fournie pour ce héros : elle remplace le dessin (costumes et évolutions non appliqués).
+  if (a.id && !a.vector && typeof ILLUS !== 'undefined' && ILLUS[a.id])
+    return `<img class="fig fig2 figimg${a.evo ? ' evo' + a.evo : ''}${cls ? ' ' + cls : ''}" src="illus/${ILLUS[a.id]}" alt="" draggable="false" decoding="async">`;
   if (k === 'drone' || k === 'mech' || k === 'entropie') return figureV1(a, cls);
   const uid = 'f2' + (++FIG_N), defs = [], memo = {};
   /* Dégradé de lumière : clair en haut à gauche, sombre en bas à droite. */
@@ -78,14 +81,28 @@ function figure(a, cls) {
     else if (pose === 'aim') { A = hipsA; Bm = [[60 + sw + 14, 72], [Math.min(112, 60 + sw + 30), 66], 'gun']; }
     else if (pose === 'temple') { A = relaxA; Bm = [[60 + sw + 6, 86], [75, 42], 'palm']; }
     else if (pose === 'channel') { A = [[60 - sw - 9, 92], [60 - sw + 3, 76], 'palm']; Bm = mir(A); }
+    else if (pose === 'punch') { A = [[60 - sw - 11, 86], [60 - sw - 3, 70], 'fist']; Bm = [[60 + sw + 4, 84], [60 + sw * .62, 98], 'big']; }
     if (bit(21, 2) && pose !== 'cross' && pose !== 'guard' && pose !== 'channel') {   // une posture sur deux est inversée (main forte à gauche)
       const t = A; A = mir(Bm); Bm = mir(t); front = 'A';
     }
     let o = '';
+    // Fond en explosion : rayons qui partent de la tête, comme sur une couverture de BD.
+    let rays = '';
+    for (let i = 0; i < 18; i++) { const t = i * Math.PI / 9 + bit(27, 5) * .07, u = t + .09; rays += `M60 40L${(60 + 110 * Math.cos(t)).toFixed(1)} ${(40 + 110 * Math.sin(t)).toFixed(1)}L${(60 + 110 * Math.cos(u)).toFixed(1)} ${(40 + 110 * Math.sin(u)).toFixed(1)}Z`; }
+    const mk = uid + "m";
+    defs.push(`<radialGradient id="${mk}g"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="${mk}"><circle cx="60" cy="42" r="60" fill="url(#${mk}g)"/></mask>`);
+    o += `<path d="${rays}" fill="${tcol}" opacity=".35" mask="url(#${mk})"/><circle cx="60" cy="44" r="34" fill="${glowG(tcol)}" opacity=".55"/>`;
     const auraW = sw - 4;
     o += aura(ty, auraW, bit(23, 3));
-    if (a.cape) o += P(`M${60 - sw + 2} ${sy - 2}C${60 - sw - 16} 92 ${60 - sw - 20} 128 ${60 - sw - 24} 150H${84 + sw}C${80 + sw} 128 ${76 + sw} 92 ${58 + sw} ${sy - 2}Z`, gr(a.cape))
-      + fur(`M${60 - sw - 8} 100Q${60 - sw - 14} 126 ${60 - sw - 16} 148M${68 + sw} 100Q${74 + sw} 126 ${76 + sw} 148`, shade(a.cape, -0.45), .8);
+    if (a.cape) {
+      // Cape au vent : elle s'ouvre largement et claque derrière une épaule.
+      const cc = a.cape, cd = shade(cc, -0.55), side = bit(29, 2) ? 1 : -1, fx = x => 60 + side * (x - 60);
+      o += P(`M${fx(60 + sw - 2)} ${sy - 4}C${fx(60 + sw + 22)} ${sy - 26} ${fx(112)} ${sy - 30} ${fx(114)} ${sy - 40}C${fx(110)} ${sy - 14} ${fx(116)} ${sy + 8} ${fx(110)} ${sy + 22}C${fx(115)} ${sy + 34} ${fx(112)} ${sy + 52} ${fx(116)} ${sy + 70}L${fx(60 + sw)} ${sy + 30}Z`, gr(cc), 2.4)
+        + fur(`M${fx(60 + sw + 10)} ${sy - 10}Q${fx(100)} ${sy - 18} ${fx(116)} ${sy - 32}M${fx(60 + sw + 8)} ${sy + 6}Q${fx(104)} ${sy + 10} ${fx(116)} ${sy + 20}`, cd, .8);
+      o += P(`M${60 - sw + 2} ${sy - 2}C${60 - sw - 26} 90 ${Math.max(4, 60 - sw - 30)} 124 ${Math.max(2, 60 - sw - 34)} 150H${Math.min(118, 94 + sw)}C${Math.min(116, 90 + sw)} 124 ${86 + sw} 90 ${58 + sw} ${sy - 2}Z`, gr(cc))
+        + `<path d="M${60 - sw - 4} 92Q${60 - sw - 18} 120 ${60 - sw - 24} 150H${60 - sw - 8}Q${60 - sw - 8} 118 ${60 - sw - 4} 92Z" fill="${cd}" opacity=".7"/>`
+        + fur(`M${60 - sw - 10} 100Q${60 - sw - 18} 126 ${60 - sw - 22} 148M${70 + sw} 100Q${80 + sw} 126 ${84 + sw} 148`, cd, .8);
+    }
     // Tête : on réutilise le visage détaillé du premier moteur, sans son buste.
     const H = figureV1(Object.assign({}, a, { headOnly: 1, evo: 0, rar: '' }));
     const kh = 0.66, hx = 60 + (pose === 'temple' ? -2 : 0), htop = 12;
@@ -96,9 +113,15 @@ function figure(a, cls) {
     const wa = build === 'slim' ? sw - 7 : sw - 6, hp = build === 'slim' ? sw - 3 : sw - 4;
     const torso = `M${60 - sw - 3} ${sy + 8}C${60 - sw - 4} ${sy - 4} ${60 - sw + 5} ${sy - 9} 52 ${sy - 10}Q60 ${sy - 7} 68 ${sy - 10}C${60 + sw - 5} ${sy - 9} ${60 + sw + 4} ${sy - 4} ${60 + sw + 3} ${sy + 8}L${60 + wa + 2} ${sy + 38}Q${60 + wa} ${sy + 52} ${60 + hp} 150H${60 - hp}Q${60 - wa} ${sy + 52} ${60 - wa - 2} ${sy + 38}Z`;
     o += P(torso, gr(c), 2.8);
-    o += shadeIn(uid + 't', torso, `<path d="M${60 + sw * .35} ${sy - 12}C${60 + sw * .1} ${sy + 20} ${60 + sw * .45} ${sy + 50} ${60 + sw * .25} 152H124V${sy - 12}Z" fill="${dark}" opacity=".45"/>`
-      + `<path d="${torso}" fill="none" stroke="${tcol}" stroke-width="5" opacity=".45" transform="translate(-3 0)"/>`
-      + (build !== 'slim' ? `<path d="M${60 - sw * .72} ${sy + 12}Q${60 - sw * .35} ${sy + 24} 60 ${sy + 17}Q${60 + sw * .35} ${sy + 24} ${60 + sw * .72} ${sy + 12}" fill="none" stroke="${INK}" stroke-width="1.6" opacity=".5"/><path d="M60 ${sy + 20}V${sy + 48}M${55} ${sy + 30}h10M${55.5} ${sy + 39}h9" stroke="${INK}" stroke-width="1.2" opacity=".3"/>`
+    // Ombre franche à l'encre (pas de dégradé mou), bordée de hachures.
+    const shx = 60 + sw * .38, cel = shade(c, -0.58);
+    let hatch = '';
+    for (let y = sy - 6; y < 150; y += 5) hatch += `M${(shx - 4 + Math.sin(y) * 2).toFixed(1)} ${y}l-6 3`;
+    o += shadeIn(uid + 't', torso, `<path d="M${shx} ${sy - 12}C${shx - sw * .25} ${sy + 20} ${shx + sw * .1} ${sy + 50} ${shx - sw * .12} 152H124V${sy - 12}Z" fill="${cel}" opacity=".82"/>`
+      + `<path d="${hatch}" stroke="${cel}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>`
+      + `<path d="${torso}" fill="none" stroke="${tcol}" stroke-width="5" opacity=".5" transform="translate(-3 0)"/>`
+      + (build !== 'slim' ? `<path d="M${60 - sw * .78} ${sy + 12}Q${60 - sw * .4} ${sy + 27} 60 ${sy + 19}Q${60 + sw * .4} ${sy + 27} ${60 + sw * .78} ${sy + 12}L${60 + sw * .78} ${sy + 18}Q${60 + sw * .4} ${sy + 33} 60 ${sy + 24}Q${60 - sw * .4} ${sy + 33} ${60 - sw * .78} ${sy + 18}Z" fill="${cel}" opacity=".6"/><path d="M${60 - sw * .78} ${sy + 12}Q${60 - sw * .4} ${sy + 27} 60 ${sy + 19}Q${60 + sw * .4} ${sy + 27} ${60 + sw * .78} ${sy + 12}M60 ${sy - 2}V${sy + 19}" fill="none" stroke="${INK}" stroke-width="2.2" opacity=".85" stroke-linecap="round"/>`
+        + `<path d="M60 ${sy + 24}V${sy + 46}M${54} ${sy + 31}q6 2 12 0M${54.5} ${sy + 39}q5.5 2 11 0M${60 - sw * .5} ${sy + 28}q-3 10 1 18M${60 + sw * .5} ${sy + 28}q3 10-1 18" fill="none" stroke="${INK}" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>`
         : `<path d="M${60 - sw * .7} ${sy + 14}Q${60 - sw * .38} ${sy + 25} ${60 - 3} ${sy + 18}M${60 + sw * .7} ${sy + 14}Q${60 + sw * .38} ${sy + 25} ${60 + 3} ${sy + 18}" fill="none" stroke="${INK}" stroke-width="1.5" opacity=".45"/>`)
       + `<path d="M${60 - sw + 6} ${sy}Q${60 - sw + 2} ${sy + 16} ${60 - sw + 6} ${sy + 34}" fill="none" stroke="#fff" stroke-width="2.6" opacity=".35" stroke-linecap="round"/>`);
     // Costume : bande, ceinture, emblème.
@@ -134,7 +157,19 @@ function figure(a, cls) {
         + `<circle cx="${E[0]}" cy="${E[1]}" r="1.6" fill="${INK}" opacity=".35"/>`;
       if (sleeveless) g += `<path d="M${S0[0] + (E[0] - S0[0]) * .25} ${S0[1] + (E[1] - S0[1]) * .25 + 2}q${uy * 4} ${-ux * 4} ${(E[0] - S0[0]) * .4} ${(E[1] - S0[1]) * .4}" fill="none" stroke="${shade(skin, -0.45)}" stroke-width="1.3" opacity=".6"/>`;
       const hc = gr(handC);
-      if (hand === 'fist') {
+      if (hand === 'big') {
+        // Coup de poing en raccourci : l'avant-bras s'élargit vers le lecteur, le poing est énorme.
+        const R = fw * 1.55, nx = -uy, ny = ux, w0 = fw * .55, w1 = fw * 1.05;
+        const fa = `M${E[0] + nx * w0} ${E[1] + ny * w0}L${W[0] + nx * w1} ${W[1] + ny * w1}L${W[0] - nx * w1} ${W[1] - ny * w1}L${E[0] - nx * w0} ${E[1] - ny * w0}Z`;
+        g += `<path d="M${W[0] - 30} ${W[1] - 4}l-14 -3M${W[0] - 28} ${W[1] + 6}l-16 2M${W[0] + 26} ${W[1] - 8}l14 -5M${W[0] + 28} ${W[1] + 4}l16 1" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`
+          + P(fa, gr(gloves ? handC : foreC), 2.4)
+          + `<path d="M${W[0] - 2 - R} ${W[1] - R * .8}Q${W[0] - R * 1.1} ${W[1] + R * 1.1} ${W[0]} ${W[1] + R * 1.05}Q${W[0] + R * 1.1} ${W[1] + R * 1.1} ${W[0] + R + 2} ${W[1] - R * .8}Q${W[0]} ${W[1] - R * 1.3} ${W[0] - 2 - R} ${W[1] - R * .8}Z" fill="${hc}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`
+          + [-.72, -.24, .24, .72].map(j => `<ellipse cx="${(W[0] + j * R).toFixed(1)}" cy="${(W[1] - R * .55).toFixed(1)}" rx="${(R * .27).toFixed(1)}" ry="${(R * .3).toFixed(1)}" fill="${hc}" stroke="${INK}" stroke-width="1.8"/>`).join('')
+          + `<path d="M${W[0] - R * .5} ${W[1] - R * .35}v${R * .55}M${W[0]} ${W[1] - R * .35}v${R * .6}M${W[0] + R * .5} ${W[1] - R * .35}v${R * .55}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>`
+          + `<path d="M${W[0] - R * .9} ${W[1] + R * .25}Q${W[0] - R * .2} ${W[1] + R * .05} ${W[0] + R * .35} ${W[1] + R * .45}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`
+          + `<path d="M${W[0] + R * .2} ${W[1] + R * .2}Q${W[0] + R * .9} ${W[1] + R * .4} ${W[0] + R * .85} ${W[1] - R * .35}L${W[0] + R + 2} ${W[1] - R * .8}Q${W[0] + R * 1.1} ${W[1] + R * 1.1} ${W[0]} ${W[1] + R * 1.05}Z" fill="${shade(handC, -0.55)}" opacity=".55"/>`
+          + `<path d="M${W[0] - R * .7} ${W[1] - R * .75}q${R * .25} -${R * .18} ${R * .45} 0" stroke="#fff" stroke-width="1.6" opacity=".6" stroke-linecap="round" fill="none"/>`;
+      } else if (hand === 'fist') {
         g += `<circle cx="${Hc[0]}" cy="${Hc[1]}" r="${fw * .62}" fill="${hc}" stroke="${INK}" stroke-width="2.2"/>`
           + `<path d="M${Hc[0] - fw * .35} ${Hc[1] - 1}h${fw * .7}M${Hc[0] - fw * .3} ${Hc[1] + 2}h${fw * .6}" stroke="${INK}" stroke-width="1" opacity=".55"/>`;
       } else if (hand === 'palm') {

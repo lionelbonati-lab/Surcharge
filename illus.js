@@ -1,0 +1,10 @@
+'use strict';
+/* ============ Illustrations des héros ============
+   Quand un héros a une vraie illustration, elle remplace son dessin vectoriel partout dans le jeu.
+   Pour en ajouter une :
+     1. Mets l'image dans le dossier illus/ (format portrait 4:5, par exemple 800 × 1000, tête dans le tiers du haut).
+     2. Ajoute une ligne ici : identifiant du héros → nom du fichier.
+   La page prompts.html donne l'identifiant, le nom de fichier attendu et le prompt de chaque héros. */
+const ILLUS = {
+  // coursier: 'coursier.webp',
+};
