@@ -1622,3 +1622,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .bstrip.act .pfw::before { opacity: 1; transform: translate(-50%, -50%) scale(1); animation: actpulse 1.4s ease-in-out infinite alternate; }
 @keyframes actpulse { from { transform: translate(-50%, -50%) scale(.85); opacity: .75; } to { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } }
 .battle.grid .bstrip .pfw { isolation: isolate; }
+/* v98 : à la souris, la carte survolée s'agrandit autant que la carte touchée */
+@media (hover: hover) and (pointer: fine) {
+  .battle.grid:not(.dragging) .hand .card:hover { transform: translateY(-6px) scale(1.8); transform-origin: 50% 100%; z-index: 60; box-shadow: 0 10px 24px rgba(0, 0, 0, .65); transition: transform .14s ease-out; }
+  .battle.grid:not(.dragging) .hand .card:first-child:hover { transform-origin: 0 100%; }
+  .battle.grid:not(.dragging) .hand .card:last-child:hover { transform-origin: 100% 100%; }
+}
