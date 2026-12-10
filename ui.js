@@ -1,7 +1,7 @@
 'use strict';
 /* ============ Hors combat : sauvegarde, collection, progression, quêtes, saisons, menus ============ */
 
-const KEY = 'surcharge3', BOOSTER_PRICE = 120, ARENA_LV = 25;
+const KEY = 'surcharge3', BOOSTER_PRICE = 300, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
 const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {} });
 let META = DEF();
@@ -98,7 +98,7 @@ const finName = (id, f) => f === 1 ? 'Hors-cadre' : f === 2 ? 'Variante ' + ALT_
 const FIN_CAP = { 1: '✦ HORS-CADRE ! ✦', 2: '✦✦ VARIANTE ! ✦✦', 3: '✦✦✦ VARIANTE HORS-CADRE !!! ✦✦✦' };
 const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
 /* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Éclats. */
-const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 400;
+const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 1000;
 const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's13', givre: 's14', meute: 's17', celeste: 's19' };
 /* Artéfact équipé sur le chef d'une faction (un seul par chef). */
 const artOf = f => { const a = META.artq && META.artq[f]; return a && META.arts && META.arts[a] && ARTS[a] ? a : ''; };
@@ -156,10 +156,11 @@ function addXp(id, xp) {
   return { id, from, to: h.lv, learned };
 }
 /* Éclats nécessaires pour gagner n niveaux. */
+const TRAIN_MUL = 3;   // Éclats par point d'XP à l'entraînement
 function trainCost(id, n) {
   const h = META.hl[id]; let lv = h.lv, cost = -h.xp;
   for (let i = 0; i < n && lv < MAX_LV; i++) cost += xpNeed(lv++);
-  return { cost: Math.max(0, cost), to: lv };
+  return { cost: Math.max(0, cost) * TRAIN_MUL, to: lv };
 }
 
 /* ---------- Saisons : la date de l'appareil décide du mois en cours ---------- */

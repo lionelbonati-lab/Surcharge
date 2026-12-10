@@ -5,9 +5,9 @@
    art = Armure gagnée à chaque fin de tour ; up = tours de Survolté à l'entrée ; kw = mot-clé gagné (voir KW).
    Les valeurs ar, rg et art suivent le niveau du héros. p : description de l'objet pour le prompt d'image. */
 const ITEM_SLOTS = 3;
-const ITEM_PRICE = { C: 60, R: 150, E: 320, L: 700, M: 1500, X: 3200 }, ITEM_MAX = 5;
+const ITEM_PRICE = { C: 150, R: 375, E: 800, L: 1750, M: 3750, X: 8000 }, ITEM_MAX = 5;
 /* Amélioration : chaque niveau ajoute 25 % aux effets chiffrés ; au niveau 5, Survolté dure un tour de plus. */
-const itUpCost = (x, l) => Math.round(ITEM_PRICE[ITEMS[x].rar] * 0.5 * l);
+const itUpCost = (x, l) => Math.round(ITEM_PRICE[ITEMS[x].rar] * 0.75 * l);
 const itMul = l => 1 + 0.25 * ((l || 1) - 1);
 /* Un objet porté s'écrit « id:niveau ». */
 const itSplit = s => { const [x, l] = String(s).split(':'); return [x, Math.max(1, Math.min(ITEM_MAX, Math.round(+l) || 1))]; };

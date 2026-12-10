@@ -75,14 +75,14 @@ const FBONUS = {
 
 /* ---------- Artéfacts : un par chef de faction, équipé dans l'Armurerie ---------- */
 const ARTS = {
-  couronne: { n: 'Couronne du Commandeur', icon: 'crown', rar: 'R', price: 300, d: 'Ton chef commence avec +20 PV.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(20); c.hp += k(20); } },
-  egide: { n: 'Égide', icon: 'shield', rar: 'R', price: 300, d: 'Ton chef commence avec 15 Armure.', start: (G, i, k) => { G.chef(i).ar += k(15); } },
-  amulette: { n: 'Amulette de Vie', icon: 'heart', rar: 'R', price: 350, d: 'Ton chef se soigne de 4 PV à chaque début de tour.', turn: (G, i, k) => G.heal(G.chef(i), k(4)) },
-  grimoire: { n: 'Grimoire des Ruses', icon: 'cards', rar: 'E', price: 450, d: 'Tu commences avec une carte de plus en main.', start: (G, i) => G.draw(i, 1) },
-  orbe: { n: 'Orbe d’Orage', icon: 'bolt', rar: 'E', price: 500, d: 'Début de tour : 4 dégâts Foudre à un héros adverse au hasard.', turn: (G, i, k) => { const f = G.rnd(G.foes(i)); if (f) G.hurt(f, k(4), 'foudre'); } },
-  cape: { n: 'Cape du Stratège', icon: 'spiral', rar: 'E', price: 550, pw: 1, d: 'Le pouvoir de ton chef coûte 1 Énergie de moins.' },
-  etendard: { n: 'Étendard de Guerre', icon: 'up', rar: 'L', price: 750, d: 'Tes héros arrivent avec +1 ATQ, +1 TIR et 4 Armure.', enter: (G, i, k, u) => { G.stat(u, 1, 1); G.ar(u, k(4)); } },
-  gantelet: { n: 'Gantelet de l’Onde', icon: 'fist', rar: 'L', price: 900, d: 'Ton Énergie maximale commence à +1.', start: (G, i) => { B.p[i].emax = Math.min(E_CAP - 1, B.p[i].emax + 1); } },
+  couronne: { n: 'Couronne du Commandeur', icon: 'crown', rar: 'R', price: 750, d: 'Ton chef commence avec +20 PV.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(20); c.hp += k(20); } },
+  egide: { n: 'Égide', icon: 'shield', rar: 'R', price: 750, d: 'Ton chef commence avec 15 Armure.', start: (G, i, k) => { G.chef(i).ar += k(15); } },
+  amulette: { n: 'Amulette de Vie', icon: 'heart', rar: 'R', price: 900, d: 'Ton chef se soigne de 4 PV à chaque début de tour.', turn: (G, i, k) => G.heal(G.chef(i), k(4)) },
+  grimoire: { n: 'Grimoire des Ruses', icon: 'cards', rar: 'E', price: 1100, d: 'Tu commences avec une carte de plus en main.', start: (G, i) => G.draw(i, 1) },
+  orbe: { n: 'Orbe d’Orage', icon: 'bolt', rar: 'E', price: 1250, d: 'Début de tour : 4 dégâts Foudre à un héros adverse au hasard.', turn: (G, i, k) => { const f = G.rnd(G.foes(i)); if (f) G.hurt(f, k(4), 'foudre'); } },
+  cape: { n: 'Cape du Stratège', icon: 'spiral', rar: 'E', price: 1400, pw: 1, d: 'Le pouvoir de ton chef coûte 1 Énergie de moins.' },
+  etendard: { n: 'Étendard de Guerre', icon: 'up', rar: 'L', price: 1900, d: 'Tes héros arrivent avec +1 ATQ, +1 TIR et 4 Armure.', enter: (G, i, k, u) => { G.stat(u, 1, 1); G.ar(u, k(4)); } },
+  gantelet: { n: 'Gantelet de l’Onde', icon: 'fist', rar: 'L', price: 2250, d: 'Ton Énergie maximale commence à +1.', start: (G, i) => { B.p[i].emax = Math.min(E_CAP - 1, B.p[i].emax + 1); } },
   sablier: { n: 'Sablier Brisé', icon: 'hourglass', rar: 'L', price: 0, d: 'Début de tour : ton chef gagne 3 Armure et tes héros 2 Armure.', turn: (G, i, k) => { G.chef(i).ar += k(3); G.allies(i).forEach(u => G.ar(u, k(2))); } },
 };
 
