@@ -1,0 +1,62 @@
+'use strict';
+/* ============ Extension « Arcanes » : 16 héros (deux par faction) et 11 sorts ============ */
+const heroOnly = t => t && !t.isChef;
+
+/* ---------- Héros ---------- */
+// Les Survoltés
+hero('etincelante', 'Étincelante', 'foudre', 'C', 2, 30, 6, 9, 'T', 'givre', { c: '#ffd21f', c2: '#2196e8', hair: '#e9f7ff', skin: '#e9b98f', emblem: 'bolt', ec: '#2196e8', hs: 'bob' },
+  k => `Entrée : inflige ${k(4)} dégâts Foudre à un héros adverse au hasard.`, { enter: (G, u) => { const t = G.rnd(G.foes(u.own)); if (t) G.hurt(t, G.sc(u, 4), 'foudre'); } });
+hero('magnetar', 'Magnétar', 'foudre', 'E', 5, 54, 9, 13, 'S', 'acier', { w: 46, c: '#16131f', cape: '#ffd21f', hair: '#2196e8', skin: '#8d5a3c', eye: '#ffd21f', emblem: 'echo', ec: '#ffd21f', hs: 'spiky' },
+  k => `Fin de tour : un autre héros allié au hasard gagne +${k(3)} TIR et devient Survolté.`, { end: (G, u) => { const m = G.rnd(G.allies(u.own).filter(x => x !== u)); if (m) { G.stat(m, 0, G.sc(u, 3)); G.up(m, 2); } } });
+// La Garde d'Acier
+hero('soudeuse', 'Soudeuse', 'acier', 'C', 2, 34, 6, 6, 'S', 'brasier', { c: '#5d6778', c2: '#ff8a3d', hair: '#3b2a1e', skin: '#d6a27e', visor: 1, eye: '#ff8a3d', emblem: 'wall', ec: '#ff8a3d', hs: 'ponytail' },
+  k => `Entrée : un héros allié gagne ${k(10)} Armure.`, { target: 'allyUnit', ai: 'ar', enter: (G, u, t) => G.ar(t, G.sc(u, 10)) });
+hero('blindor', 'Blindor', 'acier', 'R', 4, 64, 9, 4, 'G', 'psy', { w: 54, c: '#8d99ae', full: 1, hc: '#5d6778', visor: 1, eye: '#6ef3ff', emblem: 'shield', ec: '#6ef3ff', mouth: 0 },
+  k => `Quand un allié tombe : votre chef gagne ${k(8)} Armure.`, { kw: 'g', mate: (G, m) => G.ar(G.chef(m.own), G.sc(m, 8)) });
+// Le Cercle Onirique
+hero('mentaliste', 'Mentaliste', 'psy', 'R', 3, 38, 6, 11, 'T', 'neon', { c: '#2a1050', cape: '#b98cff', hair: '#16131f', skin: '#c98f6b', third: '#ff4fd8', eye: '#b98cff', emblem: 'eye', ec: '#ff4fd8', hs: 'swept' },
+  'Frappe : si la cible a du Tourment, elle est Sonnée.', { hit: (G, u, t) => { if (heroOnly(t) && t.tor > 0) G.stun(t); } });
+hero('sibylle', 'Sibylle', 'psy', 'E', 6, 60, 8, 15, 'S', 'acier', { w: 46, c: '#8a3ffc', hood: '#2a1050', skin: '#e9c3a5', eye: '#ff4fd8', emblem: 'spiral', ec: '#ff4fd8' },
+  k => `Entrée : Affaiblit tous les héros adverses (1 tour) et leur inflige ${k(4)} Tourment.`, { enter: (G, u) => G.foes(u.own).forEach(f => { G.weak(f, 1); G.tor(f, G.sc(u, 4)); }) });
+// Le Syndicat Néon
+hero('coureuse', 'Coureuse Néon', 'neon', 'C', 2, 28, 9, 6, 'C', 'givre', { c: '#16131f', c2: '#ff4fa3', hair: '#6ef3ff', skin: '#a8704e', emblem: 'speed', ec: '#ff4fa3', hs: 'spiky' }, '', { kw: 'c' });
+hero('hacktiviste', 'Hacktiviste', 'neon', 'R', 3, 36, 5, 11, 'T', 'psy', { c: '#2a2a35', hood: '#16131f', skin: '#c3cfc7', maskc: '#6ef3ff', eye: '#6ef3ff', emblem: 'hex', ec: '#6ef3ff' },
+  'Frappe : efface le talent de la cible.', { hit: (G, u, t) => { if (heroOnly(t)) G.mute(t); } });
+// Les Incendiaires
+hero('pyromane', 'Pyromane', 'brasier', 'C', 2, 30, 9, 5, 'C', 'givre', { c: '#3b2a1e', c2: '#ff5a36', hair: '#e8392f', skin: '#f0c8a0', emblem: 'flame', ec: '#ffb300', scar: 1 },
+  k => `Dernier souffle : inflige ${k(3)} Brûlure à tous les héros adverses.`, { death: (G, u) => G.foes(u.own).forEach(f => G.brn(f, G.sc(u, 3))) });
+hero('magma', 'Golem de Magma', 'brasier', 'E', 6, 88, 11, 5, 'G', 'givre', { k: 'mech', c: '#3b2a1e', c2: '#ff5a36', eye: '#ffb300' },
+  k => `Fin de tour : inflige ${k(3)} Brûlure à chaque héros adverse.`, { kw: 'g', end: (G, u) => G.foes(u.own).forEach(f => G.brn(f, G.sc(u, 3))) });
+// Le Front Polaire
+hero('lamegivre', 'Lame de Givre', 'givre', 'C', 2, 32, 9, 5, 'C', 'brasier', { c: '#e9f7ff', c2: '#2196e8', hair: '#ffffff', skin: '#d9e3ea', eye: '#5ad1ff', emblem: 'snow', ec: '#2196e8', hs: 'long' },
+  k => `Frappe : la cible perd ${k(2)} ATQ.`, { hit: (G, u, t) => { if (heroOnly(t)) G.stat(t, -G.sc(u, 2), 0); } });
+hero('hiverneur', 'Seigneur de l’Hiver', 'givre', 'L', 7, 78, 10, 16, 'T', 'brasier', { w: 52, c: '#1f3f6b', cape: '#bfefff', hair: '#ffffff', skin: '#bcd7e6', crown: '#5ad1ff', eye: '#5ad1ff', emblem: 'snow', ec: '#bfefff', hs: 'swept' },
+  k => `Frappe : gèle la cible (1 tour). Fin de tour : inflige ${k(5)} dégâts Givre à chaque héros adverse gelé.`, { hit: (G, u, t) => { if (heroOnly(t)) G.frz(t, 1); }, end: (G, u) => G.foes(u.own).filter(f => f.frz > 0).forEach(f => G.hurt(f, G.sc(u, 5), 'givre')) });
+// La Meute Sauvage
+hero('chacal', 'Chacal', 'meute', 'C', 1, 20, 7, 3, 'C', 'psy', { k: 'beast', c: '#b8925a', c2: '#5a3a22', eye: '#ffd21f' },
+  k => `Frappe : gagne +${k(1)} ATQ.`, { kw: 'c', ty: 'neutre', hit: (G, u) => G.stat(u, G.sc(u, 1), 0) });
+hero('lycan', 'Lycanthrope', 'meute', 'E', 5, 58, 12, 5, 'C', 'acier', { w: 50, c: '#3b2a1e', cape: '#5a3a22', hair: '#5a5a66', skin: '#a8704e', eye: '#ffd21f', emblem: 'fist', ec: '#ffd21f', scar: 1, hs: 'spiky' },
+  '', { kw: 'd', ty: 'brasier' });
+// L'Ordre Céleste
+hero('templier', 'Templier', 'celeste', 'R', 3, 48, 8, 6, 'G', 'psy', { w: 50, c: '#ffffff', cape: '#e8392f', full: 1, hc: '#e9e2cf', visor: 1, eye: '#ffd21f', emblem: 'shield', ec: '#e8392f', mouth: 0 },
+  k => `Entrée : soigne ${k(10)} PV à votre chef.`, { kw: 'g', ty: 'acier', enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 10)) });
+hero('valkyrie', 'Valkyrie', 'celeste', 'L', 7, 72, 15, 10, 'C', 'acier', { w: 48, c: '#e9e2cf', cape: '#7fd6ff', hair: '#ffd76a', skin: '#f0c8a0', eye: '#7fd6ff', emblem: 'star', ec: '#ffd21f', crown: '#ffd21f', hs: 'long' },
+  'Dernier souffle : vos héros gagnent Champ de force.', { kw: 'c', ty: 'foudre', death: (G, u) => G.allies(u.own).forEach(m => G.kw(m, 's')) });
+// Mercenaires
+hero('chasseurprime', 'Chasseur de Primes', 'neutre', 'R', 3, 36, 7, 10, 'T', 'neon', { c: '#5d4a3a', hat: '#3b2a1e', skin: '#c98f6b', emblem: 'target', ec: '#ffd21f', scar: 1 },
+  k => `Entrée : inflige ${k(9)} dégâts à un héros adverse.`, { target: 'foeUnit', ai: 'dmg', an: 9, enter: (G, u, t) => G.hurt(t, G.sc(u, 9), 'neutre') });
+
+/* ---------- Sorts ---------- */
+const several = n => (G, i) => G.foes(i).length >= n;
+obj('chaineeclair', 'Chaîne d’Éclairs', 'foudre', 'R', 3, 'bolt', k => `Inflige ${k(8)} dégâts Foudre à un héros adverse, puis ${k(5)} à un autre au hasard.`,
+  (G, k, t, i) => { G.hurt(t, k(8), 'foudre'); const o = G.rnd(G.foes(i).filter(x => x !== t)); if (o) G.hurt(o, k(5), 'foudre'); }, { target: 'foeUnit', ai: 'dmg', an: 8 });
+obj('aimantation', 'Aimantation', 'acier', 'C', 2, 'shield', k => `Vos héros gagnent ${k(6)} Armure.`, (G, k, t, i) => G.allies(i).forEach(u => G.ar(u, k(6))), { aiok: (G, i) => G.allies(i).length >= 2 });
+obj('troumemoire', 'Trou de Mémoire', 'psy', 'C', 2, 'spiral', () => 'Sonne un héros adverse.', (G, k, t) => G.stun(t), { target: 'foeUnit', ai: 'stun' });
+obj('piratage', 'Piratage', 'neon', 'R', 3, 'hex', k => `Efface le talent d’un héros adverse, lui retire ses protections et lui inflige ${k(9)} dégâts Néon.`, (G, k, t) => { G.mute(t); G.strip(t); G.hurt(t, k(9), 'neon'); }, { target: 'foeUnit', ai: 'stun' });
+obj('pluiecendres', 'Pluie de Cendres', 'brasier', 'E', 5, 'flame', k => `Inflige ${k(6)} dégâts Brasier et ${k(4)} Brûlure à tous les héros adverses.`, (G, k, t, i) => G.foes(i).forEach(f => { G.hurt(f, k(6), 'brasier'); G.brn(f, k(4)); }), { aiok: several(2) });
+obj('morsurefroid', 'Morsure du Froid', 'givre', 'R', 3, 'snow', k => `Inflige ${k(9)} dégâts Givre à un héros adverse et le gèle (1 tour).`, (G, k, t) => { G.hurt(t, k(9), 'givre'); G.frz(t, 1); }, { target: 'foeUnit', ai: 'dmg', an: 9 });
+obj('odeursang', 'Odeur du Sang', 'meute', 'C', 1, 'fist', k => `Un héros allié gagne +${k(3)} ATQ et Célérité.`, (G, k, t) => { G.stat(t, k(3), 0); G.kw(t, 'c'); }, { target: 'allyUnit', ai: 'up' });
+obj('gracedivine', 'Grâce Divine', 'celeste', 'R', 3, 'plus', k => `Soigne ${k(22)} PV à votre chef et lui donne ${k(10)} Armure.`, (G, k, t, i) => { G.heal(G.chef(i), k(22)); G.ar(G.chef(i), k(10)); }, { aiok: (G, i) => G.chef(i).hp < G.chef(i).maxHp * 0.7 });
+obj('kitsurvie', 'Kit de Survie', 'neutre', 'C', 1, 'plus', k => `Soigne ${k(14)} PV à un héros allié.`, (G, k, t) => G.heal(t, k(14)), { target: 'allyUnit', ai: 'heal' });
+obj('leurre', 'Leurre Holographique', 'neutre', 'C', 2, 'eye', () => 'Invoque un Drone avec Garde.', (G, k, t, i) => { const d = G.sum(i, 'drone'); if (d) G.kw(d, 'g'); }, { aiok: (G, i) => G.allies(i).length < BOARD_MAX });
+obj('frappeorbitale', 'Frappe Orbitale', 'neutre', 'L', 6, 'target', k => `Inflige ${k(14)} dégâts à tous les ennemis, chef compris.`, (G, k, t, i) => G.enemies(i).forEach(x => G.hurt(x, k(14), 'neutre')), { aiok: several(2) });

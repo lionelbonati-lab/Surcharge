@@ -186,7 +186,7 @@ function figure(a, cls) {
     s += aura(ty, w, bit(19, 3));
     if (a.cape) s += S(`M${64 - w} 150C${46 - w} 122 ${60 - w} 98 ${76 - w} 92H${44 + w}C${60 + w} 98 ${74 + w} 122 ${56 + w} 150Z`, gr(a.cape));
     /* Proportions de comics : tête plus petite que les épaules (groupe réduit autour du cou). */
-    const HEAD = '<g transform="translate(9 14.5) scale(.85)">';
+    const HEAD = '<g transform="translate(15 23) scale(.75)">';
     if (hairC && !helmet && ['long', 'bob', 'ponytail', 'afro'].includes(style)) {
       s += HEAD;
       if (style === 'long') s += S('M34 64C24 100 30 124 24 146H96C90 124 96 100 86 64 86 24 34 24 34 64Z', hairF) + Ln('M32 90q-2 26-4 50M40 96q0 24-4 46M88 90q2 26 4 50M80 96q0 24 4 46', shade(hairC, -0.4), 1.6);
@@ -196,7 +196,8 @@ function figure(a, cls) {
       s += '</g>';
     }
     if (role === 'S') s += S(`M${62 - w} 150C${58 - w} 116 ${70 - w} 100 60 100S${62 + w} 116 ${58 + w} 150Z`, dark);
-    const body = `M${60 - w} 150C${58 - w} 120 ${74 - w} 102 60 102S${62 + w} 120 ${60 + w} 150Z`;
+    /* Buste humain : trapèzes qui montent vers le cou, épaules rondes, deltoïdes, bras le long du corps. */
+    const body = `M${60 - w} 150L${61 - w} 128C${60 - w} 114 ${64 - w} 106 ${74 - w} 103C${80 - w * .5} 101 47 98 49 94Q60 97 71 94C73 98 ${40 + w * .5} 101 ${46 + w} 103C${56 + w} 106 ${60 + w} 114 ${59 + w} 128L${60 + w} 150Z`;
     if (a.cape) s += Ln(`M${64 - w} 146C${56 - w} 128 ${62 - w} 110 ${74 - w} 98M${56 + w} 146C${64 + w} 128 ${58 + w} 110 ${46 + w} 98`, shade(a.cape, -0.4), 2.5);
     s += S(body, gr(a.c));
     s += shadeIn(uid + 'b', body, `<path d="M${60 + w * .32} 100C${60 + w * .12} 124 ${60 + w * .4} 140 ${60 + w * .22} 152H124V100Z" fill="${dark}" opacity=".5"/>`
@@ -216,18 +217,25 @@ function figure(a, cls) {
     /* Plus de poses de rôle (bras levés, poings, armes, bouclier) : le buste reste sobre, le rôle se lit au médaillon. */
     if (a.emblem) s += `<circle cx="60" cy="130" r="15.5" fill="${dark}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="130" r="12" fill="none" stroke="${trim}" stroke-width="1.6" opacity=".8"/><path d="M49 122a14 14 0 0 1 9-6" fill="none" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/><g transform="translate(46 116) scale(1.15)"><path d="${iconPath(a.emblem)}" fill="${a.ec || '#fff'}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
     // Cou large, ombre franche sous la mâchoire, trapèzes.
-    s += S('M47 84h26v22H47z', gr(face)) + `<path d="M48 86h24v9q-12 6-24 0z" fill="${shade(face, -0.45)}" opacity=".8"/>`;
-    s += `<path d="M47 102q-10-2-18 3M73 102q10-2 18 3" fill="none" stroke="${INK}" stroke-width="2" opacity=".5" stroke-linecap="round"/>`;
+    // Bras séparés du torse, clavicules.
+    s += `<path d="M${67 - w} 118Q${64 - w} 134 ${66 - w} 150M${53 + w} 118Q${56 + w} 134 ${54 + w} 150" fill="none" stroke="${INK}" stroke-width="1.8" opacity=".45" stroke-linecap="round"/>`;
+    // Cou musclé qui s'évase dans les trapèzes (pas de contour en bas : il se fond dans le buste).
+    const neck = 'M51.5 76C52 86 50 93 45 99Q60 104 75 99C70 93 68 86 68.5 76Z';
+    s += `<path d="${neck}" fill="${gr(face)}"/>` + `<path d="M51.5 76C52 86 50 93 45 99M68.5 76C68 86 70 93 75 99" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+    s += shadeIn(uid + 'n', neck, `<path d="M44 76H76V88Q60 96 44 88Z" fill="${shade(face, -0.5)}" opacity=".75"/><path d="M62 88Q66 94 74 100H80V76H66Z" fill="${shade(face, -0.4)}" opacity=".5"/>`)
+      + `<path d="M54 82Q57 92 60 99M66 82Q63 92 60 99" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.6" opacity=".7" stroke-linecap="round"/>`
+      + `<path d="M58.5 99q1.5 2 3 0" fill="none" stroke="${shade(face, -0.5)}" stroke-width="1.4" stroke-linecap="round"/>`;
+    s += `<path d="M58 102Q48 101 ${78 - w} 106M62 102Q72 101 ${42 + w} 106" fill="none" stroke="${INK}" stroke-width="1.6" opacity=".4" stroke-linecap="round"/>`;
     s += HEAD;
     // Visage anguleux : pommettes, mâchoire carrée, menton marqué.
-    const fx = 23 + bit(25, 3), fy = 29 + bit(27, 3), jw = fx - 5 - bit(1, 3);
-    const fd = `M${60 - fx} 58C${60 - fx} ${60 - fy - 9} ${60 + fx} ${60 - fy - 9} ${60 + fx} 58L${60 + fx - 1} 68L${60 + jw} 80Q${68} ${60 + fy} 60 ${60 + fy}Q${52} ${60 + fy} ${60 - jw} 80L${60 - fx + 1} 68Z`;
+    const fx = 22 + bit(25, 3), fy = 31 + bit(27, 3), jw = fx - 6 - bit(1, 3);
+    const fd = `M${60 - fx + 1} 56C${60 - fx} ${58 - fy - 4} ${60 + fx} ${58 - fy - 4} ${60 + fx - 1} 56Q${61 + fx} 63 ${59 + fx} 68L${60 + jw} 81Q${67} ${60 + fy} 60 ${60 + fy}Q${53} ${60 + fy} ${60 - jw} 81L${61 - fx} 68Q${59 - fx} 63 ${60 - fx + 1} 56Z`;
     // Oreilles (masquées par casque ou capuche).
     if (!a.full && !helmet) [[60 - fx, 1], [60 + fx, -1]].forEach(([x, sd]) => { s += S(`M${x + sd * 2} 55C${x - sd * 7} 51 ${x - sd * 8} 66 ${x + sd * 1} 70Z`, gr(face), 2.6) + `<path d="M${x - sd * 1} 57q${-sd * 4} 3 ${-sd * 1} 9" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.6" stroke-linecap="round"/>`; });
-    s += S(fd, a.full ? gr(face) : grk(face));
+    s += S(fd, a.full ? gr(face) : grk(face), 3);
     const hatch = (x, y, n, sp) => { let d = ''; for (let j = 0; j < n; j++) d += `M${x + j * sp} ${y + j * sp * .5}l5-4`; return `<path d="${d}" stroke="${INK}" stroke-width="1.3" opacity=".45" stroke-linecap="round"/>`; };
     s += shadeIn(uid + 'f', fd, `<path d="M68 26C84 42 84 70 70 94H100V26Z" fill="${shade(face, -0.32)}" opacity=".85"/>`
-      + `<path d="M30 50h60v7H30z" fill="${shade(face, -0.35)}" opacity="${a.full ? 0 : .45}"/>`   // ombre sous les sourcils
+      + (a.full ? '' : `<ellipse cx="49" cy="56" rx="10" ry="3.6" fill="${shade(face, -0.4)}" opacity=".35"/><ellipse cx="71" cy="56" rx="10" ry="3.6" fill="${shade(face, -0.4)}" opacity=".45"/>`)   // orbites ombrées sous les sourcils
       + (a.full ? '' : `<path d="M${60 - jw + 2} 80Q58 ${62 + fy} 60 ${60 + fy - 1}" fill="none" stroke="${shade(face, -0.45)}" stroke-width="3" opacity=".5"/>`)
       + `<path d="M42 46Q44 36 54 32" fill="none" stroke="#fff" stroke-width="${a.full ? 4 : 2.2}" opacity="${a.full ? .7 : .4}" stroke-linecap="round"/>`
       + `<path d="${fd}" fill="none" stroke="${tcol}" stroke-width="5" opacity=".55" transform="translate(-2.6 0)"/>`   // lumière de contour du type
@@ -235,9 +243,9 @@ function figure(a, cls) {
     if (!a.full) {
       // Nez modelé : arête en ombre, reflet, ailes et narines.
       s += `<path d="M58 58Q56.5 64 56 68.5" fill="none" stroke="${shade(face, -0.4)}" stroke-width="2.2" opacity=".7" stroke-linecap="round"/><path d="M61.5 58v8" stroke="#fff" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>`
-        + S('M54.5 69.5q1.5 3 5.5 2.6q4 .4 5.5-2.6', 'none', 1.9) + `<path d="M57 70.6l1 .8M63 70.6l-1 .8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+        + S('M55 69.8q1.5 2.6 5 2.3q3.5 .3 5-2.3', 'none', 1.4) + `<path d="M57 70.6l1 .8M63 70.6l-1 .8" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
       s += `<path d="M53 74q-2.5 3-1.5 6M67 74q2.5 3 1.5 6" fill="none" stroke="${shade(face, -0.4)}" stroke-width="1.3" opacity=".45" stroke-linecap="round"/>`;   // sillons
-      s += S(`M56 ${86 + bit(27, 3)}h8`, 'none', 1.6, 'opacity=".45"');   // fossette du menton
+      s += `<path d="M56.5 ${86 + bit(27, 3)}q3.5 1.6 7 0" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.2" opacity=".55" stroke-linecap="round"/>`;   // creux du menton
     }
     const gloss = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" opacity=".55" stroke-linecap="round"/>`;
     if (a.cowl) s += S('M35 62C34 20 86 20 85 62L82 71H68L60 65 52 71H38Z', a.cowl) + `<path d="M70 26C84 34 86 50 85 62L82 71H72C78 56 78 38 70 26Z" fill="${shade(a.cowl, -0.35)}" opacity=".6"/>` + gloss('M41 50Q43 32 56 27');
@@ -247,10 +255,10 @@ function figure(a, cls) {
     else if (a.cyclops) s += `<circle cx="60" cy="58" r="9" fill="${eye}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="58" r="3" fill="${INK}"/>`;
     else {
       // Yeux réalistes : blanc en amande, iris coloré, pupille, reflet, paupière épaisse inclinée vers le nez.
-      const ey = bit(5, 3), op = [2.6, 3.4, 3][ey], tilt = [2.2, 1, 1.6][ey], glow = !!a.eye && a.eye !== '#fff', iris = glow ? eye : ['#5b3a1e', '#2f6db0', '#3d7a3a', '#7a4a22', '#6b7b8c'][bit(17, 5)];
+      const ey = bit(5, 3), op = [2.2, 2.8, 2.5][ey], tilt = [2.2, 1, 1.6][ey], glow = !!a.eye && a.eye !== '#fff', iris = glow ? eye : ['#5b3a1e', '#2f6db0', '#3d7a3a', '#7a4a22', '#6b7b8c'][bit(17, 5)];
       if (!a.maskc) s += `<path d="M38 55q10-5 20 1M82 55q-10-5-20 1" stroke="${shade(face, -0.45)}" stroke-width="5" opacity=".35" fill="none" stroke-linecap="round"/>`;
-      [[48.5, 1], [71.5, -1]].forEach(([cx, sd]) => {
-        const xi = cx + sd * 7, xo = cx - sd * 7, alm = `M${xo} 59Q${cx} ${59 - op - 1.4} ${xi} ${59 + tilt * .4}Q${cx} ${59 + op} ${xo} 59Z`;
+      [[49.5, 1], [70.5, -1]].forEach(([cx, sd]) => {
+        const xi = cx + sd * 5.8, xo = cx - sd * 5.8, alm = `M${xo} 59Q${cx} ${59 - op - 1.4} ${xi} ${59 + tilt * .4}Q${cx} ${59 + op} ${xo} 59Z`;
         s += `<path d="${alm}" fill="${glow ? eye : '#f3eee4'}" stroke="${INK}" stroke-width="1.3"/>`;
         if (!glow) s += `<circle cx="${cx + sd * .8}" cy="59.3" r="${op * .95}" fill="${iris}" stroke="${INK}" stroke-width=".9"/><circle cx="${cx + sd * .8}" cy="59.3" r="${op * .45}" fill="${INK}"/><circle cx="${cx + sd * .8 - 1.1}" cy="58.1" r=".95" fill="#fff"/>`;
         else s += `<path d="${alm}" fill="#fff" opacity=".45" transform="translate(${cx} 59) scale(.45) translate(${-cx} -59)"/>`;
@@ -258,15 +266,15 @@ function figure(a, cls) {
           + `<path d="M${xo + sd} ${60.8}Q${cx} ${59 + op + 1.6} ${xi - sd} ${60.4}" fill="none" stroke="${shade(face, -0.45)}" stroke-width="1.1" opacity=".8"/>`;
       });
       // Sourcils épais, froncés vers le centre.
-      if (!a.maskc && !helmet) s += S(bit(9, 2) ? 'M38 50l17 5-1 2-15-3zM82 50l-17 5 1 2 15-3z' : 'M39 52q8-6 16 0l-1 2q-7-3-14 0zM81 52q-8-6-16 0l1 2q7-3 14 0z', INK, 1.5);
+      if (!a.maskc && !helmet) { const bc = shade(hairC || '#3b2a1e', -0.35); s += `<path d="${bit(9, 2) ? 'M39 51.5q8-3 16.5 3l-.6 1.8q-8-4-15.6-2.6zM81 51.5q-8-3-16.5 3l.6 1.8q8-4 15.6-2.6z' : 'M39.5 53q7-5.5 15.5-1.2l-.4 1.7q-7.5-2.6-14.6 1zM80.5 53q-7-5.5-15.5-1.2l.4 1.7q7.5-2.6 14.6 1z'}" fill="${bc}" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>`; }
     }
     // Bouches de héros avec lèvres : mâchoire serrée, rictus en coin, moue sévère, dents serrées.
     if (a.mouth !== 0) {
-      const mo = a.grin ? 0 : 1 + bit(13, 3), lip = shade(face, -0.28);
+      const mo = a.grin ? 0 : 1 + bit(13, 2), lip = shade(face, -0.28);
       const low = `<path d="M54.5 80.5q5.5 3.6 11 0" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round" opacity=".85"/><path d="M57 82.6h6" stroke="#fff" stroke-width="1" opacity=".4" stroke-linecap="round"/>`;
-      s += mo === 0 ? low + S('M51 78q8 2.6 17-2.6', 'none', 2.2) + S('M66.5 73.6l2.4 2.4', 'none', 1.6)
-        : mo === 1 ? low + S('M52 78.6q8-1.6 16 0', 'none', 2.2) + `<path d="M53 76.6q7-2.6 14 0" fill="none" stroke="${lip}" stroke-width="1.6" opacity=".7"/>`
-        : mo === 2 ? low + S('M52 79.6q8 .6 16-2.6', 'none', 2.2)
+      s += mo === 0 ? low + S('M52 78q7.5 2.4 15.5-2.4', 'none', 1.8) + S('M66.5 73.6l2.4 2.4', 'none', 1.6)
+        : mo === 1 ? low + S('M52.5 78.6q7.5-1.4 15 0', 'none', 1.7) + `<path d="M53 76.6q7-2.6 14 0" fill="none" stroke="${lip}" stroke-width="1.6" opacity=".7"/>`
+        : mo === 2 ? low + S('M52.5 79.4q7.5 .6 15-2.2', 'none', 1.7)
         : `<path d="M51.5 76.5h17l-1.5 6h-14z" fill="${lip}" stroke="${INK}" stroke-width="2"/>` + S('M53 77.5h14v3.6H53Z', '#f4efe4', 1.2) + `<path d="M53 79.3h14M56.5 77.5v3.6M60 77.5v3.6M63.5 77.5v3.6" stroke="${INK}" stroke-width=".9" opacity=".7"/>`;
     }
     if (hairC && !helmet) {

@@ -1209,3 +1209,9 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 @media (max-width:560px){.tiles.modes{grid-template-columns:1fr}}
 .tiles.modes .tile{padding:20px 18px;min-height:96px}
 .tiles.modes .tile b{font-size:2rem}
+
+/* ---------- v31 · héros plus humains : tête plus petite, cadrage resserré sur le visage ---------- */
+.c-art .fig { height: 10.6em; margin-top: -2.5em; }
+.u-fig .fig { top: -30%; height: 190%; left: -7.5%; width: 115%; }
+.hubfig .fig { left: -14%; top: -12%; width: 128%; }
+.nface .fig { width: 72px; margin: -24px 0 0 -20px; }
