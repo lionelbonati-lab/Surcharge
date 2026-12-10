@@ -264,7 +264,7 @@ function moveBtn(u, id, mine) {
   const dmg = m.k === 's' ? '' : moveDmg(u, m, null), zone = B.grid && m.aoe ? zoneLbl(m) + (m.aoe === 2 ? ' + chef' : '') : m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
   let mtx = moveText(m, u.lv);
   if (B.grid && m.aoe) { const s = zshape(m); mtx = mtx.replace(/tous les (héros adverses|ennemis)/, s === 'L' ? 'les héros adverses de la colonne visée' : s === 'C' ? 'la cible, puis saute d’un héros adverse collé à l’autre (une case vide l’arrête)' : `les héros adverses à ${s} case${s > 1 ? 's' : ''} ou moins du point visé${FALL[m.id] ? ' (moins fort en s’éloignant du centre)' : ''}`); }
-  return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}">
+  return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}" title="${esc(m.n + ' : ' + (why || mtx || ''))}">
     <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
     <span class="mv-n">${esc(m.n)}</span>
     <span class="mv-i"><em>${icon(KIND[m.k][1])}${KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}</span>
@@ -280,8 +280,10 @@ function movePanelHTML() {
     <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
     <div class="mp-tal">${esc(tal)}${statusText(u) ? `<br><b class="mp-st">${esc(statusText(u))}</b>` : ''}</div>
     <div class="mp-grid">${u.mv.map(id => moveBtn(u, id, mine)).join('')}</div>
-    ${B.grid && u.own === VIEW && canWalk(u) ? `<button class="btn small walkb${walkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="walk">${icon(hasBond(u) ? 'bolt' : 'fist')}${hasBond(u) ? 'Bond : sauter sur une case libre' : 'Se déplacer d’une case'} <small>gratuit, 1 fois par tour</small></button>` : ''}
-    ${B.grid && u.own === VIEW && hasTk(u) && !u.tk ? `<button class="btn small walkb${tkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="tk">${icon('eye')}Télékinésie : déplacer un héros adverse <small>${TK_COST} Énergie, 1 fois par tour</small></button>` : ''}
+    <div class="mp-walk">
+    ${B.grid && u.own === VIEW && canWalk(u) ? `<button class="btn small walkb${walkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="walk">${icon(hasBond(u) ? 'bolt' : 'fist')}<span class="wl">${hasBond(u) ? 'Bond : sauter sur une case libre' : 'Se déplacer d’une case'}</span><span class="ws">${hasBond(u) ? 'Bond' : 'Bouger'}</span> <small>gratuit, 1 fois par tour</small></button>` : ''}
+    ${B.grid && u.own === VIEW && hasTk(u) && !u.tk ? `<button class="btn small walkb${tkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="tk">${icon('eye')}<span class="wl">Télékinésie : déplacer un héros adverse</span><span class="ws">Télékinésie</span> <small>${TK_COST} Énergie, 1 fois par tour</small></button>` : ''}
+    </div>
   </div>`;
 }
 /* Grille : la main reste affichée en bas ; le panneau d'attaques monte par-dessus
