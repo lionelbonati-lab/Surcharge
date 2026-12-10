@@ -74,16 +74,61 @@ function gPlace(i, u, cell) {
   const c = cell && cellFree(i, cell.x, cell.y) ? cell : autoCell(i, u.id);
   if (c) { u.x = c.x; u.y = c.y; }
 }
+/* Objets lancés : un objet qui frappe « tous les héros adverses » (ou « tous les ennemis ») se lance sur une case du terrain adverse,
+   libre ou non, et ne touche que les héros à portée de l'impact. Rayon selon le coût : 1 case jusqu'à 3, 2 cases à 4-5, 3 cases à 6 et plus.
+   Les attaques des héros, elles, visent toujours un héros. */
+const cardTxt = c => (typeof c.text === 'function' ? c.text(n => n) : c.text || '');
+const thrown = c => !!c && c.type === 'obj' && !c.target && /tous les (héros adverses|ennemis)/.test(cardTxt(c));
+const throwR = c => (c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
+const inZc = (i, x) => !B.zc || B.zc.i !== i || Math.abs(x.x - B.zc.x) + Math.abs(x.y - B.zc.y) <= B.zc.r;
+const inImpact = (x, c, r) => Math.abs(x.x - c.x) + Math.abs(x.y - c.y) <= r;
+/* Case d'impact qui touche le plus de valeur adverse (IA, ou lancer sans case choisie). */
+function bestImpact(i, r) {
+  const op = B.p[1 - i].board.filter(alive);
+  let bc = { x: (GW - 1) / 2 | 0, y: 1 }, bs = -1;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const sc = op.filter(u => inImpact(u, { x, y }, r)).reduce((n, u) => n + 10 + u.atq + u.tir, 0);
+    if (sc > bs) { bs = sc; bc = { x, y }; }
+  }
+  return bc;
+}
 /* Exposé : aucun allié devant lui dans sa colonne. Seuls les héros exposés peuvent être frappés en mêlée, et frapper en mêlée. */
 const gExposed = t => !B.p[t.own].board.some(o => o !== t && alive(o) && o.x === t.x && o.y < t.y);
-/* Se déplacer : cogneurs et héros avec Célérité, une case (haut, bas, gauche, droite), une fois par tour, sans Énergie. */
-const canWalk = u => !!B.grid && alive(u) && (CARDS[u.id].role === 'C' || !!u.c) && !u.walked && !u.stun && !u.frz;
-const walkCells = u => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: u.x + dx, y: u.y + dy })).filter(c => cellFree(u.own, c.x, c.y));
+/* Talents de grille. Bond : les Soutiens et les héros Néon sautent sur n'importe quelle case libre de leur terrain.
+   Télékinésie : les héros Psy déplacent un héros adverse sur la case libre de leur choix (1 Énergie, une fois par tour). */
+const hasBond = u => CARDS[u.id].role === 'S' || CARDS[u.id].ty === 'neon';
+const hasTk = u => CARDS[u.id].ty === 'psy';
+const TK_COST = 1;
+/* Se déplacer : cogneurs et héros avec Célérité d'une case (haut, bas, gauche, droite), héros avec Bond sur n'importe quelle case libre.
+   Une fois par tour, sans Énergie. */
+const mobile = u => CARDS[u.id].role === 'C' || !!u.c || hasBond(u);
+const canWalk = u => !!B.grid && alive(u) && mobile(u) && !u.walked && !u.stun && !u.frz;
+const walkCells = u => (hasBond(u) ? freeCells(u.own) : [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: u.x + dx, y: u.y + dy })).filter(c => cellFree(u.own, c.x, c.y)));
+function tkWhyNot(i, u) {
+  if (!B.grid || !hasTk(u)) return 'Pas de Télékinésie';
+  if (B.over) return 'Le combat est terminé';
+  if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
+  if (u.tk) return 'Télékinésie déjà utilisée ce tour';
+  if (u.stun || u.frz) return u.stun ? 'Sonné : pas de Télékinésie' : 'Gelé : pas de Télékinésie';
+  if (u.mute) return 'Talent effacé';
+  if (B.p[i].energy < TK_COST) return 'Il faut ' + TK_COST + ' Énergie';
+  if (!G.foes(i).length) return 'Aucun héros adverse';
+  if (!freeCells(1 - i).length) return 'Aucune case libre en face';
+  return '';
+}
+function telekinesis(i, uid, tuid, x, y) {
+  const u = find(uid), t = find(tuid);
+  if (!u || u.isChef || tkWhyNot(i, u) || !t || t.isChef || t.own !== 1 - i || !alive(t) || !cellFree(t.own, x, y)) return false;
+  B.p[i].energy -= TK_COST; u.tk = 1;
+  ev('txt', u.uid, 'Télékinésie !', 'buff');
+  t.x = x; t.y = y; ev('txt', t.uid, 'Déplacé !', 'deb');
+  return true;
+}
 function walkWhyNot(i, u) {
   if (!B.grid) return 'Pas de grille';
   if (B.over) return 'Le combat est terminé';
   if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
-  if (CARDS[u.id].role !== 'C' && !u.c) return 'Seuls les cogneurs et les héros avec Célérité se déplacent';
+  if (!mobile(u)) return 'Seuls les cogneurs, les héros avec Célérité et ceux avec Bond se déplacent';
   if (u.walked) return 'Déjà déplacé ce tour';
   if (u.stun || u.frz) return u.stun ? 'Sonné : il ne bouge pas' : 'Gelé : il ne bouge pas';
   if (!walkCells(u).length) return 'Aucune case libre à côté';
@@ -92,8 +137,8 @@ function walkWhyNot(i, u) {
 function walk(i, uid, x, y) {
   const u = find(uid);
   if (!u || u.isChef || walkWhyNot(i, u) || !walkCells(u).some(c => c.x === x && c.y === y)) return false;
-  u.x = x; u.y = y; u.walked = 1;
-  ev('txt', u.uid, 'Déplacement', 'buff');
+  const bond = hasBond(u) && Math.abs(u.x - x) + Math.abs(u.y - y) > 1; u.x = x; u.y = y; u.walked = 1;
+  ev('txt', u.uid, bond ? 'Bond !' : 'Déplacement', 'buff');
   return true;
 }
 /* Être déplacé : dy = +1 repousse vers l'arrière, −1 attire vers l'avant. */
@@ -139,8 +184,8 @@ function hooks(i, k, u) {
 const G = {
   chef: i => B.p[i].chef,
   allies: i => B.p[i].board.filter(alive),
-  foes: i => B.p[1 - i].board.filter(alive),
-  enemies: i => B.p[1 - i].board.filter(alive).concat([B.p[1 - i].chef]),
+  foes: i => B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)),
+  enemies: i => B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).concat([B.p[1 - i].chef]),
   all: () => B.p[0].board.concat(B.p[1].board).filter(alive),
   rnd: a => (a && a.length ? a[R(a.length)] : null),
   handSize: i => B.p[i].hand.length,
@@ -308,7 +353,7 @@ function playCard(i, hi, tuid, cell) {
     s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
-  } else { B.st[i].obj++; c.play(G, kOf(s.lv), t, i); }
+  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), ...(cell && cell.x >= 0 && cell.x < GW && cell.y >= 0 && cell.y < GH ? cell : bestImpact(i, throwR(c))) }; try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
   sweep();
   return true;
 }
@@ -317,13 +362,19 @@ const needsTarget = m => (m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.
 const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                              // Gelé : +1 Énergie
 /* Forme des attaques de zone sur la grille : rayon en cases (1, 2 ou 3, haut/bas/gauche/droite comptés un par un),
    ou ligne droite (toute la colonne de la cible, de l'avant à l'arrière). */
-const GSHAPE = { f7: 'L', a7: 'L', z7: 1, g6: 1, n7: 2, b6: 2, p7: 3, b8: 3 };
+/* Chaîne ('C') : part de la cible et saute de héros adverse en héros adverse tant qu'ils se touchent ; une case vide l'arrête. */
+const GSHAPE = { f7: 'C', a7: 'L', z7: 1, g6: 1, n7: 2, b6: 2, p7: 3, b8: 3 };
 const zshape = m => GSHAPE[m.id] || (m.aoe === 2 ? 3 : m.aoe ? 2 : 0);
-const zoneLbl = m => { const s = zshape(m); return s === 'L' ? 'Ligne droite' : `Zone ${s} case${s > 1 ? 's' : ''}`; };
+const zoneLbl = m => { const s = zshape(m); return s === 'L' ? 'Ligne droite' : s === 'C' ? 'Chaîne' : `Zone ${s} case${s > 1 ? 's' : ''}`; };
+function chainFrom(op, t) {
+  const got = [t];
+  for (let k = 0; k < got.length; k++) for (const x of op) if (!got.includes(x) && Math.abs(x.x - got[k].x) + Math.abs(x.y - got[k].y) === 1) got.push(x);
+  return got;
+}
 function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros adverses touchés autour du point d'impact
   if (!B.grid || !t) return m.aoe === 2 ? G.foes(i).concat([G.chef(1 - i)]) : G.foes(i);
   if (t.isChef) return [t];
-  const s = zshape(m), a = G.foes(i).filter(x => (s === 'L' ? x.x === t.x : Math.abs(x.x - t.x) + Math.abs(x.y - t.y) <= s));
+  const s = zshape(m), a = s === 'C' ? chainFrom(G.foes(i), t) : G.foes(i).filter(x => (s === 'L' ? x.x === t.x : Math.abs(x.x - t.x) + Math.abs(x.y - t.y) <= s));
   return m.aoe === 2 ? a.concat([G.chef(1 - i)]) : a;
 }
 function moveDmg(u, m, t) {
@@ -483,7 +534,7 @@ function startTurn(i) {
   const s = B.p[i];
   if (s.emax < E_CAP) s.emax++;
   s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
-  s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; });
+  s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; u.tk = 0; });
   ev('turn', i);
   G.draw(i, 1);
   hooks(i, 'turn');
@@ -661,6 +712,19 @@ function aiWalkPlan(i) {
   }
   return null;
 }
+/* Grille : Télékinésie de l'IA. Elle tire un héros adverse précieux, hors d'atteinte, en première ligne devant ses cogneurs prêts à frapper. */
+function aiTkPlan(i) {
+  if (!B.grid || B.p[i].energy < TK_COST + 1) return null;
+  const caster = G.allies(i).find(u => !tkWhyNot(i, u));
+  if (!caster) return null;
+  const brutes = G.allies(i).filter(u => canAct(u) && gExposed(u) && u.mv.some(id => MOVES[id] && MOVES[id].k === 'm' && mcost(u, MOVES[id]) <= B.p[i].energy - TK_COST));
+  if (!brutes.length) return null;
+  const inReach = t => gExposed(t) && brutes.some(b => Math.abs(b.x - t.x) <= 1);
+  const t = best(G.foes(i).filter(t => !inReach(t) && !t.g), tval);
+  if (!t || tval(t) < 10) return null;
+  const cells = freeCells(1 - i).filter(c => c.y === 0 && brutes.some(b => Math.abs(b.x - c.x) <= 1));
+  return cells.length ? { u: caster.uid, t: t.uid, x: cells[0].x, y: cells[0].y } : null;
+}
 function aiAct(i) {
   if (B.over || B.turn !== i) return false;
   const s = B.p[i];
@@ -676,6 +740,8 @@ function aiAct(i) {
   if (pp && pp.v >= 7 && usePower(i, pp.t)) return true;
   const wp = aiWalkPlan(i);
   if (wp && walk(i, wp.u, wp.x, wp.y)) return true;
+  const kp = aiTkPlan(i);
+  if (kp && telekinesis(i, kp.u, kp.t, kp.x, kp.y)) return true;
   const mp = aiMovePlan(i);
   if (mp && useMove(i, mp.u, mp.m, mp.t)) return true;
   const p2 = aiPowerPlan(i);
