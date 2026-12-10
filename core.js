@@ -290,7 +290,7 @@ const G = {
   bounce(t) {
     if (!unitOk(t)) return;
     const s = B.p[t.own];
-    ev('txt', t.uid, 'Retour en main !', 'deb'); ev('gone', t.uid);
+    ev('txt', t.uid, 'Retour en main !', 'deb'); ev('gone', t.uid); LIMBO[t.uid] = t;
     t.gone = 1; s.board = s.board.filter(u => u !== t);
     if (CARDS[t.id].rar !== 'T' && s.hand.length < HAND_MAX) s.hand.push(t.id);
   },
@@ -315,11 +315,13 @@ const G = {
 };
 
 /* Retire les héros K.O., déclenche Derniers mots et réactions, puis vérifie la fin du combat. */
+/* Héros qui viennent de quitter le terrain (K.O. ou renvoyés) : l'affichage les garde jusqu'à leur départ à l'écran. */
+let LIMBO = {};
 function sweep() {
   for (let guard = 0; guard < 40; guard++) {
     const dead = B.p[0].board.concat(B.p[1].board).filter(u => u.hp <= 0);
     if (!dead.length) break;
-    dead.forEach(u => { u.gone = 1; });
+    dead.forEach(u => { u.gone = 1; LIMBO[u.uid] = u; });
     B.p.forEach(s => { s.board = s.board.filter(u => !u.gone); });
     for (const u of dead) {
       ev('die', u.uid);
@@ -651,7 +653,7 @@ function endTurn(i) {
 const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0, surge: 0 });
 /* cfg.sides[i] : { name, chefId, plv, hp, ai, deck: [ids], lo: { id: { lv, mv } } } */
 function newBattle(cfg) {
-  LOG = [];
+  LOG = []; LIMBO = {};
   B = {
     mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: 2, turn: 0,   /* tout le jeu se joue sur le plateau en hexagones */ round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (!d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {

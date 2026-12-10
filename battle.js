@@ -138,7 +138,7 @@ function stFx(u) {
   let h = '';
   if (u.frz) h += `<span class="stfx st-ice"><svg viewBox="0 0 100 125" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"><path d="M4 40l14 8m-14 8l12-4M96 36l-14 10m14 10l-12-5M8 112l12-10m-4 14l8-9M92 114l-12-10m4 12l-8-8"/><path d="M50 4v10m-5-5h10M20 20l6 6m-6 0l6-6M80 20l-6 6m6 0l-6-6" stroke-width="1.2"/></g></svg>${'<i></i>'.repeat(5)}<b></b><b></b><b></b></span>`;
   if (u.brn) h += `<span class="stfx st-fire">${'<i></i>'.repeat(7)}${'<em></em>'.repeat(5)}</span>`;
-  if (u.stun) h += `<span class="stfx st-zap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${ZAP_ARCS}</svg></span>`;
+  if (u.stun) h += `<span class="stfx st-sleep"><b>Z</b><b>z</b><b>z</b></span>`;   // Sonné : le héros s’endort
   return h;
 }
 /* Arcs électriques en zigzag le long de la bulle de paralysie (calculés une fois). */
@@ -775,7 +775,11 @@ function showEv(e) {
     return 600;
   }
   if (k === 'sum') return enterFx(e[1]);
-  if (k === 'gone') return 120;
+  if (k === 'gone') {   // renvoyé en main : il s'efface du terrain
+    const el = SCREEN.querySelector(`.unit[data-uid="${e[1]}"]`);
+    if (el) { try { el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6) translateY(30px)' }], { duration: 380, fill: 'forwards' }); } catch (x) { el.style.visibility = 'hidden'; } }
+    return 400;
+  }
   if (k === 'turn') {
     SFX.play('draw');
     if (B.grid) { const me = e[1] === VIEW || B.mode === 'local'; banner(`Tour ${B.round}`, me ? '#ffd21f' : '#8a3ffc', B.mode === 'local' ? B.p[e[1]].name : me ? 'À toi !' : 'Adversaire'); return 520; }
@@ -799,6 +803,7 @@ function drawFlip() {
 }
 async function flush(evs) {
   evs = evs || LOG; LOG = [];
+  for (const k in LIMBO) if (!evs.some(x => x[1] === k)) delete LIMBO[k];   // ne garde que les héros de cette action
   if (CUR !== 'battle') return;
   /* Les effets se jouent sur l'ancien terrain (chaque héros est encore à sa place), puis l'écran se met à jour.
      Une arrivée ou un changement de tour force la mise à jour avant la suite. */
@@ -812,7 +817,15 @@ async function flush(evs) {
   for (let j = 0; j < evs.length; j++) {
     const e = evs[j];
     if (CUR !== 'battle' || t > 9000) break;
-    if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) { fresh = true; drawFlip(); snap(); }
+    if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) {
+      fresh = true;
+      // Les héros qui partiront plus loin dans cette action restent affichés jusqu'à leur départ (ex. renvoyés par Hypnotiseur).
+      const later = evs.slice(j).filter(x => (x[0] === 'gone' || x[0] === 'die') && LIMBO[x[1]]).map(x => LIMBO[x[1]]).filter(u => !B.p[u.own].board.includes(u));
+      const keep = later.map(u => [u.gone, u.hp]);
+      later.forEach(u => { B.p[u.own].board.push(u); u.gone = 0; if (u.hp <= 0) u.hp = 1; });
+      try { drawFlip(); } finally { later.forEach((u, n) => { B.p[u.own].board = B.p[u.own].board.filter(x => x !== u); u.gone = keep[n][0]; u.hp = keep[n][1]; }); }
+      snap();
+    }
     if (e[0] === 'play') ACTOR = CARDS[e[2]] && CARDS[e[2]].type !== 'hero' ? { uid: 'c' + e[1], hero: false } : null;
     else if (e[0] === 'sum') ACTOR = { uid: e[1], hero: true };
     else if (e[0] === 'mv' || e[0] === 'turn' || e[0] === 'pow' || e[0] === 'ult') ACTOR = null;
@@ -1324,9 +1337,18 @@ function dragHover(x, y) {
 }
 document.addEventListener('pointerdown', e => {
   if (CUR !== 'battle' || !B || !B.grid || e.button > 0) return;
-  const c = e.target.closest && e.target.closest('.battle.grid .hand .card[data-hi]');
-  if (!c || !canPlay() || whyNot(VIEW, +c.dataset.hi)) return;
-  Object.assign(DRAG, { on: false, hi: +c.dataset.hi, x0: e.clientX, y0: e.clientY, src: c });
+  if (!canPlay() || !e.target.closest) return;
+  // Attaque d'un héros : on attrape le bouton d'attaque et on le glisse sur la cible.
+  const mb = e.target.closest('.battle.grid .mvb[data-act="move"]:not(.off)');
+  if (mb) {
+    const u = SEL && SEL.uid && find(SEL.uid), m = MOVES[mb.dataset.id];
+    if (!u || u.own !== VIEW || !m || moveWhyNot(VIEW, u, m) || !needsTarget(m)) return;
+    Object.assign(DRAG, { on: false, hi: 0, kind: 'move', uid: u.uid, mid: m.id, x0: e.clientX, y0: e.clientY, src: mb });
+    return;
+  }
+  const c = e.target.closest('.battle.grid .hand .card[data-hi]');
+  if (!c || whyNot(VIEW, +c.dataset.hi)) return;
+  Object.assign(DRAG, { on: false, hi: +c.dataset.hi, kind: 'card', x0: e.clientX, y0: e.clientY, src: c });
 });
 document.addEventListener('pointermove', e => {
   if (DRAG.hi < 0) return;
@@ -1337,11 +1359,13 @@ document.addEventListener('pointermove', e => {
     g.classList.add('dragghost'); g.removeAttribute('data-act');
     Object.assign(g.style, { width: r.width + 'px', height: r.height + 'px' });
     document.body.appendChild(g); DRAG.ghost = g; DRAG.w = r.width; DRAG.h = r.height;
-    SEL = { kind: 'card', hi: DRAG.hi }; SFX.play('card'); draw();
+    if (DRAG.kind === 'move') { SEL = { kind: 'move', uid: DRAG.uid, mid: DRAG.mid }; SFX.play('click'); }
+    else { SEL = { kind: 'card', hi: DRAG.hi }; SFX.play('card'); }
+    draw();
     SCREEN.querySelector('.battle') && SCREEN.querySelector('.battle').classList.add('dragging');
   }
   e.preventDefault();
-  DRAG.ghost.style.transform = `translate(${e.clientX - DRAG.w / 2}px, ${e.clientY - DRAG.h * 0.75}px) rotate(-4deg) scale(.9)`;
+  DRAG.ghost.style.transform = DRAG.kind === 'move' ? `translate(${e.clientX - DRAG.w / 2}px, ${e.clientY - DRAG.h - 18}px) scale(.85)` : `translate(${e.clientX - DRAG.w / 2}px, ${e.clientY - DRAG.h * 0.75}px) rotate(-4deg) scale(.9)`;
   dragHover(e.clientX, e.clientY);
 }, { passive: false });
 function dragEnd(e) {
@@ -1356,6 +1380,7 @@ function dragEnd(e) {
   if (!e || e.type === 'pointercancel' || !canPlay()) { SEL = null; draw(); return; }
   const t = dropTarget(e.clientX, e.clientY);
   if (t) { DRAG.prog = true; try { t.click(); } finally { DRAG.prog = false; } return; }
+  if (DRAG.kind === 'move') { SEL = find(DRAG.uid) ? { kind: 'unit', uid: DRAG.uid } : null; draw(); return; }   // attaque lâchée dans le vide : on revient au héros
   const id = B.p[VIEW].hand[hi], hw = SCREEN.querySelector('.handwrap'), onBoard = hw && e.clientY < hw.getBoundingClientRect().top;
   const free = !(CARDS[id].target && cardTargets(VIEW, id).length) && !(CARDS[id].type === 'hero' || thrown(CARDS[id]));
   if (onBoard && free) { SEL = null; return doAct(() => playCard(VIEW, hi, null)); }

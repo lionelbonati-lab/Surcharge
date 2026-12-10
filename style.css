@@ -1572,3 +1572,23 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.dragging .hand .card.sel { opacity: .35; }
 .battle.grid .drophov { outline: 3px solid #ffd21f; outline-offset: 2px; filter: brightness(1.25); }
 .battle.grid .slot.pick.drophov { visibility: visible; }
+/* v95 : glisser une attaque vers sa cible */
+.battle.grid .mvb { touch-action: none; }
+.dragghost.mvb { border-radius: 10px; }
+/* v95 : Sonné = sommeil. Fini la bulle d'éclairs : le héros pique du nez, des Z s'envolent. */
+.st-zap { display: none; }
+.unit.stund .u-fig { filter: saturate(.55) brightness(.85); animation: dozing 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes dozing { 0%, 100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(2px); } }
+.st-sleep { position: absolute; inset: auto -4% 62% auto; width: 50%; height: 60%; z-index: 6; pointer-events: none; }
+.st-sleep b { position: absolute; right: 8%; bottom: 0; font: 900 18px/1 'Bangers', 'Impact', sans-serif; color: #e9f2ff; -webkit-text-stroke: 1.5px #2a3a6b; text-shadow: 0 0 6px rgba(140, 180, 255, .8); opacity: 0; animation: zfloat 2.4s ease-out infinite; }
+.st-sleep b:nth-child(2) { font-size: 14px; animation-delay: .8s; }
+.st-sleep b:nth-child(3) { font-size: 11px; animation-delay: 1.6s; }
+@keyframes zfloat { 0% { transform: translate(0, 0) rotate(-10deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(18px, -46px) rotate(12deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-sleep b { animation: none; opacity: 1; } .st-sleep b:nth-child(2) { transform: translate(8px, -16px); } .st-sleep b:nth-child(3) { transform: translate(14px, -30px); } .unit.stund .u-fig { animation: none; } }
+.st-sleep { inset: 8% 10% auto auto; width: 46%; height: 52%; }
+.st-sleep b { font-size: 20px; }
+.st-sleep b:nth-child(2) { font-size: 16px; } .st-sleep b:nth-child(3) { font-size: 13px; }
+@keyframes zfloat { 0% { transform: translate(-14px, 0) rotate(-10deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(6px, -38px) rotate(12deg); opacity: 0; } }
+.unit.stund .u-fig { filter: saturate(.6); }
+.st-sleep b { font-size: 24px; color: #fff; -webkit-text-stroke: 2px #1a1440; text-shadow: 0 0 8px #8fb4ff, 0 2px 0 #1a1440; }
+.st-sleep b:nth-child(2) { font-size: 18px; } .st-sleep b:nth-child(3) { font-size: 14px; }
