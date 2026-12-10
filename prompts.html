@@ -71,10 +71,10 @@
 <script>
 'use strict';
 /* Le style commun à toutes les illustrations, calqué sur des couvertures de comics modernes. */
-const STYLE = 'Original character, modern American superhero comic book cover art, bold black ink linework, dramatic cel shading with heavy ink shadows and cross-hatching, strong rim light, dynamic heroic pose with slight low-angle perspective and foreshortening, muscular realistic anatomy, radial speed-line burst background, vibrant saturated colors, upper body (head to hips), vertical 4:5 portrait, character centered with the head in the upper third, no text, no logo, no watermark, no frame.';
+const STYLE = 'Original character, bold cartoon superhero style like a modern animated series, thick clean black outlines, flat vivid colors with simple two-tone cel shading, simplified shapes and slightly exaggerated heroic proportions, expressive face, few details and no texture, no cross-hatching, no realistic rendering, dynamic heroic pose, simple radial speed-line burst background, upper body (head to hips), vertical 4:5 portrait, character centered with the head in the upper third, no text, no logo, no watermark, no frame.';
 const POWER = {
-  foudre: 'crackling yellow lightning arcs around the body', brasier: 'roaring flames and glowing embers', givre: 'swirling frost, ice shards and cold mist',
-  psy: 'glowing purple psychic energy and floating orbs', neon: 'pink and cyan neon cyber glow, holographic glitches', acier: 'polished steel armor plating, sparks and rivets',
+  foudre: 'yellow lightning bolts around the body', brasier: 'bright cartoon flames', givre: 'ice shards and frosty swirls',
+  psy: 'glowing purple psychic energy and floating orbs', neon: 'pink and cyan neon cyber glow, holographic glitches', acier: 'shiny steel armor pieces',
   neutre: 'a warm golden heroic glow',
 };
 const BG = { foudre: 'electric yellow and deep blue', brasier: 'orange and crimson', givre: 'icy cyan and white', psy: 'violet and magenta', neon: 'hot pink and black', acier: 'steel grey and orange', neutre: 'gold and cream' };
@@ -86,10 +86,10 @@ const ROLE = {
 };
 /* Ce qui distingue les raretés : plus le héros est rare, plus l'image est spectaculaire. */
 const RARP = {
-  L: 'LEGENDARY hero at full power: epic iconic cover shot, ornate costume with gold filigree trim and intricate details, eyes glowing with raw power, overwhelming energy aura, divine god rays from behind, shockwave cracking the ground, flying debris, a faint golden halo outline around the figure, the most detailed and dramatic rendering, masterpiece',
-  E: 'EPIC elite hero: refined costume with metallic trim and detailed armor pieces, powerful energy aura, glowing eyes, flying debris and sparks, intense dramatic lighting',
-  R: 'seasoned hero: well-designed costume with a few distinctive details, visible energy effects around the hands, confident pose',
-  C: 'street-level hero: simpler practical costume with small signs of wear, modest energy effects, gritty urban rooftop or street hinted in the background, grounded and relatable',
+  L: 'LEGENDARY hero at full power: iconic heroic pose, a few gold accents on the costume, glowing eyes, big bright energy aura, light rays behind, a simple golden glow outline around the figure, still clean and cartoon, not over-detailed',
+  E: 'EPIC elite hero: a few metallic accents on the costume, strong energy aura, glowing eyes, some flying sparks',
+  R: 'seasoned hero: one or two distinctive costume details, small energy effects around the hands, confident pose',
+  C: 'street-level hero: simple practical costume, minimal energy effects, simple city rooftop hinted in the background',
 };
 const SPECIES_EN = { wolf: 'wolf', hyena: 'spotted hyena', bear: 'cave bear', ape: 'yeti', cat: 'sabre-toothed tiger', lion: 'lab-made chimera lion', bird: 'storm falcon',
   lizard: 'salamander lizard', mammoth: 'woolly mammoth', fish: 'fish', scorpion: 'glass scorpion', golem: 'magma rock golem' };
