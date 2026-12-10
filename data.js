@@ -69,6 +69,7 @@ const GLOSS = [
   ['Fin de tour', 'Se déclenche à la fin de chacun de vos tours.'],
   ['Drone', 'Petit héros Néon invoqué, au niveau moyen de votre deck.'],
   ['Énergie', 'Paie les cartes, les attaques et le pouvoir du chef. +1 par tour, jusqu’à 8.'],
+  ['Surcharge', 'Jauge d’équipe qui se remplit en combat. Pleine, elle libère gratuitement le super-pouvoir de la faction.'],
 ];
 
 /* ---------- Attaques (k : m = mêlée, d = distance, s = statut) ---------- */

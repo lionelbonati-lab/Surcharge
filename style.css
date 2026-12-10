@@ -1073,3 +1073,28 @@ claude-share { display: inline-flex; }
 .wave { filter: none; }
 .unit.tgt .u-port { animation: tgtpulse .7s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #e8392f) drop-shadow(0 0 8px #e8392f); }
 @keyframes tgtpulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+/* ===== v27 : Surcharge d'équipe ===== */
+.sgb { position: relative; display: block; width: 100%; max-width: 320px; height: 17px; padding: 0; border: 2px solid var(--ink); border-radius: 9px; background: #2a2533; overflow: hidden; cursor: pointer; font: inherit; color: #fff; }
+.sgb > i { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(-55deg, var(--sc) 0 7px, color-mix(in srgb, var(--sc) 70%, #fff) 7px 11px); transition: width .6s cubic-bezier(.3, .8, .3, 1); }
+.sgb > span { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; height: 100%; font-family: var(--font-display); font-size: .72rem; letter-spacing: .05em; line-height: 1; text-shadow: 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); white-space: nowrap; }
+.sgb > span svg { width: 11px; height: 11px; }
+.sgb.full { border-color: var(--ink); box-shadow: 0 0 0 2px var(--sc); }
+.sgb.full > i { animation: sgflow .7s linear infinite; background-size: 22px 22px; }
+.sgb.go { animation: sgpulse .9s ease-in-out infinite alternate; }
+.sgb.sel { box-shadow: 0 0 0 3px var(--blue), 0 0 0 5px var(--sc); }
+@keyframes sgflow { to { background-position: 22px 0; } }
+@keyframes sgpulse { from { transform: scale(1); } to { transform: scale(1.04); box-shadow: 0 0 0 3px var(--sc), 0 0 10px 3px var(--sc); } }
+.bstrip .sgb { height: 15px; }
+.ultfx { position: fixed; left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; z-index: 105; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1em; overflow: hidden; background: rgba(22, 19, 31, .55); }
+.ultfx > i { position: absolute; left: 50%; top: 50%; width: 160vmax; height: 160vmax; border-radius: 50%; background: repeating-conic-gradient(from 0deg, var(--c) 0 5deg, transparent 5deg 15deg); opacity: .55; }
+.ultfx > b, .ultfx > span { position: relative; font-family: var(--font-display); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; transform: skewX(-10deg); }
+.ultfx > b { font-size: clamp(1rem, 4vw, 1.6rem); letter-spacing: .3em; text-transform: uppercase; color: var(--c); }
+.ultfx > span { font-size: clamp(2rem, 9vw, 4.4rem); padding: .05em .5em; background: var(--c); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); animation: ultpop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ultpop { from { transform: skewX(-10deg) scale(.2); } to { transform: skewX(-10deg) scale(1); } }
+.help h3.sub + p, .help .rsec p { margin: .3em 0; }
+.help .rsec { margin: .6em 0 .9em; }
+.help .rsec h4 { margin: .2em 0; font-family: var(--font-display); letter-spacing: .04em; font-size: 1.05rem; }
+.help .surges { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin: .4em 0; }
+.help .surges div { border: 2px solid var(--ink); border-left: 8px solid var(--sc); border-radius: 8px; padding: .35em .55em; background: rgba(255, 255, 255, .6); font-size: .9rem; }
+.help .surges b { display: block; }

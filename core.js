@@ -207,7 +207,7 @@ function sweep() {
     B.p.forEach(s => { s.board = s.board.filter(u => !u.gone); });
     for (const u of dead) {
       ev('die', u.uid);
-      B.st[1 - u.own].kills++;
+      B.st[1 - u.own].kills++; charge(u.own, SG.lost); charge(1 - u.own, SG.ko);
       const c = CARDS[u.id];
       if (c.death && !u.mute) c.death(G, u);
       for (const m of G.allies(u.own)) { const mc = CARDS[m.id]; if (mc.mate && !m.mute) mc.mate(G, m); }
@@ -300,7 +300,7 @@ function useMove(i, uid, mid, tuid) {
   if (!u || u.isChef || u.own !== i || !m || !u.mv.includes(mid) || moveWhyNot(i, u, m)) return false;
   let t = null;
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
-  B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++;
+  B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
   ev('mv', u.uid, mid, t ? t.uid : '');
   if (m.k === 's') m.fx(G, u, t || u);
   else {
@@ -351,6 +351,61 @@ function usePower(i, tuid) {
   sweep();
   return true;
 }
+/* ---------- Surcharge : jauge d'équipe qui se remplit au fil du combat et libère le super-pouvoir de la faction ---------- */
+const SURGE_MAX = 100, SG = { mv: 10, ko: 10, lost: 20, e: 3 };
+const SURGES = {
+  foudre: { n: 'Tempête Survoltée', icon: 'bolt', text: k => `Inflige ${k(6)} dégâts Foudre à tous les ennemis, chef compris. Vos héros deviennent Survoltés (2 tours).`,
+    use: (G, i, k) => { G.enemies(i).forEach(t => G.hurt(t, k(6), 'foudre')); G.allies(i).forEach(u => G.up(u, 2)); }, v: (G, i) => G.foes(i).length * 4 + G.allies(i).filter(canAct).length * 4 },
+  acier: { n: 'Rempart Total', icon: 'wall', text: k => `Votre chef et vos héros sont soignés de ${k(10)} PV et gagnent ${k(10)} Armure.`,
+    use: (G, i, k) => G.allies(i).concat([G.chef(i)]).forEach(u => { G.heal(u, k(10)); G.ar(u, k(10)); }), v: (G, i) => G.allies(i).length * 5 + (G.chef(i).hp < G.chef(i).maxHp * 0.6 ? 8 : 0) },
+  psy: { n: 'Cauchemar Collectif', icon: 'eye', ok: (G, i) => G.foes(i).length > 0, text: k => `Tous les héros adverses deviennent Affaiblis (2 tours) et subissent ${k(12)} Tourment. Le plus dangereux est Sonné.`,
+    use: (G, i, k) => { const f = G.foes(i); f.forEach(t => { G.weak(t, 2); G.tor(t, k(12)); }); const s = strongest(f); if (s) G.stun(s); }, v: (G, i) => G.foes(i).length * 5 },
+  neon: { n: 'Black-out', icon: 'hex', text: k => `Retire Armure et Champ de force de tous les héros adverses et leur inflige ${k(13)} dégâts Néon. Invoque ensuite un Drone.`,
+    use: (G, i, k) => { G.foes(i).forEach(t => { G.strip(t); G.hurt(t, k(13), 'neon'); }); G.sum(i, 'drone'); }, v: (G, i) => G.foes(i).reduce((n, t) => n + 3 + (t.ar || t.s ? 4 : 0), 0) + (G.allies(i).length < BOARD_MAX ? 4 : 0) },
+  brasier: { n: 'Embrasement', icon: 'flame', ok: (G, i) => G.foes(i).length > 0, text: k => `Inflige ${k(14)} dégâts Brasier à tous les héros adverses et leur applique ${k(8)} Brûlure.`,
+    use: (G, i, k) => G.foes(i).forEach(t => { G.hurt(t, k(14), 'brasier'); G.brn(t, k(8)); }), v: (G, i) => G.foes(i).length * 6 },
+  givre: { n: 'Âge de Glace', icon: 'snow', ok: (G, i) => G.foes(i).length > 0, text: k => `Gèle tous les héros adverses (2 tours) et leur inflige ${k(7)} dégâts Givre. Vos héros gagnent ${k(6)} Armure.`,
+    use: (G, i, k) => { G.foes(i).forEach(t => { G.hurt(t, k(7), 'givre'); G.frz(t, 2); }); G.allies(i).forEach(u => G.ar(u, k(6))); }, v: (G, i) => G.foes(i).length * 5 + G.allies(i).length * 2 },
+  meute: { n: 'Curée', icon: 'fist', ok: (G, i) => G.allies(i).length > 0, text: k => `Vos héros gagnent +3 ATQ, +3 TIR, ${k(10)} Armure et deviennent Survoltés (2 tours).`,
+    use: (G, i, k) => G.allies(i).forEach(u => { G.stat(u, 3, 3); G.ar(u, k(10)); G.up(u, 2); }), v: (G, i) => G.allies(i).length * 4 + G.allies(i).filter(canAct).length * 2 },
+  celeste: { n: 'Aube Sacrée', icon: 'plus', text: k => `Soigne ${k(22)} PV à votre chef et à vos héros, retire leurs altérations, puis ils gagnent ${k(10)} Armure.`,
+    use: (G, i, k) => { G.heal(G.chef(i), k(22)); G.ar(G.chef(i), k(10)); G.allies(i).forEach(u => { G.cleanse(u); G.heal(u, k(22)); G.ar(u, k(10)); }); },
+    v: (G, i) => G.allies(i).concat([G.chef(i)]).reduce((n, u) => n + Math.min(u.maxHp - u.hp, 22) * 0.4 + 2 + (u.tor || u.brn || u.stun || u.weak ? 3 : 0), 0) },
+  neutre: { n: 'Coup de Force', icon: 'star', ok: (G, i) => G.foes(i).length > 0, text: k => `Inflige ${k(14)} dégâts à tous les héros adverses.`,
+    use: (G, i, k) => G.foes(i).forEach(t => G.hurt(t, k(14), 'neutre')), v: (G, i) => G.foes(i).length * 6 },
+};
+/* Faction de l'équipe : celle du chef, sinon la plus présente dans le deck. */
+function teamF(chefId, deck) {
+  const f = CHEFS[chefId] && CHEFS[chefId].f;
+  if (f && SURGES[f]) return f;
+  const n = {};
+  (deck || []).forEach(id => { const c = CARDS[id]; if (c && SURGES[c.f] && c.f !== 'neutre') n[c.f] = (n[c.f] || 0) + 1; });
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'neutre';
+}
+const surgeOf = i => SURGES[B.p[i].sf] || SURGES.neutre;
+function charge(i, n) {
+  const s = B.p[i];
+  if (!s || B.over || n <= 0 || s.sg >= SURGE_MAX) return;
+  s.sg = Math.min(SURGE_MAX, s.sg + n);
+  if (s.sg >= SURGE_MAX) ev('txt', 'c' + i, 'Surcharge prête !', 'sup');
+}
+function surgeWhyNot(i) {
+  const s = B.p[i], p = surgeOf(i);
+  if (B.over) return 'Le combat est terminé';
+  if (B.turn !== i) return 'Ce n’est pas ton tour';
+  if (s.sg < SURGE_MAX) return `Surcharge à ${s.sg} % : elle se remplit quand tes héros attaquent, mettent K.O. ou tombent.`;
+  if (p.ok && !p.ok(G, i)) return 'Aucun héros adverse à frapper';
+  return '';
+}
+function useSurge(i) {
+  if (surgeWhyNot(i)) return false;
+  const s = B.p[i], p = surgeOf(i);
+  s.sg = 0; B.st[i].surge = (B.st[i].surge || 0) + 1;
+  ev('ult', i, p.n);
+  p.use(G, i, kOf(s.lv));
+  sweep();
+  return true;
+}
 function startTurn(i) {
   const s = B.p[i];
   if (s.emax < E_CAP) s.emax++;
@@ -365,6 +420,7 @@ function startTurn(i) {
 function endTurn(i) {
   if (B.over || B.turn !== i) return false;
   const s = B.p[i];
+  if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
   for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
   sweep();
   for (const u of s.board) {
@@ -379,14 +435,14 @@ function endTurn(i) {
   startTurn(B.turn);
   return true;
 }
-const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0 });
+const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0, surge: 0 });
 /* cfg.sides[i] : { name, chefId, plv, hp, ai, deck: [ids], lo: { id: { lv, mv } } } */
 function newBattle(cfg) {
   LOG = [];
   B = {
     mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = kOf(lv)(d.hp || CHEF_HP); return {
-      name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
+      name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp, maxHp: hp, ar: 0, used: 0 },
       deck: shuffle(d.deck.slice()), hand: [], board: [],
     }; }),
@@ -526,6 +582,8 @@ function aiAct(i) {
     return (y.type === 'hero' ? 10 : 0) + y.cost - (x.type === 'hero' ? 10 : 0) - x.cost;
   });
   for (const hi of order) { const pl = aiCardPlan(i, hi); if (pl && playCard(i, hi, pl.t)) return true; }
+  // La Surcharge part dès qu'elle vaut le coup (ou si le combat touche à sa fin).
+  if (!surgeWhyNot(i) && (surgeOf(i).v(G, i) >= 10 || B.round >= SUDDEN - 1) && useSurge(i)) return true;
   // Le pouvoir passe avant les attaques s'il vaut ses 2 Énergie, sinon il ramasse l'Énergie restante.
   const pp = aiPowerPlan(i);
   if (pp && pp.v >= 7 && usePower(i, pp.t)) return true;
@@ -542,7 +600,7 @@ function pack() {
   return {
     t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner,
     p: B.p.map(s => ({
-      c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus], d: s.deck.join(' '), h: s.hand.join(' '),
+      c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus, s.sg], d: s.deck.join(' '), h: s.hand.join(' '),
       b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '']),
     })),
   };
@@ -562,7 +620,7 @@ function unpack(o, keep) {
     const k = keep.p[i];
     if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > BOARD_MAX) throw new Error('camp');
     return {
-      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2),
+      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2), sg: int(s.e[4] || 0, 0, SURGE_MAX), sf: k.sf || 'neutre',
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0 },
       deck: ids(s.d, 40), hand: ids(s.h, HAND_MAX),
       board: s.b.map(a => {

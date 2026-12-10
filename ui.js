@@ -287,7 +287,8 @@ function ficheHTML(f) {
   return `<div class="panel fiche${lock ? ' locked' : ''}" style="--hc:${F.c}">
     <div class="fiche-top">${figure(ch.art)}<div><h2 style="font-size:${Math.min(2.1, 16 / Math.max(...F.n.split(/[ ’]/).map(w => w.length))).toFixed(2)}rem">${F.n}</h2><p>${ch.n}, ${ch.alias.toLowerCase()}</p></div></div>
     <dl><dt>Style</dt><dd>${F.d}</dd>
-    <dt>Pouvoir du chef · ${p.n}${lock ? '' : ' · niveau ' + l}</dt><dd>${lock ? why : p.text(l, kOf(deckOk(f) ? deckLv(f) : 1)) + ' <span class="muted">(2 Énergie, une fois par tour)</span>'}</dd></dl>
+    <dt>Pouvoir du chef · ${p.n}${lock ? '' : ' · niveau ' + l}</dt><dd>${lock ? why : p.text(l, kOf(deckOk(f) ? deckLv(f) : 1)) + ' <span class="muted">(2 Énergie, une fois par tour)</span>'}</dd>
+    ${SURGES[f] ? `<dt>Surcharge d’équipe · ${SURGES[f].n}</dt><dd>${SURGES[f].text(kOf(!lock && deckOk(f) ? deckLv(f) : 1))} <span class="muted">(quand la jauge est pleine)</span></dd>` : ''}</dl>
     ${btn}
   </div>`;
 }
@@ -615,18 +616,19 @@ function sheetHTML(id) {
 }
 function helpHTML() {
   const ty = Object.keys(TYPES).filter(t => TYPES[t].beats.length);
+  const k = typeof B !== 'undefined' && B && CUR === 'battle' ? kOf(B.p[VIEW].lv) : kOf(1);
+  const sec = (t, ps) => `<div class="rsec"><h4>${t}</h4>${ps.map(p => `<p>${p}</p>`).join('')}</div>`;
   return `${mhead('Règles')}
-    <div class="help"><ol>
-      <li><b>But.</b> Fais tomber à zéro les PV du chef adverse. Les attaques ne l’atteignent que si son terrain est vide, mais les dégâts en trop d’un K.O. le traversent (« Percée »).</li>
-      <li><b>Ton tour.</b> Tu pioches une carte et ton Énergie se recharge (+1 par tour, jusqu’à 8). L’Énergie paie les cartes, les attaques et le pouvoir de ton chef.</li>
-      <li><b>Héros.</b> Jusqu’à 4 sur le terrain. Chacun attaque une fois par tour, à partir du tour qui suit son arrivée. Touche un héros pour choisir l’une de ses 4 attaques, puis la cible.</li>
-      <li><b>Attaques.</b> Mêlée (stat ATQ, bloquée par la Garde), Distance (stat TIR, ignore la Garde) ou Statut (aucun dégât : sonner, geler, brûler, protéger, soigner…).</li>
-      <li><b>Zones.</b> Certaines attaques frappent tous les héros adverses (zone), parfois le chef aussi (zone totale). D’autres touchent leur cible puis ses voisins à moitié (éclats) : place bien tes héros.</li>
-      <li><b>Types.</b> Chaque type est fort contre deux autres : +50 % de dégâts. Dans l’autre sens, −25 %. Même type que son héros : +20 %.</li>
-      <li><b>Niveaux.</b> Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.</li>
-      <li><b>Objets.</b> Dégâts, soins, équipements, pioche, Énergie… ils s’utilisent une fois.</li>
-      <li><b>Équité.</b> Le joueur qui commence en second reçoit une carte de plus et +1 Énergie à ses deux premiers tours.</li>
-    </ol>
+    <div class="help">
+    ${sec('1. Le but', ['Fais tomber à zéro les PV du chef adverse.', 'Tant qu’il a des héros sur le terrain, tes attaques ne peuvent pas le viser : il faut d’abord percer ses défenses. Les dégâts en trop d’un K.O. le traversent quand même (« Percée »). Objets, talents, pouvoirs et Surcharge peuvent le toucher directement.'])}
+    ${sec('2. Ton tour', [`Tu pioches 1 carte (main de ${HAND_MAX} cartes au plus) et ton Énergie se recharge : +1 maximum par tour, jusqu’à ${E_CAP}.`, 'Dans l’ordre que tu veux : joue des cartes, attaque avec tes héros, lance le pouvoir de ton chef, déclenche ta Surcharge. Puis termine ton tour.', 'En fin de tour, Tourment et Brûlure font leurs dégâts et les effets temporaires baissent d’un tour.'])}
+    ${sec('3. Les héros', [`Jusqu’à ${BOARD_MAX} sur le terrain. Un héros attaque une fois par tour, à partir du tour qui suit son arrivée (sauf Célérité).`, 'Touche un héros pour voir ses 4 attaques, choisis-en une, puis la cible. Chaque attaque coûte de l’Énergie (0 à 3).', '<b>Mêlée</b> : utilise l’ATQ et doit viser les héros avec Garde. <b>Distance</b> : utilise le TIR et ignore la Garde. <b>Statut</b> : aucun dégât, mais sonne, gèle, brûle, protège ou soigne.', '<b>Zone</b> : frappe tous les héros adverses en même temps (la zone totale touche aussi le chef). <b>Éclats</b> : la cible, puis ses voisins à moitié de la force. Place bien tes héros.'])}
+    ${sec('4. Ton chef et son pouvoir', [`Le pouvoir de ton chef coûte ${POWER_COST} Énergie (moins avec certains artéfacts) et s’utilise une fois par tour. Il progresse jusqu’au niveau 3 grâce aux quêtes de faction.`])}
+    ${sec('5. La Surcharge d’équipe', [`Une jauge, sous ton chef, se remplit pendant le combat : <b>+${SG.mv}</b> par attaque de tes héros, <b>+${SG.ko}</b> par héros adverse mis K.O., <b>+${SG.lost}</b> quand tu perds un héros, et <b>+${SG.e}</b> par point d’Énergie non dépensé à la fin de ton tour.`, 'À 100 %, touche la jauge deux fois pour libérer le super-pouvoir de ton équipe : gratuit, sans cible, puis la jauge repart de zéro. Elle ne se perd pas : garde-la pour le bon moment. Celle de l’adversaire est visible sous son chef.', 'Le super-pouvoir dépend de la faction de ton chef (ou de la faction la plus présente dans le deck) :'])}
+    <div class="surges">${PLAYABLE.concat(['neutre']).filter(f => SURGES[f] && FACTIONS[f]).map(f => `<div style="--sc:${FACTIONS[f].c}"><b>${SURGES[f].n}</b><small>${FACTIONS[f].n}</small><br>${SURGES[f].text(k)}</div>`).join('')}</div>
+    ${sec('6. Types', ['Chaque type est fort contre deux autres : +50 % de dégâts, et −25 % dans l’autre sens. Une attaque du même type que son héros gagne +20 % (affinité).'])}
+    ${sec('7. Fin du combat', [`Deck vide : chaque pioche manquée blesse ton chef, de plus en plus fort. À partir du tour ${SUDDEN}, c’est la mort subite : les deux chefs perdent des PV au début de chaque tour.`, 'Le joueur qui commence en second reçoit une carte de plus et +1 Énergie à ses deux premiers tours.'])}
+    ${sec('8. Progression', ['Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.'])}
     <h3 class="sub">Forces et faiblesses</h3>
     <div class="tytable">${ty.map(t => `<div class="tyrow">${tyChip(t)}<span class="arrow">bat</span>${TYPES[t].beats.map(tyChip).join('')}<span class="arrow">craint</span>${weakTo(t).map(tyChip).join('')}</div>`).join('')}</div>
     <p class="muted">Le type Neutre n’a ni force ni faiblesse.</p>

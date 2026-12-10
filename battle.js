@@ -161,9 +161,11 @@ function rowHTML(i, tg) {
 }
 function stripHTML(i, mine, tg) {
   const s = B.p[i], ch = CHEFS[s.chefId], p = powerOf(i), c = s.chef, hp = Math.max(0, c.hp);
+  const S = surgeOf(i), full = s.sg >= SURGE_MAX, go = mine && full && canPlay() && !surgeWhyNot(i);
+  const gauge = `<button class="sgb${full ? ' full' : ''}${go ? ' go' : ''}${mine && SEL && SEL.kind === 'surge' ? ' sel' : ''}" data-act="surge" data-i="${i}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'}" aria-label="Surcharge : ${S.n}, ${s.sg} %"><i style="width:${s.sg}%"></i><span>${icon(S.icon)}${full ? (mine ? 'SURCHARGE !' : 'Surcharge prête') : 'Surcharge ' + s.sg + ' %'}</span></button>`;
   const left = `<span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>
     <div class="pbars"><div class="bname">${esc(s.name)}${s.name !== ch.n ? ` <small>${ch.n}</small>` : ''}</div>
-    <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div></div>`;
+    <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div>${gauge}</div>`;
   const tgt = tg.has('c' + i) ? ' tgt' : '';
   if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}">${left}
     <span class="pile">Main<b>${s.hand.length}</b></span><span class="pile">Deck<b>${s.deck.length}</b></span><span class="energy mini">${s.energy}</span>
@@ -171,7 +173,7 @@ function stripHTML(i, mine, tg) {
   const ok = canPlay(), why = powerWhyNot(i);
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}">${left}
     <span class="pile dk">Deck<b>${s.deck.length}</b></span>
-    <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>2</i></button>
+    <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
     <span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span></div>`;
 }
 function midHTML() {
@@ -183,6 +185,7 @@ function midHTML() {
   else if (!SEL) hint = 'Joue une carte, ou touche un héros pour attaquer.';
   else if (SEL.kind === 'card') { const id = B.p[VIEW].hand[SEL.hi], c = CARDS[id]; hint = `<b>${esc(c.name)}</b> : ${c.target && cardTargets(VIEW, id).length ? 'choisis une cible.' : 'touche-la encore pour la jouer.'}`; }
   else if (SEL.kind === 'power') hint = `<b>${powerOf(VIEW).n}</b> : choisis une cible.`;
+  else if (SEL.kind === 'surge') { const S = surgeOf(VIEW); hint = `<b>${S.n}</b> : ${S.text(kOf(B.p[VIEW].lv))} Touche encore la jauge pour la déclencher.`; }
   else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
   else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
   const ok = canPlay();
@@ -326,6 +329,19 @@ function sweepRow(side, color) {
   anim(d, [{ transform: 'translate(-50%, -50%) scaleX(.4)', opacity: 0 }, { opacity: .95, offset: .2 }, { transform: `translate(calc(-50% + ${r.width}px), -50%) scaleX(1.2)`, opacity: 0 }], 560, 'ease-in-out');
 }
 function flashScreen(color, ms) { if (CALM) return; const d = fxDiv('flash', 0, 0); d.style.background = color; anim(d, [{ opacity: .32 }, { opacity: 0 }], ms || 300); }
+/* Surcharge : rayons de BD plein écran, titre, puis une onde qui balaie le terrain adverse. */
+function ultFx(i, name, col) {
+  SFX.play('ult');
+  if (CALM) { banner(name + ' !', col); return; }
+  const d = fxDiv('ultfx', 0, 0);
+  d.style.setProperty('--c', col);
+  d.innerHTML = `<i></i><b>Surcharge</b><span>${esc(name)}</span>`;
+  anim(d, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .75 }, { opacity: 0 }], 1050, 'linear');
+  const rays = d.querySelector('i');
+  try { rays.animate([{ transform: 'translate(-50%, -50%) rotate(0deg) scale(.6)' }, { transform: 'translate(-50%, -50%) rotate(28deg) scale(1.15)' }], { duration: 1050, easing: 'ease-out', fill: 'forwards' }); } catch (e) {}
+  ring('c' + i, col, true);
+  later(520, () => { flashScreen(col, 420); const ap = $('#app'); ap.classList.remove('bigshake'); void ap.offsetWidth; ap.classList.add('bigshake'); sweepRow(1 - i, col); });
+}
 function banner(text, color) {
   const d = fxDiv('banner', innerWidth / 2, innerHeight / 2);
   d.style.setProperty('--c', color); d.innerHTML = `<span>${esc(text)}</span>`;
@@ -620,6 +636,11 @@ function showEv(e) {
     banner(e[2] + ' !', col); flashScreen(col, 380); ring('c' + e[1], col, true); SFX.play('ult');
     return 560;
   }
+  if (k === 'ult') {
+    const s = B.p[e[1]], col = FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1';
+    ultFx(e[1], e[2], col);
+    return 1250;
+  }
   if (k === 'die') {
     burstAt(e[1], 'K.O. !', 'ko'); ring(e[1], '#e8392f', true); hitFx(e[1], 40, '#e8392f'); koFx(e[1]);
     SFX.play('hurt');
@@ -655,13 +676,41 @@ async function flush(evs) {
   snap();
   $$('.tgt, .unit.sel, .pw.sel', SCREEN).forEach(el => el.classList.remove('tgt', 'sel'));
   $$('.u-prev', SCREEN).forEach(el => el.remove());
-  let t = 0, fresh = false;
-  for (const e of evs) {
+  let t = 0, fresh = false, zone = false;
+  /* Effets de zone (attaque de zone, Surcharge, pouvoir ou objet) : les coups partent ensemble sur tous les ennemis.
+     Les événements qui suivent sont rangés par vagues : le 1er effet de chaque cible ensemble, puis le 2e, etc. */
+  const ZK = { dmg: 1, heal: 1, txt: 1 };
+  for (let j = 0; j < evs.length; j++) {
+    const e = evs[j];
     if (CUR !== 'battle' || t > 9000) break;
     if (!fresh && (e[0] === 'sum' || e[0] === 'turn')) { fresh = true; drawFlip(); snap(); }
     if (e[0] === 'play') ACTOR = CARDS[e[2]] && CARDS[e[2]].type !== 'hero' ? { uid: 'c' + e[1], hero: false } : null;
     else if (e[0] === 'sum') ACTOR = { uid: e[1], hero: true };
-    else if (e[0] === 'mv' || e[0] === 'turn' || e[0] === 'pow') ACTOR = null;
+    else if (e[0] === 'mv' || e[0] === 'turn' || e[0] === 'pow' || e[0] === 'ult') ACTOR = null;
+    if (e[0] === 'mv') zone = !!(MOVES[e[2]] && MOVES[e[2]].aoe);
+    else if (e[0] === 'ult' || e[0] === 'pow') zone = true;
+    else if (e[0] === 'play') zone = !!(CARDS[e[2]] && CARDS[e[2]].type !== 'hero' && !CARDS[e[2]].target);
+    else if (!ZK[e[0]]) zone = false;
+    if (zone && ZK[e[0]]) {
+      let k = j;
+      while (k < evs.length && ZK[evs[k][0]]) k++;
+      const run = evs.slice(j, k), cnt = {}, waves = [];
+      if (new Set(run.map(x => x[1])).size > 1) {
+        for (const x of run) {
+          const lab = x[0] === 'txt' && (x[3] === 'sup' || x[3] === 'res'), w = cnt[x[1]] || 0;
+          (waves[w] = waves[w] || []).push(x);
+          if (!lab) cnt[x[1]] = w + 1;
+        }
+        for (const wv of waves) {
+          if (CUR !== 'battle') break;
+          let d = 0;
+          wv.forEach(x => { d = Math.max(d, showEv(x) || 0); });
+          if (d) { fastAnims(); await sleep(d / SPD()); t += d; }
+        }
+        j = k - 1;
+        continue;
+      }
+    }
     const d = showEv(e);
     if (d) { fastAnims(); await sleep(d / SPD()); t += d; }
   }
@@ -694,6 +743,7 @@ const TIPS = [
   { id: 'hand', t: 'Jouer une carte', d: 'Touche une carte de ta main pour la jouer. Elle coûte de l’Énergie : le chiffre en haut à gauche de la carte.', ok: () => B.p[VIEW].hand.some((id, hi) => !whyNot(VIEW, hi)) },
   { id: 'atk', t: 'Attaquer', d: 'Touche un de tes héros sur le terrain pour choisir une de ses attaques, puis touche la cible.', ok: () => B.p[VIEW].board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(VIEW, u, MOVES[m]))) },
   { id: 'pow', t: 'Pouvoir du chef', d: 'Le bouton de ton chef lance son pouvoir : 2 Énergie, une fois par tour.', ok: () => !powerWhyNot(VIEW) },
+  { id: 'surge', t: 'Surcharge d’équipe', d: 'La jauge sous ton chef se remplit quand tes héros attaquent, mettent un adversaire K.O. ou tombent, et avec l’Énergie que tu ne dépenses pas. Pleine, touche-la deux fois : ton équipe libère son super-pouvoir, gratuitement.', ok: () => B.p[VIEW].sg >= 30 },
   { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
   { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus rien à jouer, le tour passe tout seul. « Auto » fait jouer l’IA pour toi.', ok: () => B.round >= 3 },
 ];
@@ -843,6 +893,15 @@ Object.assign(ACT, {
     if (SEL) toast(p.text(B.p[VIEW].plv, kOf(B.p[VIEW].lv)));
     draw();
   },
+  surge: el => {
+    if (!B) return;
+    const i = +el.dataset.i, S = surgeOf(i), s = B.p[i], txt = S.text(kOf(s.lv));
+    if (i !== VIEW || !canPlay()) { toast(`${i === VIEW ? 'Ta' : 'Sa'} Surcharge, ${S.n} (${s.sg} %) : ${txt}`); return; }
+    const why = surgeWhyNot(i);
+    if (why) { toast(s.sg < SURGE_MAX ? `${S.n} : ${txt} ${why}` : why); nope(el); return; }
+    if (SEL && SEL.kind === 'surge') return doAct(() => useSurge(VIEW));
+    SEL = { kind: 'surge' }; SFX.play('click'); draw();
+  },
   endturn: () => doAct(() => endTurn(VIEW)),
   bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
   claimwin: () => {
@@ -974,7 +1033,7 @@ function netEvs(a) {
     else if (k === 'txt' && uid && typeof e[2] === 'string') out.push([k, e[1], e[2].slice(0, 28), TXT_CLS.includes(e[3]) ? e[3] : '']);
     else if (k === 'mv' && uid && typeof e[2] === 'string' && e[2] in MOVES) out.push([k, e[1], e[2]]);
     else if (k === 'play' && side && typeof e[2] === 'string' && e[2] in CARDS) out.push([k, e[1], e[2]]);
-    else if (k === 'pow' && side && typeof e[2] === 'string') out.push([k, e[1], e[2].slice(0, 24)]);
+    else if ((k === 'pow' || k === 'ult') && side && typeof e[2] === 'string') out.push([k, e[1], e[2].slice(0, 24)]);
     else if ((k === 'die' || k === 'sum' || k === 'gone') && uid) out.push([k, e[1]]);
     else if (k === 'turn' && side) out.push([k, e[1]]);
   }
