@@ -39,3 +39,6 @@ hero('eternite', 'Gardienne Éternelle', 'neutre', 'X', 8, 150, 16, 12, 'G', 'gi
   k => `Fin de tour : vos héros gagnent ${k(6)} Armure et sont soignés de ${k(6)} PV.`,
   { ty: 'acier', kw: 'gs', end: (G, u) => G.allies(u.own).forEach(m => { G.ar(m, G.sc(u, 6)); G.heal(m, G.sc(u, 6)); }) });
 if (typeof SPECIES !== 'undefined') SPECIES.behemoth = 'golem';
+
+/* Chaque personnage non-héros (chef de faction, méchant) connaît sa clé, pour trouver son image (ILLUS_CHEF). */
+for (const k in CHEFS) if (CHEFS[k].art) CHEFS[k].art.chef = k;

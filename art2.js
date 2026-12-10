@@ -19,6 +19,8 @@ const ALT_PAL = ['Or', 'Argent', 'Nuit', 'Jade', 'Braise', 'Cosmos', 'Givre'];
 const altIdx = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % ALT_PAL.length; };
 /* Image à utiliser pour un héros sur une carte : détourée si on l'a (le fond de rareté est alors dessiné par la carte). */
 function illusPick(a) {
+  // Chefs de faction et méchants : image détourée illus/chef-<clé>.png.
+  if (a.chef && !a.vector && typeof ILLUS_CHEF !== 'undefined' && ILLUS_CHEF[a.chef]) return { src: ILLUS_CHEF[a.chef], cut: 1 };
   if (!a.id || a.vector || typeof ILLUS === 'undefined') return null;
   const alt = a.alt != null && a.alt >= 0, CUT = typeof ILLUS_CUT !== 'undefined' ? ILLUS_CUT : {}, ALT = typeof ILLUS_ALT !== 'undefined' ? ILLUS_ALT : {};
   if (a.cut && alt && CUT[a.id + '-variante']) return { src: CUT[a.id + '-variante'], cut: 1, own: 1 };

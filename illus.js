@@ -35,3 +35,7 @@ const ILLUS_FOND = {
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
 const ILLUS_ITEM = {
 };
+
+/* Personnages non-héros : chefs de faction et méchants (illus/chef-<clé>.png, fond transparent). Clé : celle de CHEFS. */
+const ILLUS_CHEF = {
+};
