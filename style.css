@@ -1416,3 +1416,27 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle.grid .bmid { margin-block: 0; }
 .walkb { margin-top: 6px; width: 100%; justify-content: center; gap: 6px; }
 .walkb small { opacity: .7; font-weight: 400; }
+
+/* v76 — grille : demi-colonnes (hexagones 4-3-4), PV dans l'écusson, main repliable, panneau d'attaques qui monte jusqu'au centre */
+.battle.grid .brow.gr { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.battle.grid .brow.gr.hx { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px 3px; }
+.battle.grid .brow.gr > .unit { width: min(100%, (100cqh / 3 - 3px) * .8); position: relative; }
+.battle.grid .brow.gr > .slot { width: min(86%, (100cqh / 3 - 3px) * .8); }
+.battle.grid .brow.gr.hx > .slot { clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%); border-radius: 0; aspect-ratio: 4 / 4.6; }
+.battle.grid .brow.gr.hx > .slot.pick { background: rgba(255, 210, 31, .45); }
+.battle.grid .unit .hpbar { position: absolute; left: 16%; right: 16%; bottom: 11%; margin: 0; z-index: 4; height: 9px; box-shadow: 0 1px 0 #000; }
+.battle.grid .unit.ro-G .hpbar { bottom: 21%; }
+.battle.grid .unit .hpbar > span { font-size: 8px; }
+.battle.grid .u-a, .battle.grid .u-t { bottom: -3px; }
+.battle.grid .handwrap.gh { flex: none; height: 34px; margin: 0; position: relative; z-index: 30; }
+.battle.grid .handwrap.gh .handtab { position: absolute; inset: 2px 22% 4px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--paper); border: 3px solid var(--ink); border-radius: 6px; box-shadow: 3px 3px 0 #000; font: 700 14px/1 var(--fh, inherit); text-transform: uppercase; color: var(--ink); cursor: pointer; }
+.battle.grid .handwrap.gh .handtab .ico { width: 15px; height: 15px; }
+.battle.grid .handwrap.gh .handtab.cancel { background: var(--yellow); }
+.battle.grid .handwrap.gh.open .hand { position: absolute; inset: auto 0 36px; height: calc(var(--cs) * 21.5 + 34px); padding-bottom: 6px; background: linear-gradient(transparent, rgba(10, 6, 30, .75) 30%); }
+.battle.grid .handwrap.gh.mp .mpanel { inset: auto 0 2px; max-height: calc(50vh - 78px); overflow-y: auto; z-index: 31; }
+.battle.grid .handwrap.gh .mpanel .mp-grid { flex: none; grid-template-rows: auto auto; }
+.battle.grid .brow.gr.hx > .slot { border: none; background: rgba(255, 255, 255, .13); opacity: 1; }
+.battle.grid .unit .hpbar { bottom: 17%; }
+.battle.grid .unit.ro-G .hpbar { bottom: 25%; }
+.battle.grid .mpanel .walkb { margin-top: 1px; min-height: 0; padding: 5px 8px; font-size: 12px; line-height: 1.1; }
+.battle.grid .mpanel .walkb small { font-size: 10px; }

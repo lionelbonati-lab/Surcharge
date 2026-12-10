@@ -57,17 +57,29 @@ function find(uid) {
 }
 const alive = u => u.hp > 0 && !u.gone;
 
-/* ---------- Grille tactique (essai) : 3 rangées × 5 colonnes par camp, 6 héros. Rangée 0 = première ligne, face à l'ennemi. ---------- */
-const GW = 5, GH = 3, GRID_MAX = 6;
+/* ---------- Grille tactique (essai), 6 héros par camp. Rangée 0 = première ligne, face à l'ennemi.
+   B.grid 1 : carré 3 rangées × 5 colonnes. B.grid 2 : damier hexagonal 4/3/4 (la rangée du milieu est décalée d'une demi-case).
+   Géométrie commune : dc = colonne « doublée » (2x, +1 sur la rangée décalée) ; même couloir si les dc diffèrent de 1 au plus (hexagones). ---------- */
+const GH = 3, GRID_MAX = 6;
+const hexG = () => !!B && B.grid === 2;
+const gW = () => (hexG() ? 4 : 5);
+const rowW = y => (hexG() && y === 1 ? 3 : gW());
+const cellOk = (x, y) => y >= 0 && y < GH && x >= 0 && x < rowW(y);
+const dc = c => 2 * c.x + (hexG() && c.y === 1 ? 1 : 0);
+const ldiff = (a, b) => Math.abs(dc(a) - dc(b));
+const gdist = (a, b) => { const dy = Math.abs(a.y - b.y), dx = ldiff(a, b); return hexG() ? dy + Math.max(0, (dx - dy) / 2) : dy + dx / 2; };
+const sameCol = (a, b) => ldiff(a, b) <= (hexG() ? 1 : 0);
+const nearCol = (a, b) => ldiff(a, b) <= 2;
 const bmax = () => (B && B.grid ? GRID_MAX : BOARD_MAX);
-const cellFree = (i, x, y) => x >= 0 && x < GW && y >= 0 && y < GH && !B.p[i].board.some(u => alive(u) && u.x === x && u.y === y);
-function freeCells(i) { const a = []; for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (cellFree(i, x, y)) a.push({ x, y }); return a; }
+const cellFree = (i, x, y) => cellOk(x, y) && !B.p[i].board.some(u => alive(u) && u.x === x && u.y === y);
+function allCells() { const a = []; for (let y = 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) a.push({ x, y }); return a; }
+function freeCells(i) { return allCells().filter(c => cellFree(i, c.x, c.y)); }
 /* Case choisie d'office (IA, invocations) : cogneurs et gardiens devant, tireurs et soutiens derrière, plutôt au centre. */
 function autoCell(i, id) {
-  const r = CARDS[id].role, front = r === 'C' || r === 'G', cells = freeCells(i);
-  const covered = x => B.p[i].board.some(u => alive(u) && u.x === x && u.y === 0);   // un allié devant protège les rangs arrière
-  const col = x => Math.abs(x - (GW - 1) / 2) + (front ? 0 : covered(x) ? -2 : 0);
-  return cells.sort((a, b) => (front ? a.y - b.y : b.y - a.y) || col(a.x) - col(b.x))[0] || null;
+  const r = CARDS[id].role, front = r === 'C' || r === 'G', cells = freeCells(i), mid = gW() - 1;
+  const covered = c => B.p[i].board.some(u => alive(u) && u.y < c.y && sameCol(u, c));   // un allié devant protège les rangs arrière
+  const col = c => Math.abs(dc(c) - mid) / 2 + (front ? 0 : covered(c) ? -2 : 0);
+  return cells.sort((a, b) => (front ? a.y - b.y : b.y - a.y) || col(a) - col(b))[0] || null;
 }
 function gPlace(i, u, cell) {
   if (!B.grid) return;
@@ -80,20 +92,20 @@ function gPlace(i, u, cell) {
 const cardTxt = c => (typeof c.text === 'function' ? c.text(n => n) : c.text || '');
 const thrown = c => !!c && c.type === 'obj' && !c.target && /tous les (héros adverses|ennemis)/.test(cardTxt(c));
 const throwR = c => (c.cost >= 6 ? 3 : c.cost >= 4 ? 2 : 1);
-const inZc = (i, x) => !B.zc || B.zc.i !== i || Math.abs(x.x - B.zc.x) + Math.abs(x.y - B.zc.y) <= B.zc.r;
-const inImpact = (x, c, r) => Math.abs(x.x - c.x) + Math.abs(x.y - c.y) <= r;
+const inZc = (i, x) => !B.zc || B.zc.i !== i || gdist(x, B.zc) <= B.zc.r;
+const inImpact = (x, c, r) => gdist(x, c) <= r;
 /* Case d'impact qui touche le plus de valeur adverse (IA, ou lancer sans case choisie). */
 function bestImpact(i, r) {
   const op = B.p[1 - i].board.filter(alive);
-  let bc = { x: (GW - 1) / 2 | 0, y: 1 }, bs = -1;
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+  let bc = { x: 1, y: 1 }, bs = -1;
+  for (const { x, y } of allCells()) {
     const sc = op.filter(u => inImpact(u, { x, y }, r)).reduce((n, u) => n + 10 + u.atq + u.tir, 0);
     if (sc > bs) { bs = sc; bc = { x, y }; }
   }
   return bc;
 }
 /* Exposé : aucun allié devant lui dans sa colonne. Seuls les héros exposés peuvent être frappés en mêlée, et frapper en mêlée. */
-const gExposed = t => !B.p[t.own].board.some(o => o !== t && alive(o) && o.x === t.x && o.y < t.y);
+const gExposed = t => !B.p[t.own].board.some(o => o !== t && alive(o) && sameCol(o, t) && o.y < t.y);
 /* Talents de grille. Bond : les Soutiens et les héros Néon sautent sur n'importe quelle case libre de leur terrain.
    Télékinésie : les héros Psy déplacent un héros adverse sur la case libre de leur choix (1 Énergie, une fois par tour). */
 const hasBond = u => CARDS[u.id].role === 'S' || CARDS[u.id].ty === 'neon';
@@ -104,7 +116,7 @@ const TK_COST = 1;
 const mobile = u => CARDS[u.id].role === 'C' || !!u.c || hasBond(u);
 const canWalk = u => !!B.grid && alive(u) && mobile(u) && !u.walked && !u.stun && !u.frz;
 /* Survitesse : les héros Foudre qui se déplacent vont jusqu’à 2 cases. */
-const walkCells = u => (hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = Math.abs(c.x - u.x) + Math.abs(c.y - u.y); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }));
+const walkCells = u => (hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = gdist(c, u); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }));
 function tkWhyNot(i, u) {
   if (!B.grid || !hasTk(u)) return 'Pas de Télékinésie';
   if (B.over) return 'Le combat est terminé';
@@ -138,7 +150,7 @@ function walkWhyNot(i, u) {
 function walk(i, uid, x, y) {
   const u = find(uid);
   if (!u || u.isChef || walkWhyNot(i, u) || !walkCells(u).some(c => c.x === x && c.y === y)) return false;
-  const bond = hasBond(u) && Math.abs(u.x - x) + Math.abs(u.y - y) > 1; u.x = x; u.y = y; u.walked = 1;
+  const bond = hasBond(u) && gdist(u, { x, y }) > 1; u.x = x; u.y = y; u.walked = 1;
   ev('txt', u.uid, bond ? 'Bond !' : 'Déplacement', 'buff');
   return true;
 }
@@ -229,7 +241,7 @@ const G = {
   brn(t, n) { if (!unitOk(t) || n <= 0) return; t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
   frz(t, n) { if (!unitOk(t)) return; t.frz = Math.max(t.frz, n + (B.turn === t.own ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
   /* Voisins directs d'un héros sur son terrain. */
-  near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && Math.abs(o.x - t.x) + Math.abs(o.y - t.y) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
+  near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && gdist(o, t) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
   /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
   zone(t, n, ty, f) { if (!unitOk(t)) return; const nb = G.near(t); G.hurt(t, n, ty); nb.forEach(x => G.hurt(x, Math.round(n * f), ty)); },
   weak(t, n) { if (!unitOk(t)) return; t.weak = Math.max(t.weak, n); ev('txt', t.uid, 'Affaibli', 'deb'); },
@@ -354,7 +366,7 @@ function playCard(i, hi, tuid, cell) {
     s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
-  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), ...(cell && cell.x >= 0 && cell.x < GW && cell.y >= 0 && cell.y < GH ? cell : bestImpact(i, throwR(c))) }; try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
+  } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
   sweep();
   return true;
 }
@@ -369,13 +381,13 @@ const zshape = m => GSHAPE[m.id] || (m.aoe === 2 ? 3 : m.aoe ? 2 : 0);
 const zoneLbl = m => { const s = zshape(m); return s === 'L' ? 'Ligne droite' : s === 'C' ? 'Chaîne' : `Zone ${s} case${s > 1 ? 's' : ''}`; };
 function chainFrom(op, t) {
   const got = [t];
-  for (let k = 0; k < got.length; k++) for (const x of op) if (!got.includes(x) && Math.abs(x.x - got[k].x) + Math.abs(x.y - got[k].y) === 1) got.push(x);
+  for (let k = 0; k < got.length; k++) for (const x of op) if (!got.includes(x) && gdist(x, got[k]) === 1) got.push(x);
   return got;
 }
 function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros adverses touchés autour du point d'impact
   if (!B.grid || !t) return m.aoe === 2 ? G.foes(i).concat([G.chef(1 - i)]) : G.foes(i);
   if (t.isChef) return [t];
-  const s = zshape(m), a = s === 'C' ? chainFrom(G.foes(i), t) : G.foes(i).filter(x => (s === 'L' ? x.x === t.x : Math.abs(x.x - t.x) + Math.abs(x.y - t.y) <= s));
+  const s = zshape(m), a = s === 'C' ? chainFrom(G.foes(i), t) : G.foes(i).filter(x => (s === 'L' ? sameCol(x, t) : gdist(x, t) <= s));
   return m.aoe === 2 ? a.concat([G.chef(1 - i)]) : a;
 }
 /* ---------- Grille : tactiques de placement ----------
@@ -384,10 +396,10 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
    Formation serrée : un héros entouré d'au moins deux alliés encaisse moins (mais les zones et les chaînes l'adorent).
    Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
 const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
-const adj = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+const adj = (a, b) => gdist(a, b) === 1;
 const mates = u => B.p[u.own].board.filter(o => o !== u && alive(o) && adj(o, u));
 const facOf = u => CARDS[u.id].f;
-const flank = (u, m, t) => !!B.grid && m.k === 'm' && !!t && !t.isChef && t.x !== u.x;
+const flank = (u, m, t) => !!B.grid && m.k === 'm' && !!t && !t.isChef && !sameCol(t, u);
 function gridMul(u, m, t) {
   if (!B || !B.grid || !u || u.isChef) return 1;
   let k = GT.dmg;   // grille : combats plus nerveux
@@ -402,7 +414,7 @@ function gridMul(u, m, t) {
   if (t && !t.isChef && facOf(t) === 'givre') k *= GT.givre;
   if (t && !t.isChef && facOf(t) === 'neon' && m.k === 'd') k *= GT.neon;   // Reflets : les néons dévient les tirs
   if (t && !t.isChef && facOf(t) === 'foudre') k *= GT.foudre;
-  if (m.k === 'd' && t && !t.isChef && t.x === u.x && (facOf(u) === 'neon' || facOf(u) === 'psy')) k *= GT.focus;   // Ligne de mire : Néon et Psy visent mieux droit devant
+  if (m.k === 'd' && t && !t.isChef && sameCol(t, u) && (facOf(u) === 'neon' || facOf(u) === 'psy')) k *= GT.focus;   // Ligne de mire : Néon et Psy visent mieux droit devant
   return k;
 }
 /* Interposition : un gardien collé à un allié visé à distance encaisse une part des dégâts à sa place. */
@@ -422,12 +434,12 @@ function gridEnd(i) {
   for (const u of b) {
     if (u.mute) continue;
     if (facOf(u) === 'celeste') mates(u).forEach(o => { if (o.hp < o.maxHp) G.heal(o, G.sc(u, GT.halo)); });
-    if (facOf(u) === 'givre' && u.y === 0) { const o = b.find(o => o.x === u.x && o.y === 1); if (o) G.ar(o, G.sc(u, 3)); }
+    if (facOf(u) === 'givre' && u.y === 0) { const o = b.find(o => o.y === 1 && sameCol(o, u)); if (o) G.ar(o, G.sc(u, 3)); }
   }
   for (const u of b) if (u.brn >= 4) mates(u).forEach(o => { if (!o.brn) { o.brn = Math.floor(u.brn / 2); ev('txt', o.uid, 'Propagation !', 'deb'); } });
 }
 /* Brèche : un cogneur en première ligne dont la colonne d'en face est vide peut frapper le chef adverse (dégâts réduits). */
-const breach = u => !!B.grid && u.y === 0 && !G.foes(u.own).some(o => o.x === u.x);
+const breach = u => !!B.grid && u.y === 0 && !G.foes(u.own).some(o => sameCol(o, u));
 function moveDmg(u, m, t) {
   let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
   d *= gridMul(u, m, t);
@@ -448,7 +460,7 @@ function moveTargets(i, u, m) {
   const op = G.foes(i);
   if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
   if (m.k === 'm' && B.grid) {   // grille : un héros exposé, dans sa colonne ou une colonne voisine (sinon n'importe quel exposé), la Garde d'abord
-    const ex = op.filter(gExposed), near = ex.filter(t => Math.abs(t.x - u.x) <= 1), r = near.length ? near : ex, g = r.filter(x => x.g);
+    const ex = op.filter(gExposed), near = ex.filter(t => nearCol(t, u)), r = near.length ? near : ex, g = r.filter(x => x.g);
     return (g.length ? g : r).concat(breach(u) ? [G.chef(1 - i)] : []);
   }
   if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; const f = facing(u); return f ? [f] : op; }   // mêlée : la Garde d'abord, sinon le héros d'en face
@@ -621,7 +633,7 @@ const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0, s
 function newBattle(cfg) {
   LOG = [];
   B = {
-    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: cfg.grid && cfg.mode !== 'net' ? 1 : 0, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
+    mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: cfg.grid && cfg.mode !== 'net' ? (cfg.grid === 2 ? 2 : 1) : 0, turn: 0, round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (cfg.grid && cfg.mode !== 'net' && !d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
@@ -761,7 +773,7 @@ function aiWalkPlan(i) {
   const op = G.foes(i);
   for (const u of G.allies(i)) {
     if (walkWhyNot(i, u) || !canAct(u) || !u.mv.some(id => MOVES[id] && MOVES[id].k === 'm')) continue;
-    const reach = (x, y) => (B.p[i].board.some(o => o !== u && alive(o) && o.x === x && o.y < y) ? -5 : 0) + (op.some(t => gExposed(t) && Math.abs(t.x - x) <= 1) ? 3 : 0) - y * 0.5;
+    const reach = (x, y) => (B.p[i].board.some(o => o !== u && alive(o) && o.y < y && sameCol(o, { x, y })) ? -5 : 0) + (op.some(t => gExposed(t) && nearCol(t, { x, y })) ? 3 : 0) - y * 0.5;
     const now = reach(u.x, u.y), c = best(walkCells(u), c => reach(c.x, c.y));
     if (c && reach(c.x, c.y) > now + 0.4) return { u: u.uid, x: c.x, y: c.y };
   }
@@ -774,10 +786,10 @@ function aiTkPlan(i) {
   if (!caster) return null;
   const brutes = G.allies(i).filter(u => canAct(u) && gExposed(u) && u.mv.some(id => MOVES[id] && MOVES[id].k === 'm' && mcost(u, MOVES[id]) <= B.p[i].energy - TK_COST));
   if (!brutes.length) return null;
-  const inReach = t => gExposed(t) && brutes.some(b => Math.abs(b.x - t.x) <= 1);
+  const inReach = t => gExposed(t) && brutes.some(b => nearCol(b, t));
   const t = best(G.foes(i).filter(t => !inReach(t) && !t.g), tval);
   if (!t || tval(t) < 10) return null;
-  const cells = freeCells(1 - i).filter(c => c.y === 0 && brutes.some(b => Math.abs(b.x - c.x) <= 1));
+  const cells = freeCells(1 - i).filter(c => c.y === 0 && brutes.some(b => nearCol(b, c)));
   return cells.length ? { u: caster.uid, t: t.uid, x: cells[0].x, y: cells[0].y } : null;
 }
 function aiAct(i) {

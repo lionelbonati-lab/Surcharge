@@ -191,10 +191,11 @@ const posOf = uid => { const u = find(uid); return u && !u.isChef ? { x: u.x, y:
 function gridHTML(i, tg) {
   const mine = i === VIEW, ok = canPlay(), b = B.p[i].board.filter(u => !u.gone), pc = pickCells(i), ys = mine ? [0, 1, 2] : [2, 1, 0];
   let h = '';
-  for (const y of ys) for (let x = 0; x < GW; x++) {
+  for (const y of ys) for (let x = 0; x < rowW(y); x++) {   // chaque case couvre 2 demi-colonnes : la rangée décalée des hexagones tombe entre deux cases
     const u = b.find(o => o.x === x && o.y === y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
-    h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="grid-area:${ys.indexOf(y) + 1}/${x + 1};--tc:`)
-      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}" style="grid-area:${ys.indexOf(y) + 1}/${x + 1}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
+    const ga = `grid-area:${ys.indexOf(y) + 1}/${dc({ x, y }) + 1}/span 1/span 2`;
+    h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
+      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
   }
   return h;
 }
@@ -270,6 +271,18 @@ function movePanelHTML() {
     ${B.grid && u.own === VIEW && hasTk(u) && !u.tk ? `<button class="btn small walkb${tkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="tk">${icon('eye')}Télékinésie : déplacer un héros adverse <small>${TK_COST} Énergie, 1 fois par tour</small></button>` : ''}
   </div>`;
 }
+/* Grille : la main se replie dans un onglet en bas pour laisser la place au terrain ; le panneau d'attaques monte par-dessus
+   mon terrain jusqu'à la ligne centrale. Pendant qu'on choisit une case ou une cible, tout se replie. */
+let HANDOPEN = false;
+function gridHandHTML(m) {
+  const s = B.p[m], card = SEL && SEL.kind === 'card' ? CARDS[s.hand[SEL.hi]] : null;
+  const panel = SEL && SEL.kind === 'unit' && find(SEL.uid), open = HANDOPEN && !SEL;
+  const tab = card ? `${icon('down')}Annuler : ${esc(card.name)}` : SEL && SEL.uid && !panel ? `${icon('down')}Annuler` : open ? `${icon('down')}Cacher la main` : `${icon('cards')}Main · ${s.hand.length} carte${s.hand.length > 1 ? 's' : ''}`;
+  return `<div class="handwrap gh${open ? ' open' : ''}${panel ? ' mp' : ''}">
+    ${panel ? movePanelHTML() : open ? handHTML(m) : ''}
+    ${panel ? '' : `<button class="handtab${card || SEL ? ' cancel' : ''}" data-act="handtog">${tab}</button>`}
+  </div>`;
+}
 function layoutHand() {
   const h = $('.hand', SCREEN);
   if (!h) return;
@@ -293,10 +306,10 @@ SCR.battle = el => {
   const m = VIEW, o = 1 - m, tg = targetSet();
   el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
-    <div class="brow foe${B.grid ? ' gr' : ''}">${rowHTML(o, tg)}</div>
+    <div class="brow foe${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(o, tg)}</div>
     <div class="bmid">${midHTML()}</div>
-    <div class="brow me${B.grid ? ' gr' : ''}">${rowHTML(m, tg)}</div>
-    <div class="handwrap${SEL && SEL.uid ? ' mp' : ''}">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>
+    <div class="brow me${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(m, tg)}</div>
+    ${B.grid ? gridHandHTML(m) : `<div class="handwrap${SEL && SEL.uid ? ' mp' : ''}">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>`}
     ${stripHTML(m, true, tg)}
   </div>`;
   layoutHand();
@@ -910,6 +923,7 @@ function battleBlank() { if (SEL && !BUSY) { SEL = null; draw(); autoNext(); } }
 Object.assign(ACT, {
   ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); autoNext(); },
   unsel: () => { SEL = null; draw(); autoNext(); },
+  handtog: () => { if (SEL) SEL = null; else HANDOPEN = !HANDOPEN; SFX.play('click'); draw(); },
   auto: () => { META.auto = !META.auto; save(); SFX.play('click'); toast(META.auto ? 'Mode auto : l’IA joue pour toi.' : 'Mode auto coupé : à toi de jouer.'); SEL = null; draw(); autoNext(); },
   baet: () => { META.aet = META.aet === false; save(); ACT.bmenu(); autoNext(); },
   hand: el => {
