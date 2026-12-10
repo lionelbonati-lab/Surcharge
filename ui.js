@@ -608,7 +608,7 @@ function sheetHTML(id) {
   return `${mhead(esc(c.name))}
     <div class="sheet"><div class="cards">${cardHTML(id, { lv })}</div>
     <div class="sh-info">
-      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span></div>
+      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span>${typeof PROMPTS !== 'undefined' ? `<button class="pill" data-act="hprompt" data-id="${id}">Prompt</button>` : ''}</div>
       ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
       <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
       ${h ? `<p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>
@@ -727,6 +727,19 @@ Object.assign(ACT, {
   },
   tab: el => { TAB = el.dataset.f; draw(); },
   sheet: el => openModal(sheetHTML(el.dataset.id)),
+  /* Prompt d'illustration du héros, à copier dans un générateur d'images. */
+  hprompt: el => {
+    const id = el.dataset.id, c = CARDS[id]; if (!c) return;
+    openModal(`${mhead('Prompt · ' + esc(c.name))}<p class="muted">Colle ce texte dans ton générateur d'images (format vertical 4:5), puis envoie l'image à Claude. Nom de fichier : <b>${id}.jpg</b>${ILLUS[id] ? ' · déjà illustré' : ''}.</p>
+      <textarea class="ptxt" readonly>${esc(PROMPTS.prompt(c))}</textarea>
+      <div class="row"><button class="btn" data-act="pcopy">Copier le prompt</button><button class="btn small" data-act="sheet" data-id="${id}">Retour au héros</button><a class="btn small" href="prompts.html" target="_blank" rel="noopener">Tous les prompts</a></div>`);
+  },
+  pcopy: el => {
+    const t = document.querySelector('.ptxt'); if (!t) return;
+    const ok = () => { el.textContent = 'Copié !'; setTimeout(() => { el.textContent = 'Copier le prompt'; }, 1400); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, () => { t.select(); document.execCommand('copy'); ok(); });
+    else { t.select(); document.execCommand('copy'); ok(); }
+  },
   skin: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || !SKINS_ALT[k] || hlv(id) < SKINS_ALT[k].lv) return; META.skin[id] = k; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   train: el => {
     const id = el.dataset.id, t = trainCost(id, +el.dataset.n);
