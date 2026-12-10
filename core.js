@@ -103,7 +103,8 @@ const TK_COST = 1;
    Une fois par tour, sans Énergie. */
 const mobile = u => CARDS[u.id].role === 'C' || !!u.c || hasBond(u);
 const canWalk = u => !!B.grid && alive(u) && mobile(u) && !u.walked && !u.stun && !u.frz;
-const walkCells = u => (hasBond(u) ? freeCells(u.own) : [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: u.x + dx, y: u.y + dy })).filter(c => cellFree(u.own, c.x, c.y)));
+/* Survitesse : les héros Foudre qui se déplacent vont jusqu’à 2 cases. */
+const walkCells = u => (hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = Math.abs(c.x - u.x) + Math.abs(c.y - u.y); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }));
 function tkWhyNot(i, u) {
   if (!B.grid || !hasTk(u)) return 'Pas de Télékinésie';
   if (B.over) return 'Le combat est terminé';
@@ -377,8 +378,57 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
   const s = zshape(m), a = s === 'C' ? chainFrom(G.foes(i), t) : G.foes(i).filter(x => (s === 'L' ? x.x === t.x : Math.abs(x.x - t.x) + Math.abs(x.y - t.y) <= s));
   return m.aoe === 2 ? a.concat([G.chef(1 - i)]) : a;
 }
+/* ---------- Grille : tactiques de placement ----------
+   Flanc : la mêlée sur un héros d'une autre colonne frappe plus fort et ne subit que la moitié de la riposte.
+   Élan : un cogneur qui s'est déplacé ce tour frappe plus fort. Perchoir : un tireur au dernier rang tire plus fort.
+   Formation serrée : un héros entouré d'au moins deux alliés encaisse moins (mais les zones et les chaînes l'adorent).
+   Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
+const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.25 };
+const adj = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+const mates = u => B.p[u.own].board.filter(o => o !== u && alive(o) && adj(o, u));
+const facOf = u => CARDS[u.id].f;
+const flank = (u, m, t) => !!B.grid && m.k === 'm' && !!t && !t.isChef && t.x !== u.x;
+function gridMul(u, m, t) {
+  if (!B || !B.grid || !u || u.isChef) return 1;
+  let k = 1;
+  if (flank(u, m, t)) k *= GT.flank;
+  if (m.k === 'm' && u.walked && CARDS[u.id].role === 'C') k *= GT.elan;
+  if (u.walked && facOf(u) === 'neon') k *= GT.eclat;   // Éclat : un héros Néon qui vient de bondir frappe plus fort
+  if (m.k === 'd' && CARDS[u.id].role === 'T' && u.y === GH - 1) k *= GT.perch;
+  if (facOf(u) === 'meute') k *= 1 + GT.pack * Math.min(3, mates(u).filter(o => facOf(o) === 'meute').length);
+  if (t && t.isChef) { if (m.k === 'm' && G.foes(u.own).length) k *= GT.breach; }
+  else if (t && mates(t).length >= 2) k *= GT.tight;
+  if (t && !t.isChef && facOf(t) === 'acier' && t.y === 0) k *= GT.rempart;   // Rempart : l'Acier tient la première ligne
+  if (t && !t.isChef && facOf(t) === 'givre') k *= GT.givre;
+  if (m.k === 'd' && t && !t.isChef && t.x === u.x && (facOf(u) === 'neon' || facOf(u) === 'psy')) k *= GT.focus;   // Ligne de mire : Néon et Psy visent mieux droit devant
+  return k;
+}
+/* Interposition : un gardien collé à un allié visé à distance encaisse une part des dégâts à sa place. */
+function gHit(u, m, x) {
+  const d = moveDmg(u, m, x);
+  if (B.grid && m.k === 'd' && !x.isChef) {
+    const g = mates(x).find(o => o.g && !o.stun && !o.frz);
+    if (g) { const part = Math.round(d * GT.cover); ev('txt', g.uid, 'Interposition !', 'blk'); G.dmg(g, part); return G.dmg(x, d - part); }
+  }
+  return G.dmg(x, d);
+}
+/* Fin de tour sur la grille, pour le camp qui termine :
+   Halo (Ordre de l'Aube) : soigne les alliés collés. Mur de glace (Front Polaire) : en première ligne, donne de l'Armure à l'allié juste derrière.
+   Propagation : un héros qui brûle fort transmet une partie de sa Brûlure à ses alliés collés qui ne brûlent pas encore. */
+function gridEnd(i) {
+  const b = B.p[i].board.filter(alive);
+  for (const u of b) {
+    if (u.mute) continue;
+    if (facOf(u) === 'celeste') mates(u).forEach(o => { if (o.hp < o.maxHp) G.heal(o, G.sc(u, GT.halo)); });
+    if (facOf(u) === 'givre' && u.y === 0) { const o = b.find(o => o.x === u.x && o.y === 1); if (o) G.ar(o, G.sc(u, 3)); }
+  }
+  for (const u of b) if (u.brn >= 4) mates(u).forEach(o => { if (!o.brn) { o.brn = Math.floor(u.brn / 2); ev('txt', o.uid, 'Propagation !', 'deb'); } });
+}
+/* Brèche : un cogneur en première ligne dont la colonne d'en face est vide peut frapper le chef adverse (dégâts réduits). */
+const breach = u => !!B.grid && u.y === 0 && !G.foes(u.own).some(o => o.x === u.x);
 function moveDmg(u, m, t) {
   let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
+  d *= gridMul(u, m, t);
   if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
   if (u.up) d *= 1.3;
   if (u.weak) d *= 0.7;
@@ -397,7 +447,7 @@ function moveTargets(i, u, m) {
   if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
   if (m.k === 'm' && B.grid) {   // grille : un héros exposé, dans sa colonne ou une colonne voisine (sinon n'importe quel exposé), la Garde d'abord
     const ex = op.filter(gExposed), near = ex.filter(t => Math.abs(t.x - u.x) <= 1), r = near.length ? near : ex, g = r.filter(x => x.g);
-    return g.length ? g : r;
+    return (g.length ? g : r).concat(breach(u) ? [G.chef(1 - i)] : []);
   }
   if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; const f = facing(u); return f ? [f] : op; }   // mêlée : la Garde d'abord, sinon le héros d'en face
   return op;
@@ -431,12 +481,12 @@ function useMove(i, uid, mid, tuid) {
       const tm = x.isChef ? 1 : typeMult(m.t, utype(x));
       if (tm > 1) { ev('txt', x.uid, 'Super efficace !', 'sup'); B.st[i].sup++; } else if (tm < 1) ev('txt', x.uid, 'Peu efficace…', 'res');
       let total = 0;
-      for (let h = 0; h < (m.hits || 1); h++) if (x.isChef || alive(x)) total += G.dmg(x, moveDmg(u, m, x));
+      for (let h = 0; h < (m.hits || 1); h++) if (x.isChef || alive(x)) total += gHit(u, m, x);
       if (!x.isChef && x.hp < 0) { const over = -x.hp; x.hp = 0; ev('txt', 'c' + x.own, 'Percée !', 'deb'); G.dmg(B.p[x.own].chef, over); }   // les dégâts en trop touchent le chef
       if (m.fx && !m.pre) m.fx(G, u, x, total);
       for (const n of nb) if (alive(n)) G.dmg(n, Math.max(1, Math.round(moveDmg(u, m, n) * m.spl)));   // éclats
       if (B.grid && !x.isChef && alive(x) && !m.aoe) { if (m.k === 'm' && CARDS[u.id].role === 'G') shove(x, 1); else if (m.k === 'd' && m.t === 'psy') shove(x, -1); }   // grille : les gardiens repoussent, le Psy attire
-      if (m.k === 'm' && !x.isChef && alive(x) && !x.stun && !x.frz && alive(u)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p)))); }   // riposte du défenseur
+      if (m.k === 'm' && !x.isChef && alive(x) && !x.stun && !x.frz && alive(u)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p) * (flank(u, m, x) ? 0.5 : 1)))); }   // riposte du défenseur (moitié de flanc)
     }
     const c = CARDS[u.id];
     if (c.hit && !u.mute && alive(u)) c.hit(G, u, t);
@@ -546,6 +596,7 @@ function endTurn(i) {
   const s = B.p[i];
   if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
   for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
+  if (B.grid) gridEnd(i);
   sweep();
   for (const u of s.board) {
     if (u.tor > 0) { const a = Math.min(u.ar, u.tor), d = u.tor - a; u.ar -= a; if (d) { u.hp -= d; ev('dmg', u.uid, d); } else ev('txt', u.uid, 'Armure −' + a, 'blk'); u.tor = Math.floor(u.tor / 2); }
