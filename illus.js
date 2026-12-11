@@ -23,6 +23,12 @@ const ILLUS_ALT = {
    Sur les cartes, ils remplacent l'illustration : la carte dessine elle-même le fond de rareté, et le héros peut vraiment sortir du cadre.
    Clé : identifiant du héros, ou identifiant + '-variante'. */
 const ILLUS_CUT = {
+  // héros Foudre et Acier générés (style de la maison)
+  titan: 'titan-detoure.png', tonnerre: 'tonnerre-detoure.png', zenith: 'zenith-detoure.png', apex: 'apex-detoure.png',
+  tempete: 'tempete-detoure.png', recordwoman: 'recordwoman-detoure.png', forteresse: 'forteresse-detoure.png', flash: 'flash-detoure.png',
+  bastion: 'bastion-detoure.png', magnetar: 'magnetar-detoure.png', aurore: 'aurore-detoure.png', bonhomme: 'bonhomme-detoure.png',
+  coach: 'coach-detoure.png', paratonnerre: 'paratonnerre-detoure.png', farceuse: 'farceuse-detoure.png', generatrice: 'generatrice-detoure.png',
+  commandant: 'commandant-detoure.png', arcvolt: 'arcvolt-detoure.png',
   atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',

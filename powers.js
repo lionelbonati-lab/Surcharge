@@ -2,7 +2,9 @@
 /* ============ Pouvoirs des héros : une histoire, une attaque simple, un pouvoir unique ============
    Chaque héros converti garde une attaque simple gratuite (mêlée ou distance selon son rôle) et reçoit un pouvoir
    qui remplace son ancien talent et ses listes d'attaques :
-   - actif (act) : une attaque spéciale qui coûte de l'Énergie et prend l'action du héros ;
+   - actif (act) : gratuit (l'Énergie sert à poser les cartes), il prend l'action du héros à la place de son attaque,
+     puis se recharge : act.c = nombre de tours de recharge (1 à 3 selon sa force), converti en MOVES.cd ;
+   - un Soutien (rôle S) n'a ni attaque ni pouvoir actif : son pouvoir agit seul (aura, end, start…) ;
    - passif (on) : des déclencheurs (enter, hit, end, death, struck = quand il est attaqué, rod, leap, norip, dmul).
    Le pouvoir s'améliore aux niveaux 10, 25 et 50 (paliers 1 à 3, voir ptier) : txt(k, t) décrit le pouvoir au palier t,
    up liste ce que chaque palier ajoute. u.pc est un compteur propre au pouvoir (Charges, tours d'Orage), u.pt un compteur
@@ -490,7 +492,7 @@ heroPower('enclume', {
   },
 });
 heroPower('coach', {
-  pp: 'shouting encouragement with a whistle and a clipboard, one arm pointing forward, heroes running past him onto the field',
+  pp: 'shouting encouragement with a whistle in his mouth and a clipboard in one hand, the other arm pointing forward',
   n: 'Échauffement',
   bio: 'Entraîneur du club de rugby du quartier, il a gardé son sifflet et sa voix de stade. Chaque nouveau qui entre sur le terrain repart gonflé à bloc.',
   txt: (k, t) => `Vos héros qui arrivent gagnent +${k(2)} ATQ et +${k(2)} TIR${t >= 1 ? `, +${k(5)} Armure` : ''}.${t >= 2 ? ' Ceux de 3 Énergie ou moins ont Célérité.' : ''}${t >= 3 ? ' Ils sont Survoltés (1 tour).' : ''}`,
@@ -519,7 +521,7 @@ heroPower('sentinelle', {
   },
 });
 heroPower('commandant', {
-  pp: 'commanding officer raising a steel baton, heroes standing in formation behind him, banner of the steel guard',
+  pp: 'commanding officer raising a steel baton high and shouting orders',
   n: 'En formation',
   bio: 'Chef des opérations de la Garde d’Acier, il a organisé la défense de la ville pendant la nuit de l’Onde. Sous ses ordres, chaque héros frappe plus fort.',
   txt: (k, t) => `Tant qu’il est en jeu, vos héros ont +${k(t >= 2 ? 5 : 3)} ATQ${t >= 1 ? ` et +${k(t >= 2 ? 5 : 3)} TIR` : ''}.${t >= 3 ? ` Les héros adverses ont −${k(3)} ATQ.` : ''}`,
@@ -529,7 +531,7 @@ heroPower('commandant', {
   },
 });
 heroPower('blindor', {
-  pp: 'armored robot with reactive armor plates bursting outward to stop an impact, chunks of metal flying',
+  pp: 'in heavy tank-like armor, reactive armor plates bursting outward from his chest to stop an incoming impact, chunks of metal flying',
   n: 'Plaques réactives',
   bio: 'Prototype de char humanoïde abandonné dans un hangar, réactivé par l’Onde. Ses plaques réactives explosent au contact : aucun coup ne passe vraiment.',
   txt: (k, t) => `Une attaque ne peut pas lui retirer plus de ${k(t >= 2 ? 10 : 14)} PV.${t >= 1 ? ` Chaque attaque subie : +${k(4)} Armure.` : ''}${t >= 3 ? ` Fin de tour : se soigne de ${k(8)} PV.` : ''}`,
@@ -573,7 +575,7 @@ heroPower('titan', {
   },
 });
 heroPower('forteresse', {
-  pp: 'massive living fortress, stone and steel ramparts rising from his back, sheltering heroes behind his walls',
+  pp: 'massive living fortress, stone and steel ramparts rising from his back and shoulders, standing like a wall',
   n: 'Remparts',
   bio: 'Maçon pris dans l’effondrement d’un immeuble pendant l’Onde, il s’est relevé fait de pierre et d’acier. Ses voisins s’abritent derrière lui comme derrière un mur d’enceinte.',
   txt: (k, t) => `Ses voisins subissent ${t >= 3 ? 50 : t >= 1 ? 35 : 25} % de dégâts en moins.${t >= 2 ? ` Fin de tour : ses voisins gagnent ${k(5)} Armure.` : ''}`,
