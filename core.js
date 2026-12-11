@@ -142,6 +142,7 @@ function tkWhyNot(i, u) {
 function telekinesis(i, uid, tuid, x, y) {
   const u = find(uid), t = find(tuid);
   if (!u || u.isChef || tkWhyNot(i, u) || !t || t.isChef || t.own !== 1 - i || !alive(t) || !cellFree(t.own, x, y)) return false;
+  if (B.plan) B.plan.cmds.push({ k: 'tk', i, u: uid, t: tuid, x, y, c: TK_COST });
   B.p[i].energy -= TK_COST; u.tk = 1;
   ev('txt', u.uid, 'Télékinésie !', 'buff');
   t.x = x; t.y = y; ev('txt', t.uid, 'Déplacé !', 'deb');
@@ -160,6 +161,7 @@ function walkWhyNot(i, u) {
 function walk(i, uid, x, y) {
   const u = find(uid);
   if (!u || u.isChef || walkWhyNot(i, u) || !walkCells(u).some(c => c.x === x && c.y === y)) return false;
+  if (B.plan) B.plan.cmds.push({ k: 'walk', i, u: uid, x, y, c: 0 });
   const bond = hasBond(u) && gdist(u, { x, y }) > 1; u.x = x; u.y = y; u.walked = 1;
   ev('txt', u.uid, bond ? 'Bond !' : 'Déplacement', 'buff');
   return true;
@@ -250,10 +252,10 @@ const G = {
   hpmax(t, n) { if (!unitOk(t)) return; t.maxHp += n; t.hp += n; ev('txt', t.uid, '+' + n + ' PV max', 'buff'); },
   /* Un seul statut négatif à la fois (Tourment, Brûlure, Gelé, Brisé) : le nouveau remplace l'ancien. Le Sonné se cumule avec eux. */
   only(t, k) { for (const s of NEG) if (s !== k && t[s]) t[s] = 0; },
-  stun(t) { if (!unitOk(t)) return; t.stun = B.turn === t.own ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
+  stun(t) { if (!unitOk(t)) return; t.stun = (B.sim ? t.acted : B.turn === t.own) ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
   tor(t, n) { if (!unitOk(t)) return; G.only(t, 'tor'); t.tor += n; ev('txt', t.uid, '+' + n + ' Tourment', 'deb'); },
   brn(t, n) { if (!unitOk(t) || n <= 0) return; G.only(t, 'brn'); t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
-  frz(t, n) { if (!unitOk(t)) return; G.only(t, 'frz'); t.frz = Math.max(t.frz, n + (B.turn === t.own ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
+  frz(t, n) { if (!unitOk(t)) return; G.only(t, 'frz'); t.frz = Math.max(t.frz, n + ((B.sim ? t.acted : B.turn === t.own) ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
   /* Voisins directs d'un héros sur son terrain. */
   near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && gdist(o, t) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
   /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
@@ -374,8 +376,9 @@ function playCard(i, hi, tuid, cell) {
   if (c.target) {
     const ts = cardTargets(i, id);
     t = ts.find(x => x.uid === tuid) || null;
-    if (!t && (c.type === 'obj' || ts.length)) return false;
+    if (!t && (c.type === 'obj' || (ts.length && !B.loose))) return false;   // Simultané : un héros arrive même si la cible de son entrée a disparu
   }
+  if (B.plan) return planCard(i, hi, c, t, cell);
   s.energy -= c.cost; s.hand.splice(hi, 1);
   ev('play', i, id);
   if (c.type === 'hero') {
@@ -520,6 +523,7 @@ function useMove(i, uid, mid, tuid) {
   if (!u || u.isChef || u.own !== i || !m || !u.mv.includes(mid) || moveWhyNot(i, u, m)) return false;
   let t = null;
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
+  if (B.plan) return planMove(i, u, m, t);
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
   if (isCharge(m)) chargeTo(u, t);
   const zl = m.aoe ? zoneOf(i, m, t) : [t];
@@ -573,6 +577,7 @@ function usePower(i, tuid) {
   const s = B.p[i], p = powerOf(i);
   let t = null;
   if (p.target) { t = targetsOf(p.target, i).find(x => x.uid === tuid); if (!t) return false; }
+  if (B.plan) return planPower(i, t);
   s.energy -= pwCost(i); s.chef.used = 1; B.st[i].power++;
   ev('pow', i, p.n);
   p.use(G, i, t, s.plv, kOf(s.lv));
@@ -627,6 +632,7 @@ function surgeWhyNot(i) {
 }
 function useSurge(i) {
   if (surgeWhyNot(i)) return false;
+  if (B.plan) return planSurge(i);
   const s = B.p[i], p = surgeOf(i);
   s.sg = 0; B.st[i].surge = (B.st[i].surge || 0) + 1;
   ev('ult', i, p.n);
@@ -648,6 +654,16 @@ function startTurn(i) {
 }
 function endTurn(i) {
   if (B.over || B.turn !== i) return false;
+  if (B.plan) { B.plan.done = 1; return true; }   // Simultané : « Prêt » clôt la planification
+  endPhase(i);
+  if (B.over) return true;
+  B.turn = 1 - i;
+  if (B.turn === B.first) B.round++;
+  startTurn(B.turn);
+  return true;
+}
+/* Fin de tour d'un camp : Énergie restante vers la Surcharge, effets de fin de tour, statuts qui s'usent. */
+function endPhase(i) {
   const s = B.p[i];
   if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
   for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
@@ -662,11 +678,6 @@ function endTurn(i) {
     for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0) u[k]--;
   }
   sweep();
-  if (B.over) return true;
-  B.turn = 1 - i;
-  if (B.turn === B.first) B.round++;
-  startTurn(B.turn);
-  return true;
 }
 const mkStat = () => ({ hero: 0, obj: 0, power: 0, kills: 0, moves: 0, sup: 0, surge: 0 });
 /* cfg.sides[i] : { name, chefId, plv, hp, ai, deck: [ids], lo: { id: { lv, mv } } } */
@@ -683,12 +694,13 @@ function newBattle(cfg) {
   B.first = cfg.first != null ? cfg.first : R(2);
   B.turn = B.first;
   B.p.forEach((s, i) => {
-    const n = i === B.first ? 3 : 4;
-    if (i !== B.first) s.bonus = 2;            // le second joueur reçoit +1 Énergie à ses deux premiers tours
+    const n = i === B.first || cfg.sim ? 3 : 4;
+    if (i !== B.first && !cfg.sim) s.bonus = 2;            // le second joueur reçoit +1 Énergie à ses deux premiers tours
     for (let k = 0; k < 6 && !s.deck.slice(-n).some(id => CARDS[id].type === 'hero' && CARDS[id].cost <= 2); k++) shuffle(s.deck);
     for (let j = 0; j < n; j++) { const c = s.deck.pop(); if (c) s.hand.push(c); }
   });
   LOG = []; B.p.forEach((s, i) => hooks(i, 'start')); LOG = [];
+  if (cfg.sim) { B.sim = { idle: [0, 0] }; B.turn = B.me; return B; }   // Simultané : la manche démarre avec simStart()
   startTurn(B.turn);
   return B;
 }

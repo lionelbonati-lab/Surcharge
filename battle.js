@@ -27,6 +27,7 @@ async function kickoff() {
   await splash(B.info.title, B.info.color);
   LOG = [];
   BUSY = false;
+  if (B.sim) return simRound();   // Simultané : la première manche commence
   if (B.mode === 'local') { PASSING = true; draw(); return; }
   await after();
 }
@@ -67,7 +68,7 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.sim ? 'Duel simultané !' : 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
   });
 };
@@ -162,15 +163,15 @@ function statusText(u) {
 }
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
-  const cls = ['unit', mine ? 'mine' : 'foe', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
+  const cls = ['unit', mine ? 'mine' : 'foe', u.pl ? 'pl' : '', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
   const bc = (v, b) => (v > b ? ' bup' : v < b ? ' bdn' : '');
   return `<button class="${cls} f-${c.f} rar-${c.rar} ro-${c.role}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-port"><span class="u-frame"></span>
       <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>${stFx(u)}
-      <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>
+      <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>${B.sim ? simMark(u) : ''}
       <b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>
     </span>
-    <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>
+    <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>${B.plan ? simPlanMark(u) : ''}
     <span class="u-name">${esc(c.name)}</span>
     ${prev ? `<span class="u-prev">${prev}</span>` : ''}
   </button>`;
@@ -237,7 +238,7 @@ function stripHTML(i, mine, tg) {
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     ${B.grid ? '' : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
     <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
-    ${B.grid && ok ? `<button class="energy endb${s.energy ? '' : ' zero'}${hasAction(i) ? '' : ' done'}" data-act="endturn" aria-label="Fin du tour" title="Appuie pour finir ton tour">${s.energy}<small>/${s.emax}</small><i>FIN</i></button>` : `<span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>`}</div>`;   // grille : la pastille d'énergie sert aussi à finir le tour
+    ${B.grid && ok ? `<button class="energy endb${s.energy ? '' : ' zero'}${hasAction(i) ? '' : ' done'}" data-act="endturn" aria-label="${B.plan ? 'Prêt : lancer la manche' : 'Fin du tour'}" title="${B.plan ? 'Appuie quand ta manche est prête' : 'Appuie pour finir ton tour'}">${s.energy}<small>/${s.emax}</small><i>${B.plan ? 'PRÊT' : 'FIN'}</i></button>` : `<span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>`}</div>`;   // grille : la pastille d'énergie sert aussi à finir le tour
 }
 function midHTML() {
   const mineTurn = B.turn === VIEW;
@@ -340,7 +341,7 @@ SCR.battle = el => {
   el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}${moving ? ' moving' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
     <div class="brow foe${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(o, tg)}</div>
-    <div class="bmid">${midHTML()}</div>
+    <div class="bmid${B.plan ? ' sim' + (simLeft() <= 5 ? ' hurry' : '') : ''}"${B.plan ? ` style="--p:${simPct()}%"` : ''}>${midHTML()}${B.plan ? simBarHTML() : ''}</div>
     <div class="brow me${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(m, tg)}</div>
     ${B.grid ? gridHandHTML(m) : `<div class="handwrap${SEL && SEL.uid ? ' mp' : ''}">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>`}
     ${stripHTML(m, true, tg)}
@@ -821,6 +822,8 @@ function showEv(e) {
     if (el) { try { el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6) translateY(30px)' }], { duration: 380, fill: 'forwards' }); } catch (x) { el.style.visibility = 'hidden'; } }
     return 400;
   }
+  if (k === 'simr') { SFX.play('draw'); banner(`Manche ${e[1]}`, '#ffd21f', `${simTime(e[1])} s pour préparer tes actions`); return 700; }
+  if (k === 'simgo') { SFX.play('ult'); banner('Action !', '#e8392f', e[2] ? 'Les plus rapides frappent d’abord' : 'L’adversaire n’a rien prévu'); return 800; }
   if (k === 'turn') {
     SFX.play('draw');
     if (B.grid) { const me = e[1] === VIEW || B.mode === 'local'; banner(`Tour ${B.round}`, me ? '#ffd21f' : '#8a3ffc', B.mode === 'local' ? B.p[e[1]].name : me ? 'À toi !' : 'Adversaire'); return 520; }
@@ -915,6 +918,7 @@ async function doAct(fn) {
 }
 async function after() {
   if (!B || CUR !== 'battle') return;
+  if (B.plan && B.plan.done) return simCommit();   // Simultané : plan validé
   if (B.over) return endBattle();
   if (B.mode === 'local' && VIEW !== B.turn) { PASSING = true; SEL = null; draw(); return; }
   if (B.p[B.turn].ai) return aiLoop();
@@ -963,7 +967,7 @@ function autoNext() {
     return;
   }
   if (META.aet !== false && !hasAction(VIEW)) {
-    AUTO_T = setTimeout(() => { if (ok() && !META.auto && !hasAction(VIEW)) { toast('Plus rien à jouer : fin du tour.'); doAct(() => endTurn(VIEW)); } }, 1100);
+    AUTO_T = setTimeout(() => { if (ok() && !META.auto && !hasAction(VIEW)) { toast(B.plan ? 'Plus rien à prévoir : place à l’action !' : 'Plus rien à jouer : fin du tour.'); doAct(() => endTurn(VIEW)); } }, 1100);
   }
 }
 async function aiLoop() {
@@ -1006,6 +1010,7 @@ function settle() {
   else if (info.kind === 'patrol') patrolSettle(r, win, info);
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
+  if (B.sim && B.sim.idle && B.sim.idle[me] >= 2) r.sub = 'Aucune action pendant les deux premières manches : le combat est perdu. Prépare au moins une action avant la fin du chrono.';
   META.sh += r.sh; META.bo += r.bo;
   if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) (r.loot = r.loot || []).push(['it', x]); }
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
@@ -1159,7 +1164,7 @@ Object.assign(ACT, {
   bsound: () => { SFX.on = !SFX.on; META.sfx = SFX.on; save(); ACT.bmenu(); },
   bspeed: () => { META.spd = ((META.spd | 0) + 1) % SPEEDS.length; save(); ACT.bmenu(); },
   forfeit: () => {
-    closeModal();
+    closeModal(); simLeave();
     if (!B || B.over || CUR !== 'battle') return;
     B.over = 1; B.winner = 1 - (B.mode === 'net' ? B.me : B.mode === 'local' ? VIEW : 0);
     if (B.mode === 'net') netSend([]);

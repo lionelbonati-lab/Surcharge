@@ -474,7 +474,7 @@ SCR.story = el => {
       }).join('')}</div>`;
   }).join('')}</div>`;
 };
-const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', grid: 2 };
+const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', grid: 2, sim: false };
 SCR.duel = el => {
   if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
@@ -487,6 +487,8 @@ SCR.duel = el => {
       <p>Un entraînement à ton niveau : il rapporte de l’expérience et des Éclats.</p>
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
       <div class="row"><span class="lbl">Difficulté</span><button class="pill${DU.lvl === 1 ? ' on' : ''}" data-act="dulvl" data-f="1">Recrue</button><button class="pill${DU.lvl === 2 ? ' on' : ''}" data-act="dulvl" data-f="2">Vétéran</button></div>
+      <div class="row"><span class="lbl">Tours</span><button class="pill${DU.sim ? '' : ' on'}" data-act="dusim" data-f="0">Chacun son tour</button><button class="pill${DU.sim ? ' on' : ''}" data-act="dusim" data-f="1">Simultanés</button></div>
+      ${DU.sim ? `<p class="muted simnote">${icon('bolt')} Les deux camps préparent leurs actions en même temps, avec un chrono, puis tout se joue : les héros les plus rapides frappent d’abord.</p>` : ''}
       ${terr}
       <button class="btn primary" data-act="playai">Combattre</button></div>
     <div class="panel duelbox"><h3>À deux sur cet écran</h3>
@@ -640,7 +642,7 @@ function sheetHTML(id) {
   return `${mhead(esc(c.name))}
     <div class="sheet"><div class="cards">${cardHTML(id, { lv })}</div>
     <div class="sh-info">
-      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span></div>
+      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span>${typeof baseSpd === 'function' ? `<span class="tchip spdchip" title="Vitesse en duel simultané : le plus rapide agit en premier">${icon('bolt')} Vitesse ${baseSpd(id)}</span>` : ''}</div>
       ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
       <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
       ${h ? `<p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>
@@ -677,6 +679,7 @@ function helpHTML() {
     ${sec('7. Fin du combat', [`Deck vide : chaque pioche manquée blesse ton chef, de plus en plus fort. À partir du tour ${SUDDEN}, c’est la mort subite : les deux chefs perdent des PV au début de chaque tour.`, 'Le joueur qui commence en second reçoit une carte de plus et +1 Énergie à ses deux premiers tours.'])}
     ${sec('8. Progression', ['Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.'])}
     ${sec('9. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Les PV de ton chef se gardent d’un combat à l’autre, et une défaite termine la patrouille. Planques, marchands et événements t’aident à tenir. Les élites et les boss donnent des <b>implants</b>, des bonus qui se cumulent jusqu’à la fin de la run.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> (nouveaux implants) et des Éclats. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
+    ${typeof SIM_T !== 'undefined' ? sec('10. Duel simultané', ['Dans Duel contre l’IA, choisis « Simultanés » : chaque manche, les deux camps reçoivent leur Énergie et piochent, puis préparent leurs actions en secret avant la fin du chrono (20 s, puis 30, 40 et 45 s). Touche « Prêt » quand ta manche est prête ; la flèche ↶ annule la dernière action prévue.', 'Ensuite tout se joue : les héros posés arrivent, puis Surcharge, pouvoirs et objets agissent, puis les héros attaquent du plus rapide au plus lent. La <b>Vitesse</b> (de 1 à 10) est sur chaque héros ; Survolté donne +2, Gelé −2. Un héros avec Célérité attaque dès sa manche d’arrivée.', 'Si un héros adverse s’est interposé, il intercepte le coup. Si ta cible est déjà K.O. ou si ton héros tombe avant d’agir, l’action est perdue, et son Énergie aussi. Aucune action pendant les deux premières manches : défaite.']) : ''}
     <h3 class="sub">Forces et faiblesses</h3>
     <div class="tytable">${ty.map(t => `<div class="tyrow">${tyChip(t)}<span class="arrow">bat</span>${TYPES[t].beats.map(tyChip).join('')}<span class="arrow">craint</span>${weakTo(t).map(tyChip).join('')}</div>`).join('')}</div>
     <p class="muted">Le type Neutre n’a ni force ni faiblesse.</p>
