@@ -54,6 +54,7 @@ function patMeta() {
   if (typeof p.runs !== 'number') p.runs = 0;
   if (!p.dd || typeof p.dd !== 'object') p.dd = {};
   if (p.run && (typeof p.run !== 'object' || !Array.isArray(p.run.map) || !Array.isArray(p.run.deck) || !p.run.deck.every(id => CARDS[id]) || !FACTIONS[p.run.f])) p.run = null;
+  if (p.run) p.run.deck = [...new Set(p.run.deck)];   // une seule carte de chaque par deck
   if (!META.pid || !/^[a-z0-9]{10}$/.test(META.pid)) { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let j = 0; j < 10; j++) c += A[Math.floor(Math.random() * A.length)]; META.pid = c; }
   return p;
 }
@@ -65,13 +66,12 @@ function patPool(run) { return Object.values(CARDS).filter(c => c.rar !== 'T' &&
 function patStartDeck(run) {
   const own = patPool(run).filter(c => c.f === run.f);
   let heroes = pshuffle(run, own.filter(c => c.type === 'hero' && c.rar === 'C' && c.cost <= 3));
-  if (heroes.length < 5) heroes = heroes.concat(pshuffle(run, own.filter(c => c.type === 'hero' && c.rar === 'R' && c.cost <= 3)));
-  heroes.sort((a, b) => a.cost - b.cost);
-  const d = [];
-  heroes.slice(0, 3).forEach(c => d.push(c.id, c.id));
-  heroes.slice(3, 5).forEach(c => d.push(c.id));
+  // Une seule carte de chaque : 8 héros différents (communs de la faction, puis rares, puis communs neutres) et 2 objets.
+  if (heroes.length < 8) heroes = heroes.concat(pshuffle(run, own.filter(c => c.type === 'hero' && c.rar === 'R' && c.cost <= 3)));
+  if (heroes.length < 8) heroes = heroes.concat(pshuffle(run, patPool(run).filter(c => c.f === 'neutre' && c.type === 'hero' && c.rar === 'C' && c.cost <= 3)));
+  const d = heroes.slice(0, 8).sort((a, b) => a.cost - b.cost).map(c => c.id);
   const objs = pshuffle(run, own.filter(c => c.type === 'obj' && c.rar === 'C'));
-  d.push(objs[0] ? objs[0].id : 'grenade', 'serum');
+  for (const id of [objs[0] ? objs[0].id : 'grenade', 'serum']) if (!d.includes(id)) d.push(id);
   return d;
 }
 function patMap(run, act) {
@@ -109,7 +109,7 @@ function patNew(f, alert, daily) {
 /* ---------- Récompenses ---------- */
 const PRICE = { C: 35, R: 55, E: 85, L: 130 };
 function patOffer(run, n, boost) {
-  const pool = patPool(run).filter(c => !(TOP(c.rar) && run.deck.includes(c.id)) && run.deck.filter(x => x === c.id).length < 3);
+  const pool = patPool(run).filter(c => !run.deck.includes(c.id));
   const out = [];
   for (let k = 0; k < 40 && out.length < n; k++) {
     const x = prng(run) * 100 - (boost || 0), rar = x < 2 ? 'L' : x < 13 ? 'E' : x < 45 ? 'R' : 'C';
@@ -145,7 +145,8 @@ function patEnemy(run, t, row, col) {
   const art = el || bo || run.alert >= 8 ? arts[h % arts.length] : '';
   return { lv, hp, chef, deck, art, say, plv: Math.min(3, 1 + (a >= 1 ? 1 : 0) + (bo ? 1 : 0)), t };
 }
-function patBattleDeck(run) { const d = []; while (d.length < DECK_SIZE) d.push(...run.deck); return d; }
+/* Une seule carte de chaque : le deck de combat est le deck de la run. Quand il est vide, les cartes déjà jouées sont remélangées (rec). */
+function patBattleDeck(run) { return [...new Set(run.deck)]; }
 function patFight(run, row, col) {
   const node = run.map[row][col], E = patEnemy(run, node.t, row, col), ch = CHEFS[E.chef];
   const bdeck = patBattleDeck(run);
@@ -160,7 +161,7 @@ function patFight(run, row, col) {
 function patSides(run, E) {
   const bdeck = patBattleDeck(run), ch = CHEFS[E.chef];
   return [
-    { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, art: '' },
+    { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, rec: 1, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, art: '' },
     { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv), art: E.art },
   ];
 }
@@ -241,7 +242,7 @@ const PAT_EV = [
     ch: [['Y plonger une carte', 'une carte au hasard devient plus rare', run => {
       const up = { C: 'R', R: 'E', E: 'L' }, cand = run.deck.filter(id => up[CARDS[id].rar]);
       if (!cand.length) return 'Rien ne se passe.';
-      const id = ppick(run, cand), c = CARDS[id], to = patPool(run).filter(x => x.rar === up[c.rar] && x.type === c.type && !(TOP(x.rar) && run.deck.includes(x.id)));
+      const id = ppick(run, cand), c = CARDS[id], to = patPool(run).filter(x => x.rar === up[c.rar] && x.type === c.type && !run.deck.includes(x.id));
       if (!to.length) return 'Rien ne se passe.';
       const n = ppick(run, to); run.deck[run.deck.indexOf(id)] = n.id; return `${c.name} devient ${n.name} !`;
     }], ['S’éloigner', 'sans risque', () => 'L’Onde se dissipe.']] },
@@ -300,7 +301,7 @@ function patLobby(el, P) {
   const locked = Object.keys(IMPLANTS).filter(id => !impOpen(id));
   el.innerHTML = `<div class="page patrol">
     <h2 class="caption">Patrouille de nuit</h2>
-    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte. Les PV de ton chef se gardent d’un combat à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
+    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ton chef se gardent d’un combat à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
     <div class="pgrid">
       <div class="panel pbox">
         <h3>Patrouille libre</h3>
@@ -445,6 +446,7 @@ Object.assign(ACT, {
   patfight: el => { const run = runOf(); if (!run) return; closeModal(); patEnter(run, +el.dataset.r, +el.dataset.c); },
   patcard: el => {
     const run = runOf(); if (!run || !run.pend || !run.pend.cards.includes(el.dataset.id)) return;
+    if (run.deck.includes(el.dataset.id)) { toast("Cette carte est déjà dans ton deck."); return; }
     run.deck.push(el.dataset.id); run.pend = null; save(); SFX.play('card'); toast(CARDS[el.dataset.id].name + ' rejoint ton deck.'); closeModal(); draw();
   },
   patskip: () => { const run = runOf(); if (!run || !run.pend) return; run.fer += 10; run.pend = null; save(); closeModal(); draw(); },
@@ -456,7 +458,7 @@ Object.assign(ACT, {
   patdeck: () => {
     const run = runOf(); if (!run) return;
     const ids = [...new Set(run.deck)].sort((a, b) => CARDS[a].cost - CARDS[b].cost);
-    openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes. En combat, le deck est complété avec des copies jusqu’à ${DECK_SIZE} cartes.</p><div class="cards small">${ids.map(id => cardHTML(id, { lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
+    openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes. Une seule carte de chaque. En combat, quand ton deck est vide, les cartes déjà jouées sont remélangées.</p><div class="cards small">${ids.map(id => cardHTML(id, { lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
   },
   patquit: () => openModal(`${mhead('Abandonner la patrouille ?')}<p>La run s’arrête ici. Tu gardes la Réputation et les récompenses de ce que tu as déjà fait.</p><div class="row center"><button class="btn" data-act="close">Continuer la patrouille</button><button class="btn primary" data-act="patquitok">Abandonner</button></div>`, true),
   patquitok: () => {
@@ -489,7 +491,7 @@ Object.assign(ACT, {
     const run = runOf(); if (!run || run.row < 0) return;
     const node = run.map[run.row][run.col]; if (node.t !== '$') return;
     const s = shopOf(run, node), k = el.dataset.k;
-    if (k === 'c') { const x = s.cards[+el.dataset.j]; if (!x || x.sold || run.fer < x.p) return; run.fer -= x.p; x.sold = 1; run.deck.push(x.id); toast(CARDS[x.id].name + ' rejoint ton deck.'); }
+    if (k === 'c') { const x = s.cards[+el.dataset.j]; if (!x || x.sold || run.fer < x.p) return; if (run.deck.includes(x.id)) { toast("Cette carte est déjà dans ton deck."); return; } run.fer -= x.p; x.sold = 1; run.deck.push(x.id); toast(CARDS[x.id].name + ' rejoint ton deck.'); }
     else if (k === 'i') { if (!s.imp || run.fer < 110) return; run.fer -= 110; const id = s.imp; run.imp.push(id); s.imp = ''; save(); draw(); showLoot([['imp', id]], 'Implant acheté !', () => openModal(shopHTML(run, node))); return; }
     else if (k === 'h') { if (!s.heal || run.fer < 45) return; run.fer -= 45; s.heal = 0; toast(`+${patHeal(run, run.maxHp * 0.3)} PV.`); }
     else if (k === 'r') { if (!s.rem || run.fer < 60) return; run.fer -= 60; s.rem = 0; run.pick = 'remove'; save(); closeModal(); draw(); return; }

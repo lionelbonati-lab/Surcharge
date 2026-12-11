@@ -291,6 +291,8 @@ const G = {
   draw(i, n) {
     const s = B.p[i];
     for (let j = 0; j < n; j++) {
+      // Patrouille (rec) : deck vide, on remélange les cartes déjà jouées (ni en main, ni sur le plateau).
+      if (!s.deck.length && s.rec) { const busy = new Set(s.hand.concat(s.board.filter(alive).map(u => u.id))); s.deck = shuffle(s.rec.filter(id => !busy.has(id))); if (s.deck.length) ev('txt', 'c' + i, 'Deck remélangé', 'buff'); }
       if (!s.deck.length) { s.fat++; ev('txt', 'c' + i, 'Deck vide !', 'deb'); const f = kOf(s.lv)(5 * s.fat); s.chef.hp -= f; ev('dmg', 'c' + i, f); continue; }
       const c = s.deck.pop();
       if (s.hand.length >= HAND_MAX) ev('txt', 'c' + i, 'Main pleine !', 'deb'); else { s.hand.push(c); ev('draw', i); }
@@ -699,7 +701,7 @@ function newBattle(cfg) {
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (!d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: ARTS[d.art] ? d.art : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
-      deck: shuffle(d.deck.slice()), hand: [], board: [],
+      deck: shuffle(d.deck.slice()), hand: [], board: [], rec: d.rec ? d.deck.slice() : null,
     }; }),
   };
   B.first = cfg.first != null ? cfg.first : R(2);
