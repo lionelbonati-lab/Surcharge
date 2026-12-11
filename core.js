@@ -556,6 +556,7 @@ function moveWhyNot(i, u, m) {
   if (u.stun) return 'Sonné : il passe son tour';
   if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
   if (m.cd && u.cd > 0) return `Pouvoir en recharge : encore ${u.cd} tour${u.cd > 1 ? 's' : ''}`;
+  if (m.pw && u.mute) return 'Amnésie : son pouvoir est effacé';
   if (mcost(u, m) > B.p[i].energy) return u.frz && m.c <= B.p[i].energy ? 'Gelé : cette attaque coûte 1 Énergie de plus' : 'Pas assez d’Énergie';
   if (B.grid && m.k === 'm' && !isCharge(m) && !leaps(u, m) && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
   if (m.ok && !m.ok(G, u)) return m.no || 'Pas encore prêt';
