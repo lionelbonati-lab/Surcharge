@@ -1740,3 +1740,8 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .loots.compact .rstars.big { font-size: 1.1rem; }
 .loots.compact .loot-n { font-size: 1.1rem; }
 .loots.compact .loot p { font-size: .82rem; }
+/* Conseil après une défaite */
+.endtip { max-width: 520px; margin: 10px auto; padding: 10px 14px; background: #fff6cf; border-left: 8px solid var(--yellow); text-align: left; }
+.endtip b { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 1.15rem; letter-spacing: .02em; }
+.endtip b .ico { width: 18px; height: 18px; }
+.endtip p { margin: 4px 0 0; font-size: .95rem; }

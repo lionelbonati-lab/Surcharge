@@ -1012,8 +1012,22 @@ function settle() {
   const mi = B.me || 0, inDeck = new Set(Object.keys((B.seen && B.seen[mi]) || {}).concat(B.p[mi].board.map(u => u.id)));   // seuls les héros entrés en jeu progressent
   for (const id of inDeck) { const up = META.hl[id] && addXp(id, r.xp); if (up) r.ups.push(up); }
   r.ups.sort((a, b) => b.learned.length - a.learned.length);
+  if (!win && info.kind !== 'local') r.tip = defeatTip(me);
   save();
   return r;
+}
+/* Après une défaite, un conseil tiré du combat : écart de niveau, type adverse qui domine le tien, sinon une astuce de jeu. */
+function defeatTip(me) {
+  const o = 1 - me, cnt = i => { const n = {}; Object.keys(B.p[i].lo || {}).forEach(id => { const t = CARDS[id] && CARDS[id].ty; if (t && TYPES[t]) n[t] = (n[t] || 0) + 1; }); return n; };
+  const mn = cnt(me), on = cnt(o), tot = Object.values(mn).reduce((a, b) => a + b, 0) || 1, gap = (B.p[o].lv || 0) - (B.p[me].lv || 0);
+  const hit = t => Object.keys(mn).filter(m => TYPES[t].beats.includes(m)), share = t => hit(t).reduce((a, m) => a + mn[m], 0) / tot;
+  if (gap >= 3) return `Les héros adverses avaient ${gap} niveaux de plus que les tiens. Fais-les progresser depuis la Collection, ou gagne de l’expérience dans des combats plus faciles.`;
+  const t = Object.keys(on).filter(x => x !== 'neutre' && on[x] >= 2 && share(x) >= 0.4).sort((a, b) => share(b) * on[b] - share(a) * on[a])[0];   // un type adverse bien présent qui bat une bonne part de ton deck
+  if (t) return `Ses héros ${TYPES[t].n} sont forts contre tes héros ${typeNames(hit(t))}. Les types ${typeNames(weakTo(t))} battent les ${TYPES[t].n} : glisse-en dans ton deck.`;
+  return pick(['Quand ta jauge de Surcharge est pleine, garde-la pour le tour qui peut tout renverser.',
+    `Le pouvoir de ton chef coûte ${POWER_COST} Énergie : c’est le bon usage de l’Énergie qui te reste en fin de tour.`,
+    'Les coups au corps à corps ne touchent que les cases voisines : garde tes héros fragiles en retrait, derrière un héros solide.',
+    'Regarde les types : un héros attaqué par un type qui le bat prend 50 % de dégâts en plus.']);
 }
 async function endBattle() {
   tipClear();
