@@ -7,8 +7,10 @@ const wearer = x => Object.keys(META.eq || {}).find(h => (META.eq[h] || []).incl
 const IT_RN = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', X: 'Céleste' };
 const itIcon = x => (typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x]
   ? `<span class="it-ic r${ITEMS[x].rar}"><img src="illus/items/${ILLUS_ITEM[x]}" alt=""></span>`
+  : typeof ITEM_ART !== 'undefined' && ITEM_ART[x] ? `<span class="it-ic art r${ITEMS[x].rar}">${itemSVG(x)}</span>`
   : `<span class="it-ic r${ITEMS[x].rar}">${icon(ITEMS[x].icon)}</span>`);
-const itStars = x => `<span class="it-lv">${'★'.repeat(itLv(x))}${'☆'.repeat(ITEM_MAX - itLv(x))}</span>`;
+/* Niveau d'amélioration en chiffres (les étoiles servent à la rareté). */
+const itStars = x => `<span class="it-lv">Niv. ${itLv(x)}/${ITEM_MAX}</span>`;
 /* Butin de victoire : un objet pas encore possédé, les plus rares étant les moins fréquents. */
 function itemDrop() {
   const W = { C: 55, R: 30, E: 12, L: 3, M: 0.8, X: 0.2 }, pool = Object.keys(ITEMS).filter(x => !itLv(x));
@@ -22,7 +24,7 @@ function gearHTML(id) {
   const eq = eqOf(id), k = kOf(hlv(id));
   const slot = i => {
     const x = eq[i];
-    return x ? `<div class="it-slot on ir${ITEMS[x].rar}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> <span class="it-rar r${ITEMS[x].rar}">${IT_RN[ITEMS[x].rar]}</span> ${itStars(x)}<span>${itemText(x, k, itLv(x))}</span></div><button class="btn small alt" data-act="itoff" data-id="${id}" data-it="${x}">Retirer</button></div>`
+    return x ? `<div class="it-slot on ir${ITEMS[x].rar}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)} ${itStars(x)}<span>${itemText(x, k, itLv(x))}</span></div><button class="btn small alt" data-act="itoff" data-id="${id}" data-it="${x}">Retirer</button></div>`
       : `<button class="it-slot empty" data-act="itpick" data-id="${id}"><span class="it-ic">+</span><span>Emplacement libre</span></button>`;
   };
   return `<h3 class="sub">Équipement <small>${eq.length} / ${ITEM_SLOTS} · chaque objet ne se porte que par un héros</small></h3>
@@ -33,7 +35,7 @@ function itPickHTML(id) {
   const own = Object.keys(ITEMS).filter(x => itLv(x)), k = kOf(hlv(id));
   return `${mhead('Équiper ' + esc(CARDS[id].name))}
     ${own.length ? `<div class="it-list">${own.map(x => { const w = wearer(x), here = w === id;
-      return `<div class="it-row ir${ITEMS[x].rar}${here ? ' on' : ''}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> <span class="it-rar r${ITEMS[x].rar}">${IT_RN[ITEMS[x].rar]}</span> ${itStars(x)}<span>${itemText(x, k, itLv(x))}</span>${w && !here ? `<small class="muted">Porté par ${esc(CARDS[w].name)} : il le lui retire.</small>` : ''}</div>
+      return `<div class="it-row ir${ITEMS[x].rar}${here ? ' on' : ''}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)} ${itStars(x)}<span>${itemText(x, k, itLv(x))}</span>${w && !here ? `<small class="muted">Porté par ${esc(CARDS[w].name)} : il le lui retire.</small>` : ''}</div>
       ${here ? '<span class="muted">Équipé</span>' : `<button class="btn small primary" data-act="itset" data-id="${id}" data-it="${x}">Équiper</button>`}</div>`; }).join('')}</div>`
       : '<p class="muted">Tu n’as encore aucun objet. Gagne des combats ou passe à l’Atelier.</p>'}
     <div class="row"><button class="btn small" data-act="sheet" data-id="${id}">Retour au héros</button><button class="btn small alt" data-act="go" data-to="gear">Atelier</button></div>`;
@@ -48,7 +50,7 @@ SCR.gear = el => {
       const l = itLv(x), w = wearer(x), cost = l && l < ITEM_MAX ? itUpCost(x, l) : 0;
       const act = !l ? `<button class="btn small${META.sh >= ITEM_PRICE[r] ? ' primary' : ''}" data-act="itbuy" data-it="${x}">${icon('coin')} ${ITEM_PRICE[r]}</button>`
         : l < ITEM_MAX ? `<button class="btn small${META.sh >= cost ? ' primary' : ''}" data-act="itup" data-it="${x}">Niv. ${l + 1} · ${cost}</button>` : '<span class="muted">Niveau max</span>';
-      return `<div class="it-row ir${ITEMS[x].rar}${l ? '' : ' lockd'}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> <span class="it-rar r${ITEMS[x].rar}">${IT_RN[ITEMS[x].rar]}</span> ${l ? itStars(x) : ''}<span>${itemText(x, null, l || 1)}</span>${w ? `<small class="muted">Porté par ${esc(CARDS[w].name)}</small>` : ''}</div>${act}</div>`;
+      return `<div class="it-row ir${ITEMS[x].rar}${l ? '' : ' lockd'}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)} ${l ? itStars(x) : ''}<span>${itemText(x, null, l || 1)}</span>${w ? `<small class="muted">Porté par ${esc(CARDS[w].name)}</small>` : ''}</div>${act}</div>`;
     }).join('')}</div>`).join('')}
   </div>`;
 };
@@ -65,7 +67,7 @@ Object.assign(ACT, {
   itbuy: el => {
     const x = el.dataset.it, p = ITEMS[x] && ITEM_PRICE[ITEMS[x].rar];
     if (!p || itLv(x)) return; if (META.sh < p) { toast(`Il te faut ${p} Éclats.`); return; }
-    META.sh -= p; META.it[x] = 1; save(); SFX.play('buff'); toast(`${ITEMS[x].n} rejoint ton Atelier !`); draw();
+    META.sh -= p; META.it[x] = 1; save(); draw(); showLoot([['it', x]], 'Acheté !');
   },
   itup: el => {
     const x = el.dataset.it, l = itLv(x); if (!l || l >= ITEM_MAX) return;

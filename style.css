@@ -1680,3 +1680,36 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .battle .hand .card { contain: paint; }
 /* v104 : sur le plateau, plus de liseré doré rectangulaire (ancien cadre carré) autour des héros légendaires */
 .unit .fig.figimg.rL, .pface .fig.figimg.rL, .u-port .fig.figimg.rL { outline: none; box-shadow: none; }
+/* v106 : dessins des objets et artéfacts, rareté en étoiles, fenêtre de butin */
+.itart { width: 100%; height: 100%; display: block; overflow: visible; }
+.it-ic.art { padding: 3px; }
+.it-ic.art svg.itart { width: 100%; height: 100%; }
+.it-row .it-ic, .it-slot .it-ic { width: 54px; height: 54px; }
+.artlist .art-ic.drawn { padding: 4px; }
+.artlist .art-ic.drawn svg { width: 100%; height: 100%; }
+.it-lv { font-size: .72rem; font-weight: 800; color: #6b6480; margin-left: 4px; }
+.rstars { display: inline-flex; gap: 1px; vertical-align: middle; font-size: 1.02rem; line-height: 1; -webkit-text-stroke: 1.2px var(--ink); paint-order: stroke fill; letter-spacing: 0; }
+.rstars i { font-style: normal; }
+.rstars.rC { color: #a3adbd; } .rstars.rR { color: #5ab8ff; } .rstars.rE { color: #b98cff; } .rstars.rL { color: #ffd21f; } .rstars.rM { color: #ff4a5e; }
+.rstars.rX i:nth-child(3n+1) { color: #7fe9ff; } .rstars.rX i:nth-child(3n+2) { color: #ff9be8; } .rstars.rX i:nth-child(3n) { color: #fff3a0; }
+.rstars.big { font-size: 1.9rem; -webkit-text-stroke: 2.5px var(--ink); gap: 3px; }
+.rstars.big i { display: inline-block; animation: starpop .45s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(.35s + var(--i) * .12s); }
+@keyframes starpop { from { transform: scale(0) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.loots { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 6px 0 2px; }
+.loot { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 260px; }
+.loot-art { position: relative; width: 168px; height: 168px; display: grid; place-items: center; }
+.loot-art::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, var(--lc, #fff) 0, transparent 68%); opacity: .85; animation: lootglow 1.6s ease-in-out infinite alternate; }
+.loot-art svg { position: relative; width: 132px; height: 132px; filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .35)); animation: lootin .6s cubic-bezier(.2, 1.5, .4, 1) both, lootfloat 2.4s ease-in-out .6s infinite alternate; }
+@keyframes lootin { from { transform: scale(.15) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes lootfloat { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-6px) rotate(2deg); } }
+@keyframes lootglow { from { transform: scale(.92); } to { transform: scale(1.05); } }
+.loot.rC { --lc: #ffffff; } .loot.rR { --lc: #9fd8ff; } .loot.rE { --lc: #d9c2ff; } .loot.rL { --lc: #fff0a0; } .loot.rM { --lc: #ffb0b8; } .loot.rX { --lc: #c8fbff; }
+.loot-n { font-family: var(--font-display); font-size: 1.45rem; letter-spacing: .02em; }
+.loot-k { font-weight: 800; color: #6b6480; text-transform: uppercase; font-size: .72rem; letter-spacing: .06em; }
+.loot p { margin: 2px 0 0; font-size: .9rem; }
+.lootrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 4px 0 10px; }
+.lootmini { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; font: inherit; color: var(--ink); text-align: left; }
+.lootmini svg { width: 52px; height: 52px; }
+.lootmini > span { display: flex; flex-direction: column; gap: 3px; }
+.lootmini.rR { background: #e6f4ff; } .lootmini.rE { background: #f1e8ff; } .lootmini.rL { background: #fff6cf; } .lootmini.rM { background: #ffe3e6; } .lootmini.rX { background: #e8fdff; }
+@media (prefers-reduced-motion: reduce) { .rstars.big i, .loot-art svg, .loot-art::before { animation: none !important; } }

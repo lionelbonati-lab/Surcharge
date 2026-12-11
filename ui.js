@@ -360,7 +360,7 @@ SCR.armory = el => {
       const own = META.arts[a], on = fs.filter(f => META.artq[f] === a)[0];
       const act = own ? `<div class="row">${fs.map(f => META.artq[f] === a ? `<button class="btn small primary" data-act="artoff" data-f="${f}">Porté par ${CHEFS[FACTIONS[f].chef].n} ✓</button>` : `<button class="btn small" data-act="artequip" data-id="${a}" data-f="${f}">${CHEFS[FACTIONS[f].chef].n}</button>`).join('')}</div>`
         : A.price ? `<div class="row"><button class="btn small${META.sh >= A.price ? ' primary' : ''}" data-act="artbuy" data-id="${a}">${icon('coin')} ${A.price} Éclats</button><span class="muted">${src(a)}</span></div>` : `<span class="muted">${src(a)}</span>`;
-      return `<div class="panel${on ? ' ok' : ''}"><span class="art-ic" style="--ac:${{ R: '#5ad1ff', E: '#b98cff', L: '#ffd21f' }[A.rar]}">${icon(A.icon)}</span><div class="art-main"><b>${A.n}</b> <small>${rs[A.rar]}</small><p>${A.d}</p>${act}</div></div>`;
+      return `<div class="panel${on ? ' ok' : ''}"><span class="art-ic${typeof ART_ART !== 'undefined' && ART_ART[a] ? ' drawn' : ''}" style="--ac:${{ R: '#5ad1ff', E: '#b98cff', L: '#ffd21f' }[A.rar]}">${typeof ART_ART !== 'undefined' && ART_ART[a] ? artefactSVG(a) : icon(A.icon)}</span><div class="art-main"><b>${A.n}</b> ${rarStars(A.rar)}<p>${A.d}</p>${act}</div></div>`;
     }).join('')}</div>
     <h3 class="sub">Bonus de faction</h3><p class="narr">Un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus.</p>
     ${PLAYABLE.map(f => `<div class="fbline" style="margin:4px 0"><b>${FACTIONS[f].n}</b> · ${FBONUS[f].n} : ${FBONUS[f].d}</div>`).join('')}
@@ -623,9 +623,11 @@ SCR.result = (el, r) => {
       <tr><td>Expérience des héros entrés en jeu</td><td>+${r.xp}</td></tr>
     </table></div>
     ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
+    ${r.loot && r.loot.length && typeof lootRowHTML === 'function' ? `<h3 class="sub center">Butin</h3>${lootRowHTML(r.loot)}` : ''}
     ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}${evoOf(u.to) > evoOf(u.from) ? ` · <b class="evotag">évolue : ${EVO_N[evoOf(u.to)]} !</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
     <div class="row center"><button class="btn primary big" data-act="go" data-to="${r.back}">Continuer</button>${r.retry ? `<button class="btn" data-act="${r.ract || 'fight'}" data-id="${r.retry}">Revanche</button>` : ''}</div>
   </div>`;
+  if (r.loot && r.loot.length && !r.lootSeen && typeof showLoot === 'function') { r.lootSeen = 1; setTimeout(() => { if (CUR === 'result') showLoot(r.loot); }, 650); }
 };
 
 /* ---------- Fenêtres : fiche de carte, règles ---------- */
@@ -792,7 +794,7 @@ Object.assign(ACT, {
   },
   deckdel: el => { const f = el.dataset.f, d = deckOf(f), i = d.indexOf(el.dataset.id); if (i >= 0) { d.splice(i, 1); save(); SFX.play('click'); draw(); } },
   deckauto: el => { const f = el.dataset.f, d = autoFill(f, true); if (d.length < DECK_SIZE) { toast('Pas assez de cartes jouables pour un deck complet.'); return; } META.decks[f] = d; save(); SFX.play('buff'); toast(`Deck auto construit : ${d.filter(id => CARDS[id].type === 'hero').length} héros, coût moyen ${(d.reduce((s, id) => s + CARDS[id].cost, 0) / d.length).toFixed(1)}.`); draw(); },
-  artbuy: el => { const a = el.dataset.id, A = ARTS[a]; if (!A || META.arts[a] || !A.price) return; if (META.sh < A.price) { toast(`Il te faut ${A.price} Éclats.`); return; } META.sh -= A.price; META.arts[a] = 1; SFX.play('buff'); toast(`${A.n} rejoint ton Armurerie !`); save(); draw(); },
+  artbuy: el => { const a = el.dataset.id, A = ARTS[a]; if (!A || META.arts[a] || !A.price) return; if (META.sh < A.price) { toast(`Il te faut ${A.price} Éclats.`); return; } META.sh -= A.price; META.arts[a] = 1; save(); draw(); showLoot([['art', a]], 'Acheté !'); },
   artequip: el => { const a = el.dataset.id, f = el.dataset.f; if (!META.arts[a] || !FACTIONS[f]) return; for (const k in META.artq) if (META.artq[k] === a) delete META.artq[k]; META.artq[f] = a; save(); toast(`${ARTS[a].n} équipé sur ${CHEFS[FACTIONS[f].chef].n}.`); draw(); },
   artoff: el => { delete META.artq[el.dataset.f]; save(); draw(); },
   deckreset: el => { const f = el.dataset.f; META.decks[f] = STARTER[f].slice(); save(); toast('Deck de base rétabli.'); draw(); },

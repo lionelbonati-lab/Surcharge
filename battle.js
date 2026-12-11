@@ -982,7 +982,7 @@ function settle() {
       const nf = syncUnlocks(), msg = [];
       if (nf.length) msg.push(nf.map(f => FACTIONS[f].n).join(' et ') + (nf.length > 1 ? ' rejoignent' : ' rejoint') + ' ta collection !');
       if (s.rw.c) { s.rw.c.forEach(id => grant(id)); msg.push('Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'); }
-      if (s.rw.art && !META.arts[s.rw.art]) { META.arts[s.rw.art] = 1; msg.push('Artéfact obtenu : ' + ARTS[s.rw.art].n + ' ! Équipe-le dans l’Armurerie.'); }
+      if (s.rw.art && !META.arts[s.rw.art]) { META.arts[s.rw.art] = 1; (r.loot = r.loot || []).push(['art', s.rw.art]); }
       r.unlock = msg.join(' ');
     }
   } else if (info.kind === 'trial') trialSettle(r, win, info);
@@ -990,7 +990,7 @@ function settle() {
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   META.sh += r.sh; META.bo += r.bo;
-  if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) r.unlock = (r.unlock ? r.unlock + ' ' : '') + `Équipement trouvé : ${ITEMS[x].n} ! Équipe-le depuis la fiche d’un héros.`; }
+  if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) (r.loot = r.loot || []).push(['it', x]); }
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
   const mi = B.me || 0, inDeck = new Set(Object.keys((B.seen && B.seen[mi]) || {}).concat(B.p[mi].board.map(u => u.id)));   // seuls les héros entrés en jeu progressent
   for (const id of inDeck) { const up = META.hl[id] && addXp(id, r.xp); if (up) r.ups.push(up); }
