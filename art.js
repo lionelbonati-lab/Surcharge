@@ -188,12 +188,13 @@ function figure(a, cls) {
     /* Proportions de comics : tête plus petite que les épaules (groupe réduit autour du cou). */
     const HEAD = '<g transform="translate(15 23) scale(.75)">';
     const hb0 = s.length;
-    if (hairC && !helmet && ['long', 'bob', 'ponytail', 'afro'].includes(style)) {
+    if (hairC && !helmet && ['long', 'bob', 'ponytail', 'afro', 'braids'].includes(style)) {
       s += HEAD;
       if (style === 'long') s += S('M34 64C24 100 30 124 24 146H96C90 124 96 100 86 64 86 24 34 24 34 64Z', hairF) + Ln('M32 90q-2 26-4 50M40 96q0 24-4 46M88 90q2 26 4 50M80 96q0 24 4 46', shade(hairC, -0.4), 1.6);
       else if (style === 'bob') s += S('M32 60C28 94 40 96 46 94V72H74V94C80 96 92 94 88 60 86 24 34 24 32 60Z', hairF);
       else if (style === 'ponytail') s += S('M82 46C108 54 106 98 92 112 92 90 88 74 80 64Z', hairF) + Ln('M88 56q12 18 6 46M84 60q8 16 4 36', shade(hairC, -0.4), 1.5);
       else if (style === 'afro') s += `<circle cx="60" cy="50" r="36" fill="${hairF}" stroke="${INK}" stroke-width="4"/>`;
+      else if (style === 'braids') for (const [x0, dx] of [[31, -2], [38, -1], [82, 1], [89, 2]]) for (let k = 0; k < 9; k++) s += `<ellipse cx="${x0 + dx * k * .6}" cy="${62 + k * 9}" rx="4.6" ry="5.8" fill="${hairF}" stroke="${INK}" stroke-width="2"/>`;
       s += '</g>';
     }
     const hb1 = s.length;

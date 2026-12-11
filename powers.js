@@ -274,7 +274,7 @@ heroPower('arcvolt', {
   },
 });
 heroPower('tempestaire', {
-  pp: 'raising one hand to summon a swirling thunderstorm overhead, lightning striking down all around her',
+  pp: 'raising one hand, a small swirling thundercloud above her palm with little lightning bolts striking from it',
   n: 'Orage', pcl: 'Orage',
   bio: 'Au Moyen Âge, on appelait « tempestaires » ceux qui commandaient aux orages. Elle est météorologue, et l’Onde lui a donné raison : quand elle lève la main, le ciel gronde.',
   txt: (k, t) => `Orage de ${t >= 1 ? 3 : 2} tours : en fin de tour, la foudre frappe ${t >= 2 ? 3 : 2} héros adverses au hasard (${k(7)} dégâts)${t >= 3 ? ' et le chef' : ''}.`,

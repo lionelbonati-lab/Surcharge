@@ -81,7 +81,7 @@ function figure(a, cls) {
   /* ---------------- Humain ---------------- */
   function humanSVG() {
     const role = a.role || 'C', hs = a.hs;
-    const longHair = !!a.hair && (hs === 'long' || hs === 'bob' || hs === 'ponytail' || hs === 'bun');
+    const longHair = !!a.hair && (hs === 'long' || hs === 'bob' || hs === 'ponytail' || hs === 'bun' || hs === 'braids');
     const build = a.w >= 52 || role === 'G' ? 'heavy' : longHair || role === 'S' ? 'slim' : 'fit';
     const sw = (build === 'heavy' ? 28 : build === 'slim' ? 21 : 24) + bit(3, 3) - 1 + (a.w ? Math.round((a.w - 46) / 3) : 0);
     const skin = a.skin || SKINS[bit(7, SKINS.length)], c = a.c, trim = a.c2 || a.ec || shade(c, 0.45), dark = shade(c, -0.4);
@@ -365,7 +365,7 @@ figure = function (a, cls) {
   const html = figureSVG(a, cls);
   if (!html.startsWith('<svg') || typeof Blob === 'undefined') return html;
   const m = html.match(/^<svg class="([^"]*)"/), klass = m ? m[1] : 'fig';
-  const body = html.replace(/^<svg class="[^"]*"/, '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150"').replace(/f2\d+/g, 'fx').replace(/\bfg\d+/g, 'fx');
+  const body = html.replace(/^<svg class="[^"]*"/, '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150"').replace(/f2\d+/g, 'fx').replace(/\bfg\d+/g, 'fh');   // tête (fg) et corps (f2) : préfixes distincts, sinon leurs dégradés se confondent
   let url = FIG_CACHE.get(body);
   if (!url) {
     try { url = URL.createObjectURL(new Blob([body], { type: 'image/svg+xml' })); } catch (e) { return html; }

@@ -6,7 +6,7 @@ const onlyHero = t => t && !t.isChef;
 // Les Survoltés
 hero('arcvolt', 'Arc-Volt', 'foudre', 'R', 3, 40, 7, 11, 'T', 'givre', { c: '#2196e8', c2: '#ffd21f', hair: '#16131f', skin: '#c98f6b', visor: 1, eye: '#ffd21f', emblem: 'bolt', ec: '#ffd21f' },
   k => `Frappe : inflige ${k(4)} dégâts Foudre à un autre héros adverse.`, { hit: (G, u, t) => { const o = G.foes(u.own).find(x => x !== t); if (o) G.hurt(o, G.sc(u, 4), 'foudre'); } });
-hero('tempestaire', 'Tempestaire', 'foudre', 'E', 6, 64, 10, 16, 'T', 'acier', { w: 48, c: '#16131f', cape: '#2196e8', hair: '#e9f7ff', skin: '#8d5a3c', eye: '#6ef3ff', emblem: 'bolt', ec: '#6ef3ff', scar: 1 },
+hero('tempestaire', 'Tempestaire', 'foudre', 'E', 6, 64, 10, 16, 'T', 'acier', { w: 48, c: '#5b6577', cape: '#2196e8', hair: '#30d5c8', hs: 'braids', skin: '#8d5a3c', eye: '#6ef3ff', emblem: 'bolt', ec: '#6ef3ff', scar: 1 },
   k => `Entrée : inflige ${k(6)} dégâts Foudre à tous les héros adverses.`, { enter: (G, u) => G.foes(u.own).forEach(f => G.hurt(f, G.sc(u, 6), 'foudre')) });
 // La Garde d'Acier
 hero('ferrailleur', 'Ferrailleur', 'acier', 'C', 2, 36, 8, 5, 'C', 'psy', { c: '#8a6a4a', hat: '#5d6778', skin: '#d6a27e', emblem: 'fist', ec: '#ff8a3d' },
