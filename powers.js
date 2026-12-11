@@ -196,17 +196,19 @@ heroPower('paratonnerre', {
   pp: 'standing tall like a lightning rod, one arm raised to the sky, every lightning bolt drawn into his raised hand',
   n: 'Attire-foudre',
   bio: 'Gardien de nuit de la plus haute tour du quartier d’affaires, il a pris la foudre à la place des autres. Depuis, toute l’électricité du coin le cherche, et lui la laisse venir.',
-  txt: (k, t) => `Les tirs adverses le visent en premier.${t >= 1 ? ` Chaque tir subi : +${k(4)} Armure à votre chef${t >= 3 ? ' et à lui' : ''}.` : ''}${t >= 2 ? ` Renvoie ${k(5)} dégâts au tireur.` : ''}`,
-  up: ['Chaque tir subi arme votre chef', 'Renvoie des dégâts au tireur', 'Gagne lui aussi de l’Armure'],
+  txt: (k, t) => `Les attaques Foudre adverses le visent en premier. Chacune remplit votre Surcharge de ${t >= 3 ? 25 : 15} %${t >= 3 ? ` et il renvoie ${k(6)} dégâts` : ''}.${t >= 1 ? ' Moitié des dégâts Foudre.' : ''}${t >= 2 ? ' Vos attaques Foudre : +5 % de Surcharge.' : ''}`,
+  up: ['Mis à la terre : il ne prend que la moitié des dégâts Foudre', 'Chaque attaque Foudre de votre équipe remplit aussi votre Surcharge (+5 %)', 'Chaque éclair attiré : +25 % de Surcharge, et il le renvoie'],
   on: {
     rod: 1,
+    dtake: (x, m) => (m.t === 'foudre' && pwT(x) >= 1 ? 0.5 : 1),
     struck: (G, x, u, m) => {
-      if (m.k !== 'd') return;
-      const T = pwT(x);
-      if (T >= 1) G.ar(G.chef(x.own), G.sc(x, 4));
-      if (T >= 3 && alive(x)) G.ar(x, G.sc(x, 4));
-      if (T >= 2 && alive(u)) G.hurt(u, G.sc(x, 5), 'foudre');
+      if (m.t !== 'foudre') return;
+      const T = pwT(x), n = T >= 3 ? 25 : 15;
+      if (B.p[x.own].sg < SURGE_MAX) ev('txt', 'c' + x.own, `+${n} % Surcharge`, 'sup');
+      charge(x.own, n);
+      if (T >= 3 && alive(u)) G.hurt(u, G.sc(x, 6), 'foudre');
     },
+    allyMv: (G, x, u, m) => { if (m.t === 'foudre' && pwT(x) >= 2 && alive(x)) charge(x.own, 5); },
   },
 });
 heroPower('farceuse', {
@@ -253,7 +255,12 @@ heroPower('generatrice', {
     k: 's', tg: 'allyUnit', c: 1, ai: 'again',
     tf: (u, t) => t !== u && (t.att > 0 || (pwT(u) >= 3 && t.stun > 0)),
     fx: (G, u, t) => { const T = pwT(u); if (T >= 3) G.cleanse(t); t.att = Math.max(0, t.att - 1); ev('txt', t.uid, 'Rebranché !', 'buff'); if (T >= 1) G.up(t, 1); if (T >= 2) G.energy(u.own, 1); },
-    aiv: (G, u, t) => (t ? tval(t) * 0.5 + 4 : 0),
+    aiv: (G, u, t) => {   // ce que vaut la deuxième attaque de l'allié rebranché
+      if (!t) return 0;
+      let best = 0;
+      for (const mid of t.mv) { const m = MOVES[mid]; if (!m || m.k === 's' || mcost(t, m) > B.p[u.own].energy - 1) continue; for (const x of moveTargets(u.own, t, m)) best = Math.max(best, aiMoveScore(u.own, t, m, x)); }
+      return best * 0.9 + (pwT(u) >= 1 ? 4 : 0);
+    },
   },
 });
 heroPower('arcvolt', {
@@ -321,7 +328,7 @@ heroPower('magnetar', {
       if (T >= 2) G.near(t).forEach(n => desarme(n, G.sc(u, 2)));
       if (T >= 3) G.stun(t);
     },
-    aiv: (G, u, t) => (t ? Math.max(t.atq, t.tir) * 0.9 + (pwT(u) >= 1 ? t.ar * 0.6 : 0) : 0),
+    aiv: (G, u, t) => (t ? tval(t) * 0.6 + G.sc(u, 4) * 1.5 + (pwT(u) >= 1 ? t.ar * 0.6 : 0) + (pwT(u) >= 3 && !t.stun ? tval(t) * 0.5 : 0) : 0),
   },
 });
 heroPower('tonnerre', {
@@ -339,5 +346,301 @@ heroPower('tonnerre', {
       if (T >= 2) { const n = B.p[1 - i].board.filter(x => x.hp <= 0 && !x.gone).length; if (n) G.energy(i, n); }
     },
     aiv: (G, u) => G.allies(u.own).filter(a => a !== u && canAct(a)).length * 4,
+  },
+});
+
+/* ---------- La Garde d’Acier ----------
+   Ceux qui tiennent la ligne : ouvriers, gardiens, machines. Leurs pouvoirs protègent les autres (interposition, remparts,
+   porteur), réparent, forgent et encaissent. */
+heroPower('recrue', {
+  pp: 'young rookie in oversized dented armor taking a hit on his crossed forearms without stepping back, sparks bouncing off the steel',
+  n: 'Tête de mule',
+  bio: 'Théo s’est engagé dans la Garde le lendemain de l’Onde, avec une armure deux tailles trop grande. Il tombe souvent, mais il se relève toujours, et chaque coup le rend plus dur.',
+  txt: (k, t) => `Chaque attaque qu’il encaisse sans tomber : +${k(3)} Armure${t >= 1 ? ', +1 ATQ' : ''}.${t >= 2 ? ` Arrive avec ${k(8)} Armure.` : ''}${t >= 3 ? ` S’il tombe, ses voisins gagnent ${k(10)} Armure.` : ''}`,
+  up: ['Chaque coup encaissé lui donne aussi +1 ATQ', 'Arrive avec de l’Armure', 'S’il tombe, ses voisins gagnent de l’Armure'],
+  on: {
+    struck: (G, x) => { if (!alive(x)) return; G.ar(x, G.sc(x, 3)); if (pwT(x) >= 1) G.stat(x, 1, 0); },
+    enter: (G, u) => { if (pwT(u) >= 2) G.ar(u, G.sc(u, 8)); },
+    death: (G, u) => { if (pwT(u) >= 3) mates(u).forEach(o => G.ar(o, G.sc(u, 10))); },
+  },
+});
+heroPower('forgeron', {
+  pp: 'hammering a glowing weapon on an anvil, lightning crackling along her hammer, sparks flying everywhere',
+  n: 'Trempe',
+  bio: 'Forgeronne aux Halles de fer, elle battait le métal quand l’Onde a frappé son marteau. Depuis, ce qu’elle forge garde un peu de foudre : une arme trempée par elle frappe bien plus fort.',
+  txt: (k, t) => `Forge l’arme d’un allié (ou la sienne) : +${k(3)} ATQ et +${k(3)} TIR pour le combat${t >= 1 ? `, +${k(6)} Armure` : ''}.${t >= 2 ? ' Il devient Survolté (1 tour).' : ''}${t >= 3 ? ' Il gagne Double frappe.' : ''}`,
+  up: ['L’allié gagne aussi de l’Armure', 'L’allié devient Survolté', 'L’allié gagne Double frappe'],
+  act: {
+    k: 's', tg: 'allyUnit', c: 1,
+    fx: (G, u, t) => { const T = pwT(u), n = G.sc(u, 3); G.stat(t, n, n); if (T >= 1) G.ar(t, G.sc(u, 6)); if (T >= 2) G.up(t, 1); if (T >= 3) G.kw(t, 'd'); },
+    aiv: (G, u, t) => (t ? (canAct(t) ? 9 : 4) + G.sc(u, 3) * 0.8 + (pwT(u) >= 3 && !t.d ? 8 : 0) : 0),
+  },
+});
+heroPower('medic', {
+  pp: 'kneeling beside an injured hero, her glowing purple hands closing the wound, field medic bag at her side',
+  n: 'Triage',
+  bio: 'Urgentiste de nuit à l’hôpital central de Néo-Lutèce, elle a reçu l’Onde en pleine garde. Ses mains apaisent la douleur et remettent les têtes d’aplomb : elle suit la Garde sur chaque front.',
+  txt: (k, t) => `Fin de tour : soigne ${k(6)} PV à ${t >= 2 ? 'vos 2 héros les plus blessés' : 'votre héros le plus blessé'}${t >= 1 ? ' et lui retire ses statuts' : ''}.${t >= 3 ? ' Le soin en trop devient de l’Armure.' : ''}`,
+  up: ['Retire aussi les statuts', 'Soigne 2 héros', 'Le soin en trop devient de l’Armure'],
+  on: {
+    end: (G, u) => {
+      const T = pwT(u), h = G.sc(u, 6);
+      const l = G.allies(u.own).filter(x => x.hp < x.maxHp || (T >= 1 && (x.stun || NEG.some(s => x[s])))).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, T >= 2 ? 2 : 1);
+      l.forEach(x => { const miss = x.maxHp - x.hp; G.heal(x, h); if (T >= 1 && (x.stun || NEG.some(s => x[s]))) G.cleanse(x); if (T >= 3 && h > miss) G.ar(x, h - miss); });
+    },
+  },
+});
+heroPower('bonhomme', {
+  pp: 'cast-iron giant with a glowing furnace heart in his chest, steel plates thickening on his body, steam rising',
+  n: 'Cœur de fonte',
+  bio: 'Une statue de fonte du square des Forges, réveillée par l’Onde. Son cœur est un fourneau : plus le combat dure, plus il se blinde, et plus ses coups pèsent.',
+  txt: (k, t) => `Fin de tour : +${k(t >= 1 ? 6 : 4)} Armure. Ses coups ajoutent ${t >= 2 ? 'toute' : 'la moitié de'} son Armure aux dégâts${t >= 3 ? ' et Brisent la cible (1 tour)' : ''}.`,
+  up: ['Plus d’Armure à chaque fin de tour', 'Ajoute toute son Armure aux dégâts', 'Ses coups Brisent la cible'],
+  on: {
+    end: (G, u) => G.ar(u, G.sc(u, pwT(u) >= 1 ? 6 : 4)),
+    dadd: u => Math.round((u.ar || 0) * (pwT(u) >= 2 ? 1 : 0.5)),   // compté dans les dégâts du coup, avant la riposte
+    hit: (G, u, t) => { if (pwT(u) >= 3 && t && !t.isChef && alive(t)) G.weak(t, 1); },
+  },
+});
+heroPower('armurier', {
+  pp: 'handing a big shield and armor plates to an ally, racks of gear and weapons in the armory behind him',
+  n: 'Commande spéciale',
+  bio: 'Il tient l’armurerie de la Garde dans un ancien dépôt du métro. Il connaît chaque pièce par cœur et trouve toujours le bon équipement pour celui qui monte en première ligne.',
+  txt: (k, t) => `Équipe un allié : Garde et +${k(8)} Armure${t >= 1 ? ', Champ de force' : ''}${t >= 2 ? `, +${k(3)} ATQ` : ''}.${t >= 3 ? ' Équipe aussi votre héros le plus blessé.' : ''}`,
+  up: ['Ajoute un Champ de force', 'Ajoute de l’ATQ', 'Équipe un deuxième allié'],
+  act: {
+    k: 's', tg: 'allyUnit', c: 1,
+    fx: (G, u, t) => {
+      const T = pwT(u), eq = x => { G.kw(x, 'g'); G.ar(x, G.sc(u, 8)); if (T >= 1) G.kw(x, 's'); if (T >= 2) G.stat(x, G.sc(u, 3), 0); };
+      eq(t);
+      if (T >= 3) { const o = G.allies(u.own).filter(x => x !== t).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; if (o) eq(o); }
+    },
+    aiv: (G, u, t) => (t ? (t.g ? 2 : 6) + (pwT(u) >= 1 && !t.s ? 5 : 0) + (t.hp < t.maxHp * 0.6 ? 3 : 0) : 0),
+  },
+});
+heroPower('riveteuse', {
+  pp: 'firing a rivet gun with both hands, sleeves rolled up, red-hot rivets punching straight through a steel plate',
+  n: 'Perce-blindage',
+  bio: 'Ouvrière au chantier naval, manches relevées et pistolet à rivets au poing. L’Onde a rendu ses rivets brûlants : ils traversent les blindages comme du carton.',
+  txt: (k, t) => `Tir de rivets qui ignore l’Armure${t >= 1 ? ' et le Champ de force' : ''}.${t >= 2 ? ` La cible, clouée, perd ${k(3)} ATQ.` : ''}${t >= 3 ? ' Deux rivets par tir.' : ''}`,
+  up: ['Ignore aussi le Champ de force', 'La cible perd de l’ATQ', 'Tire deux rivets'],
+  act: {
+    k: 'd', c: 1, p: 8, pre: 1, hits: T => (T >= 3 ? 2 : 1),
+    fx: (G, u, x) => {   // l’Armure et le Champ de force sont mis de côté le temps du tir
+      if (x.isChef || x._ar !== undefined) return;
+      x._ar = x.ar || 0; x.ar = 0; x._s = pwT(u) >= 1 ? x.s || 0 : 0; if (x._s) x.s = 0;
+      if (x._ar || x._s) ev('txt', x.uid, 'Blindage percé', 'deb');
+    },
+    post: (G, u, t) => {
+      if (!t || t.isChef || t._ar === undefined) return;
+      t.ar += t._ar; if (t._s) t.s = 1; delete t._ar; delete t._s;
+      if (pwT(u) >= 2 && alive(t)) G.stat(t, -G.sc(u, 3), 0);
+    },
+    aiv: (G, u, t) => (t && !t.isChef ? (t.ar || 0) * 0.8 + (pwT(u) >= 1 && t.s ? 10 : 0) : 0),
+  },
+});
+heroPower('ferrailleur', {
+  pp: 'pulling scrap metal from a wreck, twisted pieces of metal flying toward him and snapping onto his body as armor',
+  n: 'Récup',
+  bio: 'Roi de la casse du port fluvial, il récupère tout. Depuis l’Onde, le métal des héros tombés vient se coller à lui : chaque K.O. sur le terrain le rend plus solide.',
+  txt: (k, t) => `Quand un héros tombe (ami ou ennemi) : +${k(4)} Armure, +1 ATQ${t >= 1 ? `, +${k(4)} PV` : ''}.${t >= 2 ? ` Votre chef : +${k(4)} Armure.` : ''}${t >= 3 ? ' +1 Énergie (1 fois par tour).' : ''}`,
+  up: ['Se soigne aussi', 'Votre chef gagne de l’Armure', '+1 Énergie, une fois par tour'],
+  on: {
+    anyDeath: (G, o) => {
+      const T = pwT(o);
+      ev('txt', o.uid, 'Récup !', 'buff'); G.ar(o, G.sc(o, 4)); G.stat(o, 1, 0);
+      if (T >= 1) G.heal(o, G.sc(o, 4));
+      if (T >= 2) G.ar(G.chef(o.own), G.sc(o, 4));
+      if (T >= 3 && B.turn === o.own && !o.pt) { o.pt = 1; G.energy(o.own, 1); }
+    },
+  },
+});
+heroPower('soudeuse', {
+  pp: 'welding visor down, welding a glowing seam on the armor of an ally, bright blue sparks raining down',
+  n: 'Point de soudure',
+  bio: 'Soudeuse sur les grands chantiers de la ville, elle répare les ponts comme les armures. Un point de soudure de sa part, et un héros repart comme neuf.',
+  txt: (k, t) => `Ressoude un allié : soigne ${k(10)} PV et +${k(6)} Armure${t >= 1 ? ', retire ses statuts' : ''}.${t >= 2 ? ' Ses voisins en reçoivent la moitié.' : ''}${t >= 3 ? ` +${k(10)} PV max.` : ''}`,
+  up: ['Retire aussi les statuts', 'Les voisins de l’allié en profitent', 'L’allié gagne des PV max'],
+  act: {
+    k: 's', tg: 'allyUnit', c: 1,
+    fx: (G, u, t) => {
+      const T = pwT(u), w = (x, f) => { G.heal(x, Math.round(G.sc(u, 10) * f)); G.ar(x, Math.round(G.sc(u, 6) * f)); };
+      if (T >= 1 && (t.stun || NEG.some(s => t[s]))) G.cleanse(t);
+      w(t, 1); if (T >= 2) G.near(t).forEach(n => w(n, 0.5)); if (T >= 3) G.hpmax(t, G.sc(u, 10));
+    },
+    aiv: (G, u, t) => (t ? Math.min(t.maxHp - t.hp, G.sc(u, 10)) * 0.8 + 3 + (pwT(u) >= 1 && (t.stun || NEG.some(s => t[s])) ? 6 : 0) : 0),
+  },
+});
+heroPower('bouclier', {
+  pp: 'raising a huge round steel shield to cover the heroes behind him, bullets and energy blasts bouncing off it',
+  n: 'Bouclier levé',
+  bio: 'Ancien policier anti-émeute devenu le rempart de la Garde. Son grand bouclier rond, chargé par l’Onde, ne laisse rien passer : derrière lui, ses compagnons ne craignent pas les tirs.',
+  txt: (k, t) => `Les tirs adverses ne peuvent pas viser ses voisins.${t >= 1 ? ' −25 % de dégâts à distance.' : ''}${t >= 2 ? ` Chaque tir subi : +${k(4)} Armure.` : ''}${t >= 3 ? ` Renvoie ${k(6)} dégâts au tireur.` : ''}`,
+  up: ['−25 % de dégâts à distance', 'Chaque tir lui donne de l’Armure', 'Renvoie des dégâts au tireur'],
+  on: {
+    cover: 1,
+    dtake: (x, m) => (m.k === 'd' && pwT(x) >= 1 ? 0.75 : 1),
+    struck: (G, x, u, m) => { if (m.k !== 'd') return; const T = pwT(x); if (T >= 2 && alive(x)) G.ar(x, G.sc(x, 4)); if (T >= 3 && alive(u)) G.hurt(u, G.sc(x, 6), 'acier'); },
+  },
+});
+heroPower('enclume', {
+  pp: 'dropping a giant anvil from above onto an enemy, pink neon glow, impact cracks spreading on the ground',
+  n: 'Chute d’enclume',
+  bio: 'Ancien catcheur des nuits du quartier Néon, il frappe comme une enclume qui tombe du dixième étage. Personne ne voit le coup venir : il arrive toujours d’en haut.',
+  txt: (k, t) => `Une enclume tombe sur n’importe quel héros adverse : il est Brisé (2 tours).${t >= 1 ? ' ×1,5 contre les Gardes.' : ''}${t >= 2 ? ' Voisins : moitié des dégâts.' : ''}${t >= 3 ? ' Cible Sonnée.' : ''}`,
+  up: ['×1,5 contre les Gardes', 'Les voisins prennent la moitié des dégâts', 'La cible est Sonnée'],
+  on: { dmul: (u, m, t) => (m.pw && pwT(u) >= 1 && t.g ? 1.5 : 1) },
+  act: {
+    k: 'd', c: 2, p: 11, leap: 1,
+    fx: (G, u, x, total) => {
+      if (x.isChef) return;
+      const T = pwT(u), nb = G.near(x);
+      if (alive(x)) G.weak(x, 2);
+      if (T >= 2 && total) nb.forEach(n => G.dmg(n, Math.max(1, Math.round(total / 2))));
+      if (T >= 3 && alive(x)) G.stun(x);
+    },
+    aiv: (G, u, t) => (t && !t.isChef ? (t.weak ? 0 : tval(t) * 0.35) + (pwT(u) >= 1 && t.g ? 5 : 0) + (pwT(u) >= 3 && !t.stun ? tval(t) * 0.5 : 0) : -5),
+  },
+});
+heroPower('coach', {
+  pp: 'shouting encouragement with a whistle and a clipboard, one arm pointing forward, heroes running past him onto the field',
+  n: 'Échauffement',
+  bio: 'Entraîneur du club de rugby du quartier, il a gardé son sifflet et sa voix de stade. Chaque nouveau qui entre sur le terrain repart gonflé à bloc.',
+  txt: (k, t) => `Vos héros qui arrivent gagnent +${k(2)} ATQ et +${k(2)} TIR${t >= 1 ? `, +${k(5)} Armure` : ''}.${t >= 2 ? ' Ceux de 3 Énergie ou moins ont Célérité.' : ''}${t >= 3 ? ' Ils sont Survoltés (1 tour).' : ''}`,
+  up: ['Ils arrivent aussi avec de l’Armure', 'Célérité pour les héros de 3 Énergie ou moins', 'Ils arrivent Survoltés'],
+  on: {
+    allyEnter: (G, o, u) => {
+      const T = pwT(o), n = G.sc(o, 2);
+      G.stat(u, n, n); if (T >= 1) G.ar(u, G.sc(o, 5)); if (T >= 2 && CARDS[u.id].cost <= 3) G.kw(u, 'c'); if (T >= 3) G.up(u, 1);
+    },
+  },
+});
+heroPower('sentinelle', {
+  pp: 'robot sentinel on guard, shoulder cannon locked on a target with a red targeting laser, scanning visor glowing',
+  n: 'Tir de veille',
+  bio: 'Robot de surveillance de la préfecture, reprogrammée par la Garde après l’Onde. Elle ne dort jamais : tout ennemi qui pose le pied sur le terrain se fait aligner.',
+  txt: (k, t) => `Quand un héros adverse arrive, elle lui tire dessus${t >= 3 ? ' deux fois' : ''} : ${k(t >= 2 ? 11 : 7)} dégâts Acier${t >= 1 ? ', il est Brisé (1 tour)' : ''}.`,
+  up: ['Le nouveau venu est Brisé', 'Plus de dégâts', 'Elle tire deux fois'],
+  on: {
+    foeEnter: (G, o, u) => {
+      const T = pwT(o);
+      if (o.stun || o.frz) return;   // Sonnée ou Gelée : elle ne voit rien venir
+      ev('txt', o.uid, 'Tir de veille !', 'buff');
+      for (let j = 0; j < (T >= 3 ? 2 : 1) && alive(u); j++) G.hurt(u, G.sc(o, T >= 2 ? 11 : 7), 'acier');
+      if (T >= 1 && alive(u)) G.weak(u, 1);
+    },
+  },
+});
+heroPower('commandant', {
+  pp: 'commanding officer raising a steel baton, heroes standing in formation behind him, banner of the steel guard',
+  n: 'En formation',
+  bio: 'Chef des opérations de la Garde d’Acier, il a organisé la défense de la ville pendant la nuit de l’Onde. Sous ses ordres, chaque héros frappe plus fort.',
+  txt: (k, t) => `Tant qu’il est en jeu, vos héros ont +${k(t >= 2 ? 5 : 3)} ATQ${t >= 1 ? ` et +${k(t >= 2 ? 5 : 3)} TIR` : ''}.${t >= 3 ? ` Les héros adverses ont −${k(3)} ATQ.` : ''}`,
+  up: ['Vos héros ont aussi +TIR', 'Bonus plus fort', 'Les héros adverses perdent de l’ATQ'],
+  on: {
+    aura: (key, lv) => { const T = ptier(lv), b = T >= 2 ? 5 : 3; return key === 'atq' ? b : key === 'tir' && T >= 1 ? b : key === 'fatq' && T >= 3 ? -3 : 0; },
+  },
+});
+heroPower('blindor', {
+  pp: 'armored robot with reactive armor plates bursting outward to stop an impact, chunks of metal flying',
+  n: 'Plaques réactives',
+  bio: 'Prototype de char humanoïde abandonné dans un hangar, réactivé par l’Onde. Ses plaques réactives explosent au contact : aucun coup ne passe vraiment.',
+  txt: (k, t) => `Une attaque ne peut pas lui retirer plus de ${k(t >= 2 ? 10 : 14)} PV.${t >= 1 ? ` Chaque attaque subie : +${k(4)} Armure.` : ''}${t >= 3 ? ` Fin de tour : se soigne de ${k(8)} PV.` : ''}`,
+  up: ['Chaque attaque lui donne de l’Armure', 'Plafond de dégâts plus bas', 'Se soigne à chaque fin de tour'],
+  on: {
+    dcap: t => G.sc(t, pwT(t) >= 2 ? 10 : 14),
+    struck: (G, x) => { if (pwT(x) >= 1 && alive(x)) G.ar(x, G.sc(x, 4)); },
+    end: (G, u) => { if (pwT(u) >= 3) G.heal(u, G.sc(u, 8)); },
+  },
+});
+heroPower('vaillant', {
+  pp: 'battered and down on one knee but rising again, cracked red and white armor, a glowing heart emblem blazing on the chest',
+  n: 'Jamais à terre',
+  bio: 'Il porte une armure rouge et blanche et un cœur qui refuse de s’arrêter. Il a tenu seul un pont pendant toute la nuit de l’Onde : à terre dix fois, debout onze.',
+  txt: (k, t) => `${t >= 3 ? 'Les deux premières fois' : 'La première fois'} qu’il devrait tomber, il reste debout à 1 PV avec ${k(10)} Armure.${t >= 1 ? ` Votre chef est soigné de ${k(15)} PV.` : ''}${t >= 2 ? ` Vos héros gagnent ${k(8)} Armure.` : ''}`,
+  up: ['Soigne aussi votre chef', 'Vos héros gagnent de l’Armure', 'Se relève deux fois'],
+  on: {
+    save: (G, u) => {
+      const T = pwT(u);
+      if ((u.pc || 0) >= (T >= 3 ? 2 : 1)) return false;
+      u.pc = (u.pc || 0) + 1; u.hp = 1; ev('txt', u.uid, 'Jamais à terre !', 'sup');
+      G.ar(u, G.sc(u, 10));
+      if (T >= 1) G.heal(G.chef(u.own), G.sc(u, 15));
+      if (T >= 2) others(G, u).forEach(m => G.ar(m, G.sc(u, 8)));
+      return true;
+    },
+  },
+});
+heroPower('titan', {
+  pp: 'chrome robot titan holding up a glowing hexagonal force field, pink neon reflections on the polished chrome',
+  n: 'Bouclier chromé',
+  bio: 'Robot de démonstration du grand salon Néon, gardé par la Garde après l’Onde. Son châssis chromé renvoie la lumière, et son champ de force hexagonal se recharge sans cesse.',
+  txt: (k, t) => `Fin de tour : récupère son Champ de force${t >= 1 ? '' : ' (un tour sur deux)'}${t >= 2 ? ', et en donne un à un voisin' : ''}.${t >= 3 ? ` Quand il bloque un coup, ses voisins gagnent ${k(8)} Armure.` : ''}`,
+  up: ['Récupère son Champ de force à chaque tour', 'Protège aussi un voisin', 'Chaque coup bloqué arme ses voisins'],
+  on: {
+    end: (G, u) => {
+      const T = pwT(u); u.pc = (u.pc || 0) + 1;
+      if (T >= 1 || u.pc % 2 === 0) { if (!u.s) G.kw(u, 's'); if (T >= 2) { const n = G.rnd(mates(u).filter(o => !o.s)); if (n) G.kw(n, 's'); } }
+    },
+    blocked: (G, t) => { if (pwT(t) >= 3) mates(t).forEach(o => G.ar(o, G.sc(t, 8))); },
+  },
+});
+heroPower('forteresse', {
+  pp: 'massive living fortress, stone and steel ramparts rising from his back, sheltering heroes behind his walls',
+  n: 'Remparts',
+  bio: 'Maçon pris dans l’effondrement d’un immeuble pendant l’Onde, il s’est relevé fait de pierre et d’acier. Ses voisins s’abritent derrière lui comme derrière un mur d’enceinte.',
+  txt: (k, t) => `Ses voisins subissent ${t >= 3 ? 50 : t >= 1 ? 35 : 25} % de dégâts en moins.${t >= 2 ? ` Fin de tour : ses voisins gagnent ${k(5)} Armure.` : ''}`,
+  up: ['35 % de dégâts en moins', 'Ses voisins gagnent de l’Armure', '50 % de dégâts en moins'],
+  on: {
+    guardOf: o => 1 - (pwT(o) >= 3 ? 0.5 : pwT(o) >= 1 ? 0.35 : 0.25),
+    end: (G, u) => { if (pwT(u) >= 2) mates(u).forEach(o => G.ar(o, G.sc(u, 5))); },
+  },
+});
+heroPower('bastion', {
+  pp: 'armored hero charging head down like a battering ram, steel ram horns on his helmet, dust and debris trailing behind',
+  n: 'Bélier',
+  bio: 'Ancien pilier de mêlée du rugby, transformé en char vivant par l’Onde. Il fonce tête baissée comme un bélier blindé : là où il passe, les lignes adverses s’ouvrent.',
+  txt: (k, t) => `Fonce sur n’importe quel héros adverse, Garde ou pas, et le repousse.${t >= 1 ? ' Sans riposte.' : ''}${t >= 2 ? ' La cible est Sonnée.' : ''}${t >= 3 ? ' Ses voisins prennent la moitié.' : ''}`,
+  up: ['Ne subit pas de riposte', 'La cible est Sonnée', 'Les voisins prennent la moitié des dégâts'],
+  act: {
+    k: 'm', c: 2, p: 12, leap: 1, norip: u => pwT(u) >= 1,
+    fx: (G, u, x, total) => {
+      if (x.isChef) return;
+      const T = pwT(u);
+      if (T >= 2 && alive(x)) G.stun(x);
+      if (T >= 3 && total) G.near(x).forEach(n => G.dmg(n, Math.max(1, Math.round(total / 2))));
+    },
+    aiv: (G, u, t) => (t && !t.isChef ? tval(t) * 0.3 + (pwT(u) >= 2 && !t.stun ? tval(t) * 0.5 : 0) : -5),
+  },
+});
+heroPower('atlas', {
+  pp: 'holding a huge steel globe on his shoulders, muscles straining, the heroes below sheltered in his shadow',
+  n: 'Porter le monde',
+  bio: 'Le plus fort de la Garde : pendant l’Onde, il a retenu à bout de bras la tour qui s’effondrait. Depuis, il porte tout, et les coups destinés à ses amis passent d’abord par lui.',
+  txt: (k, t) => `Il prend sur lui ${t >= 3 ? 60 : 40} % des dégâts subis par vos autres héros${t >= 2 ? ' et votre chef' : ''}.${t >= 1 ? ` Arrive avec ${k(15)} Armure.` : ''}`,
+  up: ['Arrive avec de l’Armure', 'Protège aussi votre chef', 'Prend 60 % des dégâts'],
+  on: {
+    share: (a, t) => (t.isChef ? (pwT(a) >= 2 ? 0.4 : 0) : pwT(a) >= 3 ? 0.6 : 0.4),
+    enter: (G, u) => { if (pwT(u) >= 1) G.ar(u, G.sc(u, 15)); },
+  },
+});
+heroPower('airain', {
+  pp: 'bronze colossus turning into a living statue, metal skin glowing, cracks of golden light running across the bronze',
+  n: 'Statue d’airain', pcl: () => 'Invulnérable',
+  bio: 'Le géant de bronze qui gardait l’entrée du port, réveillé par l’Onde. Quand il le veut, il redevient statue : plus rien ne l’entame, puis il reprend chair d’un coup.',
+  txt: (k, t) => `Devient statue jusqu’à votre prochain tour : invulnérable.${t >= 1 ? ` Vos héros : +${k(6)} Armure.` : ''}${t >= 2 ? ` Se soigne de ${k(15)}.` : ''}${t >= 3 ? ` Puis frappe tous les héros adverses (${k(12)}).` : ''}`,
+  up: ['Vos autres héros gagnent de l’Armure', 'Il se soigne', 'En reprenant chair, il frappe tous les héros adverses'],
+  on: {
+    inv: u => (u.pc || 0) > 0,
+    start: (G, u) => {
+      if (!u.pc) return;
+      u.pc = 0; ev('txt', u.uid, 'Reprend chair', 'buff');
+      if (pwT(u) >= 3) G.foes(u.own).forEach(f => G.hurt(f, G.sc(u, 12), 'acier'));
+    },
+  },
+  act: {
+    k: 's', tg: 'none', c: 2, ok: (G, u) => !u.pc, no: 'Déjà en statue',
+    fx: (G, u) => { const T = pwT(u); u.pc = 1; ev('txt', u.uid, 'Statue d’airain !', 'blk'); if (T >= 1) others(G, u).forEach(m => G.ar(m, G.sc(u, 6))); if (T >= 2) G.heal(u, G.sc(u, 15)); },
+    aiv: (G, u) => { const f = G.foes(u.own).length; return f ? 4 + f * 3 + (u.hp < u.maxHp * 0.5 ? 10 : 0) + (pwT(u) >= 3 ? f * 4 : 0) : -5; },
   },
 });

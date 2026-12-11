@@ -25,7 +25,7 @@ const todayKey = () => new Date().toISOString().slice(0, 10);
 
 /* ---------- Implants : bonus permanents pour la run, cumulables ---------- */
 const IMPLANTS = {
-  reacteur: { n: 'Réacteur de poche', icon: 'bolt', d: 'Ton Énergie maximale commence à +1.', start: (G, i) => { B.p[i].emax = Math.min(E_CAP - 1, B.p[i].emax + 1); } },
+  reacteur: { n: 'Réacteur de poche', icon: 'bolt', d: 'Ton Énergie maximale gagne +1 dès ton premier tour.', turn: (G, i) => { const s = B.p[i]; if (B.round === 1 && s.emax < E_CAP) { s.emax++; G.energy(i, 1); } } },   // au 1er tour : l'Énergie de départ de la grille ne l'efface plus
   batterie: { n: 'Batterie d’Onde', icon: 'hex', d: 'Ta Surcharge commence chaque combat à 50 %.', start: (G, i) => { B.p[i].sg = Math.max(B.p[i].sg, 50); } },
   turbo: { n: 'Turbo', icon: 'speed', d: 'Tes héros de 3 Énergie ou moins arrivent avec Célérité.', enter: (G, i, k, u) => { if (CARDS[u.id].cost <= 3) G.kw(u, 'c'); } },
   blindage: { n: 'Plaques de blindage', icon: 'wall', d: 'Tes héros arrivent avec 8 Armure.', enter: (G, i, k, u) => G.ar(u, k(8)) },

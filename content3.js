@@ -66,7 +66,7 @@ const FBONUS = {
   foudre: { n: 'Survoltage', d: 'Tes héros arrivent avec +2 TIR.', enter: (G, i, k, u) => G.stat(u, 0, 2) },
   acier: { n: 'Blindage', d: 'Tes héros arrivent avec 6 Armure.', enter: (G, i, k, u) => G.ar(u, k(6)) },
   psy: { n: 'Prescience', d: 'Tu commences avec une carte de plus en main.', start: (G, i) => G.draw(i, 1) },
-  neon: { n: 'Pot-de-vin', d: '+1 Énergie à ton premier tour.', start: (G, i) => { B.p[i].bonus = Math.min(2, B.p[i].bonus + 1); } },
+  neon: { n: 'Pot-de-vin', d: '+1 Énergie à ton premier tour.', turn: (G, i) => { if (B.round === 1) G.energy(i, 1); } },   // marche aussi pour le second joueur (son bonus était déjà au plafond)
   brasier: { n: 'Rage', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2, 0) },
   givre: { n: 'Permafrost', d: 'Ton chef commence avec +15 PV.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(15); c.hp += k(15); } },
   meute: { n: 'Instinct de meute', d: 'Tes héros arrivent avec +1 ATQ et +1 TIR.', enter: (G, i, k, u) => G.stat(u, 1, 1) },

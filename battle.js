@@ -158,7 +158,7 @@ function statusText(u) {
   for (const k of 'gcds') if (u[k]) out.push(KW[k][0]);
   for (const k of ['stun', 'tor', 'weak', 'up', 'brn', 'frz']) if (u[k]) out.push(STATUS[k][0] + (k === 'tor' || k === 'brn' ? ' ' + u[k] : ''));
   if (u.ar) out.push('Armure ' + u.ar);
-  if (u.pc && CARDS[u.id].pcl) out.push(CARDS[u.id].pcl + ' ' + u.pc);   // compteur du pouvoir (Charges, tours d'Orage)
+  { const pl = CARDS[u.id].pcl; if (u.pc && pl) out.push(typeof pl === 'function' ? pl(u) : pl + ' ' + u.pc); }   // compteur du pouvoir (Charges, tours d'Orage)
   if (u.mute) out.push(CARDS[u.id].pwn ? 'Pouvoir annulé' : 'Talent annulé');
   if (u.sick && !u.stun && !u.c) out.push('Arrive tout juste : attaque au prochain tour');
   return out.join(' · ');

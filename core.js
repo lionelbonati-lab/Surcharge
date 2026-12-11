@@ -185,7 +185,7 @@ function auraSum(u, key) {
   for (const s of [0, 1]) {
     const best = {};
     for (const m of B.p[s].board) for (const id of aurasOf(m)) best[id] = Math.max(best[id] || 0, m.lv);
-    for (const id in best) { const v = CARDS[id].aura[s === u.own ? key : 'f' + key]; if (v) n += Math.round(v * lvm(best[id])); }
+    for (const id in best) { const au = CARDS[id].aura, kk = s === u.own ? key : 'f' + key, v = typeof au === 'function' ? au(kk, best[id]) : au[kk];   /* aura en fonction : selon le palier du pouvoir */ if (v) n += Math.round(v * lvm(best[id])); }
   }
   return n;
 }
@@ -224,10 +224,16 @@ const G = {
     if (!t || n <= 0 || B.over) return 0;
     if (!t.isChef) {
       if (!alive(t)) return 0;
+      const tc = CARDS[t.id];
+      if (tc.inv && !t.mute && tc.inv(t)) { ev('txt', t.uid, 'Invulnérable !', 'blk'); return 0; }   // Statue d’airain
       if (B.zc && B.zc.fall && B.zc.i !== t.own) n = Math.max(1, Math.round(n * fallK(gdist(t, B.zc))));   // objet lancé : moins fort loin de l'impact
-      if (t.s) { t.s = 0; ev('txt', t.uid, 'Bloqué !', 'blk'); return 0; }
+      if (t.s) { t.s = 0; ev('txt', t.uid, 'Bloqué !', 'blk'); if (tc.blocked && !t.mute) tc.blocked(G, t); return 0; }
     }
-    let d = n;
+    /* Porteur (Atlas) : un allié en jeu prend sur lui une part des dégâts. */
+    const at = B.shr ? null : B.p[t.own].board.find(o => o !== t && alive(o) && !o.mute && CARDS[o.id].share);
+    const sh = at ? Math.round(n * CARDS[at.id].share(at, t)) : 0;
+    if (sh > 0) { B.shr = 1; ev('txt', at.uid, 'Je porte !', 'blk'); G.dmg(at, sh); B.shr = 0; if (n - sh <= 0) return n; }
+    let d = n - sh;
     if (t.ar > 0) { const a = Math.min(t.ar, d); t.ar -= a; d -= a; if (!d) ev('txt', t.uid, 'Armure −' + a, 'blk'); }
     if (d > 0) { t.hp -= d; ev('dmg', t.uid, d); }
     if (B.ms) misDmg(B.turn, t, n);
@@ -330,7 +336,8 @@ const G = {
 let LIMBO = {};
 function sweep() {
   for (let guard = 0; guard < 40; guard++) {
-    const dead = B.p[0].board.concat(B.p[1].board).filter(u => u.hp <= 0);
+    const saved = u => { const c = CARDS[u.id]; return !!(c.save && !u.mute && c.save(G, u)); };   // Jamais à terre : il reste debout
+    const dead = B.p[0].board.concat(B.p[1].board).filter(u => u.hp <= 0 && !saved(u));
     if (!dead.length) break;
     dead.forEach(u => { u.gone = 1; LIMBO[u.uid] = u; });
     B.p.forEach(s => { s.board = s.board.filter(u => !u.gone); });
@@ -340,6 +347,7 @@ function sweep() {
       const c = CARDS[u.id];
       if (c.death && !u.mute) c.death(G, u);
       for (const m of G.allies(u.own)) { const mc = CARDS[m.id]; if (mc.mate && !m.mute) mc.mate(G, m); }
+      for (const m of G.all()) { const mc = CARDS[m.id]; if (mc.anyDeath && !m.mute) mc.anyDeath(G, m, u); }   // tout K.O., ami ou ennemi (Ferrailleur)
     }
   }
   const hd = s => !!s.hos && s.hos.hp <= 0 && !s.hos.gone;   // Otage : il tombe, son camp perd
@@ -394,6 +402,11 @@ function playCard(i, hi, tuid, cell) {
     s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
     if (c.enter && (!c.target || t)) c.enter(G, u, t);
+    for (const o of G.all()) {   // pouvoirs qui réagissent à une arrivée : d'un allié (le Coach), d'un ennemi (Sentinelle)
+      if (o === u || o.mute || !alive(u)) continue;
+      const oc = CARDS[o.id];
+      if (o.own === i && oc.allyEnter) oc.allyEnter(G, o, u); else if (o.own !== i && oc.foeEnter) oc.foeEnter(G, o, u);
+    }
   } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), fall: !!FALL[id], ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; if (B.zc) ev('zc', i, B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).map(x => [x.uid, gdist(x, B.zc)]));   // onde de l'objet lancé
     try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
   sweep();
@@ -405,7 +418,7 @@ const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                  
 /* Pouvoirs des héros : coups multiples selon le palier, attaque de tout le terrain (all : 1 les héros, 2 avec le chef),
    bond par-dessus les lignes (leap), pas de riposte (norip). */
 const mhits = (u, m) => (typeof m.hits === 'function' ? m.hits(ptier(u.lv)) : m.hits || 1);
-const leaps = (u, m) => m.k === 'm' && !!(m.leap || (CARDS[u.id].leap && !u.mute));
+const leaps = (u, m) => m.k !== 's' && !!((m.k === 'm' || m.k === 'd') && m.leap || (m.k === 'm' && CARDS[u.id].leap && !u.mute));   // bond (mêlée) ou tir qui tombe du ciel : n'importe quel héros adverse
 const noRip = (u, m) => { const f = m.norip || (!u.mute && CARDS[u.id].norip); return !!(f && (typeof f === 'function' ? f(u) : f)); };
 const allOf = (u, m) => (typeof m.all === 'function' ? m.all(u) : m.all || 0);
 function hitList(i, u, m, t) {
@@ -500,11 +513,14 @@ function chargeTo(u, t) {
 }
 function moveDmg(u, m, t) {
   let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
+  const da = CARDS[u.id].dadd; if (da && !u.mute) d += da(u, m, t);   // dégâts ajoutés par le pouvoir (Cœur de fonte : l’Armure)
   d *= gridMul(u, m, t);
   if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
   if (u.up) d *= 1.3;
   if (u.weak) d *= BRISE_OUT;
-  if (t && !t.isChef) { d *= typeMult(m.t, utype(t)); if (t.weak) d *= BRISE_IN; const dm = CARDS[u.id].dmul; if (dm && !u.mute) d *= dm(u, m, t); }
+  if (t && !t.isChef) { d *= typeMult(m.t, utype(t)); if (t.weak) d *= BRISE_IN; const dm = CARDS[u.id].dmul; if (dm && !u.mute) d *= dm(u, m, t); const tk = CARDS[t.id] && CARDS[t.id].dtake; if (tk && !t.mute) d *= tk(t, m, u);
+    for (const o of mates(t)) { const oc = CARDS[o.id]; if (oc.guardOf && !o.mute) d *= oc.guardOf(o, t, m, u); }   // Remparts : un voisin protège
+    const cp = CARDS[t.id] && CARDS[t.id].dcap; if (cp && !t.mute) d = Math.min(d, cp(t)); }   // plafond de dégâts par coup (Blindor)   // dtake : pouvoir du défenseur (mis à la terre…)
   return Math.max(1, Math.round(d));
 }
 /* Face-à-face : chaque héros a en face de lui le héros adverse de la même place (ou le dernier, si l'adversaire en a moins). */
@@ -522,14 +538,16 @@ function moveTargets0(i, u, m) {
   const op = G.foes(i);
   if (!op.length) return [G.chef(1 - i)];          // le chef n'est exposé que si son terrain est vide
   if (leaps(u, m)) return op;                      // bond : n'importe quel héros adverse, Garde comprise
-  const rodOf = a => { const r = a.filter(x => CARDS[x.id] && CARDS[x.id].rod && !x.mute); return r.length ? r : a; };   // Attire-foudre : les tirs le visent d'abord
+  const rodOf = a => { if (m.t !== 'foudre') return a; const r = a.filter(x => CARDS[x.id] && CARDS[x.id].rod && !x.mute); return r.length ? r : a; };   // Attire-foudre : les attaques Foudre le visent d'abord
+  const coverOf = a => { const cv = a.filter(x => CARDS[x.id] && CARDS[x.id].cover && !x.mute); if (!cv.length) return a; const r = a.filter(x => cv.includes(x) || !cv.some(c => gdist(c, x) === 1)); return r.length ? r : a; };   // Bouclier levé : les tirs ne passent pas sur ses voisins
   if (m.k === 'm' && B.grid) {   // grille : mêlée au contact (héros exposé de la colonne d'en face ou voisine) ; une charge va chercher n'importe quel exposé. La Garde d'abord.
-    const ex = op.filter(gExposed), near = ex.filter(t => nearCol(t, u)), r = isCharge(m) && !near.length ? ex : near, g = r.filter(x => x.g);
+    const ex = op.filter(gExposed), near = ex.filter(t => nearCol(t, u)), r = isCharge(m) && !near.length ? ex : near, g = r.filter(x => x.g), rd = rodOf(r);
+    if (rd !== r) return rd.concat(breach(u) ? [G.chef(1 - i)] : []);   // la foudre va au paratonnerre s'il est à portée
     return (g.length ? g : r).concat(breach(u) ? [G.chef(1 - i)] : []);
   }
-  if (isThrow(m) && B.grid) return rodOf(op.filter(t => reachD(u, t) <= 2 && ldiff(u, t) <= 4));   // jet : 2 cases
+  if (isThrow(m) && B.grid) return coverOf(rodOf(op.filter(t => reachD(u, t) <= 2 && ldiff(u, t) <= 4)));   // jet : 2 cases
   if (m.k === 'm') { const g = op.filter(x => x.g); if (g.length) return g; const f = facing(u); return f ? [f] : op; }   // mêlée : la Garde d'abord, sinon le héros d'en face
-  return m.aoe ? op : rodOf(op);
+  return m.aoe ? op : coverOf(rodOf(op));
 }
 function moveWhyNot(i, u, m) {
   if (B.over) return 'Le combat est terminé';
@@ -552,6 +570,7 @@ function useMove(i, uid, mid, tuid) {
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
   if (B.plan) return planMove(i, u, m, t);
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
+  G.allies(i).forEach(x => { const xc = CARDS[x.id]; if (xc && xc.allyMv && !x.mute) xc.allyMv(G, x, u, m); });   // pouvoirs qui réagissent aux attaques de l'équipe
   if (isCharge(m)) chargeTo(u, t);
   const zl = hitList(i, u, m, t);
   B.fc = B.grid && FALL[mid] && t && !t.isChef ? { x: t.x, y: t.y } : null;   // explosion : épicentre pour l'atténuation
@@ -679,6 +698,7 @@ function startTurn(i) {
   ev('turn', i);
   G.draw(i, 1);
   hooks(i, 'turn');
+  s.board.filter(alive).forEach(u => { const c = CARDS[u.id]; if (c.start && !u.mute) c.start(G, u); });   // pouvoirs de début de tour (Statue d’airain qui reprend chair)
   if (B.round >= SUDDEN) { const n = kOf(s.lv)(6 * (B.round - SUDDEN + 1)); ev('txt', 'c' + i, 'Mort subite !', 'deb'); s.chef.hp -= n; ev('dmg', 'c' + i, n); }
   sweep();
 }
