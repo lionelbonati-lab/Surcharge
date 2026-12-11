@@ -32,11 +32,11 @@ hero('phenix', 'Phénix', 'brasier', 'L', 7, 70, 15, 12, 'C', 'givre', { w: 50, 
 hero('sentinellegel', 'Sentinelle du Gel', 'givre', 'C', 2, 40, 6, 6, 'G', 'brasier', { w: 50, c: '#bfefff', hood: '#2196e8', skin: '#e9c3a5', eye: '#2196e8', emblem: 'snow', ec: '#2196e8' },
   'Entrée : gèle un héros adverse (1 tour).', { kw: 'g', target: 'foeUnit', ai: 'frz', enter: (G, u, t) => G.frz(t, 1) });
 hero('reineglace', 'Reine des Glaces', 'givre', 'E', 6, 70, 9, 14, 'S', 'brasier', { c: '#e9f7ff', cape: '#5ad1ff', hair: '#ffffff', skin: '#d9e3ea', eye: '#2196e8', emblem: 'snow', ec: '#5ad1ff', crown: '#bfefff', hs: 'long' },
-  k => `${PASSIF}les héros adverses ont −${k(2)} ATQ et −${k(2)} TIR. Entrée : gèle tous les héros adverses.`, { aura: { fatq: -2, ftir: -2 }, enter: (G, u) => G.foes(u.own).forEach(f => G.frz(f, 1)) });
+  k => `${PASSIF}les héros adverses ont −${k(2)} ATQ. Entrée : gèle tous les héros adverses.`, { aura: { fatq: -2 }, enter: (G, u) => G.foes(u.own).forEach(f => G.frz(f, 1)) });
 // La Meute Sauvage
 hero('hyene', 'Hyène Rieuse', 'meute', 'C', 1, 22, 8, 3, 'C', 'psy', { k: 'beast', c: '#c9a46a', c2: '#5a3a22', eye: '#ff5a36' }, '', { kw: 'c', ty: 'neutre' });
 hero('mammouth', 'Mammouth Laineux', 'meute', 'E', 6, 96, 13, 4, 'G', 'brasier', { k: 'beast', c: '#6b4a2b', c2: '#e9e2cf', eye: '#5ad1ff' },
-  k => `Quand un allié tombe : gagne +${k(3)} ATQ et ${k(5)} Armure.`, { kw: 'g', ty: 'givre', mate: (G, m) => { G.stat(m, G.sc(m, 3), 0); G.ar(m, G.sc(m, 5)); } });
+  k => `Quand un allié tombe : gagne +${k(3)} ATQ et ${k(5)} Armure.`, { kw: 'g', ty: 'givre', mate: (G, m) => { G.stat(m, G.sc(m, 3)); G.ar(m, G.sc(m, 5)); } });
 // L'Ordre de l’Aube
 hero('ange', 'Ange Gardien', 'celeste', 'C', 2, 34, 5, 8, 'S', 'psy', { c: '#ffffff', hair: '#ffd21f', skin: '#e9c3a5', eye: '#2196e8', emblem: 'shield', ec: '#7fd6ff', cape: '#7fd6ff' },
   'Entrée : un héros allié gagne Champ de force.', { ty: 'acier', target: 'allyUnit', ai: 'shield', enter: (G, u, t) => G.kw(t, 's') });
@@ -51,7 +51,7 @@ obj('cauchemareveille', 'Cauchemar Éveillé', 'psy', 'R', 3, 'skull', k => `Inf
 obj('surtension', 'Surtension', 'neon', 'C', 1, 'bolt', () => 'Un héros allié devient Survolté (2 tours).', (G, k, t) => G.up(t, 2), { target: 'allyUnit', ai: 'up' });
 obj('napalm', 'Napalm', 'brasier', 'R', 3, 'flame', k => `Inflige ${k(5)} Brûlure à tous les héros adverses.`, (G, k, t, i) => G.foes(i).forEach(f => G.brn(f, k(5))), { aiok: many(2) });
 obj('blizzard', 'Blizzard', 'givre', 'E', 5, 'snow', k => `Gèle tous les héros adverses et leur inflige ${k(6)} dégâts Givre.`, (G, k, t, i) => G.foes(i).forEach(f => { G.hurt(f, k(6), 'givre'); G.frz(f, 1); }), { aiok: many(2) });
-obj('hurlelune', 'Hurlement Lunaire', 'meute', 'C', 2, 'wave', k => `Vos héros gagnent +${k(2)} ATQ.`, (G, k, t, i) => G.allies(i).forEach(u => G.stat(u, k(2), 0)), { ex: 1, aiok: (G, i) => G.allies(i).length >= 2 });
+obj('hurlelune', 'Hurlement Lunaire', 'meute', 'C', 2, 'wave', k => `Vos héros gagnent +${k(2)} ATQ.`, (G, k, t, i) => G.allies(i).forEach(u => G.stat(u, k(2))), { ex: 1, aiok: (G, i) => G.allies(i).length >= 2 });
 obj('aube', 'Lumière de l’Aube', 'celeste', 'R', 3, 'plus', k => `Soigne ${k(10)} PV à vos héros et retire leurs effets négatifs.`, (G, k, t, i) => G.allies(i).forEach(u => { G.cleanse(u); G.heal(u, k(10)); }), { ex: 1, aiok: (G, i) => G.allies(i).length >= 2 });
 
 /* ---------- Chapitres 16 et 17 : les Échos ---------- */

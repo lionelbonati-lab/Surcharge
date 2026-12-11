@@ -7,24 +7,24 @@ G.again = t => { if (!unitOk(t)) return; t.att = 0; ev('txt', t.uid, 'Encore !',
 
 /* ---------- Attaques Brasier (b) et Givre (g) ---------- */
 const ECL = 'Éclats : ses voisins subissent la moitié des dégâts.';
-mv('b0', 'Poing Ardent', 'brasier', 'm', 0, 8);
-mv('b1', 'Flammèche', 'brasier', 'd', 0, 6);
+mv('b0', 'Poing Ardent', 'brasier', 'm', 0, 8, { cat: 'p' });
+mv('b1', 'Flammèche', 'brasier', 'd', 0, 6, { cat: 's' });
 mv('b2', 'Combustion', 'brasier', 's', 1, 0, { tg: 'foeUnit', ai: 'brn', txt: k => `Applique ${k(9)} Brûlure à un héros adverse.`, fx: (G, u, t) => G.brn(t, G.sc(u, 9)) });
-mv('b3', 'Coup de Tison', 'brasier', 'm', 1, 11, { txt: k => `Applique ${k(4)} Brûlure.`, fx: (G, u, t) => G.brn(t, G.sc(u, 4)) });
-mv('b4', 'Boule de Feu', 'brasier', 'd', 1, 9, { spl: 0.5, txt: ECL });
+mv('b3', 'Coup de Tison', 'brasier', 'm', 1, 11, { cat: 'p', txt: k => `Applique ${k(4)} Brûlure.`, fx: (G, u, t) => G.brn(t, G.sc(u, 4)) });
+mv('b4', 'Boule de Feu', 'brasier', 'd', 1, 9, { cat: 's', spl: 0.5, txt: ECL });
 mv('b5', 'Mur de Flammes', 'brasier', 's', 2, 0, { tg: 'none', ai: 'brnall', txt: k => `Applique ${k(5)} Brûlure à tous les héros adverses.`, fx: (G, u) => G.foes(u.own).forEach(f => G.brn(f, G.sc(u, 5))) });
-mv('b6', 'Napalm', 'brasier', 'd', 2, 7, { aoe: 1, txt: k => `Zone : touche tous les héros adverses et leur applique ${k(3)} Brûlure.`, fx: (G, u, t) => G.brn(t, G.sc(u, 3)) });
-mv('b7', 'Explosion', 'brasier', 'm', 2, 15, { spl: 0.5, txt: ECL });
-mv('b8', 'Éruption', 'brasier', 'd', 3, 12, { aoe: 2, txt: 'Zone totale : touche tous les ennemis, chef compris.' });
-mv('g0', 'Coup de Glace', 'givre', 'm', 0, 8);
-mv('g1', 'Grêlon', 'givre', 'd', 0, 6);
+mv('b6', 'Napalm', 'brasier', 'd', 2, 7, { cat: 's', aoe: 1, txt: k => `Zone : touche tous les héros adverses et leur applique ${k(3)} Brûlure.`, fx: (G, u, t) => G.brn(t, G.sc(u, 3)) });
+mv('b7', 'Explosion', 'brasier', 'm', 2, 15, { cat: 's', spl: 0.5, txt: ECL });
+mv('b8', 'Éruption', 'brasier', 'd', 3, 12, { cat: 's', aoe: 2, txt: 'Zone totale : touche tous les ennemis, chef compris.' });
+mv('g0', 'Coup de Glace', 'givre', 'm', 0, 8, { cat: 'p' });
+mv('g1', 'Grêlon', 'givre', 'd', 0, 6, { cat: 'p' });
 mv('g2', 'Gel', 'givre', 's', 1, 0, { tg: 'foeUnit', ai: 'frz', txt: 'Gèle un héros adverse (2 tours).', fx: (G, u, t) => G.frz(t, 2) });
-mv('g3', 'Poing de Givre', 'givre', 'm', 1, 12, { txt: 'Gèle la cible (1 tour).', fx: (G, u, t) => G.frz(t, 1) });
-mv('g4', 'Éclat de Glace', 'givre', 'd', 1, 11);
+mv('g3', 'Poing de Givre', 'givre', 'm', 1, 12, { cat: 'p', txt: 'Gèle la cible (1 tour).', fx: (G, u, t) => G.frz(t, 1) });
+mv('g4', 'Éclat de Glace', 'givre', 'd', 1, 11, { cat: 'p' });
 mv('g5', 'Bouclier de Glace', 'givre', 's', 2, 0, { tg: 'allyUnit', ai: 'shield', txt: 'Un héros allié gagne Champ de force.', fx: (G, u, t) => G.kw(t, 's') });
-mv('g6', 'Blizzard', 'givre', 'd', 2, 7, { aoe: 1, txt: 'Zone : touche tous les héros adverses et les Gèle (1 tour).', fx: (G, u, t) => G.frz(t, 1) });
-mv('g7', 'Avalanche', 'givre', 'm', 2, 14, { spl: 0.5, txt: ECL });
-mv('g8', 'Zéro Absolu', 'givre', 'd', 3, 20, { txt: 'Gèle la cible (2 tours) et la Sonne.', fx: (G, u, t) => { G.frz(t, 2); G.stun(t); } });
+mv('g6', 'Blizzard', 'givre', 'd', 2, 7, { cat: 's', aoe: 1, txt: 'Zone : touche tous les héros adverses et les Gèle (1 tour).', fx: (G, u, t) => G.frz(t, 1) });
+mv('g7', 'Avalanche', 'givre', 'm', 2, 14, { cat: 'p', spl: 0.5, txt: ECL });
+mv('g8', 'Zéro Absolu', 'givre', 'd', 3, 20, { cat: 's', txt: 'Gèle la cible (2 tours) et la Sonne.', fx: (G, u, t) => { G.frz(t, 2); G.stun(t); } });
 
 /* ---------- Pouvoirs des nouveaux chefs ---------- */
 POWERS.incendie = { n: 'Incendie', icon: 'flame', ok: (G, i) => G.foes(i).length > 0, text: (l, k) => `Inflige ${k(1 + 2 * l)} dégâts Brasier à tous les héros adverses et leur applique ${k(1 + l)} Brûlure.`, use: (G, i, t, l, k) => G.foes(i).forEach(u => { G.hurt(u, k(1 + 2 * l), 'brasier'); G.brn(u, k(1 + l)); }) };

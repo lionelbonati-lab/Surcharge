@@ -7,7 +7,7 @@
    3. les héros agissent (déplacement, attaque) dans l'ordre de leur Vitesse, la plus haute d'abord.
    Une action dont l'auteur ou la cible a disparu entre-temps est perdue, et son Énergie aussi. */
 
-/* Vitesse de chaque héros, de 1 (très lent) à 10 (très rapide). Survolté : +2. Gelé : −2.
+/* Vitesse de chaque héros, de 1 (très lent) à 10 (très rapide). Survolté : +2. Gelé : −2. En combat, avec l'équipement, de 1 à 12 (spdOf).
    Proposition de départ (rôle, type, Célérité, poids), puis réglée sur 2 800 combats simulés : Psy +2, Néon +1, Meute +1, Foudre −1, Aube −2. */
 const SPEED_BY = {
   9: 'insomnie pyro guirlande glitch faucon coureuse firmament',
@@ -23,7 +23,7 @@ const SPEED_BY = {
 const SPEED = {};
 for (const v in SPEED_BY) SPEED_BY[v].split(' ').forEach(id => { SPEED[id] = +v; });
 const baseSpd = id => SPEED[id] || 5;
-const spdOf = u => clamp(baseSpd(u.id) + (u.up ? 2 : 0) - (u.frz ? 2 : 0), 1, 12);
+const spdOf = u => clamp(baseSpd(u.id) + (u.spd || 0) + (u.up ? 2 : 0) - (u.frz ? 2 : 0), 1, 12);   // spd : Vitesse donnée par l'équipement
 /* Temps de planification : court au début (peu de choix), puis 45 s. */
 const SIM_T = [20, 30, 40, 45];
 const simTime = r => SIM_T[Math.min(r, SIM_T.length) - 1];
@@ -57,7 +57,7 @@ function planHit(x, d) {
 function planMove(i, u, m, t) {
   const c = mcost(u, m);
   B.p[i].energy -= c; u.att++; if (m.cd) u.cd = m.cd + 1;
-  if (t && m.k !== 's') (m.aoe ? zoneOf(i, m, t) : [t]).forEach(x => planHit(x, moveDmg(u, m, x) * (m.hits || 1)));
+  if (t && m.k !== 's') (m.aoe ? zoneOf(i, m, t) : [t]).forEach(x => planHit(x, moveDmg(u, m, x) * mhits(u, m)));
   B.plan.cmds.push({ k: 'mv', i, u: u.uid, m: m.id, t: t ? t.uid : '', c });
   return true;
 }
@@ -156,7 +156,8 @@ function* simSteps(plans) {
   }));
   // Un héros sans action prévue a déjà « joué » : un Sonné ou un Gel le privera de la manche suivante.
   B.p.forEach((s, i) => s.board.forEach(u => { u.acted = grp.has(i + ':' + u.uid) ? 0 : 1; }));
-  dep.sort((a, b) => baseSpd(b.id) - baseSpd(a.id) || rnd(a.i + a.pu) - rnd(b.i + b.pu));
+  const arr = x => baseSpd(x.id) + ((loOf(x.i, x.id).it || []).reduce((n, it) => n + ((typeof itEff === 'function' && itEff(it).spd) || 0), 0));   // Vitesse d'arrivée, objets compris
+  dep.sort((a, b) => arr(b) - arr(a) || rnd(a.i + a.pu) - rnd(b.i + b.pu));
   for (const x of dep) {
     if (B.over) return;
     simExec(x, map);
@@ -281,7 +282,7 @@ function simTip() {
 /* Repères du plan sur un héros : numéro de ses actions, dégâts prévus sur une cible. */
 function simMark(u) {
   if (!B || !B.sim) return '';
-  let h = `<span class="u-spd" title="Vitesse">${icon('bolt')}${spdOf(u)}</span>`;
+  let h = `<span class="u-spd" title="Vitesse">${icon('speed')}${spdOf(u)}</span>`;
   return h;
 }
 function simPlanMark(u) {

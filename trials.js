@@ -66,7 +66,7 @@ ACT.trialgo = el => {
   startBattle({
     mode: 'story', me: 0,
     info: { kind: 'trial', tf: f, tc: t.c, ti: t.i, fac: me, deck: deckOf(me).slice(), oppLv: F.lv, act: trialAct(f), title: ch.n + ' !', color: FACTIONS[f].c },
-    sides: [mySide(me, false), { name: ch.n, chefId: F.chef, plv: F.plv, hp: F.hp, ai: 2, deck: F.deck.slice(), lo: mkLoadout(F.deck, () => F.lv), art: F.art }],
+    sides: [mySide(me, false), { name: ch.n, chefId: F.chef, plv: F.plv, hp: F.hp, ai: 2, deck: F.deck.slice(), lo: mkLoadout(F.deck, () => F.lv, null, false, aiItOf(F.lv, 2)), art: F.art }],
   });
 };
 function trialSettle(r, win, info) {

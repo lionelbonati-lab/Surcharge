@@ -30,8 +30,8 @@ hero('astreaube', 'Astre de l’Aube', 'celeste', 'M', 7, 96, 12, 16, 'S', 'foud
 
 /* ---------- Célestes (Mercenaires : toutes les factions) ---------- */
 hero('origine', 'L’Origine', 'neutre', 'X', 8, 120, 14, 22, 'S', 'foudre', { w: 50, c: '#ffffff', cape: '#7fe9ff', hair: '#fff3a0', skin: '#f6d7bd', crown: '#ff9be8', third: '#7fe9ff', eye: '#ff9be8', emblem: 'star', ec: '#7fe9ff' },
-  k => `${PASSIF}vos héros ont +${k(4)} ATQ et +${k(4)} TIR ; les héros adverses −${k(2)} ATQ et −${k(2)} TIR.`,
-  { ty: 'psy', aura: { atq: 4, tir: 4, fatq: -2, ftir: -2 } });
+  k => `${PASSIF}vos héros ont +${k(4)} ATQ ; les héros adverses −${k(2)} ATQ.`,
+  { ty: 'psy', aura: { atq: 4, fatq: -2 } });
 hero('firmament', 'Firmament', 'neutre', 'X', 8, 110, 15, 24, 'T', 'brasier', { w: 48, c: '#1b2f6b', cape: '#fff3a0', hair: '#7fe9ff', skin: '#c98f6b', crown: '#fff3a0', third: '#ff9be8', eye: '#7fe9ff', emblem: 'burst', ec: '#fff3a0' },
   k => `Entrée : inflige ${k(16)} dégâts Foudre à tous les ennemis, chef compris.`,
   { ty: 'foudre', kw: 'c', enter: (G, u) => { G.enemies(u.own).forEach(t => G.hurt(t, G.sc(u, 16), 'foudre')); G.hurt(G.chef(1 - u.own), G.sc(u, 16), 'foudre'); } });

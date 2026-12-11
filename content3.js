@@ -2,15 +2,15 @@
 /* ============ Extension « Héritage » : passifs, voleurs de passifs, deux factions, bonus de faction, artéfacts, chapitres 6 à 15 ============ */
 
 /* ---------- Héros à passif (aura) : agit tant qu'il est en jeu ----------
-   aura : { atq, tir } pour vos héros, { fatq, ftir } pour les héros adverses (valeurs négatives = malus). */
+   aura : { atq } pour vos héros, { fatq } pour les héros adverses (valeurs négatives = malus). */
 const PASSIF = 'Passif : ';
-hero('generatrice', 'Génératrice', 'foudre', 'R', 3, 36, 6, 9, 'S', 'acier', { c: '#ffd21f', cape: '#16131f', hair: '#2196e8', skin: '#e9c3a5', emblem: 'bolt', ec: '#16131f', hs: 'ponytail' }, k => `${PASSIF}vos héros ont +${k(3)} TIR.`, { aura: { tir: 3 } });
+hero('generatrice', 'Génératrice', 'foudre', 'R', 3, 36, 6, 9, 'S', 'acier', { c: '#ffd21f', cape: '#16131f', hair: '#2196e8', skin: '#e9c3a5', emblem: 'bolt', ec: '#16131f', hs: 'ponytail' }, k => `${PASSIF}vos héros ont +${k(3)} ATQ.`, { aura: { atq: 3 } });
 hero('commandant', 'Commandant d’Acier', 'acier', 'R', 4, 52, 9, 6, 'G', 'foudre', { w: 52, c: '#5d6778', cape: '#ff8a3d', hat: '#3d404a', skin: '#c98f6b', emblem: 'shield', ec: '#ff8a3d', scar: 1 }, k => `${PASSIF}vos héros ont +${k(3)} ATQ.`, { kw: 'g', aura: { atq: 3 } });
-hero('brumeuse', 'La Brumeuse', 'psy', 'E', 4, 40, 6, 10, 'S', 'givre', { c: '#5a3fa8', hood: '#b98cff', skin: '#d9e3ea', eye: '#6ef3ff', emblem: 'wave', ec: '#e9f7ff' }, k => `${PASSIF}les héros adverses ont −${k(3)} ATQ et −${k(3)} TIR.`, { aura: { fatq: -3, ftir: -3 } });
-hero('amplificateur', 'DJ Ampli', 'neon', 'R', 3, 34, 7, 8, 'S', 'foudre', { c: '#16131f', hair: '#ff4fa3', maskc: '#6ef3ff', skin: '#a8704e', emblem: 'wave', ec: '#ff4fa3', grin: 1, hs: 'afro' }, k => `${PASSIF}vos héros ont +${k(2)} ATQ et +${k(2)} TIR.`, { aura: { atq: 2, tir: 2 } });
+hero('brumeuse', 'La Brumeuse', 'psy', 'E', 4, 40, 6, 10, 'S', 'givre', { c: '#5a3fa8', hood: '#b98cff', skin: '#d9e3ea', eye: '#6ef3ff', emblem: 'wave', ec: '#e9f7ff' }, k => `${PASSIF}les héros adverses ont −${k(3)} ATQ.`, { aura: { fatq: -3 } });
+hero('amplificateur', 'DJ Ampli', 'neon', 'R', 3, 34, 7, 8, 'S', 'foudre', { c: '#16131f', hair: '#ff4fa3', maskc: '#6ef3ff', skin: '#a8704e', emblem: 'wave', ec: '#ff4fa3', grin: 1, hs: 'afro' }, k => `${PASSIF}vos héros ont +${k(2)} ATQ.`, { aura: { atq: 2 } });
 hero('ameardente', 'Âme Ardente', 'brasier', 'E', 5, 48, 12, 8, 'C', 'psy', { c: '#e8392f', cape: '#ffb300', hair: '#ff8a3d', skin: '#d6a27e', eye: '#ffd21f', emblem: 'flame', ec: '#ffd21f', hs: 'spiky' }, k => `${PASSIF}vos héros ont +${k(4)} ATQ.`, { aura: { atq: 4 } });
 hero('brisegivre', 'Brise-Givre', 'givre', 'R', 3, 46, 8, 6, 'G', 'acier', { w: 50, c: '#bfefff', full: 1, hc: '#5ad1ff', visor: 1, eye: '#ffffff', emblem: 'snow', ec: '#2196e8', mouth: 0 }, k => `${PASSIF}les héros adverses ont −${k(3)} ATQ.`, { kw: 'g', aura: { fatq: -3 } });
-hero('tacticien', 'Le Tacticien', 'neutre', 'E', 4, 40, 7, 9, 'S', 'psy', { c: '#3b4a6b', hat: '#16131f', skin: '#e9c3a5', eye: '#ffd21f', emblem: 'target', ec: '#ffd21f' }, k => `${PASSIF}vos héros ont +${k(2)} ATQ et +${k(2)} TIR ; les héros adverses −${k(1)} TIR.`, { aura: { atq: 2, tir: 2, ftir: -1 } });
+hero('tacticien', 'Le Tacticien', 'neutre', 'E', 4, 40, 7, 9, 'S', 'psy', { c: '#3b4a6b', hat: '#16131f', skin: '#e9c3a5', eye: '#ffd21f', emblem: 'target', ec: '#ffd21f' }, k => `${PASSIF}vos héros ont +${k(2)} ATQ ; les héros adverses −${k(1)} ATQ.`, { aura: { atq: 2, fatq: -1 } });
 
 /* ---------- Ceux qui volent ou annulent les passifs ---------- */
 const hasAura = t => !t.mute && !!(CARDS[t.id].aura || t.xa);
@@ -21,7 +21,7 @@ hero('exorciste', 'Exorciste', 'psy', 'R', 3, 36, 6, 10, 'T', 'acier', { c: '#ff
 obj('champneutre', 'Champ Neutralisant', 'neutre', 'E', 3, 'hex', () => 'Annule les talents et les passifs de tous les héros adverses.', (G, k, t, i) => G.foes(i).forEach(f => G.mute(f)), { aiok: (G, i) => G.foes(i).filter(f => !f.mute && (CARDS[f.id].aura || CARDS[f.id].end || CARDS[f.id].hit || f.g || f.d)).length >= 2 });
 
 /* ---------- Nouvelles factions ---------- */
-POWERS.hurlement = { n: 'Hurlement', icon: 'wave', ok: (G, i) => G.allies(i).length > 0, text: l => `Vos héros deviennent Survoltés (1 tour) et gagnent +${l} ATQ.`, use: (G, i, t, l) => G.allies(i).forEach(u => { G.up(u, 2); G.stat(u, l, 0); }) };
+POWERS.hurlement = { n: 'Hurlement', icon: 'wave', ok: (G, i) => G.allies(i).length > 0, text: l => `Vos héros deviennent Survoltés (1 tour) et gagnent +${l} ATQ.`, use: (G, i, t, l) => G.allies(i).forEach(u => { G.up(u, 2); G.stat(u, l); }) };
 POWERS.benediction = { n: 'Bénédiction', icon: 'plus', text: (l, k) => `Soigne ${k(3 + 2 * l)} PV à votre chef et à vos héros, qui gagnent ${k(2 + l)} Armure.`, use: (G, i, t, l, k) => { G.heal(G.chef(i), k(3 + 2 * l)); G.allies(i).forEach(u => { G.heal(u, k(3 + 2 * l)); G.ar(u, k(2 + l)); }); } };
 Object.assign(CHEFS, {
   croc: { n: 'Croc', f: 'meute', pw: 'hurlement', alias: 'Celle qui mène la horde', bio: 'Garde forestière la nuit de l’Onde. Les bêtes de la forêt l’ont suivie en ville, et elle les a suivies au combat.', art: { c: '#6b4a2b', cape: '#3f5a3a', hair: '#e9e2cf', skin: '#c98f6b', eye: '#ffd21f', emblem: 'fist', ec: '#ffd21f', scar: 1, hs: 'long' } },
@@ -32,14 +32,14 @@ FACTIONS.celeste = { n: 'L’Ordre de l’Aube', c: '#7fd6ff', chef: 'aurore', d
 PLAYABLE.push('meute', 'celeste');
 /* La Meute Sauvage */
 hero('louveteau', 'Louveteau', 'meute', 'C', 1, 26, 9, 4, 'C', 'acier', { k: 'beast', c: '#8d99ae', c2: '#e9e2cf', eye: '#ffd21f' }, '', { kw: 'c' });
-hero('loupgris', 'Loup Gris', 'meute', 'C', 2, 38, 11, 5, 'C', 'acier', { k: 'beast', c: '#5d6778', c2: '#bfc7d1', eye: '#6ef3ff' }, 'Frappe : gagne +1 ATQ.', { hit: (G, u) => G.stat(u, 1, 0) });
+hero('loupgris', 'Loup Gris', 'meute', 'C', 2, 38, 11, 5, 'C', 'acier', { k: 'beast', c: '#5d6778', c2: '#bfc7d1', eye: '#6ef3ff' }, 'Frappe : gagne +1 ATQ.', { hit: (G, u) => G.stat(u, 1) });
 hero('ours', 'Ours des Cavernes', 'meute', 'C', 3, 58, 12, 5, 'G', 'givre', { k: 'beast', c: '#5a3a22', c2: '#8a6a4a', eye: '#ff5a36' }, '', { kw: 'g' });
 hero('faucon', 'Faucon d’Orage', 'meute', 'R', 2, 26, 6, 11, 'T', 'brasier', { k: 'beast', c: '#b08a5a', c2: '#ffd21f', eye: '#16131f' }, k => `Entrée : inflige ${k(5)} dégâts Foudre à une cible ennemie.`, { target: 'foe', ai: 'dmg', an: 5, enter: (G, u, t) => G.hurt(t, G.sc(u, 5), 'foudre') });
 hero('alpha', 'Loup Alpha', 'meute', 'R', 4, 50, 12, 6, 'C', 'brasier', { k: 'beast', c: '#2a2a35', c2: '#ff5a36', eye: '#ffd21f' }, k => `${PASSIF}vos héros ont +${k(3)} ATQ.`, { aura: { atq: 3 } });
 hero('chamane', 'Chamane des Bois', 'meute', 'R', 3, 36, 5, 9, 'S', 'psy', { c: '#3f5a3a', hood: '#6b4a2b', skin: '#a8704e', eye: '#6df09a', emblem: 'heart', ec: '#6df09a' }, k => `Fin de tour : soigne ${k(4)} PV à vos héros.`, { end: (G, u) => G.allies(u.own).forEach(m => G.heal(m, G.sc(u, 4))) });
 hero('tigredents', 'Tigre à Dents de Sabre', 'meute', 'E', 5, 60, 15, 6, 'C', 'givre', { k: 'beast', c: '#ff8a3d', c2: '#16131f', eye: '#6df09a' }, '', { kw: 'd' });
 hero('fenrir', 'Fenrir', 'meute', 'L', 7, 92, 17, 8, 'C', 'foudre', { k: 'beast', c: '#e9f7ff', c2: '#5ad1ff', eye: '#ff4fd8' }, k => `${PASSIF}vos héros ont +${k(4)} ATQ ; les héros adverses −${k(2)} ATQ.`, { aura: { atq: 4, fatq: -2 } });
-obj('pistage', 'Pistage', 'meute', 'C', 2, 'target', k => `Un héros allié gagne +${k(3)} ATQ et Célérité.`, (G, k, t) => { G.stat(t, k(3), 0); G.kw(t, 'c'); }, { target: 'allyUnit', ai: 'up' });
+obj('pistage', 'Pistage', 'meute', 'C', 2, 'target', k => `Un héros allié gagne +${k(3)} ATQ et Célérité.`, (G, k, t) => { G.stat(t, k(3)); G.kw(t, 'c'); }, { target: 'allyUnit', ai: 'up' });
 obj('appelmeute', 'Appel de la Meute', 'meute', 'R', 3, 'wave', () => 'Invoque deux Louveteaux.', (G, k, t, i) => { G.sum(i, 'louveteau'); G.sum(i, 'louveteau'); }, { ex: 1, aiok: (G, i) => G.allies(i).length <= 2 });
 /* L'Ordre de l’Aube */
 hero('novice', 'Novice de l’Aube', 'celeste', 'C', 1, 26, 5, 7, 'S', 'foudre', { c: '#ffffff', hair: '#ffd21f', skin: '#f6d7bd', emblem: 'plus', ec: '#7fd6ff', grin: 1 }, k => `Entrée : soigne ${k(8)} PV à votre chef.`, { enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 8)) });
@@ -47,9 +47,9 @@ hero('gardienlum', 'Gardien de Lumière', 'celeste', 'C', 2, 40, 7, 5, 'G', 'psy
 hero('paladin', 'Paladine', 'celeste', 'C', 3, 48, 11, 6, 'C', 'foudre', { w: 48, c: '#7fd6ff', cape: '#ffffff', hair: '#ffd21f', skin: '#d6a27e', emblem: 'crown', ec: '#ffffff', hs: 'ponytail' }, k => `Frappe : soigne ${k(4)} PV à votre chef.`, { hit: (G, u) => G.heal(G.chef(u.own), G.sc(u, 4)) });
 hero('archange', 'Archange', 'celeste', 'R', 4, 48, 10, 12, 'T', 'acier', { c: '#ffffff', cape: '#ffd21f', hair: '#fff6c9', skin: '#e9c3a5', eye: '#2196e8', emblem: 'star', ec: '#ffd21f', crown: '#ffd21f' }, '', { kw: 'c' });
 hero('pretresse', 'Prêtresse de l’Aube', 'celeste', 'R', 3, 40, 7, 10, 'S', 'psy', { c: '#ffe9a8', hood: '#ffffff', skin: '#c98f6b', eye: '#ffb300', emblem: 'plus', ec: '#ffb300' }, k => `Fin de tour : soigne ${k(5)} PV à votre chef et à l’allié le plus blessé.`, { end: (G, u) => { G.heal(G.chef(u.own), G.sc(u, 5)); const m = G.allies(u.own).sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0]; if (m) G.heal(m, G.sc(u, 5)); } });
-hero('seraphin', 'Séraphin', 'celeste', 'E', 5, 58, 12, 15, 'T', 'foudre', { w: 46, c: '#fff6c9', cape: '#7fd6ff', hair: '#ffffff', skin: '#f1cdb7', third: '#ffd21f', eye: '#ffd21f', emblem: 'star', ec: '#7fd6ff' }, k => `${PASSIF}vos héros ont +${k(3)} TIR.`, { aura: { tir: 3 } });
+hero('seraphin', 'Séraphin', 'celeste', 'E', 5, 58, 12, 15, 'T', 'foudre', { w: 46, c: '#fff6c9', cape: '#7fd6ff', hair: '#ffffff', skin: '#f1cdb7', third: '#ffd21f', eye: '#ffd21f', emblem: 'star', ec: '#7fd6ff' }, k => `${PASSIF}vos héros ont +${k(3)} ATQ.`, { aura: { atq: 3 } });
 hero('oracleaube', 'Oracle de l’Aube', 'celeste', 'E', 4, 40, 6, 10, 'S', 'psy', { c: '#7fd6ff', hood: '#fff6c9', skin: '#e9c3a5', eye: '#ffffff', emblem: 'eye', ec: '#ffd21f' }, k => `Entrée : purifie vos héros (retire les effets négatifs) ; ils gagnent ${k(5)} Armure.`, { enter: (G, u) => G.allies(u.own).forEach(m => { G.cleanse(m); G.ar(m, G.sc(u, 5)); }) });
-hero('lumiere', 'Lumière Éternelle', 'celeste', 'L', 7, 80, 12, 14, 'S', 'foudre', { w: 48, c: '#ffffff', cape: '#ffd21f', hair: '#fff6c9', skin: '#f6d7bd', crown: '#ffd21f', third: '#7fd6ff', eye: '#ffd21f', emblem: 'star', ec: '#ffb300' }, k => `${PASSIF}vos héros ont +${k(3)} ATQ et +${k(3)} TIR. Fin de tour : soigne ${k(5)} PV à vos héros.`, { aura: { atq: 3, tir: 3 }, end: (G, u) => G.allies(u.own).forEach(m => G.heal(m, G.sc(u, 5))) });
+hero('lumiere', 'Lumière Éternelle', 'celeste', 'L', 7, 80, 12, 14, 'S', 'foudre', { w: 48, c: '#ffffff', cape: '#ffd21f', hair: '#fff6c9', skin: '#f6d7bd', crown: '#ffd21f', third: '#7fd6ff', eye: '#ffd21f', emblem: 'star', ec: '#ffb300' }, k => `${PASSIF}vos héros ont +${k(3)} ATQ. Fin de tour : soigne ${k(5)} PV à vos héros.`, { aura: { atq: 3 }, end: (G, u) => G.allies(u.own).forEach(m => G.heal(m, G.sc(u, 5))) });
 obj('eaubenite', 'Eau Bénite', 'celeste', 'C', 1, 'plus', k => `Soigne ${k(15)} PV à votre chef ou à un héros allié.`, (G, k, t) => G.heal(t, k(15)), { target: 'ally', ai: 'heal' });
 obj('sanctuaire', 'Sanctuaire', 'celeste', 'R', 4, 'shield', k => `Vos héros gagnent Champ de force et ${k(5)} Armure.`, (G, k, t, i) => G.allies(i).forEach(u => { G.kw(u, 's'); G.ar(u, k(5)); }), { ex: 1, aiok: (G, i) => G.allies(i).length >= 2 });
 /* Types des nouvelles factions : chaque héros garde un type existant. */
@@ -63,13 +63,13 @@ PRESET.celeste = D('novice*2 gardienlum*2 paladin*2 archange*2 pretresse*2 serap
 
 /* ---------- Bonus de faction : actif si le deck compte au moins 10 cartes de la faction de son chef ---------- */
 const FBONUS = {
-  foudre: { n: 'Survoltage', d: 'Tes héros arrivent avec +2 TIR.', enter: (G, i, k, u) => G.stat(u, 0, 2) },
+  foudre: { n: 'Survoltage', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2) },
   acier: { n: 'Blindage', d: 'Tes héros arrivent avec 6 Armure.', enter: (G, i, k, u) => G.ar(u, k(6)) },
   psy: { n: 'Prescience', d: 'Tu commences avec une carte de plus en main.', start: (G, i) => G.draw(i, 1) },
   neon: { n: 'Pot-de-vin', d: '+1 Énergie à ton premier tour.', turn: (G, i) => { if (B.round === 1) G.energy(i, 1); } },   // marche aussi pour le second joueur (son bonus était déjà au plafond)
-  brasier: { n: 'Rage', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2, 0) },
+  brasier: { n: 'Rage', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2) },
   givre: { n: 'Permafrost', d: 'Ton chef commence avec +15 PV.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(15); c.hp += k(15); } },
-  meute: { n: 'Instinct de meute', d: 'Tes héros arrivent avec +1 ATQ et +1 TIR.', enter: (G, i, k, u) => G.stat(u, 1, 1) },
+  meute: { n: 'Instinct de meute', d: 'Tes héros arrivent avec +1 ATQ.', enter: (G, i, k, u) => G.stat(u, 1) },
   celeste: { n: 'Grâce', d: 'Ton chef se soigne de 3 PV à chaque début de tour.', turn: (G, i, k) => G.heal(G.chef(i), k(3)) },
 };
 
@@ -98,10 +98,10 @@ const ARTS = {
     d: r => { const [a, b, t] = ARTS.cape.v[r], c = n => (n >= POWER_COST ? 'ne coûte plus d’Énergie' : `coûte ${n} Énergie de moins`);
       return !a ? `À partir de ton ${artNth(t)} tour, le pouvoir de ton chef ${c(b)}.` : a === b ? `Le pouvoir de ton chef ${c(a)}.` : `Le pouvoir de ton chef ${c(a)}, puis ${c(b)} à partir de ton ${artNth(t)} tour.`; },
     pw: (i, r) => { const [a, b, t] = ARTS.cape.v[r]; return B && B.round >= t ? b : a; } },
-  /* v : [+ATQ et +TIR, Armure] pour chaque héros qui arrive. */
+  /* v : [+ATQ, Armure] pour chaque héros qui arrive. */
   etendard: { n: 'Étendard de Guerre', icon: 'up', rar: 'L', v: { C: [0, 2], R: [0, 3], E: [1, 3], L: [1, 4], M: [1, 6], X: [2, 7] },
-    d: r => { const [s, a] = ARTS.etendard.v[r]; return `Tes héros arrivent avec ${s ? `+${s} ATQ, +${s} TIR et ` : ''}${a} Armure.`; },
-    enter: (G, i, k, u, r) => { const [s, a] = ARTS.etendard.v[r]; if (s) G.stat(u, s, s); G.ar(u, k(a)); } },
+    d: r => { const [s, a] = ARTS.etendard.v[r]; return `Tes héros arrivent avec ${s ? `+${s} ATQ et ` : ''}${a} Armure.`; },
+    enter: (G, i, k, u, r) => { const [s, a] = ARTS.etendard.v[r]; if (s) G.stat(u, s); G.ar(u, k(a)); } },
   /* v : [Énergie max en plus dès ton 1er tour, tours avec +1 Énergie, Énergie max au-delà de 8]. */
   gantelet: { n: 'Gantelet de l’Onde', icon: 'fist', rar: 'L', v: { C: [0, 1, 0], R: [0, 2, 0], E: [0, 4, 0], L: [1, 0, 0], M: [1, 0, 1], X: [2, 0, 1] },
     d: r => { const [m, t, x] = ARTS.gantelet.v[r];

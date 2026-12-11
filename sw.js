@@ -1,7 +1,7 @@
 /* Surcharge : cache hors ligne. Change VERSION à chaque mise à jour du jeu. */
-const VERSION = 'surcharge-v124';
-const FILES = ['./', 'index.html', 'style.css?v=124', 'gear.css?v=124', 'art.js?v=124', 'art2.js?v=124', 'illus.js?v=124', 'data.js?v=124', 'core.js?v=124', 'content.js?v=124', 'content2.js?v=124', 'content3.js?v=124', 'content4.js?v=124', 'content5.js?v=124', 'content6.js?v=124', 'powers.js?v=124', 'powers-psy.js?v=124', 'powers-neon.js?v=124', 'powers-brasier.js?v=124', 'powers-givre.js?v=124', 'items.js?v=124', 'ui.js?v=124', 'gear.js?v=124', 'itemart.js?v=124', 'battle.js?v=124', 'vic.js?v=124', 'sim.js?v=124', 'trials.js?v=124', 'patrol.js?v=124',
-  'firebase-config.js?v=124', 'net-firebase.js?v=124', 'manifest.webmanifest', 'icon.svg'];
+const VERSION = 'surcharge-v125';
+const FILES = ['./', 'index.html', 'style.css?v=125', 'gear.css?v=125', 'art.js?v=125', 'art2.js?v=125', 'illus.js?v=125', 'data.js?v=125', 'core.js?v=125', 'content.js?v=125', 'content2.js?v=125', 'content3.js?v=125', 'content4.js?v=125', 'content5.js?v=125', 'content6.js?v=125', 'powers.js?v=125', 'powers-psy.js?v=125', 'powers-neon.js?v=125', 'powers-brasier.js?v=125', 'powers-givre.js?v=125', 'items.js?v=125', 'items2.js?v=125', 'aigear.js?v=125', 'ui.js?v=125', 'gear.js?v=125', 'itemart.js?v=125', 'itemart2.js?v=125', 'faclogo.js?v=125', 'battle.js?v=125', 'vic.js?v=125', 'sim.js?v=125', 'trials.js?v=125', 'patrol.js?v=125',
+  'firebase-config.js?v=125', 'net-firebase.js?v=125', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || /firebase|googleapis\.com\/identitytoolkit|gstatic\.com\/firebasejs/.test(u.href) && !/fonts/.test(u.href)) return;
+  if (r.method !== 'GET' || u.origin !== self.location.origin && /firebase|googleapis\.com\/identitytoolkit|gstatic\.com\/firebasejs/.test(u.href) && !/fonts/.test(u.href)) return;   // les fichiers du site (firebase-config.js…) restent en cache
   // Réseau d'abord pour le jeu (mises à jour), cache en secours ; les polices restent en cache.
   const fonts = /fonts\.(googleapis|gstatic)\.com/.test(u.host);
   e.respondWith(

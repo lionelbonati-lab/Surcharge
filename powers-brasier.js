@@ -29,7 +29,7 @@ heroPower('boxeur', {
   up: ['Entrée : il est Survolté (2 tours)', 'La cible est Sonnée même si elle ne brûle pas', 'Ne subit pas de riposte'],
   on: { enter: (G, u) => { if (pwT(u) >= 1) G.up(u, 3); } },
   act: {
-    k: 'm', c: 2, p: 10, norip: u => pwT(u) >= 3,
+    k: 'm', cat: 'p', c: 2, p: 10, norip: u => pwT(u) >= 3,
     fx: (G, u, x) => { if (!x.isChef && alive(x) && (pwT(u) >= 2 || x.brn > 0)) G.stun(x); },
     aiv: (G, u, t) => (t && !t.isChef && !t.stun && (pwT(u) >= 2 || t.brn > 0) ? tval(t) * 0.6 : 0),
   },
@@ -39,7 +39,7 @@ heroPower('cracheur', {
   n: 'Souffle de dragon',
   bio: 'Cracheur de feu des terrasses de la place du Marché, il avalait du pétrole pour trois pièces. Depuis l’Onde, son souffle ne s’arrête plus à sa cible : il lèche tout ce qui se tient à côté.',
   txt: (k, t) => `Frappe : ${k(t >= 2 ? 6 : 4)} Brûlure à la cible, et ses voisins prennent ${k(t >= 3 ? 8 : t >= 1 ? 6 : 4)} dégâts.${t >= 3 ? ' Sans riposte.' : ''}`,
-  up: ['Plus de dégâts aux voisins', 'La cible brûle plus fort', 'Souffle plus large, sans riposte'],
+  up: ['Plus de dégâts aux voisins', 'La cible brûle plus fort', 'Plus de dégâts aux voisins, sans riposte'],
   on: {
     norip: u => pwT(u) >= 3,
     hit: (G, u, t) => {
@@ -57,7 +57,7 @@ heroPower('cracheuse', {
   txt: (k, t) => `Tir : la cible prend ${k(t >= 1 ? 10 : 8)} Brûlure${t >= 2 ? `, ses voisins ${k(5)}` : ''}.${t >= 3 ? ' Si elle brûlait déjà, sa Brûlure double d’abord.' : ''}`,
   up: ['La cible brûle plus fort', 'Les voisins de la cible brûlent aussi', 'Double d’abord la Brûlure de la cible'],
   act: {
-    k: 'd', c: 1, p: 7, pre: 1,
+    k: 'd', cat: 's', c: 1, p: 7, pre: 1,
     fx: (G, u, x) => {
       if (x.isChef) return;
       const T = pwT(u);
@@ -154,10 +154,10 @@ heroPower('feudejoie', {
   pp: 'dancing around a huge joyful bonfire with arms raised, warm golden sparks swirling up and healing the heroes around her',
   n: 'Ronde autour du feu',
   bio: 'Animatrice de colonie de vacances, elle faisait chanter les enfants autour du feu de camp. Depuis l’Onde, sa flamme referme les plaies et réchauffe le cœur de ceux qui dansent avec elle.',
-  txt: (k, t) => `Vos héros ont +${k(t >= 2 ? 4 : 2)} ATQ et +${k(t >= 2 ? 4 : 2)} TIR. Fin de tour : soigne ${k(t >= 3 ? 8 : 5)} PV à vos héros${t >= 1 ? ' et les libère de Brisé, Gelé et Tourment' : ''}.`,
-  up: ['Libère vos héros de Brisé, Gelé et Tourment', 'Bonus d’ATQ et de TIR plus fort', 'Soigne davantage'],
+  txt: (k, t) => `Vos héros ont +${k(t >= 2 ? 4 : 2)} ATQ. Fin de tour : soigne ${k(t >= 3 ? 8 : 5)} PV à vos héros${t >= 1 ? ' et les libère de Brisé, Gelé et Tourment' : ''}.`,
+  up: ['Libère vos héros de Brisé, Gelé et Tourment', 'Bonus d’ATQ plus fort', 'Soigne davantage'],
   on: {
-    aura: (key, lv, u) => ((key === 'atq' || key === 'tir') && u && !u.isChef ? (ptier(lv) >= 2 ? 4 : 2) : 0),
+    aura: (key, lv, u) => (key === 'atq' && u && !u.isChef ? (ptier(lv) >= 2 ? 4 : 2) : 0),
     end: (G, u) => {
       const T = pwT(u);
       G.allies(u.own).forEach(a => {
@@ -174,7 +174,7 @@ heroPower('flambeur', {
   txt: (k, t) => `Mêlée, puis ${t >= 3 ? 'pile et face' : 'pile ou face'} : pile, il frappe une 2e fois ; face, la cible prend ${k(8)} Brûlure.${t >= 1 ? ' Sans riposte.' : ''}${t >= 2 ? ' K.O. : +1 Énergie.' : ''}`,
   up: ['Ne subit pas de riposte', '+1 Énergie s’il met K.O.', 'Pile et face à chaque coup'],
   act: {
-    k: 'm', c: 2, p: 10, norip: u => pwT(u) >= 1,
+    k: 'm', cat: 'p', c: 2, p: 10, norip: u => pwT(u) >= 1,
     fx: (G, u, x, total) => {
       const T = pwT(u), pile = T >= 3 || R(2) === 0, face = T >= 3 || !pile;
       ev('txt', u.uid, T >= 3 ? 'Pile et face !' : pile ? 'Pile !' : 'Face !', 'buff');
@@ -196,7 +196,7 @@ heroPower('fondeuse', {
   txt: (k, t) => `Mêlée : ${k(4)} Brûlure. Fond jusqu’à ${k(t >= 1 ? 14 : 8)} Armure de la cible${t >= 2 ? ' et son Champ de force' : ''} ; elle gagne cette Armure, +${k(6)}.${t >= 3 ? ' Sans riposte.' : ''}`,
   up: ['Fait fondre plus d’Armure', 'Fait aussi fondre le Champ de force', 'Ne subit pas de riposte'],
   act: {
-    k: 'm', c: 2, p: 10, pre: 1, norip: u => pwT(u) >= 3,
+    k: 'm', cat: 'p', c: 2, p: 10, pre: 1, norip: u => pwT(u) >= 3,
     fx: (G, u, x) => {   // le chef aussi peut perdre son Armure (il ne brûle pas)
       const T = pwT(u), f = Math.min(x.ar || 0, G.sc(u, T >= 1 ? 14 : 8));
       if (T >= 2 && x.s) { x.s = 0; ev('txt', x.uid, 'Champ fondu', 'deb'); }
@@ -215,7 +215,7 @@ heroPower('artificiere', {
   up: ['Rallume plus fort les héros touchés', 'Détonation ×3', 'Les voisins détonent aussi'],
   on: { enter: (G, u) => G.foes(u.own).forEach(f => G.brn(f, G.sc(u, 4))) },
   act: {
-    k: 'd', c: 2, p: 9, spl: 0.5, pre: 1,
+    k: 'd', cat: 's', c: 2, p: 9, spl: 0.5, pre: 1,
     fx: (G, u, x) => {
       if (x.isChef) return;
       const T = pwT(u), nb = G.near(x), m = T >= 2 ? 3 : 2;
@@ -233,7 +233,7 @@ heroPower('cendre', {
   pp: 'crumbling into glowing ashes while small fiery creatures rise from the embers at her feet',
   n: 'Cendres vives',
   bio: 'On l’a trouvée assise dans les cendres d’un entrepôt brûlé, le lendemain de l’Onde, sans un souvenir. Elle ne meurt jamais vraiment : chaque fois qu’elle s’effondre, des braises s’en échappent.',
-  txt: (k, t) => `Frappe : ${k(5)} Brûlure. Dernier mot : renaît en ${t >= 1 ? '2 Braises' : 'Braise'} avec Célérité${t >= 2 ? `, +${k(4)} ATQ et +${k(4)} TIR` : ''}${t >= 3 ? ', Survoltées (2 tours)' : ''}.`,
+  txt: (k, t) => `Frappe : ${k(5)} Brûlure. Dernier mot : renaît en ${t >= 1 ? '2 Braises' : 'Braise'} avec Célérité${t >= 2 ? `, +${k(4)} ATQ` : ''}${t >= 3 ? ', Survoltées (2 tours)' : ''}.`,
   up: ['Renaît en deux Braises', 'Ses Braises sont plus fortes', 'Ses Braises arrivent Survoltées'],
   on: {
     hit: (G, u, t) => { if (t && !t.isChef && alive(t)) G.brn(t, G.sc(u, 5)); },
@@ -243,7 +243,7 @@ heroPower('cendre', {
         const b = G.sum(u.own, 'braise');
         if (!b) break;
         G.kw(b, 'c');
-        if (T >= 2) G.stat(b, G.sc(u, 4), G.sc(u, 4));
+        if (T >= 2) G.stat(b, G.sc(u, 4));
         if (T >= 3) G.up(b, 2);
       }
     },
@@ -253,14 +253,14 @@ heroPower('ameardente', {
   pp: 'standing tall with a heart of fire blazing through her chest, flames rising from the allies around her like torches',
   n: 'Cœur ardent',
   bio: 'Pompière volontaire, elle est retournée cinq fois dans l’immeuble en feu la nuit de l’Onde. Le feu ne l’a pas brûlée : il est entré en elle, et il réchauffe le courage de tous les Incendiaires.',
-  txt: (k, t) => `Vos héros Brasier ont +${k(t >= 2 ? 6 : 4)} ATQ et +${k(t >= 2 ? 6 : 4)} TIR.${t >= 1 ? ` Frappe : ${k(5)} Brûlure.` : ''}${t >= 3 ? ` Les héros adverses qui brûlent ont −${k(3)} ATQ et −${k(3)} TIR.` : ''}`,
+  txt: (k, t) => `Vos héros Brasier ont +${k(t >= 2 ? 6 : 4)} ATQ.${t >= 1 ? ` Frappe : ${k(5)} Brûlure.` : ''}${t >= 3 ? ` Les héros adverses qui brûlent ont −${k(3)} ATQ.` : ''}`,
   up: ['Ses frappes brûlent', 'Bonus plus fort', 'Les héros adverses qui brûlent sont affaiblis'],
   on: {
     aura: (key, lv, u) => {
       if (!u || u.isChef || !CARDS[u.id]) return 0;
       const T = ptier(lv);
-      if (key === 'atq' || key === 'tir') return CARDS[u.id].ty === 'brasier' ? (T >= 2 ? 6 : 4) : 0;
-      if ((key === 'fatq' || key === 'ftir') && T >= 3) return u.brn > 0 ? -3 : 0;
+      if (key === 'atq') return CARDS[u.id].ty === 'brasier' ? (T >= 2 ? 6 : 4) : 0;
+      if (key === 'fatq' && T >= 3) return u.brn > 0 ? -3 : 0;
       return 0;
     },
     hit: (G, u, t) => { if (pwT(u) >= 1 && t && !t.isChef && alive(t)) G.brn(t, G.sc(u, 5)); },
@@ -318,7 +318,7 @@ heroPower('solaris', {
   pp: 'hovering under a blazing sun crown with arms spread, scorching sunlight pouring down and making every fire on the battlefield flare up',
   n: 'Canicule',
   bio: 'Pilote de voilier solaire, Solarys a regardé le soleil en face au moment de l’Onde. Elle porte depuis une couronne de midi : sous son regard, ce qui brûle brûle deux fois.',
-  txt: (k, t) => `Fin de tour : chaque héros adverse qui brûle subit aussitôt sa Brûlure${t >= 3 ? ` ; le chef adverse, ${k(6)} dégâts` : ' (sans qu’elle baisse)'}.${t >= 1 ? ` Entrée : ${k(5)} Brûlure${t >= 2 ? ` et ${k(8)} dégâts` : ''} aux héros adverses.` : ''}`,
+  txt: (k, t) => `Fin de tour : chaque héros adverse qui brûle subit ${t >= 3 ? 'sa Brûlure sans qu’elle baisse' : 'aussitôt sa Brûlure (sans qu’elle baisse)'}${t >= 3 ? ` ; le chef adverse, ${k(6)} dégâts` : ''}.${t >= 1 ? ` Entrée : ${k(5)} Brûlure${t >= 2 ? ` et ${k(8)} dégâts` : ''} aux héros adverses.` : ''}`,
   up: ['Entrée : enflamme tous les héros adverses', 'Entrée : leur inflige aussi des dégâts', 'Le soleil frappe aussi le chef adverse'],
   on: {
     enter: (G, u) => { const T = pwT(u); if (T >= 1) G.foes(u.own).forEach(f => { if (T >= 2) G.hurt(f, G.sc(u, 8), 'brasier'); if (alive(f)) G.brn(f, G.sc(u, 5)); }); },
@@ -353,15 +353,15 @@ heroPower('volcanis', {
   txt: (k, t) => `Pluie de lave sur tous les héros adverses (tir)${t >= 3 ? ', deux fois' : ''} : ${k(t >= 2 ? 7 : 4)} Brûlure à chaque héros touché.${t >= 1 ? ' Le chef adverse prend la moitié des dégâts.' : ''}`,
   up: ['Le chef adverse prend la moitié des dégâts', 'Brûle plus fort', 'La lave tombe deux fois'],
   act: {
-    k: 'd', c: 3, p: 7, all: () => 1, hits: T => (T >= 3 ? 2 : 1),
+    k: 'd', cat: 's', c: 3, p: 7, all: () => 1, hits: T => (T >= 3 ? 2 : 1),
     fx: (G, u, x) => { if (x.isChef) u.pt = 9; else if (alive(x)) G.brn(x, G.sc(u, pwT(u) >= 2 ? 7 : 4)); },   // pt = 9 : le chef a déjà pris la pluie en plein (terrain vide)
     post: (G, u) => {
       const T = pwT(u);
-      if (T >= 1 && u.pt !== 9) for (let j = 0; j < (T >= 3 ? 2 : 1); j++) G.dmg(G.chef(1 - u.own), Math.max(1, Math.round(moveDmg(u, MOVES[CARDS[u.id].pmv], null) / 2)));
+      if (T >= 1 && u.pt !== 9) for (let j = 0; j < (T >= 3 ? 2 : 1); j++) G.dmg(G.chef(1 - u.own), Math.max(1, Math.round(moveDmg(u, MOVES[CARDS[u.id].pmv], G.chef(1 - u.own)) / 2)));
       if (u.pt === 9) u.pt = 0;
     },
     aiv: (G, u) => {
-      const T = pwT(u), c = G.chef(1 - u.own), d = T >= 1 && G.foes(u.own).length ? Math.round(moveDmg(u, MOVES[CARDS[u.id].pmv], null) / 2) * (T >= 3 ? 2 : 1) : 0;
+      const T = pwT(u), c = G.chef(1 - u.own), d = T >= 1 && G.foes(u.own).length ? Math.round(moveDmg(u, MOVES[CARDS[u.id].pmv], G.chef(1 - u.own)) / 2) * (T >= 3 ? 2 : 1) : 0;
       return G.foes(u.own).reduce((n, f) => n + brasierBrnV(G, u, T >= 2 ? 7 : 4, f) * 0.7, 0) + d * 0.8 + (d && d >= c.hp + c.ar ? 1000 : 0);
     },
   },

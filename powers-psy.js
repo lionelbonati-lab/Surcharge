@@ -2,7 +2,7 @@
 /* ============ Pouvoirs : Le Cercle Onirique (psy) et La Meute Sauvage (meute) ============
    Même format que powers.js (heroPower). Chargé juste après powers.js : l’ordre des fichiers fixe les identifiants des pouvoirs actifs. */
 {   // bloc : les aides ci-dessous restent locales à ce fichier
-const byStr = a => a.slice().sort((x, y) => y.atq + y.tir - x.atq - x.tir);                    // du plus fort au plus faible
+const byStr = a => a.slice().sort((x, y) => y.atq - x.atq);                    // du plus fort au plus faible
 const meuteN = u => Math.min(3, mates(u).filter(o => facOf(o) === 'meute').length);            // alliés de la Meute collés à lui
 const hurtMost = (G, i) => G.allies(i).filter(a => a.hp < a.maxHp).sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0];
 const lessAtq = (x, n) => { x.atq = Math.max(1, x.atq - n); ev('txt', x.uid, `−${n} ATQ`, 'deb'); };
@@ -37,10 +37,10 @@ heroPower('oracle', {
   pp: 'seer with a glowing third eye wide open, cards of light floating around her, pointing at a vision of the future while allies beside her glow',
   n: 'Prémonition',
   bio: 'Diseuse de bonne aventure au marché aux puces, elle trichait… jusqu’à l’Onde. Son troisième œil voit maintenant la suite du combat, et elle souffle les réponses à ses voisins.',
-  txt: (k, t) => `Entrée : piochez 1 carte. Ses voisins : +${k(t >= 1 ? 5 : 3)} ATQ et +${k(t >= 1 ? 5 : 3)} TIR.${t >= 2 ? ' Début de tour : piochez 1 carte.' : ''}${t >= 3 ? ' Ses voisins sont remis d’aplomb chaque tour.' : ''}`,
+  txt: (k, t) => `Entrée : piochez 1 carte. Ses voisins : +${k(t >= 1 ? 5 : 3)} ATQ.${t >= 2 ? ' Début de tour : piochez 1 carte.' : ''}${t >= 3 ? ' Ses voisins sont remis d’aplomb chaque tour.' : ''}`,
   up: ['Bonus plus fort pour ses voisins', 'Piochez une carte à chaque début de tour', 'Début de tour : ses voisins perdent leurs statuts'],
   on: {
-    aura: (key, lv, u, src) => ((key === 'atq' || key === 'tir') && u && src && u !== src && !u.isChef && adj(u, src) ? (ptier(lv) >= 1 ? 5 : 3) : 0),
+    aura: (key, lv, u, src) => (key === 'atq' && u && src && u !== src && !u.isChef && adj(u, src) ? (ptier(lv) >= 1 ? 5 : 3) : 0),
     start: (G, u) => { const T = pwT(u); if (T >= 2) G.draw(u.own, 1); if (T >= 3) mates(u).filter(x => x.stun || NEG.some(s => x[s])).forEach(x => G.cleanse(x)); },
     enter: (G, u) => G.draw(u.own, 1),
   },
@@ -76,14 +76,14 @@ heroPower('exorciste', {
   pp: 'exorcist in a long white coat raising a glowing purple sigil, a shadowy spirit being torn out of an enemy body by the light',
   n: 'Exorcisme',
   bio: 'Ancien prêtre devenu détective du paranormal, il a vu l’Onde posséder des quartiers entiers. Il chasse les pouvoirs comme d’autres chassaient les démons.',
-  txt: (k, t) => `Tir d’Amnésie : la cible${t >= 3 ? ' et un voisin perdent pouvoir et' : ' perd son pouvoir et ses'} mots-clés${t >= 2 ? ' (un pouvoir actif se recharge 2 tours)' : ''}.${t >= 1 ? ` Votre héros le plus blessé : +${k(8)} PV.` : ''}`,
-  up: ['Soigne votre héros le plus blessé', 'Le pouvoir actif de la cible se recharge', 'Frappe aussi un voisin d’Amnésie'],
+  txt: (k, t) => `Tir d’Amnésie : la cible${t >= 3 ? ' et un voisin perdent pouvoir et' : ' perd son pouvoir et ses'} mots-clés.${t >= 2 ? ' La cible est Brisée (2 tours).' : ''}${t >= 1 ? ` Votre héros le plus blessé : +${k(8)} PV.` : ''}`,
+  up: ['Soigne votre héros le plus blessé', 'La cible est Brisée (2 tours)', 'Frappe aussi un voisin d’Amnésie'],
   act: {
-    k: 'd', c: 2, p: 11, pre: 1,
+    k: 'd', cat: 's', c: 2, p: 11, pre: 1,
     fx: (G, u, x) => {
       if (x.isChef) return;
-      const T = pwT(u), am = o => { G.mute(o); if (T >= 2 && CARDS[o.id].pmv) o.cd = Math.max(o.cd || 0, 2); };
-      am(x);
+      const T = pwT(u), am = o => G.mute(o);
+      am(x); if (T >= 2) G.weak(x, 2);
       if (T >= 3) { const n = G.rnd(G.near(x).filter(o => !o.mute)); if (n) am(n); }
     },
     post: (G, u) => { if (pwT(u) >= 1) { const h = hurtMost(G, u.own); if (h) G.heal(h, G.sc(u, 8)); } },
@@ -94,10 +94,10 @@ heroPower('marchand', {
   pp: 'hooded old sandman blowing a cloud of glowing golden sleeping sand from his palm toward the enemies, hourglass emblem on his robe',
   n: 'Poudre de sommeil',
   bio: 'Vieux bouquiniste des quais, il vendait des livres de contes. L’Onde a changé la poussière de ses étagères en sable d’or : un souffle, et les paupières tombent.',
-  txt: (k, t) => `Les héros adverses qui arrivent s’endorment (Sonnés).${t >= 1 ? ' Entrée : le plus fort aussi.' : ''} Héros adverses : −${k(t >= 3 ? 4 : t >= 2 ? 3 : 2)} TIR${t >= 2 ? ' et ATQ' : ''}.`,
-  up: ['Entrée : endort le héros adverse le plus fort', 'Les héros adverses perdent aussi de l’ATQ', 'Malus plus fort'],
+  txt: (k, t) => `Les héros adverses qui arrivent s’endorment (Sonnés).${t >= 1 ? ' Entrée : le plus fort aussi.' : ''} Héros adverses : −${k(t >= 3 ? 4 : t >= 2 ? 3 : 2)} ATQ.`,
+  up: ['Entrée : endort le héros adverse le plus fort', 'Malus plus fort', 'Malus encore plus fort'],
   on: {
-    aura: (key, lv) => (key === 'ftir' || (key === 'fatq' && ptier(lv) >= 2) ? -(ptier(lv) >= 3 ? 4 : ptier(lv) >= 2 ? 3 : 2) : 0),
+    aura: (key, lv) => (key === 'fatq' ? -(ptier(lv) >= 3 ? 4 : ptier(lv) >= 2 ? 3 : 2) : 0),
     enter: (G, u) => { if (pwT(u) >= 1) { const s = byStr(G.foes(u.own))[0]; if (s) G.stun(s); } },
     foeEnter: (G, o, u) => G.stun(u),
   },
@@ -109,7 +109,7 @@ heroPower('mentaliste', {
   txt: (k, t) => `Tir : une cible Tourmentée subit ${t >= 2 ? '1,5 fois ' : ''}son Tourment d’un coup et est Sonnée${t >= 3 ? ', ses voisins Tourmentés le subissent aussi' : ''}. Sinon : ${k(t >= 1 ? 9 : 6)} Tourment.`,
   up: ['Plus de Tourment sur une cible qui n’en a pas', 'Le Tourment frappe 1,5 fois plus fort', 'Les voisins Tourmentés subissent aussi leur Tourment'],
   act: {
-    k: 'd', c: 2, p: 9,
+    k: 'd', cat: 's', c: 2, p: 9,
     fx: (G, u, x) => {
       if (x.isChef || !alive(x)) return;
       const T = pwT(u), boom = o => { if (alive(o) && o.tor > 0) { ev('txt', o.uid, 'Effondrement !', 'deb'); G.dmg(o, Math.round(o.tor * (T >= 2 ? 1.5 : 1))); } };
@@ -128,11 +128,11 @@ heroPower('brumeuse', {
   pp: 'hooded woman exhaling a thick violet mist that swallows her allies, only her glowing cyan eyes visible in the fog',
   n: 'Brume',
   bio: 'Gardienne d’une écluse sur le canal, elle a respiré l’Onde comme on respire le brouillard. Là où elle souffle, on ne voit plus ses amis : seulement des ombres.',
-  txt: (k, t) => `Les tirs adverses ne peuvent pas viser ses voisins. Héros adverses : −${k(t >= 2 ? 5 : 3)} TIR et ATQ.${t >= 1 ? ` Fin de tour : Champ de force à ${t >= 3 ? '2 voisins' : 'un voisin'}.` : ''}`,
+  txt: (k, t) => `Les tirs adverses ne peuvent pas viser ses voisins. Héros adverses : −${k(t >= 2 ? 5 : 3)} ATQ.${t >= 1 ? ` Fin de tour : Champ de force à ${t >= 3 ? '2 voisins' : 'un voisin'}.` : ''}`,
   up: ['Fin de tour : un voisin gagne un Champ de force', 'Malus plus fort', 'Champ de force à deux voisins'],
   on: {
     cover: 1,
-    aura: (key, lv) => (key === 'ftir' || key === 'fatq' ? -(ptier(lv) >= 2 ? 5 : 3) : 0),
+    aura: (key, lv) => (key === 'fatq' ? -(ptier(lv) >= 2 ? 5 : 3) : 0),
     end: (G, u) => { const T = pwT(u); if (T < 1) return; shuffle(mates(u).filter(o => !o.s)).slice(0, T >= 3 ? 2 : 1).forEach(n => G.kw(n, 's')); },
   },
 });
@@ -143,7 +143,7 @@ heroPower('cupidon', {
   txt: (k, t) => `Tir : la cible a le cœur Brisé (3 tours)${t >= 1 ? ` et perd ${k(3)} ATQ` : ''}.${t >= 2 ? ' Ses voisins sont Brisés (1 tour).' : ''}${t >= 3 ? ' Sous le quart de ses PV, elle passe dans votre camp.' : ''}`,
   up: ['La cible perd de l’ATQ', 'Brise aussi ses voisins', 'Une cible sous le quart de ses PV change de camp'],
   act: {
-    k: 'd', c: 2, p: 11,
+    k: 'd', cat: 's', c: 2, p: 11,
     fx: (G, u, x) => {
       if (x.isChef || !alive(x)) return;
       const T = pwT(u);
@@ -187,7 +187,7 @@ heroPower('hypno', {
       const x = T >= 1 ? byStr(f)[0] : G.rnd(f);
       if (!x) return;
       ev('txt', x.uid, 'Hypnotisé !', 'deb');
-      shuffle(G.near(x)).slice(0, T >= 3 ? 2 : 1).forEach(v => G.dmg(v, effA(x)));
+      shuffle(G.near(x)).slice(0, T >= 3 ? 2 : 1).forEach(v => G.dmg(v, Math.max(1, Math.round(effA(x) * defMul(x, v, mcat(MOVES[basicMove(CARDS[x.id])]))))));   // le héros hypnotisé frappe avec son attaque simple : sa catégorie
       if (T >= 2 && alive(x)) G.weak(x, 1);
     },
   },
@@ -212,11 +212,11 @@ heroPower('sibylle', {
   pp: 'hooded prophetess with glowing pink eyes holding up a cracked crystal sphere, omens of doom spiraling out of it toward the enemies',
   n: 'Augure funeste',
   bio: 'Présentatrice de la météo, elle a annoncé l’Onde une heure avant qu’elle tombe. Depuis, ses prédictions ne se trompent jamais : quand elle annonce votre chute, vos genoux lâchent.',
-  txt: (k, t) => `Entrée : Brise tous les héros adverses (${t >= 3 ? 3 : 2} tours). Les Brisés ont −${k(t >= 1 ? 4 : 3)} ATQ et TIR, et subissent ${k(t >= 2 ? 7 : 5)} dégâts Psy en fin de tour.`,
+  txt: (k, t) => `Entrée : Brise tous les héros adverses (${t >= 3 ? 3 : 2} tours). Les Brisés ont −${k(t >= 1 ? 4 : 3)} ATQ et subissent ${k(t >= 2 ? 7 : 5)} dégâts Psy en fin de tour.`,
   up: ['Malus plus fort', 'Plus de dégâts en fin de tour', 'Brisés 3 tours'],
   on: {
     enter: (G, u) => G.foes(u.own).forEach(x => G.weak(x, pwT(u) >= 3 ? 3 : 2)),
-    aura: (key, lv, u) => ((key === 'fatq' || key === 'ftir') && u && u.weak > 0 ? -(ptier(lv) >= 1 ? 4 : 3) : 0),
+    aura: (key, lv, u) => (key === 'fatq' && u && u.weak > 0 ? -(ptier(lv) >= 1 ? 4 : 3) : 0),
     end: (G, u) => G.foes(u.own).filter(x => x.weak > 0).forEach(x => G.hurt(x, G.sc(u, pwT(u) >= 2 ? 7 : 5), 'psy')),
   },
 });
@@ -265,7 +265,7 @@ heroPower('psyche', {
   txt: (k, t) => `Tir psychique : si la cible reste sous ${t >= 2 ? 'la moitié' : 'le tiers'} de ses PV, elle passe dans votre camp${t >= 3 ? ` et récupère ${k(15)} PV` : ''}.${t >= 1 ? ` Sinon, elle reçoit ${k(8)} Tourment.` : ''}`,
   up: ['Une cible qui résiste reçoit du Tourment', 'Prend le contrôle sous la moitié des PV', 'Le héros pris récupère des PV'],
   act: {
-    k: 'd', c: 2, p: 12,
+    k: 'd', cat: 's', c: 2, p: 12,
     fx: (G, u, x) => {
       if (x.isChef || !alive(x)) return;
       const T = pwT(u);
@@ -284,10 +284,10 @@ heroPower('tisseuse', {
   pp: 'dream weaver with a crown spinning glowing violet threads between her fingers, a vast web of nightmares stretched over the enemies who writhe in it',
   n: 'Toile de cauchemars',
   bio: 'Brodeuse dans un atelier de haute couture, elle cousait encore à l’aube quand l’Onde est passée. Elle tisse maintenant les rêves des autres, et ses mauvais rêves ne se défont pas.',
-  txt: (k, t) => `Les héros adverses ont −${k(3)} ATQ${t >= 1 ? ' et TIR' : ''}. Entrée et fin de tour : ${k(t >= 2 ? 8 : 5)} Tourment à chacun${t >= 3 ? `, ${k(6)} dégâts à leur chef` : ''}.`,
-  up: ['Les héros adverses perdent aussi du TIR', 'Plus de Tourment', 'Fin de tour : le chef adverse subit des dégâts'],
+  txt: (k, t) => `Les héros adverses ont −${k(3)} ATQ${t >= 1 ? ` et −${k(3)} DSP` : ''}. Entrée et fin de tour : ${k(t >= 2 ? 8 : 5)} Tourment à chacun.${t >= 3 ? ` Fin de tour : ${k(6)} dégâts au chef adverse.` : ''}`,
+  up: ['Les héros adverses perdent de la DSP', 'Plus de Tourment', 'Fin de tour : le chef adverse subit des dégâts'],
   on: {
-    aura: (key, lv) => (key === 'fatq' || (key === 'ftir' && ptier(lv) >= 1) ? -3 : 0),
+    aura: (key, lv) => (key === 'fatq' ? -3 : key === 'fdsp' && ptier(lv) >= 1 ? -3 : 0),
     enter: (G, u) => G.foes(u.own).forEach(x => G.tor(x, G.sc(u, pwT(u) >= 2 ? 8 : 5))),
     end: (G, u) => {
       const T = pwT(u);
@@ -310,7 +310,7 @@ heroPower('chacal', {
     hit: (G, u, t) => {
       const T = pwT(u);
       if (T < 1 || !t || t.isChef || t.hp > 0) return;
-      G.heal(u, G.sc(u, 8)); if (T >= 2) G.stat(u, 2, 0);
+      G.heal(u, G.sc(u, 8)); if (T >= 2) G.stat(u, 2);
       if (T >= 3 && !u.pt) { u.pt = 1; u.att = Math.max(0, u.att - 1); ev('txt', u.uid, 'Encore !', 'buff'); }
     },
   },
@@ -323,7 +323,7 @@ heroPower('hyene', {
   up: ['+1 ATQ quand un héros adverse tombe', '+30 % par allié de la Meute collé à elle', 'Ne subit plus de riposte'],
   on: {
     dmul: u => 1 + (pwT(u) >= 2 ? 0.3 : 0.2) * meuteN(u),
-    anyDeath: (G, o, dead) => { if (pwT(o) >= 1 && dead.own !== o.own && alive(o)) G.stat(o, 1, 0); },
+    anyDeath: (G, o, dead) => { if (pwT(o) >= 1 && dead.own !== o.own && alive(o)) G.stat(o, 1); },
     norip: u => pwT(u) >= 3,
   },
 });
@@ -336,7 +336,7 @@ heroPower('louveteau', {
   on: {
     end: (G, u) => {
       const T = pwT(u);
-      if (meuteN(u)) { G.stat(u, T >= 1 ? 2 : 1, 0); G.hpmax(u, G.sc(u, 4)); } else if (T >= 2) G.stat(u, 1, 0);
+      if (meuteN(u)) { G.stat(u, T >= 1 ? 2 : 1); G.hpmax(u, G.sc(u, 4)); } else if (T >= 2) G.stat(u, 1);
       if (T >= 3) G.ar(u, G.sc(u, 4));
     },
   },
@@ -372,8 +372,8 @@ heroPower('loupgris', {
   on: {
     hit: (G, u) => {
       const T = pwT(u);
-      G.stat(u, T >= 1 ? 2 : 1, 0);
-      mates(u).filter(o => facOf(o) === 'meute').forEach(o => { G.stat(o, 1, 0); if (T >= 2) G.ar(o, G.sc(u, 4)); if (T >= 3) G.up(o, 1); });
+      G.stat(u, T >= 1 ? 2 : 1);
+      mates(u).filter(o => facOf(o) === 'meute').forEach(o => { G.stat(o, 1); if (T >= 2) G.ar(o, G.sc(u, 4)); if (T >= 3) G.up(o, 1); });
     },
   },
 });
@@ -408,7 +408,7 @@ heroPower('alpha', {
   up: ['Frappe : ses voisins deviennent Survoltés', 'Bonus plus fort pour ses voisins', 'Frappe : ses voisins gagnent aussi +1 ATQ'],
   on: {
     aura: (key, lv, u, src) => (key !== 'atq' ? 0 : 3 + (u && src && u !== src && !u.isChef && adj(u, src) ? (ptier(lv) >= 2 ? 6 : 3) : 0)),
-    hit: (G, u) => { const T = pwT(u); if (T >= 1) mates(u).forEach(o => { G.up(o, 1); if (T >= 3) G.stat(o, 1, 0); }); },
+    hit: (G, u) => { const T = pwT(u); if (T >= 1) mates(u).forEach(o => { G.up(o, 1); if (T >= 3) G.stat(o, 1); }); },
   },
 });
 heroPower('lycan', {
@@ -422,9 +422,9 @@ heroPower('lycan', {
     fx: (G, u) => {
       const T = pwT(u);
       ev('txt', u.uid, 'Pleine lune !', 'buff');
-      G.stat(u, G.sc(u, 5), 0); if (T >= 1) G.hpmax(u, G.sc(u, 10)); G.heal(u, G.sc(u, 15));
+      G.stat(u, G.sc(u, 5)); if (T >= 1) G.hpmax(u, G.sc(u, 10)); G.heal(u, G.sc(u, 15));
       if (T >= 2) G.up(u, 2);
-      if (T >= 3) mates(u).filter(o => facOf(o) === 'meute').forEach(o => G.stat(o, G.sc(u, 3), 0));
+      if (T >= 3) mates(u).filter(o => facOf(o) === 'meute').forEach(o => G.stat(o, G.sc(u, 3)));
     },
     aiv: (G, u) => (G.foes(u.own).length || G.chef(1 - u.own).hp > 0 ? 10 + G.sc(u, 5) * 1.5 + Math.min(u.maxHp - u.hp, G.sc(u, 15)) * 0.5 + (u.d && !u.mute ? 8 : 0) : 0),
   },
@@ -450,12 +450,12 @@ heroPower('mammouth', {
   pp: 'woolly mammoth trumpeting with its trunk raised, standing over smaller allies like a living wall, tusks lowered toward the enemy',
   n: 'Mémoire du troupeau',
   bio: 'L’Onde l’a tiré d’un bloc de glace dans les chambres froides des anciennes halles. Il a retrouvé un troupeau, la meute, et il n’oublie jamais un camarade tombé.',
-  txt: (k, t) => `Un allié tombe : +3 ATQ et +${k(6)} Armure${t >= 3 ? `, vos héros +${k(6)} Armure` : ''}.${t >= 1 ? ` Entrée : vos héros +${k(8)} Armure.` : ''}${t >= 2 ? ' Ses voisins : −20 % de dégâts.' : ''}`,
+  txt: (k, t) => `Un allié tombe : +3 ATQ et +${k(6)} Armure${t >= 3 ? `, vos autres héros +${k(6)} Armure` : ''}.${t >= 1 ? ` Entrée : vos héros +${k(8)} Armure.` : ''}${t >= 2 ? ' Ses voisins : −20 % de dégâts.' : ''}`,
   up: ['Entrée : vos héros gagnent de l’Armure', 'Ses voisins subissent 20 % de dégâts en moins', 'Un allié tombé arme aussi vos autres héros'],
   on: {
     anyDeath: (G, o, dead) => {
       if (dead.own !== o.own || !alive(o)) return;
-      ev('txt', o.uid, 'Il se souvient…', 'buff'); G.stat(o, 3, 0); G.ar(o, G.sc(o, 6));
+      ev('txt', o.uid, 'Il se souvient…', 'buff'); G.stat(o, 3); G.ar(o, G.sc(o, 6));
       if (pwT(o) >= 3) others(G, o).forEach(m => G.ar(m, G.sc(o, 6)));
     },
     enter: (G, u) => { if (pwT(u) >= 1) G.allies(u.own).forEach(m => G.ar(m, G.sc(u, 8))); },
@@ -469,7 +469,7 @@ heroPower('behemoth', {
   txt: (k, t) => `Piétine tous les héros adverses${t >= 3 ? ' et le chef' : ''} (mêlée), sans riposte : Brisés (2 tours).${t >= 1 ? ` Il gagne ${k(12)} Armure.` : ''}${t >= 2 ? ' Le plus fort est Sonné.' : ''}`,
   up: ['Gagne de l’Armure', 'Sonne le héros adverse le plus fort', 'Piétine aussi le chef adverse'],
   act: {
-    k: 'm', c: 3, p: 5, all: u => (pwT(u) >= 3 ? 2 : 1), leap: 1, norip: 1,
+    k: 'm', cat: 'p', c: 3, p: 5, all: u => (pwT(u) >= 3 ? 2 : 1), leap: 1, norip: 1,
     fx: (G, u, x) => { if (!x.isChef && alive(x)) G.weak(x, 2); },
     post: (G, u) => {
       const T = pwT(u);
@@ -483,10 +483,10 @@ heroPower('fenrir', {
   pp: 'gigantic white wolf with glowing pink eyes leaping with jaws open wide enough to swallow an enemy whole, icy lightning crackling in its fur',
   n: 'Dévoreur',
   bio: 'Les vieux récits parlaient d’un loup qui avalerait le monde. L’Onde l’a tiré de ces légendes jusque dans les rues de Néo-Lutèce : il a faim, et il commence par les plus faibles.',
-  txt: (k, t) => `Bondit sur n’importe quel héros, sans riposte. Sous ${t >= 2 ? 'le tiers' : 'le quart'} de ses PV, la cible est dévorée${t >= 1 ? ` et Fenrir reprend ${k(15)} PV` : ''}.${t >= 3 ? ' Puis il rejoue.' : ''}`,
+  txt: (k, t) => `Bondit sur n’importe quel héros, sans riposte. Sous ${t >= 2 ? 'le tiers' : 'le quart'} de ses PV, la cible est dévorée.${t >= 1 ? ` Cible dévorée ou K.O. : Fenrir reprend ${k(15)} PV${t >= 3 ? ', puis rejoue' : ''}.` : ''}`,
   up: ['Dévorer le soigne', 'Dévore sous le tiers des PV', 'Rejoue après avoir dévoré'],
   act: {
-    k: 'm', c: 2, p: 12, leap: 1, norip: 1,
+    k: 'm', cat: 'p', c: 2, p: 12, leap: 1, norip: 1,
     fx: (G, u, x) => {
       if (x.isChef) return;
       const T = pwT(u);

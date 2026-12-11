@@ -48,8 +48,8 @@ hero('robomedic', 'Robot Infirmier', 'neutre', 'C', 2, 30, 4, 8, 'S', 'acier', {
   k => `Fin de tour : soigne ${k(5)} PV à votre allié le plus blessé.`, { end: (G, u) => { const m = G.allies(u.own).concat([G.chef(u.own)]).sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0]; G.heal(m, G.sc(u, 5)); } });
 hero('chasseuse', 'Chasseuse de Primes', 'neutre', 'E', 5, 50, 10, 14, 'T', 'foudre', { c: '#5d4a3a', hat: '#3b2a1e', skin: '#c98f6b', eye: '#ffd21f', emblem: 'target', ec: '#ffd21f', scar: 1 },
   k => `Entrée : inflige ${k(12)} dégâts à une cible ennemie.`, { target: 'foe', ai: 'dmg', an: 12, enter: (G, u, t) => G.hurt(t, G.sc(u, 12), 'neutre') });
-obj('katana', 'Katana', 'neutre', 'R', 2, 'blade', () => 'Arme : un héros allié gagne +4 ATQ.', (G, k, t) => G.stat(t, 4, 0), { target: 'allyUnit', ai: 'up' });
-obj('blaster', 'Blaster', 'neutre', 'R', 2, 'target', () => 'Arme : un héros allié gagne +4 TIR.', (G, k, t) => G.stat(t, 0, 4), { target: 'allyUnit', ai: 'up' });
+obj('katana', 'Katana', 'neutre', 'R', 2, 'blade', () => 'Arme : un héros allié gagne +4 ATQ.', (G, k, t) => G.stat(t, 4), { target: 'allyUnit', ai: 'up' });
+obj('blaster', 'Blaster', 'neutre', 'R', 2, 'target', () => 'Arme : un héros allié gagne +4 ATQ.', (G, k, t) => G.stat(t, 4), { target: 'allyUnit', ai: 'up' });
 obj('bouclierplasma', 'Bouclier Plasma', 'neutre', 'R', 3, 'shield', k => `Un héros allié gagne ${k(10)} Armure et Champ de force.`, (G, k, t) => { G.ar(t, k(10)); G.kw(t, 's'); }, { target: 'allyUnit', ai: 'ar' });
 
 /* ---------- Histoire : chapitre 5 ---------- */

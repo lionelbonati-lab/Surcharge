@@ -20,7 +20,28 @@ const ev = (...a) => { LOG.push(a); };
 const kOf = lv => n => Math.round(n * lvm(lv));
 const cardText = (c, lv) => (typeof c.text === 'function' ? c.text(kOf(lv || 1), ptier(lv || 1)) : c.text);
 const moveText = (m, lv) => (typeof m.txt === 'function' ? m.txt(kOf(lv || 1), ptier(lv || 1)) : m.txt || '');
-const heroStats = (c, lv) => { const m = lvm(lv || 1); return { pv: Math.round(c.pv * m), atq: Math.round(c.atq * m), tir: Math.round(c.tir * m) }; };
+/* ---------- Défenses : DÉF (défense physique, def) et DSP (défense spéciale, dsp) ----------
+   Calculées une fois pour tous les héros (passe de normalisation, au premier besoin) :
+   base = Ā × rôle × type × (PV / PV moyen du rôle)^0,6, où Ā est l'ATQ de base moyenne des héros jouables ;
+   puis chaque stat est mise à l'échelle pour que sa moyenne sur les héros jouables vaille Ā. Arrondi, 1 au minimum.
+   Les jetons (Drone, Braise, Poisson…) suivent la même formule ; les chefs et l'otage prennent la valeur moyenne Ā. */
+const DEF_ROLE = { G: [1.45, 1.2], C: [1.0, 0.8], T: [0.75, 0.9], S: [0.9, 1.3] };   // [DÉF, DSP]
+const DEF_TYPE = { acier: [1.25, 0.8], givre: [1.15, 0.95], brasier: [0.95, 1.0], foudre: [0.9, 1.0], neon: [0.95, 1.05], psy: [0.8, 1.25], neutre: [1, 1] };
+const DEFX = { a: 0, n: 0 };   // a : Ā ; n : héros comptés lors de la dernière passe
+function defPass() {
+  const all = Object.values(CARDS).filter(c => c.type === 'hero'), pl = all.filter(c => c.rar !== 'T');
+  const avg = (a, f) => (a.length ? a.reduce((n, x) => n + f(x), 0) / a.length : 0);
+  const A = avg(pl, c => c.atq) || 10, pvAll = avg(pl, c => c.pv) || 40, pvR = {};
+  for (const r in DEF_ROLE) pvR[r] = avg(pl.filter(c => c.role === r), c => c.pv) || pvAll;
+  const raw = (c, j) => A * (DEF_ROLE[c.role] || [1, 1])[j] * (DEF_TYPE[c.ty] || [1, 1])[j] * Math.pow(Math.max(1, c.pv) / (pvR[c.role] || pvAll), 0.6);
+  const k0 = A / (avg(pl, c => raw(c, 0)) || A), k1 = A / (avg(pl, c => raw(c, 1)) || A);
+  for (const c of all) { c.def = Math.max(1, Math.round(raw(c, 0) * k0)); c.dsp = Math.max(1, Math.round(raw(c, 1) * k1)); }
+  for (const id in CHEFS) CHEFS[id].def = CHEFS[id].dsp = Math.max(1, Math.round(A));
+  DEFX.a = A; DEFX.n = all.length;
+}
+const defBase = c => { if (c.def == null || c.dsp == null) defPass(); return c; };   // une carte ajoutée après la passe la relance
+const chefDef = (lv, id) => { if (!DEFX.a) defPass(); const c = CHEFS[id]; return Math.max(1, Math.round(((c && c.def) || DEFX.a) * lvm(lv || 1))); };   // DÉF = DSP d'un chef, à son niveau
+const heroStats = (c, lv) => { const m = lvm(lv || 1); defBase(c); return { pv: Math.round(c.pv * m), atq: Math.round(c.atq * m), def: Math.max(1, Math.round(c.def * m)), dsp: Math.max(1, Math.round(c.dsp * m)) }; };
 const maxCopies = () => 1;   // une seule carte de chaque héros ou objet par deck
 const utype = u => CARDS[u.id].ty;
 const loOf = (i, id) => B.p[i].lo[id] || B.p[1 - i].lo[id] || { lv: B.p[i].lv, mv: autoMoves(CARDS[id], B.p[i].lv) };
@@ -43,7 +64,7 @@ const loLevel = lo => { const v = Object.values(lo); return v.length ? Math.roun
 
 function mkUnit(id, lo, own) {
   const c = CARDS[id], st = heroStats(c, lo.lv);
-  const u = { uid: 'u' + (++B.n), id, lv: lo.lv, own, hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, mv: lo.mv.slice(0, 4), att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, ar: 0, brn: 0, frz: 0 };
+  const u = { uid: 'u' + (++B.n), id, lv: lo.lv, own, hp: st.pv, maxHp: st.pv, atq: st.atq, def: st.def, dsp: st.dsp, mv: lo.mv.slice(0, 4), att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, ar: 0, brn: 0, frz: 0 };
   (B.seen = B.seen || [{}, {}])[own][id] = 1;   // héros entrés en jeu : eux seuls gagnent l’expérience
   for (const k of c.kw) u[k] = 1;
   if (lo.it && lo.it.length && typeof applyItems === 'function') applyItems(u, lo.it, lo.lv);   // équipement du héros
@@ -111,7 +132,7 @@ function bestImpact(i, r) {
   const op = B.p[1 - i].board.filter(alive);
   let bc = { x: 1, y: 1 }, bs = -1;
   for (const { x, y } of allCells()) {
-    const sc = op.filter(u => inImpact(u, { x, y }, r)).reduce((n, u) => n + 10 + u.atq + u.tir, 0);
+    const sc = op.filter(u => inImpact(u, { x, y }, r)).reduce((n, u) => n + 10 + 2 * u.atq, 0);
     if (sc > bs) { bs = sc; bc = { x, y }; }
   }
   return bc;
@@ -189,8 +210,25 @@ function auraSum(u, key) {
   }
   return n;
 }
+/* ATQ en jeu : une seule stat d'attaque, pour la mêlée comme pour la distance (auras 'atq' pour vos héros, 'fatq' pour les héros adverses). */
 const effA = u => Math.max(1, u.atq + auraSum(u, 'atq'));
-const effT = u => Math.max(1, u.tir + auraSum(u, 'tir'));
+const effT = effA;   // ancien nom (TIR) : c'est la même ATQ
+/* DÉF et DSP en jeu, construites comme l'ATQ (auras 'def' / 'dsp' pour vos héros, 'fdef' / 'fdsp' pour les héros adverses). Le chef n'a pas d'aura. */
+const effDef = u => (u.isChef ? Math.max(1, u.def || 1) : Math.max(1, (u.def || 0) + auraSum(u, 'def')));
+const effDsp = u => (u.isChef ? Math.max(1, u.dsp || 1) : Math.max(1, (u.dsp || 0) + auraSum(u, 'dsp')));
+/* Catégorie d'une attaque : 'p' physique (le corps, une arme, un objet, un projectile), 's' spéciale (électricité, feu, laser, psy, son, froid, énergie…).
+   Une attaque sans cat en reçoit une par défaut : mêlée → physique, sinon spéciale. */
+const mcat = m => (m && (m.cat === 'p' || m.cat === 's') ? m.cat : m && m.k === 'm' ? 'p' : 's');
+const CAT = { p: ['Physique', 'shield', 'DÉF'], s: ['Spéciale', 'hex', 'DSP'] };
+/* Facteur de défense d'un coup qui dépend de l'ATQ : 2 × ATQ / (ATQ + défense de la cible), défense = DÉF (physique) ou DSP (spéciale).
+   Défense égale à l'ATQ : ×1 ; deux fois plus haute : ×2/3 ; moitié moins haute : ×4/3. Sans cible (ou cible sans défense connue) : ×1. */
+function defMul(att, t, cat) {
+  if (!att || !t || att.isChef) return 1;
+  const p = cat === 'p';
+  if ((p ? t.def : t.dsp) == null) return 1;
+  const a = effA(att), d = p ? effDef(t) : effDsp(t);
+  return 2 * a / (a + d);
+}
 const FB_MIN = 10;   // cartes de la faction du chef nécessaires dans le deck pour son bonus
 function fbOf(chefId, deck) {
   const f = CHEFS[chefId] && CHEFS[chefId].f;
@@ -253,10 +291,13 @@ const G = {
     if (h > 0) { t.hp += h; ev('heal', t.uid, h); }
   },
   ar(t, n) { if (!t || (!t.isChef && !alive(t))) return; t.ar += n; ev('txt', t.uid, '+' + n + ' Armure', 'blk'); },
-  stat(t, a, d) {
+  /* ATQ gagnée (ou perdue, n < 0). Un ancien appel stat(t, atq, tir) compte la plus forte des deux valeurs, jamais leur somme. */
+  stat(t, n, d) {
     if (!unitOk(t)) return;
-    t.atq = Math.max(1, t.atq + a); t.tir = Math.max(1, t.tir + d);
-    ev('txt', t.uid, [a ? '+' + a + ' ATQ' : '', d ? '+' + d + ' TIR' : ''].filter(Boolean).join(' '), 'buff');
+    if (d && Math.abs(d) > Math.abs(n || 0)) n = d;
+    if (!n) return;
+    t.atq = Math.max(1, t.atq + n);
+    ev('txt', t.uid, (n > 0 ? '+' + n : '−' + -n) + ' ATQ', n > 0 ? 'buff' : 'deb');
   },
   hpmax(t, n) { if (!unitOk(t)) return; t.maxHp += n; t.hp += n; ev('txt', t.uid, '+' + n + ' PV max', 'buff'); },
   /* Un seul statut négatif à la fois (Tourment, Brûlure, Gelé, Brisé) : le nouveau remplace l'ancien. Le Sonné se cumule avec eux. */
@@ -321,7 +362,7 @@ const G = {
   morph(t, id) {
     if (!unitOk(t)) return;
     const st = heroStats(CARDS[id], t.lv);
-    Object.assign(t, { id, hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, mv: autoMoves(CARDS[id], t.lv), tor: 0, brn: 0, ar: 0, mute: 0, g: 0, c: 0, d: 0, s: 0 });
+    Object.assign(t, { id, hp: st.pv, maxHp: st.pv, atq: st.atq, def: st.def, dsp: st.dsp, mv: autoMoves(CARDS[id], t.lv), tor: 0, brn: 0, ar: 0, mute: 0, g: 0, c: 0, d: 0, s: 0, xa: '', rg: 0, art: 0, spd: 0 });
     ev('txt', t.uid, 'Plouf !', 'deb');
   },
   copyHand(i) {
@@ -414,7 +455,7 @@ function playCard(i, hi, tuid, cell) {
 }
 const canAct = u => alive(u) && u.mv.length > 0 && !u.sick && !u.stun && u.att < (u.d ? 2 : 1);
 const needsTarget = m => (m.all ? false : m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.aoe || !!(B && B.grid));   // grille : une zone se centre sur une cible
-const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                              // Gelé : +1 Énergie
+const mcost = (u, m) => m.c;                                                                 // l'Énergie ne sert qu'à jouer des cartes : Gelé ne renchérit plus les attaques
 /* Pouvoirs des héros : coups multiples selon le palier, attaque de tout le terrain (all : 1 les héros, 2 avec le chef),
    bond par-dessus les lignes (leap), pas de riposte (norip). */
 const mhits = (u, m) => (typeof m.hits === 'function' ? m.hits(ptier(u.lv)) : m.hits || 1);
@@ -451,7 +492,7 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
    Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
 const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
 /* Réglages propres aux hexagones (plateau plus serré) : ils remplacent ceux de GT, et atk/def multiplient les dégâts infligés / reçus par faction. */
-const HX = { rempart: 0.8, pack: 0.015, halo: 18, atk: { brasier: 1.1, celeste: 1.1, neon: 1.05, meute: 0.96 }, def: {} };   // équilibré sur 16 000 parties IA : toutes les factions entre 48 et 54 %
+const HX = { rempart: 0.8, pack: 0.015, halo: 18, atk: { brasier: 1.1, celeste: 1.1, meute: 0.96 }, def: {} };   // équilibré sur 16 000 parties IA (neon ramené à 1 en v125, après l'arrivée des défenses)
 const gv = k => (hexG() && HX[k] != null ? HX[k] : GT[k]);
 const adj = (a, b) => gdist(a, b) === 1;
 const mates = u => B.p[u.own].board.filter(o => o !== u && alive(o) && adj(o, u));
@@ -512,7 +553,7 @@ function chargeTo(u, t) {
   if (c && (u.y !== 0 || ldiff(c, t) < ldiff(u, t))) { u.x = c.x; u.y = c.y; u.walked = 1; ev('txt', u.uid, 'Charge !', 'buff'); }
 }
 function moveDmg(u, m, t) {
-  let d = m.p * (m.k === 'm' ? effA(u) : effT(u)) / 10;
+  let d = m.p * effA(u) / 10 * defMul(u, t, mcat(m));   // une seule stat d’attaque, en mêlée comme à distance ; la DÉF ou la DSP de la cible d'abord
   const da = CARDS[u.id].dadd; if (da && !u.mute) d += da(u, m, t);   // dégâts ajoutés par le pouvoir (Cœur de fonte : l’Armure)
   d *= gridMul(u, m, t);
   if (m.t !== 'neutre' && m.t === utype(u)) d *= 1.2;
@@ -557,7 +598,7 @@ function moveWhyNot(i, u, m) {
   if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
   if (m.cd && u.cd > 0) return `Pouvoir en recharge : encore ${u.cd} tour${u.cd > 1 ? 's' : ''}`;
   if (m.pw && u.mute) return 'Amnésie : son pouvoir est effacé';
-  if (mcost(u, m) > B.p[i].energy) return u.frz && m.c <= B.p[i].energy ? 'Gelé : cette attaque coûte 1 Énergie de plus' : 'Pas assez d’Énergie';
+  if (mcost(u, m) > B.p[i].energy) return 'Pas assez d’Énergie';
   if (B.grid && m.k === 'm' && !isCharge(m) && !leaps(u, m) && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
   if (m.ok && !m.ok(G, u)) return m.no || 'Pas encore prêt';
   if (m.aoe === 1 && !G.foes(i).length) return 'Aucun héros adverse';
@@ -592,7 +633,7 @@ function useMove(i, uid, mid, tuid) {
       if (m.fx && !m.pre) m.fx(G, u, x, total);
       for (const n of nb) if (alive(n)) G.dmg(n, Math.max(1, Math.round(moveDmg(u, m, n) * m.spl)));   // éclats
       if (B.grid && !x.isChef && !x.hos && alive(x) && !m.aoe && !m.all) { if (m.k === 'm' && CARDS[u.id].role === 'G') shove(x, 1); else if (m.k === 'd' && m.t === 'psy') shove(x, -1); }   // grille : les gardiens repoussent, le Psy attire
-      if (m.k === 'm' && !x.isChef && !x.hos && alive(x) && x.mv.length && !x.stun && !x.frz && alive(u) && !noRip(u, m)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p) * (flank(u, m, x) ? 0.5 : 1)))); }   // riposte du défenseur (moitié de flanc)
+      if (m.k === 'm' && !x.isChef && !x.hos && alive(x) && x.mv.length && !x.stun && !x.frz && alive(u) && !noRip(u, m)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p) * (flank(u, m, x) ? 0.5 : 1) * defMul(x, u, 'p')))); }   // riposte du défenseur (moitié de flanc) : physique, contre la DÉF de l'attaquant
       const xc = !x.isChef && !x.hos && CARDS[x.id];
       if (xc && xc.struck && !x.mute && !B.over) xc.struck(G, x, u, m);   // pouvoir du héros attaqué (décharge, résistance…)
     }
@@ -651,8 +692,8 @@ const SURGES = {
     use: (G, i, k) => G.foes(i).forEach(t => { G.hurt(t, k(14), 'brasier'); G.brn(t, k(8)); }), v: (G, i) => G.foes(i).length * 6 },
   givre: { n: 'Âge de Glace', icon: 'snow', ok: (G, i) => G.foes(i).length > 0, text: k => `Gèle tous les héros adverses (2 tours) et leur inflige ${k(7)} dégâts Givre. Vos héros gagnent ${k(6)} Armure.`,
     use: (G, i, k) => { G.foes(i).forEach(t => { G.hurt(t, k(7), 'givre'); G.frz(t, 2); }); G.allies(i).forEach(u => G.ar(u, k(6))); }, v: (G, i) => G.foes(i).length * 5 + G.allies(i).length * 2 },
-  meute: { n: 'Curée', icon: 'fist', ok: (G, i) => G.allies(i).length > 0, text: k => `Vos héros gagnent +3 ATQ, +3 TIR, ${k(10)} Armure et deviennent Survoltés (2 tours).`,
-    use: (G, i, k) => G.allies(i).forEach(u => { G.stat(u, 3, 3); G.ar(u, k(10)); G.up(u, 2); }), v: (G, i) => G.allies(i).length * 4 + G.allies(i).filter(canAct).length * 2 },
+  meute: { n: 'Curée', icon: 'fist', ok: (G, i) => G.allies(i).length > 0, text: k => `Vos héros gagnent +3 ATQ, ${k(10)} Armure et deviennent Survoltés (2 tours).`,
+    use: (G, i, k) => G.allies(i).forEach(u => { G.stat(u, 3); G.ar(u, k(10)); G.up(u, 2); }), v: (G, i) => G.allies(i).length * 4 + G.allies(i).filter(canAct).length * 2 },
   celeste: { n: 'Aube Sacrée', icon: 'plus', text: k => `Soigne ${k(22)} PV à votre chef et à vos héros, retire leurs altérations, puis ils gagnent ${k(10)} Armure.`,
     use: (G, i, k) => { G.heal(G.chef(i), k(22)); G.ar(G.chef(i), k(10)); G.allies(i).forEach(u => { G.cleanse(u); G.heal(u, k(22)); G.ar(u, k(10)); }); },
     v: (G, i) => G.allies(i).concat([G.chef(i)]).reduce((n, u) => n + Math.min(u.maxHp - u.hp, 22) * 0.4 + 2 + (u.tor || u.brn || u.stun || u.weak ? 3 : 0), 0) },
@@ -728,7 +769,7 @@ function endPhase(i) {
     if (u.brn > 0 && u.hp > 0) { u.hp -= u.brn; ev('dmg', u.uid, u.brn); u.brn = Math.floor(u.brn * 2 / 3); }
     if (u.rg && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(u.rg, u.maxHp - u.hp); u.hp += h; ev('heal', u.uid, h); }   // équipement : soin
     if (u.art && u.hp > 0) { u.ar += u.art; ev('txt', u.uid, 'Armure +' + u.art, 'blk'); }   // équipement : Armure
-    for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0) u[k]--;
+    for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0 && !(k === 'up' && u.sick)) u[k]--;   // Survolté à l'arrivée : le tour de pose ne compte pas
   }
   sweep();
 }
@@ -740,7 +781,7 @@ function newBattle(cfg) {
     mode: cfg.mode, me: cfg.me || 0, info: cfg.info || {}, grid: 2, turn: 0,   /* tout le jeu se joue sur le plateau en hexagones */ round: 1, first: 0, over: 0, winner: -1, n: 0, st: [mkStat(), mkStat()],
     p: cfg.sides.map((d, i) => { const lv = d.lv || loLevel(d.lo), hp = Math.round((d.hpAbs || kOf(lv)(d.hp || CHEF_HP)) * (!d.hpAbs ? GT.chef : 1)), hp0 = d.hpNow != null ? clamp(Math.round(d.hpNow), 1, hp) : hp; return {
       name: d.name, chefId: d.chefId, plv: d.plv || 1, lv, lo: d.lo, ai: d.ai || 0, energy: 0, emax: 0, fat: 0, bonus: 0, sg: 0, sf: d.sf && SURGES[d.sf] ? d.sf : teamF(d.chefId, d.deck), art: typeof artCode === 'function' ? artCode(d.art) : '', fb: d.fb !== undefined ? d.fb : fbOf(d.chefId, d.deck),
-      chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0 }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
+      chef: { uid: 'c' + i, isChef: 1, own: i, hp: hp0, maxHp: hp, ar: 0, used: 0, def: chefDef(lv, d.chefId), dsp: chefDef(lv, d.chefId) }, imp: Array.isArray(d.imp) ? d.imp.slice() : [],
       deck: shuffle(d.deck.slice()), hand: [], board: [], rec: d.rec ? d.deck.slice() : null,
     }; }),
   };
@@ -760,7 +801,7 @@ function newBattle(cfg) {
 }
 
 /* ---------- IA : joue un coup à la fois (aiAct renvoie false quand elle a fini) ---------- */
-const tval = u => (CARDS[u.id].aura && !u.mute ? 7 : 0) + (u.atq + u.tir) * 0.6 + (u.hp + u.ar) * 0.25 + (u.g ? 3 : 0) + (u.d ? 5 : 0) + (u.s ? 3 : 0);
+const tval = u => (CARDS[u.id].aura && !u.mute ? 7 : 0) + u.atq * 1.2 + (u.hp + u.ar) * 0.25 + (u.g ? 3 : 0) + (u.d ? 5 : 0) + (u.s ? 3 : 0);
 const best = (arr, f) => arr.slice().sort((a, b) => f(b) - f(a))[0] || null;
 function aiTarget(tag, list, n, i) {
   const all = list.filter(x => !x.isChef), chef = list.find(x => x.isChef);
@@ -772,9 +813,9 @@ function aiTarget(tag, list, n, i) {
     if (kills.length) return best(kills, tval);
     return best(units.filter(u => !u.s), tval) || chef || units[0] || null;
   }
-  if (tag === 'up') return best(units.filter(canAct), u => Math.max(u.atq, u.tir)) || best(units, u => Math.max(u.atq, u.tir));
+  if (tag === 'up') return best(units.filter(canAct), u => u.atq) || best(units, u => u.atq);
   if (tag === 'eqm') return best(units, u => u.atq);
-  if (tag === 'eqd') return best(units, u => u.tir);
+  if (tag === 'eqd') return best(units, u => u.atq);   // ancien équipement de TIR : il donne désormais de l’ATQ
   if (tag === 'ar') { if (chef && chef.hp < chef.maxHp * 0.45) return chef; return best(units, u => (u.g ? 20 : 0) + tval(u)) || chef || null; }
   if (tag === 'heal') return best(list.filter(x => x.maxHp > x.hp), x => (x.isChef ? 1.2 : 1) * (x.maxHp - x.hp));
   if (tag === 'cleanse') return best(units.filter(u => u.stun || u.tor > 3 || u.weak), tval);
@@ -927,14 +968,17 @@ function aiAct(i) {
   return false;
 }
 
-/* ---------- Sérialisation compacte pour le duel en ligne (toujours un état complet) ---------- */
+/* ---------- Sérialisation compacte pour le duel en ligne (toujours un état complet) ----------
+   Héros : la case 6 répète l'ATQ (elle portait l'ancien TIR) pour garder le même format ; unpack ne la lit plus.
+   Cases 24 et 25 : DÉF et DSP du héros en jeu (un message plus ancien ne les a pas : unpack reprend alors celles de la carte).
+   Cases 26 à 28 : soin et Armure de fin de tour, Vitesse, donnés par l'équipement (0 dans un message plus ancien). */
 const UF = ['sick', 'g', 'c', 'd', 's', 'mute'];
 function pack() {
   return {
     t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner, g: B.grid,
     p: B.p.map(s => ({
       c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus, s.sg], d: s.deck.join(' '), h: s.hand.join(' '),
-      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '', u.x | 0, u.y | 0, u.pc | 0, u.pt | 0, u.cd | 0]),
+      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.atq, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '', u.x | 0, u.y | 0, u.pc | 0, u.pt | 0, u.cd | 0, u.def | 0, u.dsp | 0, u.rg | 0, u.art | 0, u.spd | 0]),
     })),
   };
 }
@@ -954,15 +998,17 @@ function unpack(o, keep) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > GRID_MAX) throw new Error('camp');
     return {
       name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2), sg: int(s.e[4] || 0, 0, SURGE_MAX), sf: k.sf || 'neutre',
-      chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0 },
+      chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0, def: (k.chef && k.chef.def) || chefDef(k.lv, k.chefId), dsp: (k.chef && k.chef.dsp) || chefDef(k.lv, k.chefId) },
       deck: ids(s.d, 40), hand: ids(s.h, HAND_MAX),
       board: s.b.map(a => {
         if (!Array.isArray(a) || typeof a[1] !== 'string' || !(a[1] in CARDS) || CARDS[a[1]].type !== 'hero' || typeof a[15] !== 'string' || a[15].length > 8) throw new Error('héros');
         const f = int(a[8], 0, 63), mvs = a[15].match(/../g) || [];
         if (mvs.some(m => !(m in MOVES))) throw new Error('attaque inconnue');
-        const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), tir: int(a[6], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9), xa: typeof a[18] === 'string' && a[18] in CARDS && CARDS[a[18]].aura ? a[18] : '' };
+        const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9), xa: typeof a[18] === 'string' && a[18] in CARDS && CARDS[a[18]].aura ? a[18] : '' };
         u.x = int(a[19] || 0, 0, 3); u.y = int(a[20] || 0, 0, GH - 1);   // case sur le plateau
         u.pc = int(a[21] || 0, 0, 99); u.pt = int(a[22] || 0, 0, 9); u.cd = int(a[23] || 0, 0, 9);      // compteurs des pouvoirs (Charges, Orage…)
+        { const st = heroStats(CARDS[u.id], u.lv); u.def = a[24] ? int(a[24], 1, 999) : st.def; u.dsp = a[25] ? int(a[25], 1, 999) : st.dsp; }   // DÉF et DSP (absentes d'un ancien message : celles de la carte à son niveau)
+        u.rg = int(a[26] || 0, 0, 999); u.art = int(a[27] || 0, 0, 999); u.spd = int(a[28] || 0, 0, 12);   // équipement : soin et Armure de fin de tour, Vitesse
         UF.forEach((key, j) => { if (f & (1 << j)) u[key] = 1; });
         if (!u.sick) u.sick = 0;
         return u;

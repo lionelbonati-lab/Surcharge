@@ -63,7 +63,7 @@ function figure(a, cls) {
   const h = hashStr(a.id || a.c || ''), bit = (n, m) => (h >>> n) % m;
   const ty = a.ty || '', tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : '#ffd21f';
   let s = '';
-  if (TOP(a.rar)) s += `<ellipse cx="60" cy="54" rx="48" ry="46" fill="none" stroke="#ffd21f" stroke-width="5" stroke-dasharray="3 7" opacity=".85"/><circle cx="60" cy="54" r="42" fill="#fff6c9" opacity=".45"/>`;
+  if (TOP(a.rar)) s += `<ellipse class="burst" cx="60" cy="54" rx="48" ry="46" fill="none" stroke="#ffd21f" stroke-width="5" stroke-dasharray="3 7" opacity=".85"/><circle class="burst" cx="60" cy="54" r="42" fill="#fff6c9" opacity=".45"/>`;
   s += k === 'beast' ? beastSVG() : humanSVG();
   if (a.rar === 'E' || TOP(a.rar)) s += `<path d="M102 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
   if (defs.length) s += '<defs>' + defs.join('') + '</defs>';
@@ -366,11 +366,13 @@ figure = function (a, cls) {
   if (!html.startsWith('<svg') || typeof Blob === 'undefined') return html;
   const m = html.match(/^<svg class="([^"]*)"/), klass = m ? m[1] : 'fig';
   const body = html.replace(/^<svg class="[^"]*"/, '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150"').replace(/f2\d+/g, 'fx').replace(/\bfg\d+/g, 'fh');   // tête (fg) et corps (f2) : préfixes distincts, sinon leurs dégradés se confondent
-  let url = FIG_CACHE.get(body);
+  // Sans fond (nob : copie Hors-cadre, fond de rareté en image) : le SVG cache lui-même rayons, halo et aura (le CSS de la page n'entre pas dans une <img>).
+  const body2 = a && a.nob ? body.replace(/^(<svg[^>]*>)/, '$1<style>.burst{display:none}</style>') : body;
+  let url = FIG_CACHE.get(body2);
   if (!url) {
-    try { url = URL.createObjectURL(new Blob([body], { type: 'image/svg+xml' })); } catch (e) { return html; }
+    try { url = URL.createObjectURL(new Blob([body2], { type: 'image/svg+xml' })); } catch (e) { return html; }
     if (FIG_CACHE.size > 400) FIG_CACHE.clear();   // (les anciennes adresses restent valides)
-    FIG_CACHE.set(body, url);
+    FIG_CACHE.set(body2, url);
   }
   return `<img class="${klass} figsvg" src="${url}" alt="" draggable="false">`;
 };

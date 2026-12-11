@@ -48,7 +48,7 @@ heroPower('bucheron', {
     hit: (G, u) => { if (pwT(u) >= 2) G.ar(u, G.sc(u, 4)); },
   },
   act: {
-    k: 'm', c: 1, p: 10, pre: 1, norip: u => pwT(u) >= 3,
+    k: 'm', cat: 'p', c: 1, p: 10, pre: 1, norip: u => pwT(u) >= 3,
     fx: (G, u, x) => { if (!x.isChef && x.frz && x.ar) { x.ar = 0; ev('txt', x.uid, 'Armure fendue', 'deb'); } },   // avant le coup : le froid rend l’Armure cassante
     post: (G, u, t) => { if (t && !t.isChef && alive(t) && t.frz) { t.frz = 0; ev('txt', t.uid, 'Éclats de glace !', 'deb'); } },
     aiv: (G, u, t) => (t && !t.isChef && t.frz ? 4 + (t.ar || 0) * 0.8 : -4),
@@ -71,14 +71,15 @@ heroPower('lamegivre', {
   pp: 'slender swordswoman lunging with a blade of pure ice, frost spreading up the arm of her opponent',
   n: 'Morsure du froid',
   bio: 'Escrimeuse de haut niveau, elle s’entraînait dans une salle glacée quand l’Onde a changé son épée en lame de givre. Chaque touche engourdit un peu plus le bras adverse.',
-  txt: (k, t) => `Frappe : la cible perd ${k(5)} Armure et ${k(2)} ATQ${t >= 1 ? ` et ${k(2)} TIR` : ''}${t >= 2 ? ', le double si elle est Gelée' : ''}.${t >= 3 ? ' Puis elle est Gelée (1 tour).' : ''}`,
-  up: ['La cible perd aussi du TIR', 'Le double contre un héros Gelé', 'La cible est Gelée'],
+  txt: (k, t) => `Frappe : la cible perd ${k(5)} Armure${t >= 1 ? `, ${k(2)} ATQ et ${k(2)} DÉF` : ` et ${k(2)} ATQ`}${t >= 2 ? ', le double si elle est Gelée' : ''}.${t >= 3 ? ' Puis elle est Gelée (1 tour).' : ''}`,
+  up: ['La cible perd aussi de la DÉF', 'Le double contre un héros Gelé', 'La cible est Gelée'],
   on: {
     hit: (G, u, t) => {
       if (!t || t.isChef || !alive(t)) return;
       const T = pwT(u), x2 = T >= 2 && t.frz ? 2 : 1, n = G.sc(u, 2) * x2, a = Math.min(t.ar || 0, G.sc(u, 5) * x2);
-      t.ar -= a; t.atq = Math.max(1, t.atq - n); if (T >= 1) t.tir = Math.max(1, t.tir - n);
-      ev('txt', t.uid, `${a ? `−${a} Armure ` : ''}−${n} ATQ${T >= 1 ? ` −${n} TIR` : ''}`, 'deb');
+      t.ar -= a; t.atq = Math.max(1, t.atq - n);
+      if (T >= 1) t.def = Math.max(1, (t.def || 1) - n);
+      ev('txt', t.uid, `${a ? `−${a} Armure ` : ''}−${n} ATQ${T >= 1 ? ` −${n} DÉF` : ''}`, 'deb');
       if (T >= 3) G.frz(t, 1);
     },
   },
@@ -90,7 +91,7 @@ heroPower('patineuse', {
   txt: (k, t) => `Glisse jusqu’à n’importe quel héros adverse, le frappe${t >= 3 ? ' deux fois' : ''} et le Gèle (1 tour).${t >= 1 ? ' Sans riposte.' : ''}${t >= 2 ? ' Ses voisins sont Gelés aussi.' : ''}`,
   up: ['La glissade ne subit pas de riposte', 'Gèle aussi les voisins de la cible', 'Frappe deux fois'],
   act: {
-    k: 'm', c: 3, p: 6, leap: 1, norip: u => pwT(u) >= 1, hits: T => (T >= 3 ? 2 : 1),
+    k: 'm', cat: 'p', c: 3, p: 4, leap: 1, norip: u => pwT(u) >= 1, hits: T => (T >= 3 ? 2 : 1),
     fx: (G, u, x) => { if (x.isChef) return; const T = pwT(u); if (alive(x)) G.frz(x, 1); if (T >= 2) pgNear(x).forEach(n => G.frz(n, 1)); },
     aiv: (G, u, t) => (t && !t.isChef ? (t.frz ? 0 : tval(t) * 0.3) + (pwT(u) >= 2 ? G.near(t).filter(n => !n.frz).length * 2 : 0) : 0),
   },
@@ -114,10 +115,10 @@ heroPower('brisegivre', {
   pp: 'armored icebreaker hero with a steel prow on his chest, exhaling a freezing wind that numbs the hands of his enemies',
   n: 'Vent glacial',
   bio: 'Ancien marin d’un brise-glace, il ouvrait les chenaux gelés de la Seine pendant l’hiver de l’Onde. Le vent glacial qu’il traîne engourdit les bras de ceux qui l’approchent.',
-  txt: (k, t) => `Tant qu’il est en jeu, les héros adverses ont −${k(3)} ATQ${t >= 2 ? ` et −${k(3)} TIR` : ''}.${t >= 1 ? ` Arrive avec ${k(10)} Armure.` : ''}${t >= 3 ? ` Qui le frappe en mêlée perd ${k(2)} ATQ.` : ''}`,
-  up: ['Arrive avec de l’Armure', 'Les héros adverses perdent aussi du TIR', 'Qui le frappe en mêlée perd de l’ATQ'],
+  txt: (k, t) => `Tant qu’il est en jeu, les héros adverses ont −${k(3)} ATQ${t >= 2 ? ` et vos héros +${k(3)} DÉF` : ''}.${t >= 1 ? ` Arrive avec ${k(10)} Armure.` : ''}${t >= 3 ? ` Qui le frappe en mêlée perd ${k(2)} ATQ.` : ''}`,
+  up: ['Arrive avec de l’Armure', 'Vos héros gagnent de la DÉF', 'Qui le frappe en mêlée perd de l’ATQ'],
   on: {
-    aura: (key, lv) => (key === 'fatq' || (key === 'ftir' && ptier(lv) >= 2) ? -3 : 0),
+    aura: (key, lv) => (key === 'fatq' ? -3 : key === 'def' && ptier(lv) >= 2 ? 3 : 0),
     enter: (G, u) => { if (pwT(u) >= 1) G.ar(u, G.sc(u, 10)); },
     struck: (G, x, u, m) => { if (pwT(x) >= 3 && m.k === 'm' && alive(u)) { const n = G.sc(x, 2); u.atq = Math.max(1, u.atq - n); ev('txt', u.uid, `−${n} ATQ`, 'deb'); } },
   },
@@ -140,7 +141,7 @@ heroPower('coeurgivre', {
   txt: (k, t) => `Tir qui Gèle la cible (2 tours)${t >= 1 ? ' et ses voisins (1 tour)' : ''}. ${t >= 2 ? 'La cible est aussi Sonnée.' : 'Déjà Gelée, elle est Sonnée.'}${t >= 3 ? ' Deux tirs.' : ''}`,
   up: ['Gèle aussi les voisins', 'La cible est toujours Sonnée', 'Deux tirs'],
   act: {
-    k: 'd', c: 2, p: 10, pre: 1, hits: T => (T >= 3 ? 2 : 1),
+    k: 'd', cat: 's', c: 2, p: 10, pre: 1, hits: T => (T >= 3 ? 2 : 1),
     fx: (G, u, x) => {
       if (x.isChef) return;
       const T = pwT(u);
@@ -189,7 +190,7 @@ heroPower('yeti', {
   up: ['Arrive avec de l’Armure', 'Gèle aussi les voisins de la cible', 'Frappe deux fois'],
   on: { enter: (G, u) => { if (pwT(u) >= 1) G.ar(u, G.sc(u, 10)); } },
   act: {
-    k: 'm', c: 2, p: 9, spl: 0.5, hits: T => (T >= 3 ? 2 : 1),   // spl : les voisins prennent la moitié (éclats du moteur)
+    k: 'm', cat: 'p', c: 2, p: 9, spl: 0.5, hits: T => (T >= 3 ? 2 : 1),   // spl : les voisins prennent la moitié (éclats du moteur)
     fx: (G, u, x) => { if (x.isChef) return; [x].concat(pwT(u) >= 2 ? pgNear(x) : []).forEach(o => { if (alive(o)) G.frz(o, 1); }); },
     aiv: (G, u, t) => (t && !t.isChef ? (pwT(u) >= 2 ? G.near(t).filter(n => !n.frz).length * 2 : 0) + (t.frz ? 0 : 3) : -3),
   },
@@ -226,10 +227,10 @@ heroPower('reineglace', {
   pp: 'ice queen seated on a throne of ice raising her scepter, frozen enemies kneeling and drained of strength before her',
   n: 'Cour de glace',
   bio: 'Ancienne directrice de la patinoire du Palais des Glaces, elle y règne en reine depuis l’Onde. Devant son trône, les héros figés par le froid perdent toute leur force.',
-  txt: (k, t) => `Entrée : Gèle tous les héros adverses (1 tour). Les héros adverses Gelés ont −${k(t >= 1 ? 6 : 4)} ATQ et −${k(t >= 1 ? 6 : 4)} TIR${t >= 2 ? `, les autres −${k(2)}` : ''}.${t >= 3 ? ' Fin de tour : Gèle le plus fort.' : ''}`,
+  txt: (k, t) => `Entrée : Gèle tous les héros adverses (1 tour). Les héros adverses Gelés ont −${k(t >= 1 ? 6 : 4)} ATQ${t >= 2 ? `, les autres −${k(2)}` : ''}.${t >= 3 ? ' Fin de tour : Gèle le plus fort.' : ''}`,
   up: ['Les héros Gelés perdent plus', 'Les autres héros adverses perdent aussi des stats', 'Fin de tour : gèle le héros adverse le plus fort'],
   on: {
-    aura: (key, lv, u) => { if (key !== 'fatq' && key !== 'ftir') return 0; const T = ptier(lv); return u && u.frz > 0 ? -(T >= 1 ? 6 : 4) : T >= 2 ? -2 : 0; },
+    aura: (key, lv, u) => { if (key !== 'fatq') return 0; const T = ptier(lv); return u && u.frz > 0 ? -(T >= 1 ? 6 : 4) : T >= 2 ? -2 : 0; },
     enter: (G, u) => G.foes(u.own).forEach(f => G.frz(f, 1)),
     end: (G, u) => { if (pwT(u) >= 3) { const s = strongest(G.foes(u.own)); if (s) G.frz(s, 1); } },
   },
@@ -238,10 +239,10 @@ heroPower('reinehiver', {
   pp: 'winter queen in a flowing blue cape lifting her arms, a crown of ice glowing on her head, a blizzard freezing the whole battlefield',
   n: 'Couronne d’hiver',
   bio: 'Météorologue en mission au pôle, elle a vu l’Onde geler l’océan d’un seul coup. Revenue avec l’hiver pour couronne, elle change la saison partout où elle entre.',
-  txt: (k, t) => `Entrée : Gèle tous les héros adverses (2 tours)${t >= 3 ? ' et les Sonne' : ''}.${t >= 1 ? ` Vos héros ont +${k(3)} ATQ et +${k(3)} TIR.` : ''}${t >= 2 ? ` Fin de tour : ils gagnent ${k(4)} Armure.` : ''}`,
-  up: ['Vos héros gagnent +ATQ et +TIR', 'Vos héros gagnent de l’Armure à chaque fin de tour', 'Entrée : sonne aussi tous les héros adverses'],
+  txt: (k, t) => `Entrée : Gèle tous les héros adverses (2 tours)${t >= 3 ? ' et les Sonne' : ''}.${t >= 1 ? ` Vos héros ont +${k(3)} ATQ.` : ''}${t >= 2 ? ` Fin de tour : ils gagnent ${k(4)} Armure.` : ''}`,
+  up: ['Vos héros gagnent +ATQ', 'Vos héros gagnent de l’Armure à chaque fin de tour', 'Entrée : sonne aussi tous les héros adverses'],
   on: {
-    aura: (key, lv) => ((key === 'atq' || key === 'tir') && ptier(lv) >= 1 ? 3 : 0),
+    aura: (key, lv) => (key === 'atq' && ptier(lv) >= 1 ? 3 : 0),
     enter: (G, u) => { const T = pwT(u); G.foes(u.own).forEach(f => { G.frz(f, 2); if (T >= 3) G.stun(f); }); },
     end: (G, u) => { if (pwT(u) >= 2) G.allies(u.own).forEach(a => G.ar(a, G.sc(u, 4))); },
   },
@@ -250,14 +251,14 @@ heroPower('hiverneur', {
   pp: 'lord of winter floating in a raging blizzard, sweeping one arm to send a wall of snow and ice across all his enemies',
   n: 'Blizzard',
   bio: 'Il était le roi des chambres froides de Néo-Lutèce, riche à millions. L’Onde lui a donné l’hiver lui-même : il ne règne plus sur des entrepôts, mais sur des tempêtes.',
-  txt: (k, t) => `Tir sur tous les héros adverses${t >= 2 ? ' et le chef' : ''}, qui sont Gelés (${t >= 3 ? '2 tours' : '1 tour'}).${t >= 1 ? ' ×1,5 contre ceux déjà Gelés.' : ''} Ses autres tirs Gèlent aussi.`,
+  txt: (k, t) => `Tir sur tous les héros adverses${t >= 2 ? ' et le chef' : ''} : les héros sont Gelés (${t >= 3 ? '2 tours' : '1 tour'}).${t >= 1 ? ' ×1,5 contre ceux déjà Gelés.' : ''} Ses autres tirs Gèlent aussi.`,
   up: ['×1,5 contre les héros déjà Gelés', 'Frappe aussi le chef adverse', 'Gel de 2 tours'],
   on: {
     dmul: (u, m, t) => (m.pw && pwT(u) >= 1 && t.frz > 0 ? 1.5 : 1),
     hit: (G, u, t) => { if (t && !t.isChef && alive(t)) G.frz(t, 1); },
   },
   act: {
-    k: 'd', c: 3, p: 6, all: u => (pwT(u) >= 2 ? 2 : 1),
+    k: 'd', cat: 's', c: 3, p: 6, all: u => (pwT(u) >= 2 ? 2 : 1),
     fx: (G, u, x) => { if (!x.isChef && alive(x)) G.frz(x, pwT(u) >= 3 ? 2 : 1); },
     aiv: (G, u) => G.foes(u.own).filter(f => !f.frz).length * 3,
   },
@@ -280,7 +281,7 @@ heroPower('zeroabs', {
   txt: (k, t) => `Tir sur tous les ennemis, chef compris : les héros sont Gelés (${t >= 1 ? '2 tours' : '1 tour'}).${t >= 2 ? ` Déjà Gelé et sous ${k(15)} PV, un héros vole en éclats.` : ''}${t >= 3 ? ` Vos héros : +${k(8)} Armure.` : ''}`,
   up: ['Gel de 2 tours', 'Les héros déjà Gelés et affaiblis volent en éclats', 'Vos héros gagnent de l’Armure'],
   act: {
-    k: 'd', c: 3, p: 6, all: () => 2,
+    k: 'd', cat: 's', c: 3, p: 6, all: () => 2,
     fx: (G, u, x) => {
       if (x.isChef || !alive(x)) return;
       const T = pwT(u);
@@ -381,7 +382,7 @@ heroPower('mercenaire', {
   txt: (k, t) => `Quand son Champ de force bloque un coup : +${k(4)} ATQ.${t >= 1 ? ` Frappe : +${k(4)} Armure.` : ''}${t >= 2 ? ' K.O. : il récupère son Champ de force.' : ''}${t >= 3 ? ' Double frappe.' : ''}`,
   up: ['Chaque frappe lui donne de l’Armure', 'Récupère son Champ de force après un K.O.', 'Double frappe'],
   on: {
-    blocked: (G, t) => G.stat(t, G.sc(t, 4), 0),
+    blocked: (G, t) => G.stat(t, G.sc(t, 4)),
     hit: (G, u, t) => { const T = pwT(u); if (T >= 1) G.ar(u, G.sc(u, 4)); if (T >= 2 && t && !t.isChef && t.hp <= 0 && !u.s) G.kw(u, 's'); },
     enter: (G, u) => { if (pwT(u) >= 3) G.kw(u, 'd'); },
   },
@@ -417,10 +418,10 @@ heroPower('tacticien', {
   pp: 'calm strategist in a dark hat pointing at a holographic battle map, a red target marker locked on the weak point of an enemy',
   n: 'Point faible',
   bio: 'Ancien champion d’échecs, il a lu l’Onde comme une partie. Il repère le point faible de chaque adversaire et le montre du doigt à toute l’équipe.',
-  txt: (k, t) => `Fin de tour : Brise ${t >= 2 ? 'les 2 héros adverses les plus dangereux' : 'le héros adverse le plus dangereux'} (2 tours)${t >= 3 ? ', puis piochez 1 carte' : ''}.${t >= 1 ? ` Vos héros ont +${k(2)} ATQ et +${k(2)} TIR.` : ''}`,
-  up: ['Vos héros gagnent +ATQ et +TIR', 'Brise 2 héros', 'Piochez 1 carte à chaque fin de tour'],
+  txt: (k, t) => `Fin de tour : Brise ${t >= 2 ? 'les 2 héros adverses les plus dangereux' : 'le héros adverse le plus dangereux'} (2 tours)${t >= 3 ? ', puis piochez 1 carte' : ''}.${t >= 1 ? ` Vos héros ont +${k(2)} ATQ.` : ''}`,
+  up: ['Vos héros gagnent +ATQ', 'Brise 2 héros', 'Piochez 1 carte à chaque fin de tour'],
   on: {
-    aura: (key, lv) => ((key === 'atq' || key === 'tir') && ptier(lv) >= 1 ? 2 : 0),
+    aura: (key, lv) => (key === 'atq' && ptier(lv) >= 1 ? 2 : 0),
     end: (G, u) => {
       const T = pwT(u), f = G.foes(u.own).filter(x => !NEG.some(s => s !== 'weak' && x[s])).sort((a, b) => tval(b) - tval(a));
       f.slice(0, T >= 2 ? 2 : 1).forEach(x => G.weak(x, 2));
@@ -432,14 +433,14 @@ heroPower('voleuse', {
   pp: 'masked thief woman reaching out her open hand, a glowing ghostly wisp of power being pulled out of an enemy into her palm',
   n: 'Main leste',
   bio: 'Cambrioleuse de haut vol, elle a reçu l’Onde dans le coffre d’une banque. Elle ne vole plus des bijoux mais des forces : un geste, et ce qui était à vous est à elle.',
-  txt: (k, t) => `Tir qui vole ${k(3)} ATQ et ${k(3)} TIR à la cible${t >= 1 ? ', puis son Armure' : ''}${t >= 2 ? ' et ses mots-clés (Garde, Champ de force…)' : ''}.${t >= 3 ? ' Deux tirs.' : ''}`,
+  txt: (k, t) => `Tir qui vole ${k(3)} ATQ à la cible${t >= 1 ? ', puis son Armure' : ''}${t >= 2 ? ' et ses mots-clés (Garde, Champ de force…)' : ''}.${t >= 3 ? ' Deux tirs (un seul vol).' : ''}`,
   up: ['Vole aussi l’Armure', 'Vole aussi les mots-clés', 'Deux tirs'],
   act: {
-    k: 'd', c: 2, p: 8, hits: T => (T >= 3 ? 2 : 1),
+    k: 'd', cat: 's', c: 2, p: 8, hits: T => (T >= 3 ? 2 : 1),
     fx: (G, u, x) => {
       if (x.isChef || !alive(x) || !alive(u)) return;
       const T = pwT(u), n = G.sc(u, 3);
-      x.atq = Math.max(1, x.atq - n); x.tir = Math.max(1, x.tir - n); ev('txt', x.uid, `−${n} ATQ −${n} TIR`, 'deb'); G.stat(u, n, n);
+      x.atq = Math.max(1, x.atq - n); ev('txt', x.uid, `−${n} ATQ`, 'deb'); G.stat(u, n);
       if (T >= 1 && x.ar > 0) { const a = x.ar; x.ar = 0; G.ar(u, a); }
       if (T >= 2) for (const kk of ['g', 's', 'd', 'c']) if (x[kk]) { x[kk] = 0; G.kw(u, kk); }
     },
@@ -451,9 +452,9 @@ heroPower('chasseuse', {
   n: 'Contrat',
   bio: 'La meilleure chasseuse de primes de la ville, et la plus chère. Depuis l’Onde, elle ne rate jamais : quand elle accepte un contrat, la cible ne voit pas la fin de la semaine.',
   txt: (k, t) => `Tir de précision${t >= 2 ? ' qui ignore le Champ de force' : ''} : une cible laissée sous ${t >= 3 ? 40 : 25} % de ses PV est éliminée.${t >= 1 ? ' K.O. : +1 Énergie.' : ''}`,
-  up: ['Chaque K.O. rapporte 1 Énergie', 'Ignore le Champ de force', 'Élimine sous 40 % des PV'],
+  up: ['Un K.O. du tir rapporte 1 Énergie', 'Ignore le Champ de force', 'Élimine sous 40 % des PV'],
   act: {
-    k: 'd', c: 2, p: 12, pre: 1,
+    k: 'd', cat: 'p', c: 2, p: 12, pre: 1,
     fx: (G, u, x) => { if (!x.isChef && pwT(u) >= 2 && x.s) { x.s = 0; ev('txt', x.uid, 'Champ percé', 'deb'); } },
     post: (G, u, t) => {
       if (!t || t.isChef) return;
@@ -481,7 +482,7 @@ heroPower('chimere', {
       const T = pwT(u);
       for (let j = 0; j < (T >= 2 ? 2 : 1) && alive(u); j++) {
         const r = R(4);
-        if (r === 0) G.stat(u, G.sc(u, 3), 0); else if (r === 1) G.hpmax(u, G.sc(u, 10)); else if (r === 2 || u.s) G.ar(u, G.sc(u, 8)); else G.kw(u, 's');
+        if (r === 0) G.stat(u, G.sc(u, 3)); else if (r === 1) G.hpmax(u, G.sc(u, 10)); else if (r === 2 || u.s) G.ar(u, G.sc(u, 8)); else G.kw(u, 's');
       }
     },
     hit: (G, u) => { if (pwT(u) >= 1) G.heal(u, G.sc(u, 6)); },
@@ -492,15 +493,15 @@ heroPower('colosse', {
   pp: 'mohawked fairground strongman slamming an opponent arm down in an arm-wrestling match, the wooden table cracking under the force',
   n: 'Bras de fer',
   bio: 'L’homme le plus fort de la fête foraine, champion de bras de fer depuis vingt ans. L’Onde l’a rendu colossal : il défie tous les héros, et il gagne presque toujours.',
-  txt: (k, t) => `Bras de fer : s’il a plus d’ATQ que la cible, elle est Sonnée${t >= 3 ? ` et il gagne +${k(3)} ATQ` : ` ; sinon il gagne +${k(3)} ATQ`}.${t >= 1 ? ` Puis +${k(8)} Armure.` : ''}${t >= 2 ? ' Sans riposte.' : ''}`,
+  txt: (k, t) => `Bras de fer : s’il a plus d’ATQ que la cible, elle est Sonnée${t >= 3 ? ` ; dans tous les cas, il gagne +${k(3)} ATQ` : ` ; sinon il gagne +${k(3)} ATQ`}.${t >= 1 ? ` Puis +${k(8)} Armure.` : ''}${t >= 2 ? ' Sans riposte.' : ''}`,
   up: ['Gagne de l’Armure après le bras de fer', 'Ne subit pas de riposte', 'Gagne de l’ATQ à chaque bras de fer'],
   act: {
-    k: 'm', c: 2, p: 10, norip: u => pwT(u) >= 2,
+    k: 'm', cat: 'p', c: 2, p: 10, norip: u => pwT(u) >= 2,
     fx: (G, u, x) => {
       if (x.isChef || !alive(x) || !alive(u)) return;
       const T = pwT(u), win = effA(u) > effA(x);
       if (win) G.stun(x);
-      if (!win || T >= 3) G.stat(u, G.sc(u, 3), 0);
+      if (!win || T >= 3) G.stat(u, G.sc(u, 3));
     },
     post: (G, u) => { if (pwT(u) >= 1 && alive(u)) G.ar(u, G.sc(u, 8)); },
     aiv: (G, u, t) => (t && !t.isChef ? (effA(u) > effA(t) && !t.stun ? tval(t) * 0.6 : 3) : -3),
@@ -545,10 +546,10 @@ heroPower('origine', {
   pp: 'luminous woman floating at the heart of a glowing shockwave, rings of energy rippling out from her chest and lighting up her allies',
   n: 'Source de l’Onde',
   bio: 'Personne ne sait d’où elle vient : on dit qu’elle se tenait au centre quand l’Onde est partie. Chaque pouvoir de Néo-Lutèce est un écho du sien, et tous brillent plus fort près d’elle.',
-  txt: (k, t) => `Vos héros ont +${k(4)} ATQ et +${k(4)} TIR${t >= 1 ? `, les héros adverses −${k(2)} ATQ et −${k(2)} TIR` : ''}.${t >= 2 ? ' Début de tour : +1 Énergie.' : ''}${t >= 3 ? ' Fin de tour : +20 % de Surcharge.' : ''}`,
+  txt: (k, t) => `Vos héros ont +${k(4)} ATQ${t >= 1 ? `, les héros adverses −${k(2)} ATQ` : ''}.${t >= 2 ? ' Début de tour : +1 Énergie.' : ''}${t >= 3 ? ' Fin de tour : +20 % de Surcharge.' : ''}`,
   up: ['Les héros adverses perdent aussi des stats', '+1 Énergie au début de chacun de vos tours', 'Remplit votre Surcharge à chaque fin de tour'],
   on: {
-    aura: (key, lv) => (key === 'atq' || key === 'tir' ? 4 : (key === 'fatq' || key === 'ftir') && ptier(lv) >= 1 ? -2 : 0),
+    aura: (key, lv) => (key === 'atq' ? 4 : key === 'fatq' && ptier(lv) >= 1 ? -2 : 0),
     start: (G, u) => { if (pwT(u) >= 2) G.energy(u.own, 1); },
     end: (G, u) => { if (pwT(u) >= 3) { if (B.p[u.own].sg < SURGE_MAX) ev('txt', 'c' + u.own, '+20 % Surcharge', 'sup'); charge(u.own, 20); } },
   },

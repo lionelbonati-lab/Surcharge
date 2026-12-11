@@ -49,7 +49,7 @@ const KW = {
   g: ['Garde', 'Les attaques de mêlée ennemies doivent le viser en premier, et il riposte deux fois plus fort.', 'shield'],
   c: ['Célérité', 'Peut attaquer dès son arrivée.', 'speed'],
   d: ['Double frappe', 'Peut attaquer deux fois par tour.', 'blade'],
-  s: ['Champ de force', 'Annule entièrement la prochaine attaque subie.', 'hex'],
+  s: ['Champ de force', 'Annule entièrement les prochains dégâts subis (attaque, objet ou pouvoir).', 'hex'],
 };
 const STATUS = {
   stun: ['Sonné', 'Ne peut pas attaquer à son prochain tour.', 'spiral', '#ffd21f'],
@@ -58,13 +58,13 @@ const STATUS = {
   up: ['Survolté', 'Inflige 30 % de dégâts en plus.', 'up', '#6df09a'],
   ar: ['Armure', 'Absorbe les dégâts avant les PV.', 'wall', '#7cc8ff'],
   brn: ['Brûlure', 'Subit autant de dégâts à la fin de son tour, même sous Armure, puis la Brûlure baisse d’un tiers.', 'flame', '#ff5a36'],
-  frz: ['Gelé', 'Ses attaques coûtent 1 Énergie de plus.', 'snow', '#5ad1ff'],
+  frz: ['Gelé', 'Perd 2 de Vitesse, ne se déplace pas, ne riposte pas et ne s’interpose pas.', 'snow', '#5ad1ff'],
 };
 const GLOSS = [
   ['Mêlée', 'Attaque au contact (stat ATQ). Doit viser un héros avec Garde s’il y en a un.'],
-  ['Distance', 'Attaque à distance (stat TIR). Ignore la Garde.'],
+  ['Distance', 'Attaque à distance (stat ATQ). Ignore la Garde.'],
   ['Statut', 'Attaque sans dégâts : altère, protège ou soigne.'],
-  ['Zone', 'Touche tous les héros adverses. Une zone totale touche aussi le chef adverse.'],
+  ['Zone', 'Touche les héros adverses autour du point d’impact (1 à 3 cases selon l’attaque). Une zone totale touche aussi le chef adverse.'],
   ['Éclats', 'Touche la cible, puis ses voisins directs sur le terrain à moitié de la force.'],
   ['Chef', 'Les attaques ne peuvent viser le chef adverse que si son terrain est vide. Objets, talents et pouvoirs peuvent le toucher directement.'],
   ['Affinité', 'Une attaque du même type que son héros inflige 20 % de dégâts en plus.'],
@@ -72,67 +72,71 @@ const GLOSS = [
   ['Entrée', 'Se déclenche quand le héros est joué depuis la main.'],
   ['Dernier mot', 'Se déclenche quand le héros est mis K.O.'],
   ['Frappe', 'Se déclenche après chaque attaque de dégâts du héros.'],
-  ['Fin de tour', 'Se déclenche à la fin de chacun de vos tours.'],
-  ['Drone', 'Petit héros Néon invoqué, au niveau moyen de votre deck.'],
-  ['Énergie', 'Paie les cartes, les attaques et le pouvoir du chef. +1 par tour, jusqu’à 8.'],
+  ['Fin de tour', 'Se déclenche à la fin de chacun de tes tours.'],
+  ['Drone', 'Petit héros Néon invoqué, au niveau moyen de ton deck.'],
+  ['Énergie', 'Paie les cartes et le pouvoir du chef. +1 par tour, jusqu’à 8.'],
   ['Surcharge', 'Jauge d’équipe qui se remplit en combat. Pleine, elle libère gratuitement le super-pouvoir de la faction.'],
-  ['Riposte', 'Un héros frappé en mêlée qui reste debout renvoie à l’attaquant 40 % de son ATQ (80 % avec Garde). La distance ne subit jamais de riposte.'],
-  ['Face-à-face', 'En mêlée, un héros ne peut viser que le héros adverse placé en face de lui (ou un héros avec Garde).'],
+  ['Riposte', 'Un héros frappé en mêlée qui reste debout renvoie à l’attaquant 40 % de son ATQ (80 % avec Garde), en coup physique. La distance ne subit jamais de riposte.'],
+  ['DÉF', 'Défense physique. Face à une attaque physique, comparée à l’ATQ de l’attaquant : égale, dégâts normaux ; deux fois plus haute, deux tiers des dégâts ; moitié moins haute, un tiers de plus.'],
+  ['DSP', 'Défense spéciale. Même calcul que la DÉF, face aux attaques spéciales.'],
+  ['Physique', 'Attaque de matière : le corps, une arme, un objet ou un projectile. La DÉF de la cible joue.'],
+  ['Spéciale', 'Attaque immatérielle : électricité, feu, laser, lumière, psy, son, froid, énergie. La DSP de la cible joue.'],
+  ['Contact', 'En mêlée, seuls les héros exposés (personne devant eux dans leur colonne) frappent et sont frappés : le héros exposé de sa colonne ou d’une colonne voisine, ou un héros avec Garde à portée.'],
 ];
 
 /* ---------- Attaques (k : m = mêlée, d = distance, s = statut) ---------- */
 const MOVES = Object.create(null);
 function mv(id, n, t, k, c, p, o) { MOVES[id] = Object.assign({ id, n, t, k, c, p: Math.round(p * 1.5) }, o || {}); }
 // Foudre
-mv('f0', 'Coup d’Éclair', 'foudre', 'm', 0, 8);
-mv('f1', 'Étincelle', 'foudre', 'd', 0, 6);
+mv('f0', 'Coup d’Éclair', 'foudre', 'm', 0, 8, { cat: 'p' });
+mv('f1', 'Étincelle', 'foudre', 'd', 0, 6, { cat: 's' });
 mv('f2', 'Paralysie', 'foudre', 's', 3, 0, { tg: 'foeUnit', ai: 'stun', txt: 'Sonne un héros adverse.', fx: (G, u, t) => G.stun(t) });
-mv('f3', 'Poing Voltaïque', 'foudre', 'm', 1, 14);
-mv('f4', 'Arc Électrique', 'foudre', 'd', 1, 11);
+mv('f3', 'Poing Voltaïque', 'foudre', 'm', 1, 14, { cat: 'p' });
+mv('f4', 'Arc Électrique', 'foudre', 'd', 1, 11, { cat: 's' });
 mv('f5', 'Survoltage', 'foudre', 's', 1, 0, { tg: 'allyUnit', ai: 'up', txt: 'Un héros allié devient Survolté (2 tours).', fx: (G, u, t) => G.up(t, 2) });
-mv('f6', 'Rafale Éclair', 'foudre', 'm', 2, 10, { hits: 2, txt: 'Frappe deux fois.' });
-mv('f7', 'Chaîne d’Éclairs', 'foudre', 'd', 2, 9, { aoe: 1, txt: 'Touche tous les héros adverses.' });
-mv('f8', 'Orage Final', 'foudre', 'd', 3, 24, { spl: 0.5, txt: 'Éclats : ses voisins subissent la moitié des dégâts.' });
+mv('f6', 'Rafale Éclair', 'foudre', 'm', 2, 10, { cat: 'p', hits: 2, txt: 'Frappe deux fois.' });
+mv('f7', 'Chaîne d’Éclairs', 'foudre', 'd', 2, 9, { cat: 's', aoe: 1, txt: 'Touche tous les héros adverses.' });
+mv('f8', 'Orage Final', 'foudre', 'd', 3, 24, { cat: 's', spl: 0.5, txt: 'Éclats : ses voisins subissent la moitié des dégâts.' });
 // Acier
-mv('a0', 'Coup de Massue', 'acier', 'm', 0, 9);
-mv('a1', 'Lancer de Boulon', 'acier', 'd', 0, 5);
+mv('a0', 'Coup de Massue', 'acier', 'm', 0, 9, { cat: 'p' });
+mv('a1', 'Lancer de Boulon', 'acier', 'd', 0, 5, { cat: 'p' });
 mv('a2', 'Blindage', 'acier', 's', 1, 0, { tg: 'allyUnit', ai: 'ar', txt: k => `Un héros allié gagne ${k(15)} Armure.`, fx: (G, u, t) => G.ar(t, G.sc(u, 15)) });
-mv('a3', 'Charge Blindée', 'acier', 'm', 1, 12, { txt: k => `Gagne ${k(8)} Armure.`, fx: (G, u) => G.ar(u, G.sc(u, 8)) });
-mv('a4', 'Tir de Rivet', 'acier', 'd', 1, 10);
+mv('a3', 'Charge Blindée', 'acier', 'm', 1, 12, { cat: 'p', txt: k => `Gagne ${k(8)} Armure.`, fx: (G, u) => G.ar(u, G.sc(u, 8)) });
+mv('a4', 'Tir de Rivet', 'acier', 'd', 1, 10, { cat: 'p' });
 mv('a5', 'Provocation', 'acier', 's', 1, 0, { tg: 'self', ai: 'garde', txt: k => `Gagne Garde et ${k(8)} Armure.`, fx: (G, u) => { G.kw(u, 'g'); G.ar(u, G.sc(u, 8)); } });
-mv('a6', 'Marteau-Pilon', 'acier', 'm', 2, 18, { txt: 'Brise la cible (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
-mv('a7', 'Mitraille', 'acier', 'd', 2, 8, { aoe: 1, txt: 'Touche tous les héros adverses.' });
-mv('a8', 'Séisme d’Acier', 'acier', 'm', 3, 22, { spl: 0.5, txt: 'Sonne la cible. Éclats : ses voisins subissent la moitié des dégâts.', fx: (G, u, t) => G.stun(t) });
+mv('a6', 'Marteau-Pilon', 'acier', 'm', 2, 18, { cat: 'p', txt: 'Brise la cible (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
+mv('a7', 'Mitraille', 'acier', 'd', 2, 8, { cat: 'p', aoe: 1, txt: 'Touche tous les héros adverses.' });
+mv('a8', 'Séisme d’Acier', 'acier', 'm', 3, 22, { cat: 'p', spl: 0.5, txt: 'Sonne la cible. Éclats : ses voisins subissent la moitié des dégâts.', fx: (G, u, t) => G.stun(t) });
 // Psy
-mv('p0', 'Gifle Mentale', 'psy', 'm', 0, 7);
-mv('p1', 'Onde Psy', 'psy', 'd', 0, 7);
+mv('p0', 'Gifle Mentale', 'psy', 'm', 0, 7, { cat: 's' });
+mv('p1', 'Onde Psy', 'psy', 'd', 0, 7, { cat: 's' });
 mv('p2', 'Cauchemar', 'psy', 's', 1, 0, { tg: 'foeUnit', ai: 'tor', txt: k => `Applique ${k(8)} Tourment.`, fx: (G, u, t) => G.tor(t, G.sc(u, 8)) });
-mv('p3', 'Choc Mental', 'psy', 'm', 1, 12, { txt: 'Brise la cible (1 tour).', fx: (G, u, t) => G.weak(t, 1) });
-mv('p4', 'Rayon Psy', 'psy', 'd', 1, 11);
+mv('p3', 'Choc Mental', 'psy', 'm', 1, 12, { cat: 's', txt: 'Brise la cible (1 tour).', fx: (G, u, t) => G.weak(t, 1) });
+mv('p4', 'Rayon Psy', 'psy', 'd', 1, 11, { cat: 's' });
 mv('p5', 'Hypnose', 'psy', 's', 3, 0, { tg: 'foeUnit', ai: 'stun', txt: 'Sonne un héros adverse.', fx: (G, u, t) => G.stun(t) });
-mv('p6', 'Drain Psychique', 'psy', 'd', 2, 14, { txt: 'Soigne l’attaquant des dégâts infligés.', fx: (G, u, t, d) => G.heal(u, d) });
-mv('p7', 'Vague de Migraine', 'psy', 'd', 2, 6, { aoe: 1, txt: k => `Touche tous les héros adverses et leur applique ${k(3)} Tourment.`, fx: (G, u, t) => G.tor(t, G.sc(u, 3)) });
-mv('p8', 'Emprise Totale', 'psy', 'd', 3, 22, { txt: k => `Applique ${k(8)} Tourment.`, fx: (G, u, t) => G.tor(t, G.sc(u, 8)) });
+mv('p6', 'Drain Psychique', 'psy', 'd', 2, 14, { cat: 's', txt: 'Soigne l’attaquant des dégâts infligés.', fx: (G, u, t, d) => G.heal(u, d) });
+mv('p7', 'Vague de Migraine', 'psy', 'd', 2, 6, { cat: 's', aoe: 1, txt: k => `Touche tous les héros adverses et leur applique ${k(3)} Tourment.`, fx: (G, u, t) => G.tor(t, G.sc(u, 3)) });
+mv('p8', 'Emprise Totale', 'psy', 'd', 3, 22, { cat: 's', txt: k => `Applique ${k(8)} Tourment.`, fx: (G, u, t) => G.tor(t, G.sc(u, 8)) });
 // Néon
-mv('n0', 'Coup de Matraque', 'neon', 'm', 0, 8);
-mv('n1', 'Tir Laser', 'neon', 'd', 0, 6);
+mv('n0', 'Coup de Matraque', 'neon', 'm', 0, 8, { cat: 'p' });
+mv('n1', 'Tir Laser', 'neon', 'd', 0, 6, { cat: 's' });
 mv('n2', 'Piratage', 'neon', 's', 1, 0, { tg: 'foeUnit', ai: 'weak', txt: 'Brise un héros adverse (2 tours).', fx: (G, u, t) => G.vuln(t, 2) });
-mv('n3', 'Lame Néon', 'neon', 'm', 1, 13);
-mv('n4', 'Rayon Néon', 'neon', 'd', 1, 11);
+mv('n3', 'Lame Néon', 'neon', 'm', 1, 13, { cat: 's' });
+mv('n4', 'Rayon Néon', 'neon', 'd', 1, 11, { cat: 's' });
 mv('n5', 'Appel de Drone', 'neon', 's', 2, 0, { tg: 'none', ai: 'sum', txt: 'Invoque un Drone.', fx: (G, u) => G.sum(u.own, 'drone') });
-mv('n6', 'Court-Circuit', 'neon', 'm', 2, 17, { pre: 1, txt: 'Retire d’abord Armure et Champ de force de la cible.', fx: (G, u, t) => G.strip(t) });
-mv('n7', 'Flash Aveuglant', 'neon', 'd', 2, 8, { aoe: 1, txt: 'Touche tous les héros adverses.' });
-mv('n8', 'Grand Final', 'neon', 'd', 3, 22, { txt: 'Invoque un Drone.', fx: (G, u) => G.sum(u.own, 'drone') });
+mv('n6', 'Court-Circuit', 'neon', 'm', 2, 17, { cat: 's', pre: 1, txt: 'Retire d’abord Armure et Champ de force de la cible.', fx: (G, u, t) => G.strip(t) });
+mv('n7', 'Flash Aveuglant', 'neon', 'd', 2, 8, { cat: 's', aoe: 1, txt: 'Touche tous les héros adverses.' });
+mv('n8', 'Grand Final', 'neon', 'd', 3, 22, { cat: 's', txt: 'Invoque un Drone.', fx: (G, u) => G.sum(u.own, 'drone') });
 // Neutre
-mv('z0', 'Coup de Poing', 'neutre', 'm', 0, 8);
-mv('z1', 'Jet de Pavé', 'neutre', 'd', 0, 6);
+mv('z0', 'Coup de Poing', 'neutre', 'm', 0, 8, { cat: 'p' });
+mv('z1', 'Jet de Pavé', 'neutre', 'd', 0, 6, { cat: 'p' });
 mv('z2', 'Cri de Guerre', 'neutre', 's', 1, 0, { tg: 'self', ai: 'upself', txt: 'Devient Survolté (2 tours).', fx: (G, u) => G.up(u, 3) });
-mv('z3', 'Uppercut', 'neutre', 'm', 1, 13);
-mv('z4', 'Tir Précis', 'neutre', 'd', 1, 11);
+mv('z3', 'Uppercut', 'neutre', 'm', 1, 13, { cat: 'p' });
+mv('z4', 'Tir Précis', 'neutre', 'd', 1, 11, { cat: 'p' });
 mv('z5', 'Premiers Soins', 'neutre', 's', 1, 0, { tg: 'allyUnit', ai: 'heal', txt: k => `Soigne ${k(10)} PV à un héros allié.`, fx: (G, u, t) => G.heal(t, G.sc(u, 10)) });
-mv('z6', 'Coup Fatal', 'neutre', 'm', 2, 19);
-mv('z7', 'Tir de Barrage', 'neutre', 'd', 2, 8, { aoe: 1, txt: 'Touche tous les héros adverses.' });
-mv('z8', 'Tout pour le Tout', 'neutre', 'm', 3, 30, { txt: k => `L’attaquant perd ${k(8)} PV.`, fx: (G, u) => G.lose(u, G.sc(u, 8)) });
+mv('z6', 'Coup Fatal', 'neutre', 'm', 2, 19, { cat: 'p' });
+mv('z7', 'Tir de Barrage', 'neutre', 'd', 2, 8, { cat: 'p', aoe: 1, txt: 'Touche tous les héros adverses.' });
+mv('z8', 'Tout pour le Tout', 'neutre', 'm', 3, 30, { cat: 'p', txt: k => `L’attaquant perd ${k(8)} PV.`, fx: (G, u) => G.lose(u, G.sc(u, 8)) });
 
 /* Ordre d'apprentissage selon le rôle : o = type du héros, z = neutre, x = type secondaire.
    Les 2 premières sont connues au niveau 1, puis une nouvelle aux niveaux 5, 10, … 50. */
@@ -145,6 +149,9 @@ const ROLES = {
 const TKEY = { foudre: 'f', acier: 'a', psy: 'p', neon: 'n', brasier: 'b', givre: 'g', neutre: 'z' };
 /* Attaque simple d'un héros à pouvoir : gratuite, de mêlée pour les Cogneurs et Gardiens, à distance pour les autres. */
 const basicMove = c => TKEY[c.ty] + (c.role === 'C' || c.role === 'G' ? '0' : '1');
+/* Sorte de l'attaque principale d'un héros (celle de son attaque simple) : 'm' mêlée, 'd' distance ; son picto pour l'ATQ. */
+const atkK = c => (MOVES[basicMove(c)] || {}).k || 'm';
+const atkIco = c => (atkK(c) === 'd' ? 'target' : 'fist');
 function learnset(c) {
   if (c.pwn) return c.role === 'S' ? [] : [basicMove(c)].concat(c.pmv ? [c.pmv] : []);   // héros à pouvoir : son attaque simple, puis son pouvoir ; un Soutien n’attaque pas, son pouvoir agit seul
   if (c.ls) return c.ls;
@@ -195,14 +202,18 @@ const CHEFS = Object.assign(Object.create(null), {
   entropie: { n: 'ENTROPIE', pw: 'neant', art: { k: 'entropie' } },
 });
 
-/* ---------- Cartes : héros (type, rôle, PV / ATQ / TIR de base, talent) et objets ---------- */
+/* ---------- Cartes : héros (type, rôle, PV / ATQ de base, talent) et objets ---------- */
 const CARDS = Object.create(null);
-function hero(id, name, f, rar, cost, pv, atq, tir, role, cov, art, text, o) {
-  CARDS[id] = Object.assign({ id, name, f, ty: f, rar, cost, pv, atq, tir, role, cov, art, text, type: 'hero', kw: '' }, o || {});
+/* Un héros n'a qu'une stat d'attaque, l'ATQ : elle sert à toutes ses attaques, de mêlée comme à distance.
+   Les fiches gardent deux nombres (am, ad) : am pour un héros dont l'attaque simple est de mêlée (Cogneur, Gardien),
+   ad pour celui qui attaque à distance (Tireur, Soutien). Le héros ne garde que celui de son attaque simple. */
+function hero(id, name, f, rar, cost, pv, am, ad, role, cov, art, text, o) {
+  const c = CARDS[id] = Object.assign({ id, name, f, ty: f, rar, cost, pv, atq: am, role, cov, art, text, type: 'hero', kw: '' }, o || {});
+  if (atkK(c) === 'd') c.atq = ad;
 }
 function obj(id, name, f, rar, cost, icn, text, play, o) { CARDS[id] = Object.assign({ id, name, f, rar, cost, icon: icn, text, play, type: 'obj', kw: '' }, o || {}); }
 const others = (G, u) => G.allies(u.own).filter(m => m !== u);
-const strongest = a => a.slice().sort((x, y) => y.atq + y.tir - x.atq - x.tir)[0];
+const strongest = a => a.slice().sort((x, y) => y.atq - x.atq)[0];
 
 // Les Survoltés
 hero('coursier', 'Coursière Éclair', 'foudre', 'C', 1, 28, 10, 6, 'C', 'psy', { c: '#2196e8', hair: '#ffd21f', skin: '#f0c8a0', emblem: 'speed', ec: '#ffd21f', grin: 1 }, '', { kw: 'c' });
@@ -210,7 +221,7 @@ hero('etincelle', 'Étincelle', 'foudre', 'C', 2, 34, 6, 11, 'T', 'neon', { c: '
 hero('voltige', 'Voltigeur', 'foudre', 'C', 3, 42, 13, 7, 'C', 'acier', { c: '#6ef3ff', cape: '#ffd21f', cowl: '#16131f', skin: '#c98f6b', emblem: 'up', ec: '#16131f', grin: 1 }, '', { kw: 'c' });
 hero('dynamo', 'Dynamo', 'foudre', 'R', 3, 48, 7, 11, 'T', 'acier', { w: 50, c: '#3b4a6b', full: 1, hc: '#ffd21f', visor: 1, eye: '#6ef3ff', emblem: 'hex', ec: '#ffd21f', mouth: 0 }, k => `Fin de tour : inflige ${k(4)} dégâts Foudre à un ennemi au hasard.`, { end: (G, u) => G.hurt(G.rnd(G.enemies(u.own)), G.sc(u, 4), 'foudre') });
 hero('foudroyeur', 'Foudroyeur', 'foudre', 'R', 4, 50, 8, 14, 'T', 'psy', { w: 48, c: '#16131f', cape: '#ffd21f', hood: '#16131f', eye: '#ffd21f', skin: '#8d5a3c', emblem: 'bolt', ec: '#ffd21f' }, k => `Entrée : inflige ${k(10)} dégâts Foudre à un héros adverse.`, { target: 'foeUnit', ai: 'dmg', an: 10, enter: (G, u, t) => G.hurt(t, G.sc(u, 10), 'foudre') });
-hero('ohm', 'Miss Ohm', 'foudre', 'R', 2, 34, 9, 8, 'C', 'neon', { c: '#ffffff', hair: '#2196e8', skin: '#e9b98f', maskc: '#ffd21f', emblem: 'echo', ec: '#2196e8', grin: 1 }, 'Frappe : gagne +1 ATQ et +1 TIR.', { hit: (G, u) => G.stat(u, 1, 1) });
+hero('ohm', 'Miss Ohm', 'foudre', 'R', 2, 34, 9, 8, 'C', 'neon', { c: '#ffffff', hair: '#2196e8', skin: '#e9b98f', maskc: '#ffd21f', emblem: 'echo', ec: '#2196e8', grin: 1 }, 'Frappe : gagne +1 ATQ.', { hit: (G, u) => G.stat(u, 1) });
 hero('tempete', 'Capitaine Tempête', 'foudre', 'E', 5, 58, 13, 9, 'C', 'acier', { w: 50, c: '#2196e8', cape: '#ffffff', cowl: '#ffd21f', skin: '#d6a27e', emblem: 'star', ec: '#ffd21f', scar: 1 }, '', { kw: 'd' });
 hero('zenith', 'Zénith', 'foudre', 'L', 6, 66, 10, 15, 'T', 'psy', { w: 46, c: '#fff9cf', cape: '#ffd21f', hair: '#ffffff', crown: '#ffd21f', eye: '#6ef3ff', skin: '#f0c8a0', emblem: 'bolt', ec: '#ffb300', third: '#6ef3ff' }, k => `Entrée : inflige ${k(6)} dégâts Foudre à tous les ennemis.`, { kw: 'c', enter: (G, u) => G.enemies(u.own).forEach(t => G.hurt(t, G.sc(u, 6), 'foudre')) });
 obj('arc', 'Arc Voltaïque', 'foudre', 'C', 2, 'bolt', k => `Inflige ${k(16)} dégâts Foudre à une cible ennemie.`, (G, k, t) => G.hurt(t, k(16), 'foudre'), { target: 'foe', ai: 'dmg', an: 16 });
@@ -248,21 +259,21 @@ hero('casseur', 'Casseur', 'neon', 'C', 3, 42, 11, 6, 'C', 'acier', { w: 50, c: 
 hero('pyro', 'Pyromane', 'neon', 'R', 3, 44, 7, 11, 'T', 'foudre', { c: '#b3541e', full: 1, hc: '#3b3b3b', visor: 1, eye: '#ff8a3d', mouth: 0 }, k => `Entrée : inflige ${k(5)} dégâts à tous les autres héros.`, { enter: (G, u) => G.all().forEach(x => { if (x !== u) G.hurt(x, G.sc(u, 5), 'neutre'); }) });
 hero('mecha', 'Mécha-Vigile', 'neon', 'R', 5, 62, 12, 8, 'G', 'acier', { k: 'mech', c: '#5f7d8c', c2: '#ffd21f', eye: '#ff5a4f' }, 'Dernier mot : invoque 2 Drones.', { kw: 'g', death: (G, u) => { G.sum(u.own, 'drone'); G.sum(u.own, 'drone'); } });
 hero('sniper', 'Tireur d’Élite', 'neon', 'R', 4, 36, 6, 14, 'T', 'psy', { c: '#4b4f5c', full: 1, hc: '#17171c', cyclops: 1, eye: '#ff5a4f', mouth: 0 }, k => `Entrée : inflige ${k(12)} dégâts Néon à une cible ennemie.`, { target: 'foe', ai: 'dmg', an: 12, enter: (G, u, t) => G.hurt(t, G.sc(u, 12), 'neon') });
-hero('fossoyeur', 'Le Fossoyeur', 'neon', 'E', 4, 50, 11, 8, 'C', 'psy', { w: 46, c: '#3d3a4a', hat: '#1d1d1d', skin: '#c3cfc7', eye: '#9cff6e' }, k => `Quand un autre de vos héros est mis K.O. : +2 ATQ, +2 TIR et soigne ${k(8)} PV.`, { mate: (G, u) => { G.stat(u, 2, 2); G.heal(u, G.sc(u, 8)); } });
+hero('fossoyeur', 'Le Fossoyeur', 'neon', 'E', 4, 50, 11, 8, 'C', 'psy', { w: 46, c: '#3d3a4a', hat: '#1d1d1d', skin: '#c3cfc7', eye: '#9cff6e' }, k => `Quand un autre de vos héros est mis K.O. : +2 ATQ et soigne ${k(8)} PV.`, { mate: (G, u) => { G.stat(u, 2); G.heal(u, G.sc(u, 8)); } });
 hero('baronr', 'Baron Rouille', 'neon', 'L', 6, 74, 14, 9, 'C', 'acier', { w: 54, c: '#8a4b1c', hat: '#5a2d0c', skin: '#c58b5a', eye: '#ffd21f', emblem: 'hex', ec: '#d9a05b', grin: 1 }, 'Entrée : vos autres héros deviennent Survoltés (2 tours), puis invoque un Drone.', { enter: (G, u) => { others(G, u).forEach(m => G.up(m, 2)); G.sum(u.own, 'drone'); } });
 obj('essaim', 'Essaim', 'neon', 'C', 2, 'hex', () => 'Invoque 2 Drones.', (G, k, t, i) => { G.sum(i, 'drone'); G.sum(i, 'drone'); }, { aiok: (G, i) => G.allies(i).length <= 2 });
 obj('potdevin', 'Pot-de-vin', 'neon', 'R', 0, 'coin', () => 'Gagnez 2 Énergie ce tour.', (G, k, t, i) => G.energy(i, 2));
 
 // Mercenaires et gadgets (toutes factions)
 hero('mercenaire', 'Mercenaire', 'neutre', 'C', 3, 44, 10, 9, 'C', 'foudre', { c: '#3f5a3a', full: 1, hc: '#2a2a2a', visor: 1, eye: '#9cff6e', mouth: 0 }, '', { kw: 's' });
-hero('chimere', 'Chimère de Labo', 'neutre', 'R', 5, 62, 13, 6, 'C', 'psy', { k: 'beast', c: '#3fae6a', c2: '#2a6b45', eye: '#ffd21f' }, k => `Frappe : gagne +2 ATQ et soigne ${k(6)} PV.`, { hit: (G, u) => { G.stat(u, 2, 0); G.heal(u, G.sc(u, 6)); } });
+hero('chimere', 'Chimère de Labo', 'neutre', 'R', 5, 62, 13, 6, 'C', 'psy', { k: 'beast', c: '#3fae6a', c2: '#2a6b45', eye: '#ffd21f' }, k => `Frappe : gagne +2 ATQ et soigne ${k(6)} PV.`, { hit: (G, u) => { G.stat(u, 2); G.heal(u, G.sc(u, 6)); } });
 hero('spectre', 'Spectre', 'neutre', 'E', 4, 38, 13, 9, 'C', 'neon', { c: '#aebbc5', hood: '#d9e3ea', full: 1, hc: '#0b0b12', eye: '#6ef3ff', mouth: 0 }, '', { kw: 'cs' });
 obj('grappin', 'Grappin', 'neutre', 'C', 2, 'blade', () => 'Piochez 2 cartes.', (G, k, t, i) => G.draw(i, 2), { aiok: (G, i) => G.handSize(i) <= 5 });
 obj('serum', 'Sérum', 'neutre', 'C', 1, 'plus', k => `Soigne ${k(22)} PV à votre chef ou à un héros allié.`, (G, k, t) => G.heal(t, k(22)), { target: 'ally', ai: 'heal' });
 obj('grenade', 'Grenade', 'neutre', 'C', 3, 'flame', k => `Inflige ${k(20)} dégâts à un héros adverse.`, (G, k, t) => G.hurt(t, k(20), 'neutre'), { target: 'foeUnit', ai: 'dmg', an: 20 });
 obj('remontant', 'Remontant', 'neutre', 'C', 1, 'heart', k => `Retire Sonné, Tourment et Brisé d’un héros allié, et le soigne de ${k(10)} PV.`, (G, k, t) => { G.cleanse(t); G.heal(t, k(10)); }, { target: 'allyUnit', ai: 'cleanse' });
-obj('gants', 'Gants de Choc', 'neutre', 'C', 2, 'fist', () => 'Équipement : un héros allié gagne définitivement +3 ATQ.', (G, k, t) => G.stat(t, 3, 0), { target: 'allyUnit', ai: 'eqm' });
-obj('lunette', 'Lunette de Visée', 'neutre', 'C', 2, 'target', () => 'Équipement : un héros allié gagne définitivement +3 TIR.', (G, k, t) => G.stat(t, 0, 3), { target: 'allyUnit', ai: 'eqd' });
+obj('gants', 'Gants de Choc', 'neutre', 'C', 2, 'fist', () => 'Équipement : un héros allié gagne définitivement +3 ATQ.', (G, k, t) => G.stat(t, 3), { target: 'allyUnit', ai: 'eqm' });
+obj('lunette', 'Lunette de Visée', 'neutre', 'C', 2, 'target', () => 'Équipement : un héros allié gagne définitivement +3 ATQ.', (G, k, t) => G.stat(t, 3), { target: 'allyUnit', ai: 'eqd' });
 obj('gilet', 'Gilet Renforcé', 'neutre', 'R', 2, 'wall', k => `Équipement : un héros allié gagne +${k(15)} PV max.`, (G, k, t) => G.hpmax(t, k(15)), { target: 'allyUnit', ai: 'ar' });
 obj('fumigene', 'Fumigène', 'neutre', 'R', 2, 'wave', () => 'Sonne un héros adverse.', (G, k, t) => G.stun(t), { target: 'foeUnit', ai: 'stun' });
 obj('reacteur', 'Réacteur Expérimental', 'neutre', 'E', 3, 'hex', () => '+1 Énergie maximale. Piochez 1 carte.', (G, k, t, i) => { G.emax(i, 1); G.draw(i, 1); }, { aiok: (G, i) => G.emaxOf(i) < 8 });
@@ -278,11 +289,11 @@ const SEASONS = [
   { key: '2027-05', n: 'Sous Tension', cards: ['apex', 'forteresse', 'reveur', 'matrice'] },
 ];
 hero('aurore', 'Aurore', 'foudre', 'R', 3, 40, 7, 11, 'T', 'psy', { c: '#19b99a', cape: '#b98cff', hair: '#6ef3ff', skin: '#f6d7bd', emblem: 'star', ec: '#ffffff', grin: 1 }, k => `Entrée : inflige ${k(5)} dégâts Foudre à tous les héros adverses.`, { enter: (G, u) => G.foes(u.own).forEach(f => G.hurt(f, G.sc(u, 5), 'foudre')) });
-hero('bonhomme', 'Bonhomme de Fer', 'acier', 'R', 2, 44, 4, 4, 'G', 'neon', { w: 52, c: '#eef2f5', full: 1, hc: '#ffffff', eye: '#16131f', hat: '#16131f', emblem: 'hex', ec: '#ff8a3d', grin: 1 }, 'Fin de tour : gagne +2 ATQ.', { kw: 'g', end: (G, u) => G.stat(u, 2, 0) });
+hero('bonhomme', 'Bonhomme de Fer', 'acier', 'R', 2, 44, 4, 4, 'G', 'neon', { w: 52, c: '#eef2f5', full: 1, hc: '#ffffff', eye: '#16131f', hat: '#16131f', emblem: 'hex', ec: '#ff8a3d', grin: 1 }, 'Fin de tour : gagne +2 ATQ.', { kw: 'g', end: (G, u) => G.stat(u, 2) });
 hero('voleuse', 'Voleuse de Rêves', 'psy', 'E', 4, 50, 11, 9, 'C', 'neon', { c: '#16131f', cape: '#8a3ffc', hood: '#16131f', maskc: '#b98cff', skin: '#e9b98f', emblem: 'eye', ec: '#b98cff', grin: 1 }, 'Entrée : copie une carte au hasard de la main adverse.', { enter: (G, u) => G.copyHand(u.own) });
 hero('guirlande', 'Drone Guirlande', 'neon', 'C', 2, 22, 7, 7, 'T', 'foudre', { k: 'drone', c: '#19b99a', c2: '#e8392f', eye: '#ffd21f' }, k => `Dernier mot : inflige ${k(10)} dégâts à un ennemi au hasard.`, { death: (G, u) => G.hurt(G.rnd(G.enemies(u.own)), G.sc(u, 10), 'neutre') });
 hero('recordwoman', 'Recordwoman', 'foudre', 'E', 4, 46, 12, 8, 'C', 'neon', { c: '#e8392f', hair: '#16131f', skin: '#8d5a3c', maskc: '#ffd21f', emblem: 'speed', ec: '#ffd21f', grin: 1 }, 'Frappe : piochez 1 carte.', { kw: 'c', hit: (G, u) => G.draw(u.own, 1) });
-hero('coach', 'Le Coach', 'acier', 'R', 3, 46, 8, 6, 'S', 'foudre', { w: 50, c: '#e8392f', skin: '#d6a27e', hair: '#3b2a1e', emblem: 'up', ec: '#ffffff' }, k => `Fin de tour : un autre de vos héros gagne +1 ATQ, +1 TIR et ${k(4)} Armure.`, { end: (G, u) => { const m = G.rnd(others(G, u)); if (m) { G.stat(m, 1, 1); G.ar(m, G.sc(u, 4)); } } });
+hero('coach', 'Le Coach', 'acier', 'R', 3, 46, 8, 6, 'S', 'foudre', { w: 50, c: '#e8392f', skin: '#d6a27e', hair: '#3b2a1e', emblem: 'up', ec: '#ffffff' }, k => `Fin de tour : un autre de vos héros gagne +1 ATQ et ${k(4)} Armure.`, { end: (G, u) => { const m = G.rnd(others(G, u)); if (m) { G.stat(m, 1); G.ar(m, G.sc(u, 4)); } } });
 obj('amnesie', 'Amnésie', 'psy', 'R', 2, 'question', () => 'Un héros adverse perd son talent et ses mots-clés.', (G, k, t) => G.mute(t), { target: 'foeUnit', ai: 'stun' });
 hero('receleur', 'Receleur', 'neon', 'R', 2, 32, 9, 7, 'C', 'psy', { c: '#5a2d0c', hat: '#23232e', skin: '#e9c3a5', eye: '#ffd21f', emblem: 'coin', ec: '#ffd21f', grin: 1 }, 'Entrée : gagnez 1 Énergie ce tour.', { enter: (G, u) => G.energy(u.own, 1) });
 hero('fusible', 'Fusible', 'foudre', 'C', 1, 22, 10, 6, 'C', 'acier', { c: '#ffd21f', full: 1, hc: '#16131f', cyclops: 1, eye: '#ffd21f', emblem: 'bolt', ec: '#16131f', mouth: 0 }, k => `Dernier mot : inflige ${k(10)} dégâts Foudre à un héros adverse au hasard.`, { death: (G, u) => G.hurt(G.rnd(G.foes(u.own)), G.sc(u, 10), 'foudre') });
@@ -297,7 +308,7 @@ hero('farceuse', 'Farceuse', 'foudre', 'R', 2, 32, 9, 8, 'C', 'neon', { c: '#19b
 hero('armurier', 'Armurier', 'acier', 'C', 2, 36, 8, 6, 'S', 'neon', { w: 48, c: '#5d6778', skin: '#8d5a3c', hair: '#aab4c4', emblem: 'wall', ec: '#ff8a3d' }, k => `Entrée : votre chef gagne ${k(8)} Armure.`, { enter: (G, u) => G.ar(G.chef(u.own), G.sc(u, 8)) });
 obj('poissonavril', 'Poisson d’Avril', 'psy', 'E', 4, 'question', () => 'Transforme un héros adverse en Poisson, minuscule et sans talent.', (G, k, t) => G.morph(t, 'poisson'), { target: 'foeUnit', ai: 'steal' });
 hero('poisson', 'Poisson', 'neutre', 'T', 1, 14, 4, 4, 'C', 'psy', { k: 'beast', c: '#6ef3ff', c2: '#2196e8', eye: '#ffffff' }, '', { ls: ['z0', 'z1'] });
-hero('clown', 'Clown Triste', 'neon', 'R', 3, 38, 10, 8, 'C', 'psy', { c: '#ffffff', hair: '#e8392f', skin: '#ffffff', eye: '#2196e8', emblem: 'star', ec: '#e8392f' }, k => `Entrée : vos Drones gagnent +3 ATQ, +3 TIR et ${k(8)} Armure.`, { enter: (G, u) => G.allies(u.own).forEach(m => { if (m.id === 'drone') { G.stat(m, 3, 3); G.ar(m, G.sc(u, 8)); } }) });
+hero('clown', 'Clown Triste', 'neon', 'R', 3, 38, 10, 8, 'C', 'psy', { c: '#ffffff', hair: '#e8392f', skin: '#ffffff', eye: '#2196e8', emblem: 'star', ec: '#e8392f' }, k => `Entrée : vos Drones gagnent +3 ATQ et ${k(8)} Armure.`, { enter: (G, u) => G.allies(u.own).forEach(m => { if (m.id === 'drone') { G.stat(m, 3); G.ar(m, G.sc(u, 8)); } }) });
 hero('apex', 'Apex', 'foudre', 'L', 7, 76, 16, 10, 'C', 'acier', { w: 50, c: '#16131f', cape: '#6ef3ff', cowl: '#6ef3ff', skin: '#c98f6b', eye: '#ffd21f', emblem: 'bolt', ec: '#6ef3ff', crown: '#ffd21f' }, '', { kw: 'cd' });
 hero('forteresse', 'Forteresse Mobile', 'acier', 'L', 8, 110, 12, 10, 'G', 'neon', { k: 'mech', c: '#5d6778', c2: '#e8392f', eye: '#ffd21f' }, k => `Fin de tour : votre chef gagne ${k(8)} Armure.`, { kw: 'g', end: (G, u) => G.ar(G.chef(u.own), G.sc(u, 8)) });
 hero('reveur', 'Le Rêveur', 'psy', 'L', 6, 66, 8, 14, 'S', 'acier', { w: 46, c: '#e9f7ff', cape: '#8a3ffc', hair: '#8a3ffc', skin: '#c98f6b', third: '#ffd21f', eye: '#8a3ffc', emblem: 'star', ec: '#8a3ffc', mouth: 0 }, 'Fin de tour : Sonne un héros adverse au hasard.', { end: (G, u) => { const f = G.rnd(G.foes(u.own)); if (f) G.stun(f); } });
@@ -371,7 +382,7 @@ const QUESTS = [
   { id: 'dw5', n: 'Champion de l’arène', d: 'Remporte 5 duels.', k: 'duelwins', g: 5, sh: 100, b: 1 },
   { id: 'c40', n: 'Collectionneur', d: 'Possède 40 cartes différentes.', k: 'col', g: 40, sh: 80 },
   { id: 'c60', n: 'Conservateur', d: 'Possède 60 cartes différentes.', k: 'col', g: 60, sh: 150, b: 2 },
-  { id: 'l5', n: 'Premier déclic', d: 'Amène un héros au niveau 5 : il apprend une attaque.', k: 'maxlv', g: 5, sh: 40 },
+  { id: 'l5', n: 'Premier déclic', d: 'Amène un héros au niveau 5.', k: 'maxlv', g: 5, sh: 40 },
   { id: 'l10', n: 'Poulain', d: 'Amène un héros au niveau 10.', k: 'maxlv', g: 10, sh: 80, b: 1 },
   { id: 'l25', n: 'Tête d’affiche', d: 'Amène un héros au niveau 25.', k: 'maxlv', g: 25, sh: 200, b: 2 },
   { id: 'l50', n: 'Au sommet', d: 'Amène un héros au niveau 50.', k: 'maxlv', g: 50, sh: 500, b: 3 },

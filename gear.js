@@ -63,7 +63,8 @@ function gearFix() {
     META.arts = {}; ch = 1;
   }
   // Exemplaires : nombres entiers positifs d'objets et d'artéfacts connus.
-  for (const x of Object.keys(inv)) { const n = Math.floor(+inv[x]) || 0; if (!isItem(x) || n <= 0) { delete inv[x]; ch = 1; } else if (n !== inv[x]) { inv[x] = n; ch = 1; } }
+  // Un objet inconnu (venu d'une version plus récente du jeu) est gardé tel quel : un ancien client ne doit pas l'effacer.
+  for (const x of Object.keys(inv)) { const n = Math.floor(+inv[x]) || 0; if (n <= 0 || x.length > 32) { delete inv[x]; ch = 1; } else if (n !== inv[x]) { inv[x] = n; ch = 1; } }
   for (const c of Object.keys(ark)) { const n = Math.floor(+ark[c]) || 0; if (artCode(c) !== c || n <= 0) { delete ark[c]; ch = 1; } else if (n !== ark[c]) { ark[c] = n; ch = 1; } }
   // Objets portés : connus, possédés, un par type (donc sans doublon, 6 au plus), jamais plus de porteurs que d'exemplaires.
   // Ancienne sauvegarde (3 emplacements libres) : de deux objets du même type, le premier reste porté, l'autre redevient libre.
@@ -94,7 +95,7 @@ function gearFix() {
 
 /* Stats finales d'un héros avec son équipement, aux règles des combats : mkLoadout (niveau, itList) puis mkUnit et applyItems.
    id : carte de héros ; lv : niveau (par défaut celui du héros, hlv) ; it : liste d'objets (par défaut son équipement, eqLo ;
-   [] pour l'arène, où mkLoadout n'applique pas d'objets). Renvoie { pv, atq, tir, ar, rg, art, up, kw } : PV max, ATQ, TIR ;
+   [] pour l'arène, où mkLoadout n'applique pas d'objets). Renvoie { pv, atq, def, dsp, ar, rg, art, up, spd, kw } : PV max, ATQ, DÉF, DSP ;
    Armure à l'entrée en jeu ; PV soignés et Armure gagnée à chaque fin de tour ; tours de Survolté à l'entrée ;
    kw = lettres des mots-clés du héros en jeu (ceux de sa carte et ceux de ses objets), dans l'ordre de KW.
    null si id n'est pas un héros. Hors combat : sans bonus de faction, artéfact, implant ni effet de plateau. */
@@ -102,10 +103,10 @@ function eqStats(id, lv, it) {
   const c = CARDS[id];
   if (!c || c.type !== 'hero') return null;
   const L = clamp(+lv || hlv(id) || 1, 1, MAX_LV), st = heroStats(c, L);
-  const u = { hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, up: 0, ar: 0 };
+  const u = { hp: st.pv, maxHp: st.pv, atq: st.atq, def: st.def, dsp: st.dsp, up: 0, ar: 0 };
   for (const k of String(c.kw || '')) u[k] = 1;
   applyItems(u, it === undefined ? eqLo(id) : it, L);
-  return { pv: u.maxHp, atq: u.atq, tir: u.tir, ar: u.ar, rg: u.rg || 0, art: u.art || 0, up: u.up, kw: Object.keys(KW).filter(k => u[k]) };
+  return { pv: u.maxHp, atq: u.atq, def: u.def, dsp: u.dsp, ar: u.ar, rg: u.rg || 0, art: u.art || 0, up: u.up, spd: u.spd || 0, kw: Object.keys(KW).filter(k => u[k]) };
 }
 
 /* ---------- Fiche d'un héros : 6 emplacements (un par type) et choix d'un objet ---------- */
@@ -134,7 +135,8 @@ function itPickHTML(id, sl) {
   const tabs = `<div class="filters gs-tabs">${IT_SL_ORD.map(s => `<button class="pill${s === sl ? ' on' : ''}" data-act="itpick" data-id="${id}" data-sl="${s}">${slIc(s)} ${IT_SL[s].n} <small>${eqSlot(id, s) ? '✓' : own.filter(x => ITEMS[x].sl === s).length}</small></button>`).join('')}</div>`;
   const row = x => {
     const n = itN(x), here = mine.includes(x), free = itFree(x), w = wearers(x).filter(h => h !== id), rep = here ? '' : eqSlot(id, ITEMS[x].sl);
-    const note = here ? '' : [free > 0 ? `${free} exemplaire${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} sur ${n}` : `Tous tes exemplaires sont portés : il le retire à ${esc(CARDS[w[0]].name)}.`, rep ? `Remplace ${ITEMS[rep].n}.` : ''].filter(Boolean).join(' · ');
+    const atkOnly = CARDS[id].role === 'S' && !Object.keys(itEff(x)).some(e => !['atq', 'kw'].includes(e) || (e === 'kw' && /[gs]/.test(itEff(x).kw)));
+    const note = here ? '' : [atkOnly ? 'Inutile pour un Soutien : il n’attaque pas.' : '', free > 0 ? `${free} exemplaire${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} sur ${n}` : `Tous tes exemplaires sont portés : il le retire à ${esc(CARDS[w[0]].name)}.`, rep ? `Remplace ${ITEMS[rep].n}.` : ''].filter(Boolean).join(' · ');
     return `<div class="it-row ir${ITEMS[x].rar}${here ? ' on' : ''}">${itIcon(x)}<div class="it-main"><div><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)} ${cntTag(n)}${sl ? '' : ' ' + slChip(ITEMS[x].sl)}</div><span>${itemText(x, k)}</span>${note ? `<small class="muted">${note}</small>` : ''}</div>
       ${here ? `<button class="btn small alt" data-act="itoff" data-id="${id}" data-it="${x}" data-pick="${sl}">Retirer</button>` : `<button class="btn small primary" data-act="itset" data-id="${id}" data-it="${x}">Équiper</button>`}</div>`;
   };

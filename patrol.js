@@ -29,7 +29,7 @@ const IMPLANTS = {
   batterie: { n: 'Batterie d’Onde', icon: 'hex', d: 'Ta Surcharge commence chaque combat à 50 %.', start: (G, i) => { B.p[i].sg = Math.max(B.p[i].sg, 50); } },
   turbo: { n: 'Turbo', icon: 'speed', d: 'Tes héros de 3 Énergie ou moins arrivent avec Célérité.', enter: (G, i, k, u) => { if (CARDS[u.id].cost <= 3) G.kw(u, 'c'); } },
   blindage: { n: 'Plaques de blindage', icon: 'wall', d: 'Tes héros arrivent avec 8 Armure.', enter: (G, i, k, u) => G.ar(u, k(8)) },
-  adrenaline: { n: 'Adrénaline', icon: 'up', d: 'Tes héros arrivent avec +2 ATQ et +2 TIR.', enter: (G, i, k, u) => G.stat(u, 2, 2) },
+  adrenaline: { n: 'Adrénaline', icon: 'up', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2) },
   nanobots: { n: 'Nanobots', icon: 'plus', d: 'Début de tour : tes héros se soignent de 5 PV.', turn: (G, i, k) => G.allies(i).forEach(u => G.heal(u, k(5))) },
   tourelle: { n: 'Tourelle', icon: 'target', d: 'Début de tour : 6 dégâts à un ennemi au hasard.', turn: (G, i, k) => { const t = G.rnd(G.enemies(i)); if (t) G.hurt(t, k(6), 'neutre'); } },
   egide: { n: 'Égide portative', icon: 'shield', d: 'Ton chef commence chaque combat avec 20 Armure.', start: (G, i, k) => { G.chef(i).ar += k(20); } },
@@ -162,7 +162,7 @@ function patSides(run, E) {
   const bdeck = patBattleDeck(run), ch = CHEFS[E.chef];
   return [
     { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, rec: 1, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, art: '' },
-    { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv), art: E.art },
+    { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv, null, false, aiItOf(E.lv, 2)), art: E.art },
   ];
 }
 function patrolSettle(r, win, info) {

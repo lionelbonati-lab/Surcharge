@@ -4,7 +4,7 @@ Le jeu est un site statique : aucune installation ni compilation.
 - **GitHub Pages** héberge les fichiers gratuitement, à une adresse du type `https://ton-pseudo.github.io/surcharge/`.
 - **Firebase Realtime Database** relaie les coups pendant les duels en ligne. Le plan gratuit « Spark » suffit largement.
 
-Sans Firebase, tout fonctionne quand même : l'histoire, les quêtes, le duel contre l'IA et le duel à deux sur le même écran. Seul le duel en ligne a besoin de Firebase.
+Sans Firebase, tout fonctionne quand même : l'histoire, les quêtes et le duel contre l'IA. Seul le duel en ligne a besoin de Firebase.
 
 ## Fichiers à mettre dans le dépôt
 

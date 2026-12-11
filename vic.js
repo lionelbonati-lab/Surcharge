@@ -15,7 +15,8 @@ hero('otage', 'Civil', 'neutre', 'T', 0, 30, 1, 1, 'S', 'neutre', { w: 46, c: '#
 
 function mkHostage(i, k) {
   const hp = Math.round(B.p[i].chef.maxHp * (k || HOS_K.tour));
-  return { uid: 'h' + i, id: 'otage', hos: 1, own: i, lv: 1, hp, maxHp: hp, ar: 0, atq: 1, tir: 1, mv: [], att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, brn: 0, frz: 0, x: 1 + R(2), y: GH - 1 };
+  const ch = B.p[i].chef;   // DÉF et DSP : celles de son chef (valeur moyenne)
+  return { uid: 'h' + i, id: 'otage', hos: 1, own: i, lv: 1, hp, maxHp: hp, ar: 0, atq: 1, def: ch.def || 1, dsp: ch.dsp || 1, mv: [], att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, brn: 0, frz: 0, x: 1 + R(2), y: GH - 1 };
 }
 const hosOf = i => (B && B.p[i] && B.p[i].hos) || null;
 const hosAt = (i, x, y) => { const h = hosOf(i); return h && alive(h) && h.x === x && h.y === y ? h : null; };

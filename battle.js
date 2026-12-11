@@ -1,5 +1,5 @@
 'use strict';
-/* ============ Combat : affichage, saisie, IA pas à pas, duel sur le même écran et duel en ligne ============ */
+/* ============ Combat : affichage, saisie, IA pas à pas et duel en ligne ============ */
 
 let SEL = null;        // sélection en cours : { kind: 'card', hi } | { kind: 'unit', uid } | { kind: 'move', uid, mid } | { kind: 'power' }
 let BUSY = false;      // une animation ou le tour adverse est en cours
@@ -62,7 +62,7 @@ ACT.gostory = el => {
   startBattle({
     mode: 'story', me: 0, first: s.id === 's1' ? 0 : undefined,
     info: { kind: 'story', sid: s.id, fac: f, deck: deckOf(f).slice(), oppLv: s.lv, act: s.ch, title: ch.n + ' !', color: '#e8392f' },
-    sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv), art: s.art || '', fb: '' }],
+    sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv, null, false, aiItOf(s.lv, s.ch === 1 ? 1 : 2)), art: s.art || '', fb: '' }],
   });
 };
 ACT.playai = () => {
@@ -71,7 +71,7 @@ ACT.playai = () => {
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
     mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : 'Duel !', color: FACTIONS[of].c },
-    sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
+    sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv, null, false, aiItOf(lv, DU.lvl)) }],
   });
 };
 
@@ -166,7 +166,7 @@ function unitHTML(u, tg, mine, ok) {
     <span class="u-port"><span class="u-frame"></span>
       <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>${stFx(u)}
       <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>${B.sim && !u.hos ? simMark(u) : ''}${u.hos ? '<i class="u-sos">SOS</i>' : ''}
-      ${u.mv.length || u.hos ? `<b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>` : ''}
+      ${u.mv.length || u.hos ? `<b class="${atkK(c) === 'd' ? 'u-t' : 'u-a'}${bc(effA(u), u.atq)}" title="ATQ">${icon(atkIco(c))}${effA(u)}</b>` : ''}
     </span>
     <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>${B.plan ? simPlanMark(u) : ''}
     <span class="u-name">${esc(c.name)}</span>
@@ -271,9 +271,9 @@ function moveBtn(u, id, mine) {
   const dmg = m.k === 's' ? '' : moveDmg(u, m, null), nh = mhits(u, m), all = allOf(u, m), zone = all ? (all === 2 ? 'Tous + chef' : 'Tous') : B.grid && m.aoe ? zoneLbl(m) + (m.aoe === 2 ? ' + chef' : '') : m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
   let mtx = moveText(m, u.lv);
   if (B.grid && m.aoe) { const s = zshape(m); mtx = mtx.replace(/tous les (héros adverses|ennemis)/, s === 'L' ? 'les héros adverses de la colonne visée' : s === 'C' ? 'la cible, puis saute d’un héros adverse collé à l’autre (une case vide l’arrête)' : `les héros adverses à ${s} case${s > 1 ? 's' : ''} ou moins du point visé${FALL[m.id] ? ' (moins fort en s’éloignant du centre)' : ''}`); }
-  return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}" title="${esc(m.n + ' : ' + (why || mtx || ''))}">
-    <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
-    <span class="mv-n">${esc(m.n)}</span>
+  return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}" title="${esc(m.n + (m.k !== 's' ? ' (attaque ' + CAT[mcat(m)][0].toLowerCase() + ', contre la ' + CAT[mcat(m)][2] + ')' : '') + ' : ' + (why || mtx || ''))}">
+    <span class="mv-c">${mcost(u, m)}</span>
+    <span class="mv-n">${catChip(m, true)}${esc(m.n)}</span>
     <span class="mv-i"><em>${icon(m.pw && m.k === 's' ? 'star' : KIND[m.k][1])}${m.pw ? (m.k === 's' ? 'Pouvoir' : 'Pouvoir · ' + KIND[m.k][0]) : KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}${m.cd ? `<em class="mv-z">Recharge ${m.cd}</em>` : ''}</span>
     <small>${esc(why || mtx ||(m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
     ${dmg !== '' ? `<span class="mv-d"><b>${dmg}</b>${nh > 1 ? `<i>×${nh}</i>` : ''}</span>` : `<span class="mv-d st">${icon('star')}</span>`}
@@ -284,7 +284,7 @@ function movePanelHTML() {
   const kws = c.kw && !u.mute ? c.kw.split('').filter(k => u[k]).map(k => KW[k][0]).join(', ') : '';
   const tal = u.mute ? (c.pwn ? 'Pouvoir effacé.' : 'Talent effacé.') : (c.pwn && !c.pmv ? c.pwn + ' : ' : '') + ([kws, cardText(c, u.lv)].filter(Boolean).join('. ') || 'Pas de talent particulier.');
   return `<div class="mpanel">
-    <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
+    <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="mp-def" title="DÉF : défense physique · DSP : défense spéciale">${icon('shield')}DÉF ${effDef(u)}${icon('hex')}DSP ${effDsp(u)}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
     <div class="mp-tal">${esc(tal)}${statusText(u) ? `<br><b class="mp-st">${esc(statusText(u))}</b>` : ''}</div>
     <div class="mp-grid">${u.mv.length ? u.mv.map(id => moveBtn(u, id, mine)).join('') : '<p class="mp-sup">Soutien : il n’attaque pas. Son pouvoir agit tout seul tant qu’il est en jeu.</p>'}</div>
     <div class="mp-walk">
@@ -569,7 +569,7 @@ function moveFx(e) {
   const sg = sigOf(src);
   const pr = t && !CALM ? propOf(m) : null;   // accessoire réel (matraque, boulons…) quand l'attaque en a un
   const hit = pr ? propFx(pr, src, t, col) : m.k === 'm' ? meleeFx(sg ? sg.m : 'xslash', src, t, col) : distFx(sg ? sg.d : 'shards', src, t, col, big);
-  if (m.k === 'm' && m.hits > 1) later(hit + 120, () => slash(t, '#ffffff', true));
+  if (m.k === 'm' && mhits(find(src) || { lv: 1 }, m) > 1) later(hit + 120, () => slash(t, '#ffffff', true));   // hits peut dépendre du palier
   if (!pr && sg && (big || (m.k === 'm' && sg.m === 'pow'))) later(hit, () => burstAt(t, sg.word));   // l'accessoire a déjà son mot
   if (m.spl) later(hit + 20, () => { ring(t, col, true); shake(); });
   return Math.max(big ? 430 : 350, hit + 140);
@@ -926,10 +926,11 @@ async function after() {
 const TIPS = [
   { id: 'hand', t: 'Jouer une carte', d: 'Touche une carte de ta main pour la jouer. Elle coûte de l’Énergie : le chiffre en haut à gauche de la carte.', ok: () => B.p[VIEW].hand.some((id, hi) => !whyNot(VIEW, hi)) },
   { id: 'atk', t: 'Attaquer', d: 'Touche un de tes héros sur le terrain pour choisir une de ses attaques, puis touche la cible.', ok: () => B.p[VIEW].board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(VIEW, u, MOVES[m]))) },
-  { id: 'face', t: 'Face-à-face', d: 'En mêlée, ton héros ne peut frapper que le héros d’en face (ou une Garde), et le défenseur riposte. La distance vise qui elle veut, sans riposte.', ok: () => B.p[VIEW].board.length > 0 && B.p[1 - VIEW].board.length > 1 },
+  { id: 'face', t: 'Au contact', d: 'En mêlée, ton héros ne touche qu’un héros exposé de sa colonne ou d’une colonne voisine (ou une Garde à portée), et le défenseur riposte. La distance vise qui elle veut, sans riposte.', ok: () => B.p[VIEW].board.length > 0 && B.p[1 - VIEW].board.length > 1 },
   { id: 'pow', t: 'Pouvoir du chef', d: 'Le bouton de ton chef lance son pouvoir : 2 Énergie, une fois par tour.', ok: () => !powerWhyNot(VIEW) },
   { id: 'surge', t: 'Surcharge d’équipe', d: 'La jauge sous ton chef se remplit quand tes héros attaquent, mettent un adversaire K.O. ou tombent, et avec l’Énergie que tu ne dépenses pas. Pleine, touche-la deux fois : ton équipe libère son super-pouvoir, gratuitement.', ok: () => B.p[VIEW].sg >= 30 },
   { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
+  { id: 'def', t: 'Physique ou spéciale', d: 'Chaque attaque est physique ou spéciale : regarde sa pastille. La DÉF de la cible freine les attaques physiques, sa DSP les spéciales. Touche un héros adverse pour voir ses deux défenses, puis frappe là où il est le plus faible.', ok: () => B.round >= 2 && B.p[VIEW].board.some(u => u.mv.length) && B.p[1 - VIEW].board.length > 0 },
   { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus rien à jouer, le tour passe tout seul. « Auto » fait jouer l’IA pour toi.', ok: () => B.round >= 3 },
 ];
 function tipNext() {
@@ -1232,10 +1233,21 @@ async function netOpen(code, host) {
     netModal(); netTick();
   } catch (e) { if (NET.id === mine) netFail(e); }
 }
+/* Version des règles du duel en ligne : à monter avec ?v= quand les stats, les objets ou les dégâts changent.
+   Deux joueurs de versions différentes ne calculeraient pas les mêmes coups : le duel s'arrête avec un message. */
+const NET_V = 125;
+function netVer() {
+  const room = NET.room;
+  if (NET.timer) clearInterval(NET.timer);
+  if (room) { try { room.leave(); } catch (x) {} }
+  NET.room = null; NET.status = 'err';
+  NET.err = 'Ton adversaire n’a pas la même version du jeu. Rechargez la page tous les deux, puis relancez le duel.';
+  netModal();
+}
 function helloData() {
   const f = META.fac, deck = deckOf(f), lo = {};
   deck.forEach(id => { if (CARDS[id].type === 'hero') lo[id] = [hlv(id), equipped(id).join(''), eqLo(id).join(',')]; });   // les objets du joueur partent aussi en ligne
-  return { t: 'hello', id: NET.id, n: myName(), c: FACTIONS[f].chef, pl: plvOf(FACTIONS[f].chef), d: deck.join(' '), lo, a: artOf(f) };
+  return { t: 'hello', v: NET_V, id: NET.id, n: myName(), c: FACTIONS[f].chef, pl: plvOf(FACTIONS[f].chef), d: deck.join(' '), lo, a: artOf(f) };
 }
 const cleanName = n => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 14) : 'Adversaire');
 const mvList = s => (typeof s === 'string' && s.length <= 8 ? (s.match(/../g) || []).filter(m => m in MOVES) : null);
@@ -1294,7 +1306,7 @@ function netSend(evs) {
   if (!NET.on || !NET.room) return;
   NET.seq++;
   const m = { t: 's', id: NET.id, q: NET.seq, st: pack(), ev: (evs || []).slice(0, 45) };
-  if (NET.host && !NET.ack1) m.h = { n: [B.p[0].name, B.p[1].name], c: [B.p[0].chefId, B.p[1].chefId], pl: [B.p[0].plv, B.p[1].plv], lo: [packLo(B.p[0].lo), packLo(B.p[1].lo)], a: [B.p[0].art || '', B.p[1].art || ''], fb: [B.p[0].fb || '', B.p[1].fb || ''] };
+  if (NET.host && !NET.ack1) m.h = { v: NET_V, n: [B.p[0].name, B.p[1].name], c: [B.p[0].chefId, B.p[1].chefId], pl: [B.p[0].plv, B.p[1].plv], lo: [packLo(B.p[0].lo), packLo(B.p[1].lo)], a: [B.p[0].art || '', B.p[1].art || ''], fb: [B.p[0].fb || '', B.p[1].fb || ''] };
   NET.last = m; NET.acked = false;
   netEmit(m);
 }
@@ -1318,9 +1330,11 @@ function netMsg(msg) {
 }
 async function netHandle(d) {
   if (!NET.on) return;
+  if (d.t === 'ver') { if (!NET.started && d.v !== NET_V) netVer(); return; }   // l'hôte a une autre version
   if (d.t === 'hello') {
     if (!NET.host) return;
     if (NET.started) { if (NET.last && !NET.ack1) netEmit(NET.last); return; }
+    if (d.v !== NET_V) { netEmit({ t: 'ver', id: NET.id, v: NET_V }); netVer(); return; }   // l'invité a une autre version
     const arena = DU.rule === 'arena', f = META.fac, g = sideFromHello(d, arena);   // un bonjour invalide lève une exception et est ignoré
     NET.opp = d.id; NET.started = true; NET.rx = Date.now();
     const p = startBattle({ mode: 'net', me: 0, info: { kind: 'net', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel en ligne !', color: '#2196e8' }, sides: [mySide(f, arena), g] });
@@ -1337,6 +1351,7 @@ async function netHandle(d) {
   if (d.q <= NET.seq) { if (d.q === NET.seq) netEmit({ t: 'a', id: NET.id, q: d.q }); return; }
   const first = !NET.started;
   if (first && (NET.host || !d.h)) return;
+  if (first && d.h.v !== NET_V) { netVer(); return; }
   if (!first && (!B || B.mode !== 'net')) return;
   const nb = unpack(d.st, first ? keepFromH(d.h) : B), evs = netEvs(d.ev);
   NET.seq = d.q; NET.opp = d.id; NET.acked = true; NET.ack1 = true; NET.last = null; NET.started = true; NET.rx = Date.now();

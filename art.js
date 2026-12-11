@@ -182,7 +182,7 @@ function figure(a, cls) {
       return (memo.k = `url(#${id})`);
     };
     const hairF = hairC ? gr(hairC) : '';
-    if (TOP(a.rar)) s += `<ellipse cx="60" cy="58" rx="46" ry="44" fill="none" stroke="#ffd21f" stroke-width="6" stroke-dasharray="3 7" opacity=".9"/><circle cx="60" cy="58" r="40" fill="#fff6c9" opacity=".55"/>`;
+    if (TOP(a.rar)) s += `<ellipse class="burst" cx="60" cy="58" rx="46" ry="44" fill="none" stroke="#ffd21f" stroke-width="6" stroke-dasharray="3 7" opacity=".9"/><circle class="burst" cx="60" cy="58" r="40" fill="#fff6c9" opacity=".55"/>`;
     s += aura(ty, w, bit(19, 3));
     if (a.cape) s += S(`M${64 - w} 150C${46 - w} 122 ${60 - w} 98 ${76 - w} 92H${44 + w}C${60 + w} 98 ${74 + w} 122 ${56 + w} 150Z`, gr(a.cape));
     /* Proportions de comics : tête plus petite que les épaules (groupe réduit autour du cou). */
