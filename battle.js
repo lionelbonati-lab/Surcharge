@@ -205,19 +205,28 @@ function rowHTML(i, tg) {
   const mine = i === VIEW, ok = canPlay(), b = B.p[i].board;
   return b.map(u => unitHTML(u, tg, mine, ok)).join('') + '<span class="slot"></span>'.repeat(Math.max(0, BOARD_MAX - b.length));
 }
+/* Ce que le chef porte (artéfact, implants de patrouille) : un badge dessiné sur son portrait, qu'on touche pour lire les effets. */
+const gearOf = i => { const s = B.p[i], l = []; if (s.art && ARTS[s.art]) l.push(['art', s.art]); (s.imp || []).forEach(id => { if (typeof IMPLANTS !== 'undefined' && IMPLANTS[id]) l.push(['imp', id]); }); return l; };
+function gearBadge(i) {
+  const l = gearOf(i);
+  if (!l.length || typeof lootOf !== 'function') return '';
+  const o = lootOf(l[0][0], l[0][1]);
+  return `<button class="cgear" data-act="cgear" data-i="${i}" aria-label="Artéfact et implants de ${esc(B.p[i].name)}">${o ? o.svg : ''}${l.length > 1 ? `<i>${l.length}</i>` : ''}</button>`;
+}
+ACT.cgear = el => { const i = +el.dataset.i; if (B && B.p[i]) openModal(lootHTML(gearOf(i), i === VIEW ? 'Ton équipement de chef' : 'Équipement de ' + esc(B.p[i].name), null, 1), true); };
 function stripHTML(i, mine, tg) {
   const s = B.p[i], ch = CHEFS[s.chefId], p = powerOf(i), c = s.chef, hp = Math.max(0, c.hp);
   const S = surgeOf(i), full = s.sg >= SURGE_MAX, go = mine && full && canPlay() && !surgeWhyNot(i);
   const gauge = `<button class="sgb${full ? ' full' : ''}${go ? ' go' : ''}${mine && SEL && SEL.kind === 'surge' ? ' sel' : ''}" data-act="surge" data-i="${i}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'}" aria-label="Surcharge : ${S.n}, ${s.sg} %"><i style="width:${s.sg}%"></i><span>${icon(S.icon)}${full ? (mine ? 'SURCHARGE !' : 'Surcharge prête') : 'Surcharge ' + s.sg + ' %'}</span></button>`;
   // Toucher le chef montre ce qui reste dans le deck ; en grille, le compte du deck est une pastille sur son portrait.
-  const left = `<span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${B.grid ? `<i class="dkn" title="Cartes dans le deck">${s.deck.length}</i>` : ''}</span>
+  const left = `<span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}${B.grid ? `<i class="dkn" title="Cartes dans le deck">${s.deck.length}</i>` : ''}</span>
     <div class="pbars"><div class="bname">${esc(s.name)}${s.name !== ch.n ? ` <small>${ch.n}</small>` : ''}</div>
     <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div>${gauge}</div>`;
   // En grille, le cadre du camp qui joue s'allume à la couleur de sa faction.
   const tgt = (tg.has('c' + i) ? ' tgt' : '') + (B.grid && B.turn === i && !B.over ? ' act' : ''), fc = FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#ffd21f';
   // Grille : la barre adverse tient sur une ligne fine (portrait, PV avec un filet de Surcharge, main, énergie, menu).
   if (!mine && B.grid) return `<div class="bstrip foe slim${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">
-    <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span></span>
+    <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}</span>
     <span class="slimhp" title="${esc(s.name)} · Surcharge ${s.sg} %"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span><i class="sgline${full ? ' full' : ''}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'};width:${s.sg}%"></i></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}
     <span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;

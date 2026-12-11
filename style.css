@@ -1728,3 +1728,15 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .loot.lockd .loot-art svg { filter: grayscale(1) opacity(.5); animation: none; }
 /* Cibles tactiles : les filtres en pilule font au moins 34 px de haut sur écran tactile. */
 @media (pointer: coarse) { button.pill { min-height: 34px; } }
+/* Badge d'équipement du chef en combat (artéfact, implants) */
+.bstrip .pfw .cgear { position: absolute; right: -9px; top: -7px; z-index: 4; width: 26px; height: 26px; padding: 2px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); box-shadow: 1px 1px 0 #000; cursor: pointer; display: grid; place-items: center; }
+.bstrip .pfw .cgear svg { width: 100%; height: 100%; }
+.bstrip .pfw .cgear i { position: absolute; right: -6px; bottom: -6px; min-width: 15px; height: 15px; padding: 0 2px; border-radius: 8px; background: var(--yellow); border: 1.5px solid var(--ink); color: var(--ink); font: 800 10px/12px var(--font-body, sans-serif); font-style: normal; text-align: center; }
+.bstrip.slim .pfw .cgear { width: 22px; height: 22px; right: -12px; top: auto; bottom: -6px; }
+.loots.compact { gap: 10px 12px; }
+.loots.compact .loot { flex: 1 1 128px; max-width: 142px; }
+.loots.compact .loot-art { width: 86px; height: 86px; }
+.loots.compact .loot-art svg { width: 70px; height: 70px; animation: none; }
+.loots.compact .rstars.big { font-size: 1.1rem; }
+.loots.compact .loot-n { font-size: 1.1rem; }
+.loots.compact .loot p { font-size: .82rem; }

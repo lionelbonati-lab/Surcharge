@@ -198,9 +198,10 @@ const pwCost = i => Math.max(0, POWER_COST - (B.p[i].art && ARTS[B.p[i].art] && 
 function hooks(i, k, u) {
   const s = B.p[i], kk = kOf(s.lv);
   const fb = s.fb && typeof FBONUS !== 'undefined' && FBONUS[s.fb], ar = s.art && typeof ARTS !== 'undefined' && ARTS[s.art];
-  if (fb && fb[k]) fb[k](G, i, kk, u);
-  if (ar && ar[k]) ar[k](G, i, kk, u);
-  if (s.imp && typeof IMPLANTS !== 'undefined') for (const id of s.imp) { const m = IMPLANTS[id]; if (m && m[k]) m[k](G, i, kk, u); }
+  /* En début de tour, l'effet est annoncé sur le portrait du chef (sinon des dégâts « tombent du ciel »), seulement s'il a fait quelque chose. */
+  const run = m => { if (!m || !m[k]) return; const n0 = LOG.length; m[k](G, i, kk, u); if (k === 'turn' && LOG.length > n0 && m.n) LOG.splice(n0, 0, ['txt', 'c' + i, m.n, 'buff']); };
+  run(fb); run(ar);
+  if (s.imp && typeof IMPLANTS !== 'undefined') for (const id of s.imp) run(IMPLANTS[id]);
 }
 
 /* ---------- Effets : tout ce que les attaques, talents, objets et pouvoirs peuvent faire ---------- */

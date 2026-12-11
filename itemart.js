@@ -244,7 +244,7 @@ function lootOf(k, id) {
 
 /* Fenêtre « butin » : list = [['it' | 'art' | 'imp', id], …]. next : fonction appelée à la fermeture (la Patrouille enchaîne). */
 let LOOT_NEXT = null;
-function lootHTML(list, title, next) {
+function lootHTML(list, title, next, view) {   // view : simple consultation (en combat), sans conseils ni liens vers les menus
   const one = ([k, id]) => {
     const o = lootOf(k, id);
     if (!o) return '';
@@ -254,9 +254,9 @@ function lootHTML(list, title, next) {
   const has = k => list.some(l => l[0] === k), hasIt = has('it'), hasArt = has('art'), hasImp = has('imp');
   const tips = [hasIt && 'Équipe-le depuis la fiche d’un héros (3 emplacements par héros).', hasArt && 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie.', hasImp && 'Un implant reste actif jusqu’à la fin de la patrouille.'].filter(Boolean).join(' ');
   const html = `${mhead(title || (list.length > 1 ? 'Butin !' : hasArt ? 'Nouvel artéfact !' : hasImp ? 'Nouvel implant !' : 'Nouvel objet !'))}
-    <div class="loots">${list.map(one).join('')}</div>
-    <p class="narr center">${tips}</p>
-    <div class="row center"><button class="btn primary big" data-act="close">${next ? 'Continuer' : 'Super !'}</button>${hasIt && !next ? '<button class="btn" data-act="go" data-to="gear">Atelier</button>' : ''}${hasArt && !next ? '<button class="btn" data-act="go" data-to="armory">Armurerie</button>' : ''}</div>`;
+    <div class="loots${view ? ' compact' : ''}">${list.map(one).join('')}</div>
+    ${view ? '' : `<p class="narr center">${tips}</p>`}
+    <div class="row center"><button class="btn primary big" data-act="close">${next ? 'Continuer' : view ? 'OK' : 'Super !'}</button>${view ? '' : `${hasIt && !next ? '<button class="btn" data-act="go" data-to="gear">Atelier</button>' : ''}${hasArt && !next ? '<button class="btn" data-act="go" data-to="armory">Armurerie</button>' : ''}`}</div>`;
   return next ? html.replace(/data-act="close"/g, 'data-act="lootnext"') : html;
 }
 function showLoot(list, title, next) {
