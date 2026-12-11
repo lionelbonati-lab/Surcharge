@@ -146,7 +146,7 @@ const TKEY = { foudre: 'f', acier: 'a', psy: 'p', neon: 'n', brasier: 'b', givre
 /* Attaque simple d'un héros à pouvoir : gratuite, de mêlée pour les Cogneurs et Gardiens, à distance pour les autres. */
 const basicMove = c => TKEY[c.ty] + (c.role === 'C' || c.role === 'G' ? '0' : '1');
 function learnset(c) {
-  if (c.pwn) return [basicMove(c)].concat(c.pmv ? [c.pmv] : []);   // héros à pouvoir : son attaque simple, puis son pouvoir
+  if (c.pwn) return c.role === 'S' ? [] : [basicMove(c)].concat(c.pmv ? [c.pmv] : []);   // héros à pouvoir : son attaque simple, puis son pouvoir ; un Soutien n’attaque pas, son pouvoir agit seul
   if (c.ls) return c.ls;
   const own = TKEY[c.ty], cov = TKEY[c.cov];
   return ROLES[c.role].ls.split(' ').map(tok => (tok[0] === 'o' ? own : tok[0] === 'z' ? (own === 'z' ? cov : 'z') : cov) + tok[1]);

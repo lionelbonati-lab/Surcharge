@@ -183,9 +183,9 @@ function auraSum(u, key) {
   if (!B) return 0;
   let n = 0;
   for (const s of [0, 1]) {
-    const best = {};
-    for (const m of B.p[s].board) for (const id of aurasOf(m)) best[id] = Math.max(best[id] || 0, m.lv);
-    for (const id in best) { const au = CARDS[id].aura, kk = s === u.own ? key : 'f' + key, v = typeof au === 'function' ? au(kk, best[id]) : au[kk];   /* aura en fonction : selon le palier du pouvoir */ if (v) n += Math.round(v * lvm(best[id])); }
+    const best = {}, src = {};   // src : le héros qui porte l’aura (pour les auras de voisinage)
+    for (const m of B.p[s].board) for (const id of aurasOf(m)) if (m.lv > (best[id] || 0)) { best[id] = m.lv; src[id] = m; }
+    for (const id in best) { const au = CARDS[id].aura, kk = s === u.own ? key : 'f' + key, v = typeof au === 'function' ? au(kk, best[id], u, src[id]) : au[kk];   /* aura en fonction : selon le palier du pouvoir */ if (v) n += Math.round(v * lvm(best[id])); }
   }
   return n;
 }
@@ -412,7 +412,7 @@ function playCard(i, hi, tuid, cell) {
   sweep();
   return true;
 }
-const canAct = u => alive(u) && !u.sick && !u.stun && u.att < (u.d ? 2 : 1);
+const canAct = u => alive(u) && u.mv.length > 0 && !u.sick && !u.stun && u.att < (u.d ? 2 : 1);
 const needsTarget = m => (m.all ? false : m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.aoe || !!(B && B.grid));   // grille : une zone se centre sur une cible
 const mcost = (u, m) => m.c + (u.frz ? 1 : 0);                                              // Gelé : +1 Énergie
 /* Pouvoirs des héros : coups multiples selon le palier, attaque de tout le terrain (all : 1 les héros, 2 avec le chef),
@@ -555,6 +555,7 @@ function moveWhyNot(i, u, m) {
   if (u.sick) return 'Vient d’arriver : il attaquera au prochain tour';
   if (u.stun) return 'Sonné : il passe son tour';
   if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
+  if (m.cd && u.cd > 0) return `Pouvoir en recharge : encore ${u.cd} tour${u.cd > 1 ? 's' : ''}`;
   if (mcost(u, m) > B.p[i].energy) return u.frz && m.c <= B.p[i].energy ? 'Gelé : cette attaque coûte 1 Énergie de plus' : 'Pas assez d’Énergie';
   if (B.grid && m.k === 'm' && !isCharge(m) && !leaps(u, m) && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
   if (m.ok && !m.ok(G, u)) return m.no || 'Pas encore prêt';
@@ -570,6 +571,7 @@ function useMove(i, uid, mid, tuid) {
   if (needsTarget(m)) { t = moveTargets(i, u, m).find(x => x.uid === tuid); if (!t) return false; }
   if (B.plan) return planMove(i, u, m, t);
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
+  if (m.cd) u.cd = m.cd + 1;   // recharge : décomptée au début de chacun de vos tours
   G.allies(i).forEach(x => { const xc = CARDS[x.id]; if (xc && xc.allyMv && !x.mute) xc.allyMv(G, x, u, m); });   // pouvoirs qui réagissent aux attaques de l'équipe
   if (isCharge(m)) chargeTo(u, t);
   const zl = hitList(i, u, m, t);
@@ -589,7 +591,7 @@ function useMove(i, uid, mid, tuid) {
       if (m.fx && !m.pre) m.fx(G, u, x, total);
       for (const n of nb) if (alive(n)) G.dmg(n, Math.max(1, Math.round(moveDmg(u, m, n) * m.spl)));   // éclats
       if (B.grid && !x.isChef && !x.hos && alive(x) && !m.aoe && !m.all) { if (m.k === 'm' && CARDS[u.id].role === 'G') shove(x, 1); else if (m.k === 'd' && m.t === 'psy') shove(x, -1); }   // grille : les gardiens repoussent, le Psy attire
-      if (m.k === 'm' && !x.isChef && !x.hos && alive(x) && !x.stun && !x.frz && alive(u) && !noRip(u, m)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p) * (flank(u, m, x) ? 0.5 : 1)))); }   // riposte du défenseur (moitié de flanc)
+      if (m.k === 'm' && !x.isChef && !x.hos && alive(x) && x.mv.length && !x.stun && !x.frz && alive(u) && !noRip(u, m)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p) * (flank(u, m, x) ? 0.5 : 1)))); }   // riposte du défenseur (moitié de flanc)
       const xc = !x.isChef && !x.hos && CARDS[x.id];
       if (xc && xc.struck && !x.mute && !B.over) xc.struck(G, x, u, m);   // pouvoir du héros attaqué (décharge, résistance…)
     }
@@ -694,7 +696,7 @@ function startTurn(i) {
   if (s.emax < E_CAP) s.emax++;
   if (B.grid && s.emax < Math.min(E_CAP, GT.e0)) s.emax = Math.min(E_CAP, GT.e0);   // grille : on démarre avec plus d'Énergie
   s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
-  s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; u.tk = 0; u.pt = 0; });   // pt : compteur « une fois par tour » des pouvoirs
+  s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; u.tk = 0; u.pt = 0; if (u.cd > 0) u.cd--; });   // cd : recharge du pouvoir ; pt : compteur « une fois par tour » des pouvoirs
   ev('turn', i);
   G.draw(i, 1);
   hooks(i, 'turn');
@@ -931,7 +933,7 @@ function pack() {
     t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner, g: B.grid,
     p: B.p.map(s => ({
       c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus, s.sg], d: s.deck.join(' '), h: s.hand.join(' '),
-      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '', u.x | 0, u.y | 0, u.pc | 0, u.pt | 0]),
+      b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.tir, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '', u.x | 0, u.y | 0, u.pc | 0, u.pt | 0, u.cd | 0]),
     })),
   };
 }
@@ -959,7 +961,7 @@ function unpack(o, keep) {
         if (mvs.some(m => !(m in MOVES))) throw new Error('attaque inconnue');
         const u = { uid: 'u' + int(a[0], 1, 1e6), id: a[1], lv: int(a[2], 1, MAX_LV), own: i, hp: int(a[3], 1, 9999), maxHp: int(a[4], 1, 9999), atq: int(a[5], 1, 999), tir: int(a[6], 1, 999), att: int(a[7], 0, 2), stun: int(a[9], 0, 2), tor: int(a[10], 0, 999), weak: int(a[11], 0, 9), vuln: int(a[12], 0, 9), up: int(a[13], 0, 9), ar: int(a[14], 0, 999), mv: mvs, brn: int(a[16] || 0, 0, 999), frz: int(a[17] || 0, 0, 9), xa: typeof a[18] === 'string' && a[18] in CARDS && CARDS[a[18]].aura ? a[18] : '' };
         u.x = int(a[19] || 0, 0, 3); u.y = int(a[20] || 0, 0, GH - 1);   // case sur le plateau
-        u.pc = int(a[21] || 0, 0, 99); u.pt = int(a[22] || 0, 0, 9);      // compteurs des pouvoirs (Charges, Orage…)
+        u.pc = int(a[21] || 0, 0, 99); u.pt = int(a[22] || 0, 0, 9); u.cd = int(a[23] || 0, 0, 9);      // compteurs des pouvoirs (Charges, Orage…)
         UF.forEach((key, j) => { if (f & (1 << j)) u[key] = 1; });
         if (!u.sick) u.sick = 0;
         return u;

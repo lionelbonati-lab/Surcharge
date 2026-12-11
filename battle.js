@@ -159,8 +159,9 @@ function statusText(u) {
   for (const k of ['stun', 'tor', 'weak', 'up', 'brn', 'frz']) if (u[k]) out.push(STATUS[k][0] + (k === 'tor' || k === 'brn' ? ' ' + u[k] : ''));
   if (u.ar) out.push('Armure ' + u.ar);
   { const pl = CARDS[u.id].pcl; if (u.pc && pl) out.push(typeof pl === 'function' ? pl(u) : pl + ' ' + u.pc); }   // compteur du pouvoir (Charges, tours d'Orage)
+  if (u.cd > 0 && !u.mute) out.push('Pouvoir en recharge (' + u.cd + ')');
   if (u.mute) out.push(CARDS[u.id].pwn ? 'Pouvoir annulé' : 'Talent annulé');
-  if (u.sick && !u.stun && !u.c) out.push('Arrive tout juste : attaque au prochain tour');
+  if (u.sick && !u.stun && !u.c && u.mv.length) out.push('Arrive tout juste : attaque au prochain tour');
   return out.join(' · ');
 }
 function unitHTML(u, tg, mine, ok) {
@@ -171,7 +172,7 @@ function unitHTML(u, tg, mine, ok) {
     <span class="u-port"><span class="u-frame"></span>
       <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>${stFx(u)}
       <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>${B.sim && !u.hos ? simMark(u) : ''}${u.hos ? '<i class="u-sos">SOS</i>' : ''}
-      <b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>
+      ${u.mv.length || u.hos ? `<b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>` : ''}
     </span>
     <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>${B.plan ? simPlanMark(u) : ''}
     <span class="u-name">${esc(c.name)}</span>
@@ -258,7 +259,7 @@ function midHTML() {
   else if (SEL.kind === 'power') hint = `<b>${powerOf(VIEW).n}</b> : choisis une cible.`;
   else if (SEL.kind === 'surge') { const S = surgeOf(VIEW); hint = `<b>${S.n}</b> : ${S.text(kOf(B.p[VIEW].lv))} Touche encore la jauge pour la déclencher.`; }
   else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
-  else { const u = find(SEL.uid); hint = u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
+  else { const u = find(SEL.uid); hint = u && !u.mv.length ? 'Soutien : son pouvoir agit tout seul.' : u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
   const ok = canPlay();
   // Grille : plus de bande au centre. Seule une consigne flotte sur la ligne centrale quand il y a quelque chose à choisir.
   // Grille : pendant ton tour, le bouton Fin du tour trône au centre du plateau ; sinon une consigne y flotte.
@@ -279,7 +280,7 @@ function moveBtn(u, id, mine) {
   return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}" title="${esc(m.n + ' : ' + (why || mtx || ''))}">
     <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
     <span class="mv-n">${esc(m.n)}</span>
-    <span class="mv-i"><em>${icon(m.pw && m.k === 's' ? 'star' : KIND[m.k][1])}${m.pw ? (m.k === 's' ? 'Pouvoir' : 'Pouvoir · ' + KIND[m.k][0]) : KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}</span>
+    <span class="mv-i"><em>${icon(m.pw && m.k === 's' ? 'star' : KIND[m.k][1])}${m.pw ? (m.k === 's' ? 'Pouvoir' : 'Pouvoir · ' + KIND[m.k][0]) : KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}${m.cd ? `<em class="mv-z">Recharge ${m.cd}</em>` : ''}</span>
     <small>${esc(why || mtx ||(m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
     ${dmg !== '' ? `<span class="mv-d"><b>${dmg}</b>${nh > 1 ? `<i>×${nh}</i>` : ''}</span>` : `<span class="mv-d st">${icon('star')}</span>`}
   </button>`;
@@ -291,7 +292,7 @@ function movePanelHTML() {
   return `<div class="mpanel">
     <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
     <div class="mp-tal">${esc(tal)}${statusText(u) ? `<br><b class="mp-st">${esc(statusText(u))}</b>` : ''}</div>
-    <div class="mp-grid">${u.mv.map(id => moveBtn(u, id, mine)).join('')}</div>
+    <div class="mp-grid">${u.mv.length ? u.mv.map(id => moveBtn(u, id, mine)).join('') : '<p class="mp-sup">Soutien : il n’attaque pas. Son pouvoir agit tout seul tant qu’il est en jeu.</p>'}</div>
     <div class="mp-walk">
     ${B.grid && u.own === VIEW && canWalk(u) ? `<button class="btn small walkb${walkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="walk">${icon(hasBond(u) ? 'bolt' : 'fist')}<span class="wl">${hasBond(u) ? 'Bond : sauter sur une case libre' : 'Se déplacer d’une case'}</span><span class="ws">${hasBond(u) ? 'Bond' : 'Bouger'}</span> <small>gratuit, 1 fois par tour</small></button>` : ''}
     ${B.grid && u.own === VIEW && hasTk(u) && !u.tk ? `<button class="btn small walkb${tkWhyNot(VIEW, u) || !mine ? ' off' : ''}" data-act="tk">${icon('eye')}<span class="wl">Télékinésie : déplacer un héros adverse</span><span class="ws">Télékinésie</span> <small>${TK_COST} Énergie, 1 fois par tour</small></button>` : ''}

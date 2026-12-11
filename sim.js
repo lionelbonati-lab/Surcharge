@@ -56,7 +56,7 @@ function planHit(x, d) {
 }
 function planMove(i, u, m, t) {
   const c = mcost(u, m);
-  B.p[i].energy -= c; u.att++;
+  B.p[i].energy -= c; u.att++; if (m.cd) u.cd = m.cd + 1;
   if (t && m.k !== 's') (m.aoe ? zoneOf(i, m, t) : [t]).forEach(x => planHit(x, moveDmg(u, m, x) * (m.hits || 1)));
   B.plan.cmds.push({ k: 'mv', i, u: u.uid, m: m.id, t: t ? t.uid : '', c });
   return true;

@@ -18,7 +18,7 @@ function heroPower(id, o) {
   Object.assign(c, { bio: o.bio, pwn: o.n, pwu: o.up, pcl: o.pcl || '', pp: o.pp || '', text: (k, t) => o.txt(k, t || 0) });   // pp : la pose de l'illustration, le héros en train d'utiliser son pouvoir
   if (o.act) {
     const mid = 'PQRSTUVWXY'[Math.floor(pwN / 62)] + PW_CH[pwN % 62]; pwN++;   // identifiant de 2 caractères, comme les autres attaques
-    MOVES[mid] = Object.assign({ id: mid, n: o.n, t: c.ty, k: 's', c: 1, pw: 1 }, o.act, { p: Math.round((o.act.p || 0) * 1.5), txt: (k, t) => o.txt(k, t || 0) });
+    MOVES[mid] = Object.assign({ id: mid, n: o.n, t: c.ty, k: 's', pw: 1 }, o.act, { c: 0, cd: o.act.cd || o.act.c || 1, p: Math.round((o.act.p || 0) * 1.5), txt: (k, t) => o.txt(k, t || 0) });   // gratuit : l’Énergie sert à poser les cartes ; cd = tours de recharge
     c.pmv = mid;
   }
 }
@@ -249,18 +249,12 @@ heroPower('generatrice', {
   pp: 'holding glowing power cables plugged into her own chest, sending crackling energy out to her allies',
   n: 'Branchement',
   bio: 'Adolescente du dernier étage d’une cité sans ascenseur, elle a avalé l’Onde et alimente tout l’immeuble. En combat, elle branche ses amis sur sa propre batterie.',
-  txt: (k, t) => `Un autre allié qui a déjà attaqué peut rejouer ce tour${t >= 1 ? ', Survolté (1 tour)' : ''}.${t >= 2 ? ' +1 Énergie.' : ''}${t >= 3 ? ' Réveille aussi un Sonné et efface ses statuts.' : ''}`,
-  up: ['L’allié devient Survolté', 'Vous regagnez 1 Énergie', 'Réveille un allié Sonné et le soigne de ses statuts'],
-  act: {
-    k: 's', tg: 'allyUnit', c: 1, ai: 'again',
-    tf: (u, t) => t !== u && (t.att > 0 || (pwT(u) >= 3 && t.stun > 0)),
-    fx: (G, u, t) => { const T = pwT(u); if (T >= 3) G.cleanse(t); t.att = Math.max(0, t.att - 1); ev('txt', t.uid, 'Rebranché !', 'buff'); if (T >= 1) G.up(t, 1); if (T >= 2) G.energy(u.own, 1); },
-    aiv: (G, u, t) => {   // ce que vaut la deuxième attaque de l'allié rebranché
-      if (!t) return 0;
-      let best = 0;
-      for (const mid of t.mv) { const m = MOVES[mid]; if (!m || m.k === 's' || mcost(t, m) > B.p[u.own].energy - 1) continue; for (const x of moveTargets(u.own, t, m)) best = Math.max(best, aiMoveScore(u.own, t, m, x)); }
-      return best * 0.9 + (pwT(u) >= 1 ? 4 : 0);
-    },
+  txt: (k, t) => `${t >= 2 ? 'Ses voisins et vos héros Foudre' : 'Ses voisins'} sont branchés sur sa batterie : +${k(4)} ATQ et +${k(4)} TIR.${t >= 1 ? ' Fin de tour : +10 % de Surcharge.' : ''}${t >= 3 ? ' Début de tour : réveille vos Sonnés.' : ''}`,
+  up: ['Remplit votre Surcharge à chaque fin de tour', 'Branche aussi tous vos héros Foudre', 'Réveille vos héros Sonnés et efface leurs statuts'],
+  on: {
+    aura: (key, lv, u, src) => ((key === 'atq' || key === 'tir') && u && src && u !== src && !u.isChef && (adj(u, src) || (ptier(lv) >= 2 && CARDS[u.id].ty === 'foudre')) ? 4 : 0),
+    end: (G, u) => { if (pwT(u) >= 1) { if (B.p[u.own].sg < SURGE_MAX) ev('txt', 'c' + u.own, '+10 % Surcharge', 'sup'); charge(u.own, 10); } },
+    start: (G, u) => { if (pwT(u) >= 3) G.allies(u.own).filter(x => x.stun || NEG.some(s => x[s])).forEach(x => { x.stun = 0; G.cleanse(x); ev('txt', x.uid, 'Rebranché !', 'buff'); }); },
   },
 });
 heroPower('arcvolt', {
@@ -317,18 +311,16 @@ heroPower('magnetar', {
   pp: 'hands raised, a powerful magnetic field pulling metal weapons and armor plates through the air toward him, glowing field lines',
   n: 'Polarité',
   bio: 'Physicien des étoiles mortes, il a reçu l’Onde dans un accélérateur de particules. Il aimante les armes, les armures… et les mauvaises intentions.',
-  txt: (k, t) => `Désarme un héros adverse : −${k(4)} ATQ et −${k(4)} TIR pour le combat.${t >= 1 ? ' Son Armure passe à votre chef.' : ''}${t >= 2 ? ` Ses voisins : −${k(2)}.` : ''}${t >= 3 ? ' Il est Sonné.' : ''}`,
-  up: ['Arrache l’Armure pour votre chef', 'Désarme aussi les voisins', 'Sonne la cible'],
-  act: {
-    k: 's', tg: 'foeUnit', c: 2,
-    fx: (G, u, t) => {
-      const T = pwT(u);
-      desarme(t, G.sc(u, 4));
-      if (T >= 1 && t.ar > 0) { const a = t.ar; t.ar = 0; ev('txt', t.uid, 'Armure arrachée', 'deb'); G.ar(G.chef(u.own), a); }
-      if (T >= 2) G.near(t).forEach(n => desarme(n, G.sc(u, 2)));
-      if (T >= 3) G.stun(t);
+  txt: (k, t) => `Tant qu’il est en jeu, les héros adverses ont −${k(t >= 2 ? 5 : 3)} ATQ et −${k(t >= 2 ? 5 : 3)} TIR.${t >= 1 ? ` Fin de tour : arrache ${k(6)} Armure au plus blindé, pour votre chef.` : ''}${t >= 3 ? ' Brise aussi le plus fort (1 tour).' : ''}`,
+  up: ['Arrache de l’Armure pour votre chef', 'Désarme plus fort', 'Brise le héros adverse le plus fort'],
+  on: {
+    aura: (key, lv) => (key === 'fatq' || key === 'ftir' ? -(ptier(lv) >= 2 ? 5 : 3) : 0),
+    end: (G, u) => {
+      const T = pwT(u), f = G.foes(u.own);
+      if (!f.length) return;
+      if (T >= 1) { const t = f.slice().sort((a, b) => (b.ar || 0) - (a.ar || 0))[0], a = Math.min(t.ar || 0, G.sc(u, 6)); if (a > 0) { t.ar -= a; ev('txt', t.uid, 'Armure arrachée', 'deb'); G.ar(G.chef(u.own), a); } }
+      if (T >= 3) G.weak(f.slice().sort((a, b) => tval(b) - tval(a))[0], 1);
     },
-    aiv: (G, u, t) => (t ? tval(t) * 0.6 + G.sc(u, 4) * 1.5 + (pwT(u) >= 1 ? t.ar * 0.6 : 0) + (pwT(u) >= 3 && !t.stun ? tval(t) * 0.5 : 0) : 0),
   },
 });
 heroPower('tonnerre', {
@@ -406,16 +398,14 @@ heroPower('armurier', {
   pp: 'handing a big shield and armor plates to an ally, racks of gear and weapons in the armory behind him',
   n: 'Commande spéciale',
   bio: 'Il tient l’armurerie de la Garde dans un ancien dépôt du métro. Il connaît chaque pièce par cœur et trouve toujours le bon équipement pour celui qui monte en première ligne.',
-  txt: (k, t) => `Équipe un allié : Garde et +${k(8)} Armure${t >= 1 ? ', Champ de force' : ''}${t >= 2 ? `, +${k(3)} ATQ` : ''}.${t >= 3 ? ' Équipe aussi votre héros le plus blessé.' : ''}`,
-  up: ['Ajoute un Champ de force', 'Ajoute de l’ATQ', 'Équipe un deuxième allié'],
-  act: {
-    k: 's', tg: 'allyUnit', c: 1,
-    fx: (G, u, t) => {
-      const T = pwT(u), eq = x => { G.kw(x, 'g'); G.ar(x, G.sc(u, 8)); if (T >= 1) G.kw(x, 's'); if (T >= 2) G.stat(x, G.sc(u, 3), 0); };
-      eq(t);
-      if (T >= 3) { const o = G.allies(u.own).filter(x => x !== t).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; if (o) eq(o); }
+  txt: (k, t) => `Fin de tour : équipe ${t >= 3 ? 'vos 2 autres héros les moins protégés' : 'votre autre héros le moins protégé'} : +${k(6)} Armure${t >= 1 ? ' et Garde' : ''}${t >= 2 ? ', Champ de force' : ''}.`,
+  up: ['Il lui donne aussi Garde', 'Il lui donne aussi un Champ de force', 'Équipe deux héros'],
+  on: {
+    end: (G, u) => {
+      const T = pwT(u), prot = x => (x.ar || 0) + (x.s ? 20 : 0);
+      G.allies(u.own).filter(x => x !== u).sort((a, b) => prot(a) - prot(b) || a.hp - b.hp).slice(0, T >= 3 ? 2 : 1)
+        .forEach(x => { G.ar(x, G.sc(u, 6)); if (T >= 1) G.kw(x, 'g'); if (T >= 2) G.kw(x, 's'); });
     },
-    aiv: (G, u, t) => (t ? (t.g ? 2 : 6) + (pwT(u) >= 1 && !t.s ? 5 : 0) + (t.hp < t.maxHp * 0.6 ? 3 : 0) : 0),
   },
 });
 heroPower('riveteuse', {
@@ -459,16 +449,13 @@ heroPower('soudeuse', {
   pp: 'welding visor down, welding a glowing seam on the armor of an ally, bright blue sparks raining down',
   n: 'Point de soudure',
   bio: 'Soudeuse sur les grands chantiers de la ville, elle répare les ponts comme les armures. Un point de soudure de sa part, et un héros repart comme neuf.',
-  txt: (k, t) => `Ressoude un allié : soigne ${k(10)} PV et +${k(6)} Armure${t >= 1 ? ', retire ses statuts' : ''}.${t >= 2 ? ' Ses voisins en reçoivent la moitié.' : ''}${t >= 3 ? ` +${k(10)} PV max.` : ''}`,
-  up: ['Retire aussi les statuts', 'Les voisins de l’allié en profitent', 'L’allié gagne des PV max'],
-  act: {
-    k: 's', tg: 'allyUnit', c: 1,
-    fx: (G, u, t) => {
-      const T = pwT(u), w = (x, f) => { G.heal(x, Math.round(G.sc(u, 10) * f)); G.ar(x, Math.round(G.sc(u, 6) * f)); };
-      if (T >= 1 && (t.stun || NEG.some(s => t[s]))) G.cleanse(t);
-      w(t, 1); if (T >= 2) G.near(t).forEach(n => w(n, 0.5)); if (T >= 3) G.hpmax(t, G.sc(u, 10));
+  txt: (k, t) => `Fin de tour : ressoude ses voisins : +${k(6)} PV et +${k(t >= 2 ? 6 : 3)} Armure${t >= 1 ? ', statuts effacés' : ''}${t >= 3 ? `, +${k(4)} PV max` : ''}.`,
+  up: ['Efface aussi leurs statuts', 'Plus d’Armure', 'Ses voisins gagnent des PV max'],
+  on: {
+    end: (G, u) => {
+      const T = pwT(u);
+      mates(u).forEach(x => { if (T >= 3) G.hpmax(x, G.sc(u, 4)); G.heal(x, G.sc(u, 6)); G.ar(x, G.sc(u, T >= 2 ? 6 : 3)); if (T >= 1 && NEG.some(s => x[s])) G.cleanse(x); });
     },
-    aiv: (G, u, t) => (t ? Math.min(t.maxHp - t.hp, G.sc(u, 10)) * 0.8 + 3 + (pwT(u) >= 1 && (t.stun || NEG.some(s => t[s])) ? 6 : 0) : 0),
   },
 });
 heroPower('bouclier', {
