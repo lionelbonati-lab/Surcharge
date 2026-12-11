@@ -1713,3 +1713,16 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .lootmini > span { display: flex; flex-direction: column; gap: 3px; }
 .lootmini.rR { background: #e6f4ff; } .lootmini.rE { background: #f1e8ff; } .lootmini.rL { background: #fff6cf; } .lootmini.rM { background: #ffe3e6; } .lootmini.rX { background: #e8fdff; }
 @media (prefers-reduced-motion: reduce) { .rstars.big i, .loot-art svg, .loot-art::before { animation: none !important; } }
+/* Implants de patrouille dessinés */
+button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; background: #fff; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+.pimp .itart { width: 30px; height: 30px; flex: none; }
+.pimp.rR { background: #e6f4ff; } .pimp.rE { background: #f1e8ff; } .pimp.rL { background: #fff6cf; }
+.pimp.lockd { background: #d9d5e0; color: #6b6480; box-shadow: none; }
+.pimp.lockd .itart { filter: grayscale(1) opacity(.45); }
+.pimp .ico { width: 13px; height: 13px; vertical-align: -2px; }
+.impcard.art { align-items: center; text-align: center; }
+.impcard .impart { width: 76px; height: 76px; display: block; }
+.impcard .impart svg { filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .25)); }
+.impcard .rstars { font-size: 1rem; }
+.impcard.art.rR { background: #e6f4ff; } .impcard.art.rE { background: #f1e8ff; } .impcard.art.rL { background: #fff6cf; }
+.loot.lockd .loot-art svg { filter: grayscale(1) opacity(.5); animation: none; }

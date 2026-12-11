@@ -286,7 +286,7 @@ SCR.patrol = el => {
         <p class="pstats"><b>${icon('coin')}${run.fer}</b> Ferraille · Quartier ${run.act + 1}/${PAT.ACTS} · ${run.floors} étape${run.floors > 1 ? 's' : ''}${run.alert ? ` · Alerte ${run.alert}` : ''}</p></div>
     </div>
     <div class="row pbtns"><button class="btn small" data-act="patdeck">${icon('cards')} Deck (${run.deck.length})</button><span class="hud-fill"></span><button class="btn small alt" data-act="patquit">Abandonner</button></div>
-    <div class="pimps">${run.imp.length ? run.imp.map(id => `<span class="pimp" title="${esc(IMPLANTS[id].d)}" data-act="patimp" data-id="${id}">${icon(IMPLANTS[id].icon)}${IMPLANTS[id].n}</span>`).join('') : '<span class="muted">Aucun implant : bats une élite ou un boss pour en gagner.</span>'}</div>
+    <div class="pimps">${run.imp.length ? run.imp.map(id => impChip(id)).join('') : '<span class="muted">Aucun implant : bats une élite ou un boss pour en gagner.</span>'}</div>
     <div class="pmap" style="height:${PAT.ROWS * H}px"><svg viewBox="0 0 ${W} ${PAT.ROWS * H}" preserveAspectRatio="none">${lines}</svg>${nodes}</div>
     <p class="muted center">${run.row < 0 ? A.intro + ' Choisis ton point d’entrée.' : 'Choisis ta prochaine étape.'}</p>
   </div>`;
@@ -320,12 +320,15 @@ function patLobby(el, P) {
       <h3>Réputation : ${P.rep}</h3>
       <p class="muted">${P.runs} patrouille${P.runs > 1 ? 's' : ''} · ${P.wins} réussie${P.wins > 1 ? 's' : ''} · record : ${P.best} étapes${P.last ? ` · dernier score : ${P.last.s}` : ''}</p>
       <p>La Réputation se gagne à chaque patrouille, même perdue. Elle ajoute de nouveaux implants à la réserve.</p>
-      <div class="pimps">${Object.keys(IMPLANTS).map(id => `<span class="pimp${impOpen(id) ? '' : ' lockd'}" title="${esc(IMPLANTS[id].d)}" data-act="patimp" data-id="${id}">${icon(impOpen(id) ? IMPLANTS[id].icon : 'lock')}${IMPLANTS[id].n}${impOpen(id) ? '' : ` · ${IMPLANTS[id].rep}`}</span>`).join('')}</div>
+      <div class="pimps">${Object.keys(IMPLANTS).map(id => impChip(id, !impOpen(id))).join('')}</div>
       ${locked.length ? '' : '<p class="muted">Tous les implants sont débloqués.</p>'}
     </div>
   </div>`;
 }
 const PAT_UI = { f: '', al: 0 };
+/* Implant dessiné : pastille (carte de la run, réserve) et grande carte (choix, marchand). */
+const impChip = (id, lock) => `<button class="pimp r${impRar(id)}${lock ? ' lockd' : ''}" title="${esc(IMPLANTS[id].d)}" data-act="patimp" data-id="${id}">${implantSVG(id)}<span>${IMPLANTS[id].n}${lock ? ` ${icon('lock')}${IMPLANTS[id].rep}` : ''}</span></button>`;
+const impBig = id => `<span class="impart">${implantSVG(id)}</span>${rarStars(impRar(id))}<b>${IMPLANTS[id].n}</b><span>${IMPLANTS[id].d}</span>`;
 
 /* ---------- Fenêtres : récompenses, événements, marchand, planque, choix de carte ---------- */
 function deckPickHTML(run, kind) {
@@ -341,14 +344,18 @@ function patPendOpen() {
   if (!p) return;
   if (p.pick && p.imps.length) {
     openModal(`${mhead('Choisis un implant')}<p>${p.fer ? `+${p.fer} Ferraille. ` : ''}Un implant reste actif jusqu’à la fin de la patrouille.</p>
-      <div class="impgrid">${p.imps.map(id => `<button class="impcard" data-act="patimpget" data-id="${id}">${icon(IMPLANTS[id].icon)}<b>${IMPLANTS[id].n}</b><span>${IMPLANTS[id].d}</span></button>`).join('')}</div>`);
+      <div class="impgrid">${p.imps.map(id => `<button class="impcard art r${impRar(id)}" data-act="patimpget" data-id="${id}">${impBig(id)}</button>`).join('')}</div>`);
     MODAL.dataset.lock = 1; return;
   }
-  const gotImp = !p.pick && p.imps.length ? `<p class="caption">Implant obtenu : ${IMPLANTS[p.imps[0]].n} · ${IMPLANTS[p.imps[0]].d}</p>` : '';
-  if (gotImp && !run.imp.includes(p.imps[0])) run.imp.push(p.imps[0]);
+  if (!p.pick && p.imps.length) {   // élite : l'implant est donné, on le montre avant le choix de carte
+    const id = p.imps[0]; p.imps = [];
+    if (!run.imp.includes(id)) run.imp.push(id);
+    if (!p.cards.length) run.pend = null;
+    save(); showLoot([['imp', id]], 'Implant obtenu !', patPendOpen); return;
+  }
   p.imps = []; save();
-  if (!p.cards.length) { run.pend = null; save(); if (gotImp) openModal(`${mhead('Récompense')}${gotImp}<button class="btn primary" data-act="close">Continuer</button>`); return; }
-  openModal(`${mhead('Ajoute une carte à ton deck')}${gotImp}<p>${p.fer ? `+${p.fer} Ferraille. ` : ''}Choisis une carte, ou passe ton tour contre 10 Ferraille.</p>
+  if (!p.cards.length) { run.pend = null; save(); return; }
+  openModal(`${mhead('Ajoute une carte à ton deck')}<p>${p.fer ? `+${p.fer} Ferraille. ` : ''}Choisis une carte, ou passe ton tour contre 10 Ferraille.</p>
     <div class="cards small">${p.cards.map(id => cardHTML(id, { act: 'patcard', lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1 })).join('')}</div>
     <div class="row center"><button class="btn alt" data-act="patskip">Passer (+10 Ferraille)</button></div>`);
   MODAL.dataset.lock = 1;
@@ -366,7 +373,7 @@ function shopHTML(run, node) {
     <p class="pstats"><b>${icon('coin')}${run.fer}</b> Ferraille</p>
     <div class="cards small">${s.cards.map((x, j) => x.sold ? '<div class="sold">Vendu</div>' : `<div class="shopc">${cardHTML(x.id, { lv: CARDS[x.id].type === 'hero' ? heroLv(run, x.id) : 1 })}<button class="btn small${can(x.p) ? ' primary' : ''}" data-act="patbuy" data-k="c" data-j="${j}"${can(x.p) ? '' : ' disabled'}>${icon('coin')}${x.p}</button></div>`).join('')}</div>
     <div class="impgrid">
-      ${s.imp ? `<div class="impcard">${icon(IMPLANTS[s.imp].icon)}<b>${IMPLANTS[s.imp].n}</b><span>${IMPLANTS[s.imp].d}</span><button class="btn small${can(110) ? ' primary' : ''}" data-act="patbuy" data-k="i"${can(110) ? '' : ' disabled'}>${icon('coin')}110</button></div>` : ''}
+      ${s.imp ? `<div class="impcard art r${impRar(s.imp)}">${impBig(s.imp)}<button class="btn small${can(110) ? ' primary' : ''}" data-act="patbuy" data-k="i"${can(110) ? '' : ' disabled'}>${icon('coin')}110</button></div>` : ''}
       ${s.heal ? `<div class="impcard">${icon('plus')}<b>Trousse de soins</b><span>Soigne ${Math.round(run.maxHp * 0.3)} PV à ton chef.</span><button class="btn small${can(45) ? ' primary' : ''}" data-act="patbuy" data-k="h"${can(45) ? '' : ' disabled'}>${icon('coin')}45</button></div>` : ''}
       ${s.rem ? `<div class="impcard">${icon('blade')}<b>Retrait</b><span>Retire une carte de ton deck.</span><button class="btn small${can(60) ? ' primary' : ''}" data-act="patbuy" data-k="r"${can(60) ? '' : ' disabled'}>${icon('coin')}60</button></div>` : ''}
     </div>
@@ -443,9 +450,9 @@ Object.assign(ACT, {
   patskip: () => { const run = runOf(); if (!run || !run.pend) return; run.fer += 10; run.pend = null; save(); closeModal(); draw(); },
   patimpget: el => {
     const run = runOf(), id = el.dataset.id; if (!run || !run.pend || !run.pend.imps.includes(id)) return;
-    run.imp.push(id); run.pend.imps = []; run.pend.pick = 0; save(); SFX.play('ult'); toast('Implant : ' + IMPLANTS[id].n); closeModal(); patPendOpen();
+    run.imp.push(id); run.pend.imps = []; run.pend.pick = 0; save(); closeModal(); showLoot([['imp', id]], 'Implant greffé !', patPendOpen);
   },
-  patimp: el => { const m = IMPLANTS[el.dataset.id]; if (m) toast(`${m.n} : ${m.d}${impOpen(el.dataset.id) ? '' : ` Se débloque à ${m.rep} de Réputation.`}`); },
+  patimp: el => { if (IMPLANTS[el.dataset.id]) openModal(lootHTML([['imp', el.dataset.id]], impOpen(el.dataset.id) ? 'Implant' : 'Implant verrouillé'), true); },
   patdeck: () => {
     const run = runOf(); if (!run) return;
     const ids = [...new Set(run.deck)].sort((a, b) => CARDS[a].cost - CARDS[b].cost);
@@ -467,9 +474,10 @@ Object.assign(ACT, {
     const run = runOf(); if (!run || !run.open) return;
     const ev = nodeEvent(run, run.open.r, run.open.c), c = ev.ch[+el.dataset.j]; if (!c) return;
     run.open = null;
-    const msg = c[2](run); save(); closeModal();
-    if (msg) toast(msg);
+    const n0 = run.imp.length, msg = c[2](run), got = run.imp.length > n0 ? run.imp[run.imp.length - 1] : ''; save(); closeModal();
+    if (msg && !got) toast(msg);
     draw();
+    if (got) showLoot([['imp', got]], 'Implant greffé !', run.pend || run.pick ? patPendOpen : null);
   },
   patrest: el => {
     const run = runOf(); if (!run || !run.open) return;
@@ -482,7 +490,7 @@ Object.assign(ACT, {
     const node = run.map[run.row][run.col]; if (node.t !== '$') return;
     const s = shopOf(run, node), k = el.dataset.k;
     if (k === 'c') { const x = s.cards[+el.dataset.j]; if (!x || x.sold || run.fer < x.p) return; run.fer -= x.p; x.sold = 1; run.deck.push(x.id); toast(CARDS[x.id].name + ' rejoint ton deck.'); }
-    else if (k === 'i') { if (!s.imp || run.fer < 110) return; run.fer -= 110; run.imp.push(s.imp); toast('Implant : ' + IMPLANTS[s.imp].n); s.imp = ''; }
+    else if (k === 'i') { if (!s.imp || run.fer < 110) return; run.fer -= 110; const id = s.imp; run.imp.push(id); s.imp = ''; save(); draw(); showLoot([['imp', id]], 'Implant acheté !', () => openModal(shopHTML(run, node))); return; }
     else if (k === 'h') { if (!s.heal || run.fer < 45) return; run.fer -= 45; s.heal = 0; toast(`+${patHeal(run, run.maxHp * 0.3)} PV.`); }
     else if (k === 'r') { if (!s.rem || run.fer < 60) return; run.fer -= 60; s.rem = 0; run.pick = 'remove'; save(); closeModal(); draw(); return; }
     SFX.play('card'); save(); openModal(shopHTML(run, node)); drawHud();

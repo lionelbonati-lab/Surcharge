@@ -157,30 +157,115 @@ const ART_ART = {
     ${ln('M62 20 L56 32 L64 38 L58 48', IK, 3)}${ln('M32 22 L34 34', '#fff', 3)}`,
 };
 
+/* ---- Implants de la Patrouille de nuit ---- */
+const flameArt = (x, y, h, c, ci) => `<path d="M${x} ${y} C${x - 12} ${y - 8} ${x - 5} ${y - h * 0.6} ${x} ${y - h} C${x + 4} ${y - h * 0.55} ${x + 12} ${y - 8} ${x} ${y} Z" fill="${c}" ${s4(3)}/>
+  <path d="M${x} ${y - 3} C${x - 6} ${y - 7} ${x - 2} ${y - h * 0.45} ${x} ${y - h * 0.68} C${x + 2} ${y - h * 0.42} ${x + 6} ${y - 7} ${x} ${y - 3} Z" fill="${ci}"/>`;
+const heartPath = 'M50 92 C22 74 8 56 8 38 C8 24 18 14 31 14 C40 14 46 19 50 27 C54 19 60 14 69 14 C82 14 92 24 92 38 C92 56 78 74 50 92 Z';
+const nanoBot = (x, y, r, c) => `${ln(`M${x - r * .9} ${y + r * .5} L${x - r * 1.4} ${y + r * 1.2} M${x + r * .9} ${y + r * .5} L${x + r * 1.4} ${y + r * 1.2} M${x - r * .4} ${y + r} L${x - r * .6} ${y + r * 1.5} M${x + r * .4} ${y + r} L${x + r * .6} ${y + r * 1.5}`, IK, 3)}
+  ${ln(`M${x} ${y - r} L${x} ${y - r * 1.45}`, IK, 3)}<circle cx="${x}" cy="${y - r * 1.5}" r="3" fill="#5dff9e" ${s4(2)}/>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${s4(3)}/><circle cx="${x}" cy="${y - r * .1}" r="${r * .4}" fill="#fff" ${s4(2.5)}/><circle cx="${x + r * .08}" cy="${y - r * .1}" r="${r * .17}" fill="${IK}"/>`;
+const IMP_ART = {
+  reacteur: `<circle cx="50" cy="50" r="42" fill="#ffd21f" opacity=".2"/>${ln('M12 40 L20 44 L14 48 L22 52', '#ffd21f', 3)}${ln('M88 40 L80 44 L86 48 L78 52', '#ffd21f', 3)}
+    <rect x="38" y="5" width="24" height="11" rx="3" fill="#8d96a8" ${s4()}/><rect x="26" y="14" width="48" height="14" rx="5" fill="#6b7385" ${s4()}/>
+    <rect x="30" y="27" width="40" height="46" fill="#bff6ff" ${s4()}/>${ln('M36 33 L36 66', '#fff', 4)}
+    <path d="M56 31 L40 54 L50 54 L44 71 L62 46 L52 46 L60 31 Z" fill="#ffd21f" ${s4(3)}/>
+    <rect x="26" y="72" width="48" height="14" rx="5" fill="#6b7385" ${s4()}/><rect x="34" y="85" width="32" height="9" rx="3" fill="#3d3d52" ${s4()}/>${ln('M31 18 L44 18', '#b9c0cc', 3)}`,
+  batterie: `${spark(14, 28, 7, '#ff7af0')}${spark(86, 80, 6, '#ff4fd8')}<rect x="40" y="7" width="20" height="12" rx="3" fill="#8d96a8" ${s4()}/>
+    <polygon points="${hexPts(50, 56, 38)}" fill="#3d2a6b" ${s4()}/><polygon points="${hexPts(50, 56, 27)}" fill="#1e1533" ${s4(3)}/>${ln('M23 42 L23 68', '#7d63c4', 4)}
+    ${[[40, 0], [50, 0], [60, 1], [70, 1]].map(([y, on]) => `<rect x="36" y="${y}" width="28" height="7" rx="2" fill="${on ? '#ff4fd8' : '#3d2a6b'}" ${s4(2)}/>`).join('')}${ln('M39 72 L47 72', '#ffc2f4', 2)}`,
+  turbo: `${ln('M4 34 L20 34 M2 50 L16 50 M4 66 L20 66', IK, 3)}<circle cx="57" cy="50" r="38" fill="#ff7a1a" ${s4()}/><circle cx="57" cy="50" r="28" fill="#d6dbe5" ${s4(3)}/>
+    ${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="57" cy="37" rx="7" ry="12" fill="#8d96a8" ${s4(3)} transform="rotate(${a} 57 50) rotate(28 57 37)"/>`).join('')}
+    <circle cx="57" cy="50" r="8" fill="#3d3d52" ${s4(3)}/><circle cx="55" cy="48" r="2.5" fill="#fff"/>${ln('M30 28 C36 20 44 16 53 15', '#ffb36b', 5)}`,
+  blindage: `${[[64, '#5a6b85'], [42, '#6f82a3'], [20, '#8d9fc0']].map(([y, c]) => `<path d="M14 ${y} C30 ${y - 10} 70 ${y - 10} 86 ${y} L84 ${y + 20} C68 ${y + 11} 32 ${y + 11} 16 ${y + 20} Z" fill="${c}" ${s4()}/>
+    ${ln(`M26 ${y + 1} C40 ${y - 5} 60 ${y - 5} 74 ${y + 1}`, '#c9d6ee', 3)}<circle cx="24" cy="${y + 9}" r="3" fill="#d6dbe5" ${s4(2)}/><circle cx="76" cy="${y + 9}" r="3" fill="#d6dbe5" ${s4(2)}/>`).join('')}`,
+  adrenaline: `${ln('M16 58 L16 34 M8 42 L16 34 L24 42', IK, 9)}${ln('M16 58 L16 34 M8 42 L16 34 L24 42', '#ffd21f', 4)}
+    ${ln('M86 46 L86 20 M78 28 L86 20 L94 28', IK, 9)}${ln('M86 46 L86 20 M78 28 L86 20 L94 28', '#ffd21f', 4)}
+    <g transform="rotate(15 50 55)"><rect x="38" y="8" width="24" height="13" rx="3" fill="#8d96a8" ${s4()}/><path d="M36 20 L64 20 L64 78 C64 90 36 90 36 78 Z" fill="#e9f7ff" ${s4()}/>
+    <path d="M38.5 44 L61.5 44 L61.5 78 C61.5 87 38.5 87 38.5 78 Z" fill="#e8392f"/>${ln('M38 44 L62 44', IK, 3)}${ln('M43 26 L43 38', '#fff', 4)}
+    <circle cx="54" cy="60" r="3.5" fill="#ff9a8f"/><circle cx="48" cy="72" r="2.5" fill="#ff9a8f"/>${ln('M43 52 L43 74', '#ff7a70', 3)}</g>`,
+  nanobots: `${spark(82, 20, 7, '#5dff9e')}${nanoBot(22, 30, 10, '#5dd39e')}${nanoBot(80, 76, 11, '#5dd39e')}${nanoBot(50, 52, 21, '#16c26b')}
+    <path d="M16 68 h8 v8 h8 v8 h-8 v8 h-8 v-8 h-8 v-8 h8 z" fill="#16c26b" ${s4(3)}/>`,
+  tourelle: `${ln('M50 66 L24 94 M50 66 L76 94 M50 66 L50 94', IK, 8)}${ln('M50 66 L24 94 M50 66 L76 94 M50 66 L50 94', '#6b7385', 3)}
+    <rect x="62" y="34" width="30" height="11" rx="3" fill="#3d3d52" ${s4()}/><rect x="88" y="30" width="9" height="19" rx="2" fill="#2b2b3a" ${s4()}/>
+    <path d="M22 58 C22 30 34 20 50 20 C66 20 78 30 78 58 Z" fill="#8d96a8" ${s4()}/>${ln('M24 50 L76 50', IK, 3)}${ln('M30 44 C30 34 36 27 44 25', '#d6dbe5', 4)}
+    <rect x="36" y="57" width="28" height="12" rx="3" fill="#3d3d52" ${s4()}/><circle cx="46" cy="38" r="9" fill="#ff3b3b" ${s4(3)}/><circle cx="43" cy="35" r="2.5" fill="#fff"/>`,
+  egide: `<polygon points="${hexPts(50, 40, 34)}" fill="#7df9ff" fill-opacity=".35" stroke="#2fc8e8" stroke-width="4" stroke-linejoin="round"/>
+    ${[[0, 0], ...[0, 60, 120, 180, 240, 300].map(a => [16.5 * Math.cos(a * Math.PI / 180), 16.5 * Math.sin(a * Math.PI / 180)])].map(([dx, dy]) => `<polygon points="${hexPts(50 + dx, 40 + dy, 9)}" fill="none" stroke="#2fc8e8" stroke-width="2.5"/>`).join('')}
+    ${ln('M27 26 L27 50', '#e0fdff', 4)}<rect x="42" y="72" width="16" height="12" rx="3" fill="#3d3d52" ${s4()}/>
+    <rect x="28" y="81" width="44" height="14" rx="5" fill="#6b7385" ${s4()}/><circle cx="50" cy="88" r="3.5" fill="#7df9ff" ${s4(2)}/>${ln('M33 85 L40 85', '#b9c0cc', 3)}`,
+  sacoche: `${ln('M22 42 C22 4 78 4 78 42', IK, 8)}${ln('M22 42 C22 4 78 4 78 42', '#8a5a2b', 3.5)}
+    <g transform="rotate(-10 40 34)"><rect x="28" y="16" width="24" height="34" rx="3" fill="#fff" ${s4(3)}/><rect x="32" y="20" width="16" height="11" rx="2" fill="#2fa3ff"/></g>
+    <g transform="rotate(12 60 34)"><rect x="48" y="12" width="26" height="36" rx="3" fill="#fff" ${s4(3)}/><rect x="52" y="16" width="18" height="12" rx="2" fill="#ffd21f"/><circle cx="53" cy="17" r="4" fill="#e8392f" ${s4(2)}/></g>
+    <rect x="12" y="38" width="76" height="54" rx="10" fill="#9a6235" ${s4()}/><path d="M20 84 L80 84" stroke="#c98a4a" stroke-width="3" stroke-dasharray="5 5"/>
+    <path d="M12 46 C12 40 16 38 22 38 L78 38 C84 38 88 40 88 46 L88 60 C88 68 80 70 72 70 L28 70 C20 70 12 68 12 60 Z" fill="#7a4a24" ${s4()}/>${ln('M20 46 L34 44', '#a8703f', 4)}
+    <rect x="42" y="62" width="16" height="14" rx="3" fill="#ffd21f" ${s4(3)}/>${ln('M50 65 L50 73', IK, 3)}`,
+  escorte: `${[18, 82].map(x => `${ln(`M50 50 L${x} 33`, IK, 8)}${ln(`M50 50 L${x} 33`, '#8d96a8', 3)}<rect x="${x - 3}" y="25" width="6" height="9" rx="2" fill="#3d3d52" ${s4(2.5)}/>
+    <ellipse cx="${x}" cy="25" rx="17" ry="5" fill="#d6dbe5" fill-opacity=".75" ${s4(3)}/>`).join('')}
+    ${ln('M37 64 L31 84 M63 64 L69 84', IK, 4)}${ln('M22 85 L38 85 M62 85 L78 85', IK, 5)}${ln('M50 39 L50 30', IK, 3)}<circle cx="50" cy="28" r="3.5" fill="#ff3b3b" ${s4(2)}/>
+    <rect x="30" y="38" width="40" height="28" rx="12" fill="#2fa3ff" ${s4()}/>${ln('M37 45 L47 43', '#a9d8ff', 4)}
+    <circle cx="50" cy="67" r="10" fill="#2b2b3a" ${s4(3)}/><circle cx="50" cy="67" r="5" fill="#7df9ff"/><circle cx="47.5" cy="64.5" r="2" fill="#fff"/>`,
+  braise: `<circle cx="50" cy="58" r="42" fill="#ff7a1a" opacity=".18"/>${flameArt(32, 40, 24, '#ff7a1a', '#ffd21f')}${flameArt(68, 40, 24, '#ff7a1a', '#ffd21f')}${flameArt(50, 42, 38, '#ff5a1a', '#ffd21f')}
+    <path d="M50 94 C24 78 12 62 12 48 C12 36 21 28 32 28 C41 28 47 33 50 40 C53 33 59 28 68 28 C79 28 88 36 88 48 C88 62 76 78 50 94 Z" fill="#4a2620" ${s4()}/>
+    ${ln('M28 44 L38 54 L32 66 M64 40 L60 54 L70 62 L64 76 M46 62 L52 74', '#ff7a1a', 5)}${ln('M28 44 L38 54 L32 66 M64 40 L60 54 L70 62 L64 76 M46 62 L52 74', '#ffd21f', 2)}`,
+  noyau: `<circle cx="50" cy="50" r="44" fill="#7df9ff" opacity=".2"/>${ln('M24 27 L24 73 M76 27 L76 73', IK, 7)}${ln('M24 27 L24 73 M76 27 L76 73', '#8d96a8', 3)}
+    <circle cx="50" cy="50" r="26" fill="#bff6ff" ${s4()}/>${ln('M50 37 L50 63 M38.7 43.5 L61.3 56.5 M38.7 56.5 L61.3 43.5', '#2fa3ff', 4)}
+    ${ln('M46 37 L50 41 L54 37 M46 63 L50 59 L54 63', '#2fa3ff', 3)}${ln('M35 40 C37 34 41 31 46 30', '#fff', 4)}
+    <path d="M20 22 L80 22 L72 32 L28 32 Z" fill="#6b7385" ${s4()}/><path d="M20 78 L80 78 L72 68 L28 68 Z" fill="#6b7385" ${s4()}/>
+    <polygon points="44,22 50,6 56,22" fill="#bff6ff" ${s4(3)}/><polygon points="44,78 50,94 56,78" fill="#bff6ff" ${s4(3)}/>`,
+  champ: `<path d="M50 60 L8 12 C30 0 70 0 92 12 Z" fill="#b98cff" fill-opacity=".3"/>${ln('M17 18 C38 9 62 9 83 18 M28 31 C42 24 58 24 72 31 M38 44 C46 40 54 40 62 44', '#a46bff', 3)}
+    ${spark(16, 46, 5, '#e0c8ff')}${spark(84, 42, 6, '#e0c8ff')}<path d="M28 95 L34 82 L66 82 L72 95 Z" fill="#3d3d52" ${s4()}/><rect x="45" y="68" width="10" height="15" fill="#6b7385" ${s4(3)}/>
+    <path d="M30 60 C30 75 70 75 70 60 Z" fill="#d6dbe5" ${s4()}/><ellipse cx="50" cy="60" rx="20" ry="6" fill="#6a4cff" ${s4(3)}/><circle cx="50" cy="58" r="5" fill="#e0c8ff" ${s4(2)}/>`,
+  fureur: `<path d="M16 88 C6 66 12 46 22 34 C22 44 26 48 30 48 C26 32 36 16 50 5 C48 20 54 27 60 29 C60 21 66 15 75 12 C71 25 77 35 84 39 C84 33 88 29 93 28 C98 50 96 72 88 88 Z" fill="#ff7a1a" ${s4(3)}/>
+    <path d="M26 86 C20 70 24 58 30 50 C32 58 36 60 40 58 C38 44 44 32 51 23 C51 35 57 41 63 41 C63 35 69 31 74 29 C72 39 78 47 82 49 C86 64 84 76 78 86 Z" fill="#ffd21f"/>
+    <g transform="translate(6 10) scale(.88)">${fistArt('#e8392f', '', '#ffd21f', '#8a0d16')}</g>${ln('M6 14 C10 16 12 16 14 12 M18 12 C20 16 22 16 26 14 M26 24 C22 22 20 22 18 26 M14 26 C12 22 10 22 6 24', '#e8392f', 4)}`,
+  sangfroid: `<path d="${heartPath}" fill="#2fa3ff" ${s4()}/>${ln('M18 32 C20 25 24 21 30 20', '#fff', 5)}${ln('M74 22 C80 24 84 28 86 34', '#8fd0ff', 4)}
+    ${[IK, '#fff'].map((c, i) => ln('M50 34 L50 74 M32.7 44 L67.3 64 M32.7 64 L67.3 44 M43 37 L50 43 L57 37 M43 71 L50 65 L57 71', c, i ? 3.5 : 8)).join('')}
+    <path d="M86 70 C80 80 80 88 86 88 C92 88 92 80 86 70 Z" fill="#e8392f" ${s4(3)}/>${ln('M84.5 79 L84.5 83', '#ff9a8f', 2)}`,
+  aimant: `${ln('M50 58 C42 52 58 44 50 36 C42 28 58 20 50 12', '#ff4fd8', 5)}<circle cx="27" cy="14" r="5" fill="#ff7af0" ${s4(2)}/><circle cx="74" cy="9" r="4" fill="#ff7af0" ${s4(2)}/><circle cx="89" cy="22" r="3" fill="#ff7af0" ${s4(2)}/>
+    ${ln('M14 18 L18 26 M86 32 L80 36', '#ff4fd8', 3)}<path d="M18 62 L18 30 L38 30 L38 62 C38 74 62 74 62 62 L62 30 L82 30 L82 62 C82 96 18 96 18 62 Z" fill="#e8392f" ${s4()}/>
+    <rect x="18" y="30" width="20" height="14" fill="#d6dbe5" ${s4()}/><rect x="62" y="30" width="20" height="14" fill="#d6dbe5" ${s4()}/>${ln('M23 50 L23 64', '#ff8f87', 4)}`,
+};
 const artSvg = body => `<svg class="itart" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
 const itemSVG = x => artSvg(ITEM_ART[x] || '');
 const artefactSVG = a => artSvg(ART_ART[a] || '');
+const implantSVG = id => artSvg(IMP_ART[id] || '');
 /* Rareté en étoiles : Commun 1 … Céleste 6. */
 const RAR_N = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 };
 const RAR_NAME = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', X: 'Céleste' };
 const rarStars = (r, big) => `<span class="rstars r${r}${big ? ' big' : ''}" title="${RAR_NAME[r] || ''}">${Array.from({ length: RAR_N[r] || 1 }, (_, i) => `<i style="--i:${i}">★</i>`).join('')}</span>`;
-
-/* Fenêtre « butin » : list = [['it', id] | ['art', id], …]. */
-function lootHTML(list, title) {
-  const one = ([k, id]) => {
-    const it = k === 'it', o = it ? ITEMS[id] : ARTS[id];
-    if (!o) return '';
-    const fx = it ? itemText(id, null, 1) : o.d;
-    return `<div class="loot r${o.rar}"><div class="loot-art">${it ? itemSVG(id) : artefactSVG(id)}</div>
-      ${rarStars(o.rar, 1)}<b class="loot-n">${o.n}</b><small class="loot-k">${RAR_NAME[o.rar]} · ${it ? 'équipement' : 'artéfact de chef'}</small><p>${fx}</p></div>`;
-  };
-  const hasIt = list.some(l => l[0] === 'it'), hasArt = list.some(l => l[0] === 'art');
-  return `${mhead(title || (list.length > 1 ? 'Butin !' : hasArt ? 'Nouvel artéfact !' : 'Nouvel objet !'))}
-    <div class="loots">${list.map(one).join('')}</div>
-    <p class="narr center">${hasIt ? 'Équipe-le depuis la fiche d’un héros (3 emplacements par héros).' : ''}${hasIt && hasArt ? ' ' : ''}${hasArt ? 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie.' : ''}</p>
-    <div class="row center"><button class="btn primary big" data-act="close">Super !</button>${hasIt ? '<button class="btn" data-act="go" data-to="gear">Atelier</button>' : ''}${hasArt ? '<button class="btn" data-act="go" data-to="armory">Armurerie</button>' : ''}</div>`;
+/* Rareté d'un implant selon la Réputation qu'il demande : de base Rare, jusqu'à 220 Épique, au-delà Légendaire. */
+const impRar = id => { const r = (IMPLANTS[id] || {}).rep || 0; return !r ? 'R' : r <= 220 ? 'E' : 'L'; };
+/* Ce qu'on peut gagner : k = 'it' (équipement), 'art' (artéfact de chef), 'imp' (implant de patrouille). */
+function lootOf(k, id) {
+  if (k === 'imp') { const o = typeof IMPLANTS !== 'undefined' && IMPLANTS[id]; return o && { n: o.n, rar: impRar(id), svg: implantSVG(id), kind: 'implant de patrouille', fx: o.d, lock: !impOpen(id) && o.rep }; }
+  const it = k === 'it', o = it ? ITEMS[id] : ARTS[id];
+  return o && { n: o.n, rar: o.rar, svg: it ? itemSVG(id) : artefactSVG(id), kind: it ? 'équipement' : 'artéfact de chef', fx: it ? itemText(id, null, 1) : o.d };
 }
-function showLoot(list, title) { if (!list || !list.length) return; openModal(lootHTML(list, title), true); SFX.play('ult'); }
+
+/* Fenêtre « butin » : list = [['it' | 'art' | 'imp', id], …]. next : fonction appelée à la fermeture (la Patrouille enchaîne). */
+let LOOT_NEXT = null;
+function lootHTML(list, title, next) {
+  const one = ([k, id]) => {
+    const o = lootOf(k, id);
+    if (!o) return '';
+    return `<div class="loot r${o.rar}${o.lock ? ' lockd' : ''}"><div class="loot-art">${o.svg}</div>
+      ${rarStars(o.rar, 1)}<b class="loot-n">${o.n}</b><small class="loot-k">${RAR_NAME[o.rar]} · ${o.kind}</small><p>${o.fx}</p>${o.lock ? `<p class="muted">Se débloque à ${o.lock} de Réputation.</p>` : ''}</div>`;
+  };
+  const has = k => list.some(l => l[0] === k), hasIt = has('it'), hasArt = has('art'), hasImp = has('imp');
+  const tips = [hasIt && 'Équipe-le depuis la fiche d’un héros (3 emplacements par héros).', hasArt && 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie.', hasImp && 'Un implant reste actif jusqu’à la fin de la patrouille.'].filter(Boolean).join(' ');
+  const html = `${mhead(title || (list.length > 1 ? 'Butin !' : hasArt ? 'Nouvel artéfact !' : hasImp ? 'Nouvel implant !' : 'Nouvel objet !'))}
+    <div class="loots">${list.map(one).join('')}</div>
+    <p class="narr center">${tips}</p>
+    <div class="row center"><button class="btn primary big" data-act="close">${next ? 'Continuer' : 'Super !'}</button>${hasIt && !next ? '<button class="btn" data-act="go" data-to="gear">Atelier</button>' : ''}${hasArt && !next ? '<button class="btn" data-act="go" data-to="armory">Armurerie</button>' : ''}</div>`;
+  return next ? html.replace(/data-act="close"/g, 'data-act="lootnext"') : html;
+}
+function showLoot(list, title, next) {
+  if (!list || !list.length) return;
+  LOOT_NEXT = next || null;
+  openModal(lootHTML(list, title, next), true); SFX.play('ult');
+  if (next) MODAL.dataset.lock = 1;
+}
 /* Petite rangée de butin sur l'écran de fin de combat. */
-const lootRowHTML = list => `<div class="lootrow">${list.map(([k, id]) => { const o = k === 'it' ? ITEMS[id] : ARTS[id]; return o ? `<button class="lootmini r${o.rar}" data-act="lootshow" data-k="${k}" data-id="${id}">${k === 'it' ? itemSVG(id) : artefactSVG(id)}<span><b>${o.n}</b>${rarStars(o.rar)}</span></button>` : ''; }).join('')}</div>`;
+const lootRowHTML = list => `<div class="lootrow">${list.map(([k, id]) => { const o = lootOf(k, id); return o ? `<button class="lootmini r${o.rar}" data-act="lootshow" data-k="${k}" data-id="${id}">${o.svg}<span><b>${o.n}</b>${rarStars(o.rar)}</span></button>` : ''; }).join('')}</div>`;
 ACT.lootshow = el => showLoot([[el.dataset.k, el.dataset.id]]);
+ACT.lootnext = () => { const f = LOOT_NEXT; LOOT_NEXT = null; closeModal(); if (f) f(); };
