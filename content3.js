@@ -73,18 +73,73 @@ const FBONUS = {
   celeste: { n: 'Grâce', d: 'Ton chef se soigne de 3 PV à chaque début de tour.', turn: (G, i, k) => G.heal(G.chef(i), k(3)) },
 };
 
-/* ---------- Artéfacts : un par chef de faction, équipé dans l'Armurerie ---------- */
+/* ---------- Artéfacts : 9 types, chacun en 6 raretés (Commun → Céleste), équipés sur les chefs de faction dans l'Armurerie ----------
+   Un artéfact s'écrit « type:rareté » (ex. 'couronne:E'). On achète les Communs et les Rares (ART_PRICE) ; 4 exemplaires identiques
+   (même type, même rareté) s'assemblent en 1 exemplaire de la rareté suivante. rar : rareté de l'artéfact avant les raretés multiples
+   (anciennes sauvegardes, anciens codes sans rareté). Effets chiffrés : valeur du Rare × ART_MUL ; les autres montent par paliers (v).
+   d(r) : texte à la rareté r ; start / turn / enter (G, i, k, u, r) ; pw(i, r) : Énergie retirée au coût du pouvoir du chef. */
+const ART_MUL = { C: 0.7, R: 1, E: 1.35, L: 1.75, M: 2.25, X: 2.8 }, ART_PRICE = { C: 150, R: 450 };
+const artN = (b, r) => Math.round(b * (ART_MUL[r] || 1));
+const artNth = n => (n === 1 ? '1er' : n + 'ᵉ');
 const ARTS = {
-  couronne: { n: 'Couronne du Commandeur', icon: 'crown', rar: 'R', price: 750, d: 'Ton chef commence avec +20 PV.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(20); c.hp += k(20); } },
-  egide: { n: 'Égide', icon: 'shield', rar: 'R', price: 750, d: 'Ton chef commence avec 15 Armure.', start: (G, i, k) => { G.chef(i).ar += k(15); } },
-  amulette: { n: 'Amulette de Vie', icon: 'heart', rar: 'R', price: 900, d: 'Ton chef se soigne de 4 PV à chaque début de tour.', turn: (G, i, k) => G.heal(G.chef(i), k(4)) },
-  grimoire: { n: 'Grimoire des Ruses', icon: 'cards', rar: 'E', price: 1100, d: 'Tu commences avec une carte de plus en main.', start: (G, i) => G.draw(i, 1) },
-  orbe: { n: 'Orbe d’Orage', icon: 'bolt', rar: 'E', price: 1250, d: 'Début de tour : 4 dégâts Foudre à un héros adverse au hasard.', turn: (G, i, k) => { const f = G.rnd(G.foes(i)); if (f) G.hurt(f, k(4), 'foudre'); } },
-  cape: { n: 'Cape du Stratège', icon: 'spiral', rar: 'E', price: 1400, pw: 1, d: 'Le pouvoir de ton chef coûte 1 Énergie de moins.' },
-  etendard: { n: 'Étendard de Guerre', icon: 'up', rar: 'L', price: 1900, d: 'Tes héros arrivent avec +1 ATQ, +1 TIR et 4 Armure.', enter: (G, i, k, u) => { G.stat(u, 1, 1); G.ar(u, k(4)); } },
-  gantelet: { n: 'Gantelet de l’Onde', icon: 'fist', rar: 'L', price: 2250, d: 'Ton Énergie maximale commence à +1.', start: (G, i) => { B.p[i].emax = Math.min(E_CAP - 1, B.p[i].emax + 1); } },
-  sablier: { n: 'Sablier Brisé', icon: 'hourglass', rar: 'L', price: 0, d: 'Début de tour : ton chef gagne 3 Armure et tes héros 2 Armure.', turn: (G, i, k) => { G.chef(i).ar += k(3); G.allies(i).forEach(u => G.ar(u, k(2))); } },
+  couronne: { n: 'Couronne du Commandeur', icon: 'crown', rar: 'R', d: r => `Ton chef commence avec +${artN(20, r)} PV.`,
+    start: (G, i, k, u, r) => { const c = G.chef(i), n = k(artN(20, r)); c.maxHp += n; c.hp += n; } },
+  egide: { n: 'Égide', icon: 'shield', rar: 'R', d: r => `Ton chef commence avec ${artN(15, r)} Armure.`, start: (G, i, k, u, r) => { G.chef(i).ar += k(artN(15, r)); } },
+  amulette: { n: 'Amulette de Vie', icon: 'heart', rar: 'R', d: r => `Ton chef se soigne de ${artN(4, r)} PV à chaque début de tour.`, turn: (G, i, k, u, r) => G.heal(G.chef(i), k(artN(4, r))) },
+  /* v : [cartes en plus dans la main de départ, tour où tu pioches une carte de plus (0 : aucun)]. */
+  grimoire: { n: 'Grimoire des Ruses', icon: 'cards', rar: 'E', v: { C: [0, 3], R: [0, 2], E: [1, 0], L: [1, 3], M: [2, 0], X: [2, 2] },
+    d: r => { const [s, t] = ARTS.grimoire.v[r]; return [s ? `Tu commences avec ${s > 1 ? s + ' cartes' : 'une carte'} de plus en main` : '', t ? `${s ? 'tu' : 'Tu'} pioches une carte de plus au début de ton ${artNth(t)} tour` : ''].filter(Boolean).join(', et ') + '.'; },
+    start: (G, i, k, u, r) => { const s = ARTS.grimoire.v[r][0]; if (s) G.draw(i, s); },
+    turn: (G, i, k, u, r) => { const t = ARTS.grimoire.v[r][1]; if (t && B.round === t) G.draw(i, 1); } },
+  orbe: { n: 'Orbe d’Orage', icon: 'bolt', rar: 'E', d: r => `Début de tour : ${artN(3, r)} dégâts Foudre à un héros adverse au hasard.`,
+    turn: (G, i, k, u, r) => { const f = G.rnd(G.foes(i)); if (f) G.hurt(f, k(artN(3, r)), 'foudre'); } },
+  /* v : [Énergie en moins au début, Énergie en moins ensuite, à partir de ton n-ième tour]. */
+  cape: { n: 'Cape du Stratège', icon: 'spiral', rar: 'E', v: { C: [0, 1, 4], R: [0, 1, 2], E: [1, 1, 1], L: [1, 2, 6], M: [1, 2, 4], X: [1, 2, 2] },
+    d: r => { const [a, b, t] = ARTS.cape.v[r], c = n => (n >= POWER_COST ? 'ne coûte plus d’Énergie' : `coûte ${n} Énergie de moins`);
+      return !a ? `À partir de ton ${artNth(t)} tour, le pouvoir de ton chef ${c(b)}.` : a === b ? `Le pouvoir de ton chef ${c(a)}.` : `Le pouvoir de ton chef ${c(a)}, puis ${c(b)} à partir de ton ${artNth(t)} tour.`; },
+    pw: (i, r) => { const [a, b, t] = ARTS.cape.v[r]; return B && B.round >= t ? b : a; } },
+  /* v : [+ATQ et +TIR, Armure] pour chaque héros qui arrive. */
+  etendard: { n: 'Étendard de Guerre', icon: 'up', rar: 'L', v: { C: [0, 2], R: [0, 3], E: [1, 3], L: [1, 4], M: [1, 6], X: [2, 7] },
+    d: r => { const [s, a] = ARTS.etendard.v[r]; return `Tes héros arrivent avec ${s ? `+${s} ATQ, +${s} TIR et ` : ''}${a} Armure.`; },
+    enter: (G, i, k, u, r) => { const [s, a] = ARTS.etendard.v[r]; if (s) G.stat(u, s, s); G.ar(u, k(a)); } },
+  /* v : [Énergie max en plus dès ton 1er tour, tours avec +1 Énergie, Énergie max au-delà de 8]. */
+  gantelet: { n: 'Gantelet de l’Onde', icon: 'fist', rar: 'L', v: { C: [0, 1, 0], R: [0, 2, 0], E: [0, 4, 0], L: [1, 0, 0], M: [1, 0, 1], X: [2, 0, 1] },
+    d: r => { const [m, t, x] = ARTS.gantelet.v[r];
+      return m ? `Ton Énergie maximale gagne +${m} dès ton premier tour${x ? ` et peut monter jusqu’à ${E_CAP + x}` : ''}.` : `+1 Énergie ${t > 1 ? `à chacun de tes ${t} premiers tours` : 'à ton premier tour'}.`; },
+    turn: (G, i, k, u, r) => {
+      const [m, t, x] = ARTS.gantelet.v[r], s = B.p[i];
+      if (m && B.round === 1) { const n = Math.max(0, Math.min(m, E_CAP - 1 - s.emax)); if (n) { s.emax += n; G.energy(i, n); } }
+      if (t && B.round <= t) G.energy(i, 1);
+      if (x && s.emax >= E_CAP && s.emax < E_CAP + x) { s.emax++; G.energy(i, 1); }
+    } },
+  /* v : [Armure du chef, Armure de chaque héros] à chaque début de tour. */
+  sablier: { n: 'Sablier Brisé', icon: 'hourglass', rar: 'L', v: { C: [1, 1], R: [2, 1], E: [2, 2], L: [3, 2], M: [4, 3], X: [5, 3] },
+    d: r => { const [c, h] = ARTS.sablier.v[r]; return `Début de tour : ton chef gagne ${c} Armure et tes héros ${h} Armure.`; },
+    turn: (G, i, k, u, r) => { const [c, h] = ARTS.sablier.v[r]; G.chef(i).ar += k(c); G.allies(i).forEach(x => G.ar(x, k(h))); } },
 };
+/* Code d'artéfact validé « type:rareté », ou '' ; un ancien code sans rareté prend la rareté d'avant (ARTS[type].rar). */
+function artCode(x) {
+  if (typeof x !== 'string' || x.length > 24) return '';
+  const m = /^([a-z]+)(?::([CRELMX]))?$/.exec(x);
+  return m && Object.prototype.hasOwnProperty.call(ARTS, m[1]) ? m[1] + ':' + (m[2] || ARTS[m[1]].rar) : '';
+}
+const artAt = (a, r) => artCode(a + ':' + r);
+/* Artéfact d'un adversaire : au moins la rareté r (les combats réglés avec l'ancienne rareté la gardent). */
+const artMin = (a, r) => artAt(a, RAR_ORD[Math.max(RAR_ORD.indexOf(ARTS[a].rar), RAR_ORD.indexOf(r))]);
+/* Effets d'un artéfact équipé, rareté fixée : { a, r, n, icon, d, start, turn, enter, pw } (pour hooks() et pwCost()). */
+const ART_FX = {};
+function artObj(x) {
+  const c = artCode(x);
+  if (!c) return null;
+  if (ART_FX[c]) return ART_FX[c];
+  const [a, r] = c.split(':'), A = ARTS[a], o = { a, r, n: A.n, icon: A.icon, d: A.d(r) };
+  for (const k of ['start', 'turn', 'enter']) if (A[k]) o[k] = (G, i, kk, u) => A[k](G, i, kk, u, r);
+  if (A.pw) o.pw = i => A.pw(i, r);
+  return (ART_FX[c] = o);
+}
+const artName = x => { const o = artObj(x); return o ? `${o.n} (${RAR[o.r].n})` : ''; };
+/* Énergie retirée au coût du pouvoir du chef i par son artéfact. */
+const artPw = i => { const o = B && B.p[i] && artObj(B.p[i].art); return o && o.pw ? o.pw(i) : 0; };
 
 /* ---------- Histoire : chapitres 6 à 15 ---------- */
 /* Deck d'un méchant : cartes de ses factions et mercenaires, plus de raretés hautes à mesure que l'histoire avance. */
@@ -177,7 +232,7 @@ VILLAINS.forEach(([key, , , facs, say], j) => {
   const ch = 6 + Math.floor(j / 4), pos = j % 4, boss = pos === 3, step = j;
   const lv = Math.min(50, 33 + Math.round(step * 17 / 23));
   const hp = STORY_HP[j];
-  const art = step >= 20 ? ['egide', 'couronne', 'amulette', 'orbe', 'grimoire', 'etendard', 'cape', 'gantelet'][step % 8] : '';
+  const art = step >= 20 ? artMin(['egide', 'couronne', 'amulette', 'orbe', 'grimoire', 'etendard', 'cape', 'gantelet'][step % 8], step >= 32 ? 'E' : 'C') : '';   // chapitres 14-15 : au moins Épique
   const rw = { b: boss ? 3 : 2, sh: 130 + step * 6 + (boss ? 150 : 0) };
   if (ART_REWARDS[j + 1]) rw.art = ART_REWARDS[j + 1];
   if (j === 3) rw.c = ['fenrir'];

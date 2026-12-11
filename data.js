@@ -19,6 +19,9 @@ const lvm = l => 1 + 0.03 * (Math.max(1, l) - 1);          // croissance des sta
 const xpNeed = l => 15 + 5 * l;                            // XP pour passer du niveau l au suivant
 const MAX_LV = 50;
 const movesKnown = l => Math.min(12, 2 + Math.floor(l / 5));
+/* Pouvoirs des héros (powers.js) : ils s'améliorent aux niveaux 10, 25 et 50 (paliers 1, 2 et 3). */
+const PW_LV = [10, 25, 50];
+const ptier = lv => PW_LV.filter(l => (lv || 1) >= l).length;
 
 const FACTIONS = {
   foudre: { n: 'Les Survoltés', c: '#ffd21f', chef: 'fulgur', d: 'Vitesse et gros dégâts.' },
@@ -140,7 +143,10 @@ const ROLES = {
   G: { n: 'Gardien', ls: 'o0 o3 z1 o5 z5 o2 x3 o6 z6 x4 o8 o7' },
 };
 const TKEY = { foudre: 'f', acier: 'a', psy: 'p', neon: 'n', brasier: 'b', givre: 'g', neutre: 'z' };
+/* Attaque simple d'un héros à pouvoir : gratuite, de mêlée pour les Cogneurs et Gardiens, à distance pour les autres. */
+const basicMove = c => TKEY[c.ty] + (c.role === 'C' || c.role === 'G' ? '0' : '1');
 function learnset(c) {
+  if (c.pwn) return [basicMove(c)].concat(c.pmv ? [c.pmv] : []);   // héros à pouvoir : son attaque simple, puis son pouvoir
   if (c.ls) return c.ls;
   const own = TKEY[c.ty], cov = TKEY[c.cov];
   return ROLES[c.role].ls.split(' ').map(tok => (tok[0] === 'o' ? own : tok[0] === 'z' ? (own === 'z' ? cov : 'z') : cov) + tok[1]);

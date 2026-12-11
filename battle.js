@@ -96,7 +96,7 @@ function targetSet() {
       if (mv.k === 's') { m.set(t.uid, ''); return; }
       const tm = t.isChef ? 1 : typeMult(mv.t, utype(t));
       const nz = B.grid && mv.aoe && !t.isChef ? zoneOf(VIEW, mv, t).length : 0;
-      m.set(t.uid, `<b>−${moveDmg(u, mv, t) * (mv.hits || 1)}</b>${nz ? `<i>${nz} touché${nz > 1 ? 's' : ''}</i>` : ''}${tm > 1 ? '<i class="sup">super efficace</i>' : tm < 1 ? '<i class="res">peu efficace</i>' : ''}${mv.spl && !t.isChef && G.near(t).length ? '<i>+ éclats</i>' : ''}`);
+      m.set(t.uid, `<b>−${moveDmg(u, mv, t) * mhits(u, mv)}</b>${nz ? `<i>${nz} touché${nz > 1 ? 's' : ''}</i>` : ''}${tm > 1 ? '<i class="sup">super efficace</i>' : tm < 1 ? '<i class="res">peu efficace</i>' : ''}${mv.spl && !t.isChef && G.near(t).length ? '<i>+ éclats</i>' : ''}`);
     });
   }
   return m;
@@ -158,7 +158,8 @@ function statusText(u) {
   for (const k of 'gcds') if (u[k]) out.push(KW[k][0]);
   for (const k of ['stun', 'tor', 'weak', 'up', 'brn', 'frz']) if (u[k]) out.push(STATUS[k][0] + (k === 'tor' || k === 'brn' ? ' ' + u[k] : ''));
   if (u.ar) out.push('Armure ' + u.ar);
-  if (u.mute) out.push('Talent annulé');
+  if (u.pc && CARDS[u.id].pcl) out.push(CARDS[u.id].pcl + ' ' + u.pc);   // compteur du pouvoir (Charges, tours d'Orage)
+  if (u.mute) out.push(CARDS[u.id].pwn ? 'Pouvoir annulé' : 'Talent annulé');
   if (u.sick && !u.stun && !u.c) out.push('Arrive tout juste : attaque au prochain tour');
   return out.join(' · ');
 }
@@ -208,7 +209,7 @@ function rowHTML(i, tg) {
   return b.map(u => unitHTML(u, tg, mine, ok)).join('') + '<span class="slot"></span>'.repeat(Math.max(0, BOARD_MAX - b.length));
 }
 /* Ce que le chef porte (artéfact, implants de patrouille) : un badge dessiné sur son portrait, qu'on touche pour lire les effets. */
-const gearOf = i => { const s = B.p[i], l = []; if (s.art && ARTS[s.art]) l.push(['art', s.art]); (s.imp || []).forEach(id => { if (typeof IMPLANTS !== 'undefined' && IMPLANTS[id]) l.push(['imp', id]); }); return l; };
+const gearOf = i => { const s = B.p[i], l = []; if (s.art && artObj(s.art)) l.push(['art', s.art]); (s.imp || []).forEach(id => { if (typeof IMPLANTS !== 'undefined' && IMPLANTS[id]) l.push(['imp', id]); }); return l; };
 function gearBadge(i) {
   const l = gearOf(i);
   if (!l.length || typeof lootOf !== 'function') return '';
@@ -272,21 +273,21 @@ function handHTML(i) {
 }
 function moveBtn(u, id, mine) {
   const m = MOVES[id], T = TYPES[m.t], why = mine ? moveWhyNot(u.own, u, m) : '';
-  const dmg = m.k === 's' ? '' : moveDmg(u, m, null), zone = B.grid && m.aoe ? zoneLbl(m) + (m.aoe === 2 ? ' + chef' : '') : m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
+  const dmg = m.k === 's' ? '' : moveDmg(u, m, null), nh = mhits(u, m), all = allOf(u, m), zone = all ? (all === 2 ? 'Tous + chef' : 'Tous') : B.grid && m.aoe ? zoneLbl(m) + (m.aoe === 2 ? ' + chef' : '') : m.aoe === 2 ? 'Zone totale' : m.aoe ? 'Zone' : m.spl ? 'Éclats' : '';
   let mtx = moveText(m, u.lv);
   if (B.grid && m.aoe) { const s = zshape(m); mtx = mtx.replace(/tous les (héros adverses|ennemis)/, s === 'L' ? 'les héros adverses de la colonne visée' : s === 'C' ? 'la cible, puis saute d’un héros adverse collé à l’autre (une case vide l’arrête)' : `les héros adverses à ${s} case${s > 1 ? 's' : ''} ou moins du point visé${FALL[m.id] ? ' (moins fort en s’éloignant du centre)' : ''}`); }
   return `<button class="mvb k-${m.k}${SEL.mid === id ? ' sel' : ''}${!mine || why ? ' off' : ''}" data-act="move" data-id="${id}" style="--tc:${T.c}" title="${esc(m.n + ' : ' + (why || mtx || ''))}">
     <span class="mv-c${u.frz ? ' frz' : ''}">${mcost(u, m)}</span>
     <span class="mv-n">${esc(m.n)}</span>
-    <span class="mv-i"><em>${icon(KIND[m.k][1])}${KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}</span>
+    <span class="mv-i"><em>${icon(m.pw && m.k === 's' ? 'star' : KIND[m.k][1])}${m.pw ? (m.k === 's' ? 'Pouvoir' : 'Pouvoir · ' + KIND[m.k][0]) : KIND[m.k][0]}</em><em class="mv-t">${icon(T.i)}${T.n}</em>${zone ? `<em class="mv-z">${zone}</em>` : ''}</span>
     <small>${esc(why || mtx ||(m.k === 'm' ? 'Au contact : la Garde l’arrête.' : 'À distance : ignore la Garde.'))}</small>
-    ${dmg !== '' ? `<span class="mv-d"><b>${dmg}</b>${m.hits ? `<i>×${m.hits}</i>` : ''}</span>` : `<span class="mv-d st">${icon('star')}</span>`}
+    ${dmg !== '' ? `<span class="mv-d"><b>${dmg}</b>${nh > 1 ? `<i>×${nh}</i>` : ''}</span>` : `<span class="mv-d st">${icon('star')}</span>`}
   </button>`;
 }
 function movePanelHTML() {
   const u = find(SEL.uid), c = CARDS[u.id], mine = u.own === VIEW && canPlay();
   const kws = c.kw && !u.mute ? c.kw.split('').filter(k => u[k]).map(k => KW[k][0]).join(', ') : '';
-  const tal = u.mute ? 'Talent effacé.' : [kws, cardText(c, u.lv)].filter(Boolean).join('. ') || 'Pas de talent particulier.';
+  const tal = u.mute ? (c.pwn ? 'Pouvoir effacé.' : 'Talent effacé.') : (c.pwn && !c.pmv ? c.pwn + ' : ' : '') + ([kws, cardText(c, u.lv)].filter(Boolean).join('. ') || 'Pas de talent particulier.');
   return `<div class="mpanel">
     <div class="mp-head"><b>${esc(c.name)}</b>${tyChip(c.ty)}<span>niv. ${u.lv}</span><span class="hud-fill"></span><button class="hud-btn" data-act="unsel">Retour</button></div>
     <div class="mp-tal">${esc(tal)}${statusText(u) ? `<br><b class="mp-st">${esc(statusText(u))}</b>` : ''}</div>
@@ -874,7 +875,7 @@ async function flush(evs) {
     if (e[0] === 'play') ACTOR = CARDS[e[2]] && CARDS[e[2]].type !== 'hero' ? { uid: 'c' + e[1], hero: false } : null;
     else if (e[0] === 'sum') ACTOR = { uid: e[1], hero: true };
     else if (e[0] === 'mv' || e[0] === 'turn' || e[0] === 'pow' || e[0] === 'ult') ACTOR = null;
-    if (e[0] === 'mv') zone = !!(MOVES[e[2]] && MOVES[e[2]].aoe) && !(B.grid && zshape(MOVES[e[2]]) === 'C');   // la chaîne d'éclairs se joue cible après cible, pas d'un coup
+    if (e[0] === 'mv') zone = !!(MOVES[e[2]] && (MOVES[e[2]].aoe || MOVES[e[2]].all)) && !(B.grid && zshape(MOVES[e[2]]) === 'C');   // la chaîne d'éclairs se joue cible après cible, pas d'un coup
     else if (e[0] === 'ult' || e[0] === 'pow') zone = true;
     else if (e[0] === 'play') zone = !!(CARDS[e[2]] && CARDS[e[2]].type !== 'hero' && !CARDS[e[2]].target);
     else if (!ZK[e[0]] && e[0] !== 'zc') zone = false;
@@ -1004,7 +1005,7 @@ function settle() {
       const nf = syncUnlocks(), msg = [];
       if (nf.length) msg.push(nf.map(f => FACTIONS[f].n).join(' et ') + (nf.length > 1 ? ' rejoignent' : ' rejoint') + ' ta collection !');
       if (s.rw.c) { s.rw.c.forEach(id => grant(id)); msg.push('Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'); }
-      if (s.rw.art && !META.arts[s.rw.art]) { META.arts[s.rw.art] = 1; (r.loot = r.loot || []).push(['art', s.rw.art]); }
+      if (s.rw.art && typeof artGive === 'function') { const a = artGive(s.rw.art, 'R'); if (a) (r.loot = r.loot || []).push(['art', a]); }   // un exemplaire Rare
       r.unlock = msg.join(' ');
     }
   } else if (info.kind === 'trial') trialSettle(r, win, info);
@@ -1238,7 +1239,7 @@ async function netOpen(code, host) {
 }
 function helloData() {
   const f = META.fac, deck = deckOf(f), lo = {};
-  deck.forEach(id => { if (CARDS[id].type === 'hero') lo[id] = [hlv(id), equipped(id).join('')]; });
+  deck.forEach(id => { if (CARDS[id].type === 'hero') lo[id] = [hlv(id), equipped(id).join(''), eqLo(id).join(',')]; });   // les objets du joueur partent aussi en ligne
   return { t: 'hello', id: NET.id, n: myName(), c: FACTIONS[f].chef, pl: plvOf(FACTIONS[f].chef), d: deck.join(' '), lo, a: artOf(f) };
 }
 const cleanName = n => (typeof n === 'string' && n.trim() ? n.trim().slice(0, 14) : 'Adversaire');
@@ -1252,7 +1253,7 @@ function sideFromHello(d, arena) {
   const src = d.lo && typeof d.lo === 'object' ? d.lo : {};
   const get = id => (Object.prototype.hasOwnProperty.call(src, id) && Array.isArray(src[id]) ? src[id] : null);
   const lo = mkLoadout(deck, id => { const e = get(id); return arena ? ARENA_LV : e ? clamp(Math.round(+e[0]) || 1, 1, MAX_LV) : 1; }, id => { const e = get(id); return e ? mvList(e[1]) : null; }, arena, id => { const e = get(id); return e ? String(e[2] || '').split(',') : []; });
-  return { name: cleanName(d.n), chefId: d.c, plv: clamp(Math.round(+d.pl) || 1, 1, 3), deck, lo, art: typeof d.a === 'string' && ARTS[d.a] ? d.a : '' };
+  return { name: cleanName(d.n), chefId: d.c, plv: clamp(Math.round(+d.pl) || 1, 1, 3), deck, lo, art: artCode(d.a) };
 }
 const packLo = lo => { const o = {}; for (const id in lo) o[id] = [lo[id].lv, lo[id].mv.join(''), (lo[id].it || []).join(',')]; return o; };
 function parseLo(o) {
@@ -1262,7 +1263,7 @@ function parseLo(o) {
     const e = o[id];
     if (!(id in CARDS) || CARDS[id].type !== 'hero' || !Array.isArray(e)) throw new Error('lo');
     const mv = mvList(e[1]);
-    lo[id] = { lv: clamp(Math.round(+e[0]) || 1, 1, MAX_LV), mv: mv && mv.length ? mv.slice(0, 4) : autoMoves(CARDS[id], 1), it: itList(String(e[2] || '').split(',')) };
+    lo[id] = { lv: clamp(Math.round(+e[0]) || 1, 1, MAX_LV), mv: mv && mv.length && !CARDS[id].pwn ? mv.slice(0, 4) : autoMoves(CARDS[id], 1), it: itList(String(e[2] || '').split(',')) };
   }
   return lo;
 }
@@ -1271,7 +1272,7 @@ function keepFromH(h) {
   const p = [0, 1].map(i => {
     if (typeof h.c[i] !== 'string' || !(h.c[i] in CHEFS) || !CHEFS[h.c[i]].f) throw new Error('chef');
     const lo = parseLo(h.lo[i]);
-    const ar = Array.isArray(h.a) && typeof h.a[i] === 'string' && ARTS[h.a[i]] ? h.a[i] : '', fb = Array.isArray(h.fb) && typeof h.fb[i] === 'string' && FBONUS[h.fb[i]] ? h.fb[i] : '';
+    const ar = Array.isArray(h.a) ? artCode(h.a[i]) : '', fb = Array.isArray(h.fb) && typeof h.fb[i] === 'string' && FBONUS[h.fb[i]] ? h.fb[i] : '';
     return { name: cleanName(h.n[i]), chefId: h.c[i], plv: clamp(Math.round(+h.pl[i]) || 1, 1, 3), lv: loLevel(lo), lo, art: ar, fb };
   });
   const f = META.fac;

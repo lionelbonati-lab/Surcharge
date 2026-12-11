@@ -24,7 +24,7 @@ function trialFight(f, c, i) {
   const seed = hashStr(f) % 997 + c * 13 + i;
   const deck = storyDeck([f], seed, Math.min(1, 0.15 + c * 0.1 + i * 0.03));
   const arts = Object.keys(ARTS).filter(a => a !== 'sablier');
-  const art = c >= 2 || (boss && c >= 1) ? arts[(c + i) % arts.length] : '';
+  const art = c >= 2 || (boss && c >= 1) ? artAt(arts[(c + i) % arts.length], RAR_ORD[Math.min(5, 1 + Math.floor((c - 1) / 2))]) : '';   // Rare, puis une rareté de plus tous les 2 cycles
   return { f, c, i, boss, lv, hp, deck, art, chef: trialChampion(f, c, i), plv: c === 0 ? 1 : c < 3 ? 2 : 3, say: TRIAL_SAY[(c * 3 + i) % TRIAL_SAY.length],
     sh: 50 + 20 * c + 10 * i + (boss ? 100 + 40 * c : 0), b: boss ? 1 + Math.floor(c / 3) : 0 };
 }
@@ -53,7 +53,7 @@ ACT.trialfight = el => {
   openModal(`${mhead('Épreuve · ' + FACTIONS[f].n)}
     ${talkHTML(ch.art, ch.n, F.say)}
     <div class="sh-info">
-      <p>Cycle <b>${t.c + 1}</b> · ${F.boss ? '<b>Boss</b>' : 'combat ' + (t.i + 1) + ' / ' + TRIAL_N} · héros de niveau <b>${F.lv}</b> · chef à <b>${kOf(F.lv)(F.hp)} PV</b>${F.art ? ` · artéfact : ${ARTS[F.art].n}` : ''}.</p>
+      <p>Cycle <b>${t.c + 1}</b> · ${F.boss ? '<b>Boss</b>' : 'combat ' + (t.i + 1) + ' / ' + TRIAL_N} · héros de niveau <b>${F.lv}</b> · chef à <b>${kOf(F.lv)(F.hp)} PV</b>${F.art ? ` · artéfact : ${artName(F.art)}` : ''}.</p>
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(x => `<button class="pill${META.fac === x ? ' on' : ''}" data-act="trialfac" data-f="${x}" data-id="${f}" style="--tc:${FACTIONS[x].c}">${FACTIONS[x].n} · niv. ${deckLv(x)}</button>`).join('')}</div>
       <p class="muted">Récompense : ${F.sh} Éclats${F.b ? ` et ${F.b} booster${F.b > 1 ? 's' : ''}` : ''}.</p>
       <button class="btn primary big" data-act="trialgo" data-id="${f}">Combattre !</button></div>`, true);

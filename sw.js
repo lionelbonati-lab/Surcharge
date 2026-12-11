@@ -1,7 +1,7 @@
 /* Surcharge : cache hors ligne. Change VERSION à chaque mise à jour du jeu. */
-const VERSION = 'surcharge-v117';
-const FILES = ['./', 'index.html', 'style.css?v=117', 'art.js?v=117', 'art2.js?v=117', 'illus.js?v=117', 'data.js?v=117', 'core.js?v=117', 'content.js?v=117', 'content2.js?v=117', 'content3.js?v=117', 'content4.js?v=117', 'content5.js?v=117', 'content6.js?v=117', 'items.js?v=117', 'ui.js?v=117', 'gear.js?v=117', 'itemart.js?v=117', 'battle.js?v=117', 'vic.js?v=117', 'sim.js?v=117', 'trials.js?v=117', 'patrol.js?v=117',
-  'firebase-config.js?v=117', 'net-firebase.js?v=117', 'manifest.webmanifest', 'icon.svg'];
+const VERSION = 'surcharge-v118';
+const FILES = ['./', 'index.html', 'style.css?v=118', 'art.js?v=118', 'art2.js?v=118', 'illus.js?v=118', 'data.js?v=118', 'core.js?v=118', 'content.js?v=118', 'content2.js?v=118', 'content3.js?v=118', 'content4.js?v=118', 'content5.js?v=118', 'content6.js?v=118', 'powers.js?v=118', 'items.js?v=118', 'ui.js?v=118', 'gear.js?v=118', 'itemart.js?v=118', 'battle.js?v=118', 'vic.js?v=118', 'sim.js?v=118', 'trials.js?v=118', 'patrol.js?v=118',
+  'firebase-config.js?v=118', 'net-firebase.js?v=118', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

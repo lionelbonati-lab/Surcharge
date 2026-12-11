@@ -82,7 +82,7 @@ ECHOS.forEach(([key, , , facs, say], j) => {
   if (j === 3) rw.c = ['tisseuse'];
   if (j === 7) rw.c = ['phenix'];
   STORY.push({ id: 's' + (61 + j), ch, chef: 'v_' + key, hp: ECHO_HP[j], lv: 50, plv: 3, boss: boss ? 1 : 0, say,
-    art: ['egide', 'couronne', 'amulette', 'orbe', 'grimoire', 'etendard', 'cape', 'gantelet'][j], deck: storyDeck(facs, ECHO_SEED[j], ECHO_TIER[j]), rw });
+    art: artMin(['egide', 'couronne', 'amulette', 'orbe', 'grimoire', 'etendard', 'cape', 'gantelet'][j], j < 4 ? 'E' : 'L'), deck: storyDeck(facs, ECHO_SEED[j], ECHO_TIER[j]), rw });
 });
 
 QUESTS.push(

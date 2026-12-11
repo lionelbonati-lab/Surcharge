@@ -428,6 +428,13 @@ claude-share { display: inline-flex; }
 .mrow { display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--ink); border-left: 12px solid var(--tc); border-radius: 6px; padding: 4px 8px; }
 .mrow.on { background: #fff8cf; }
 .mrow.lockd { opacity: .6; background: var(--paper-2); }
+/* Héros à pouvoir : histoire et paliers du pouvoir sur la fiche. */
+.pwbio { font-style: italic; margin: .2em 0 .6em; }
+.pwrow .mv-c .ico { width: .9em; height: .9em; vertical-align: -.1em; }
+.pwtiers { margin: .5em 0 .2em; }
+.pwtiers p { margin: .25em 0; display: flex; align-items: center; gap: .4em; }
+.pwtiers p.lockd { opacity: .55; }
+.pwtiers p.got .ico { color: #c98a00; }
 .mr-main { flex: 1; min-width: 0; display: grid; line-height: 1.15; }
 .mr-main > b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; letter-spacing: .03em; }
 .mr-main small { font-size: .88rem; opacity: .85; }

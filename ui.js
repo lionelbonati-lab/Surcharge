@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 300, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
 let META = DEF(), REPAIRED = 0;
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -25,6 +25,7 @@ function repair() {
     if (one.length < all.length) { META.decks[f] = autoFill(f); REPAIRED = 1; }
   }
   if (META.fac && !FACTIONS[META.fac]) META.fac = PLAYABLE[0];
+  if (typeof gearFix === 'function' && gearFix()) REPAIRED = 1;   // objets et artéfacts : exemplaires, ancienne sauvegarde (gear.js)
 }
 function load() {
   let raw = null;
@@ -110,8 +111,8 @@ const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
 /* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Éclats. */
 const BASE_FAC = ['foudre', 'acier', 'psy'], RECRUIT = 1000;
 const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's13', givre: 's14', meute: 's17', celeste: 's19' };
-/* Artéfact équipé sur le chef d'une faction (un seul par chef). */
-const artOf = f => { const a = META.artq && META.artq[f]; return a && META.arts && META.arts[a] && ARTS[a] ? a : ''; };
+/* Artéfact équipé sur le chef d'une faction (un seul par chef), code « type:rareté ». */
+const artOf = f => { const a = META.artq && artCode(META.artq[f]); return a && META.ark && META.ark[a] > 0 ? a : ''; };
 /* Costume choisi pour un héros (s’il est toujours débloqué à son niveau). */
 const skinOf = id => { const k = (META.skin && META.skin[id]) || 0; return SKINS_ALT[k] && hlv(id) >= SKINS_ALT[k].lv ? k : 0; };
 const canDeck = (id, f) => { const c = CARDS[id]; return c.rar !== 'T' && (!c.ex || c.f === f); };
@@ -181,7 +182,7 @@ function firstSetup(f) {
 const deckOf = f => META.decks[f] || [];
 const deckOk = f => deckOf(f).length === DECK_SIZE;
 const deckLv = f => loLevel(mkLoadout(deckOf(f), hlv));
-const equipped = id => { const h = META.hl[id]; return h && h.mv ? h.mv.filter(m => knownMoves(CARDS[id], h.lv).includes(m)).slice(0, 4) : autoMoves(CARDS[id], hlv(id)); };
+const equipped = id => { const h = META.hl[id]; return h && h.mv && !CARDS[id].pwn ? h.mv.filter(m => knownMoves(CARDS[id], h.lv).includes(m)).slice(0, 4) : autoMoves(CARDS[id], hlv(id)); };
 const myLo = (deck, arena) => mkLoadout(deck, id => (arena ? ARENA_LV : hlv(id)), id => (META.hl[id] && META.hl[id].mv) || null, arena, eqLo);
 function addXp(id, xp) {
   const h = META.hl[id];
@@ -191,9 +192,9 @@ function addXp(id, xp) {
   while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)) { h.xp -= xpNeed(h.lv); h.lv++; }
   if (h.lv >= MAX_LV) { h.xp = 0; if (h.hs) { META.sh += Math.round(h.hs / HS_MUL); delete h.hs; } }   // niveau max : ses éclats restants redeviennent des Éclats
   if (h.lv === from) return null;
-  const learned = knownMoves(c, h.lv).slice(movesKnown(from));
+  const learned = c.pwn ? [] : knownMoves(c, h.lv).slice(movesKnown(from));
   if (learned.length && h.mv) h.nw = 1;
-  return { id, from, to: h.lv, learned };
+  return { id, from, to: h.lv, learned, pw: c.pwn && ptier(h.lv) > ptier(from) ? ptier(h.lv) : 0 };   // pw : nouveau palier du pouvoir
 }
 /* Éclats nécessaires pour gagner n niveaux. */
 const TRAIN_MUL = 3;   // Éclats par point d'XP à l'entraînement
@@ -251,7 +252,8 @@ function cardHTML(id, o) {
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
   const col = hero ? TYPES[c.ty].c : FACTIONS[c.f].c;
   const kws = c.kw ? c.kw.split('').map(k => `<b>${KW[k][0]}</b>`).join(', ') : '';
-  const txt = [kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : '');
+  const pwh = hero && c.pwn ? `<b>${esc(c.pwn)}</b>${c.pmv ? ` (${MOVES[c.pmv].c} Énergie)` : ''} : ` : '';   // héros à pouvoir : le nom du pouvoir, et son prix s'il est actif
+  const txt = pwh + ([kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : ''));
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
   const fin = hero ? (o.fin !== undefined ? o.fin : finOf(id)) : 0, art = hero ? Object.assign(heroArt(c, lv), { cut: 1 }) : null;
@@ -269,9 +271,20 @@ function moveRow(id, lv, extra) {
   const m = MOVES[id], T = TYPES[m.t];
   return `<div class="mrow${extra && extra.cls ? ' ' + extra.cls : ''}" style="--tc:${T.c}">
     <span class="mv-c">${m.c}</span>
-    <div class="mr-main"><b>${esc(m.n)}</b><span class="mv-i">${icon(KIND[m.k][1])}${KIND[m.k][0]} · ${T.n}${m.k !== 's' ? ` · puissance <b>${m.p}${m.hits ? ' ×' + m.hits : ''}</b>` : ''}</span>${moveText(m, lv) ? `<small>${esc(moveText(m, lv))}</small>` : ''}</div>
+    <div class="mr-main"><b>${esc(m.n)}</b><span class="mv-i">${icon(KIND[m.k][1])}${KIND[m.k][0]} · ${T.n}${m.k !== 's' ? ` · puissance <b>${m.p}${m.hits ? ' ×' + (typeof m.hits === 'function' ? m.hits(ptier(lv)) : m.hits) : ''}</b>` : ''}${m.all ? ' · tous les ennemis' : ''}</span>${moveText(m, lv) ? `<small>${esc(moveText(m, lv))}</small>` : ''}</div>
     ${extra && extra.right ? extra.right : ''}
   </div>`;
+}
+/* Fiche d'un héros à pouvoir : son histoire, son pouvoir (actif ou passif) et ses paliers, puis son attaque simple. */
+function pwSheetHTML(c, lv) {
+  const t = ptier(lv), m = c.pmv && MOVES[c.pmv], kw = c.kw ? c.kw.split('').map(x => KW[x][0]).join(', ') + '. ' : '';
+  return `<h3 class="sub">Histoire</h3><p class="pwbio">${esc(c.bio || '')}</p>
+    <h3 class="sub">Pouvoir <small>${m ? `actif · ${m.c} Énergie, à la place de son attaque` : 'passif · toujours en marche'}</small></h3>
+    <div class="mrow on pwrow" style="--tc:${TYPES[c.ty].c}"><span class="mv-c">${m ? m.c : icon('star')}</span>
+      <div class="mr-main"><b>${esc(c.pwn)}</b>${m ? `<span class="mv-i">${icon(m.k === 's' ? 'star' : KIND[m.k][1])}${m.k === 's' ? 'Pouvoir' : KIND[m.k][0]} · ${TYPES[m.t].n}${m.k !== 's' ? ` · puissance <b>${m.p}${m.hits ? ' ×' + (typeof m.hits === 'function' ? m.hits(t) : m.hits) : ''}</b>` : ''}</span>` : ''}<small>${esc(kw + cardText(c, lv))}</small></div></div>
+    <div class="pwtiers">${PW_LV.map((L, j) => `<p class="${t > j ? 'got' : 'lockd'}">${icon(t > j ? 'star' : 'lock')} <b>Niveau ${L}</b> · ${esc(c.pwu[j])}</p>`).join('')}</div>
+    <h3 class="sub">Attaque simple <small>gratuite</small></h3>
+    <div class="mlist">${moveRow(basicMove(c), lv, { cls: 'on' })}</div>`;
 }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; FXL.appendChild(d); setTimeout(() => d.remove(), 1700); }
 async function splash(text, color) {
@@ -389,23 +402,7 @@ function achCheck() {
   save(); SFX.play('buff');
   toast(news.length > 1 ? `${news.length} succès débloqués ! +${news.length * ACH_SH} Éclats` : `Succès : ${news[0].t} ! +${ACH_SH} Éclats`);
 }
-/* ---------- Armurerie : artéfacts à équiper sur les chefs de faction ---------- */
-SCR.armory = el => {
-  const fs = facs(), rs = { R: '★★', E: '★★★', L: '★★★★' };
-  const src = a => { const s = STORY.find(x => x.rw && x.rw.art === a); return s ? `Récompense : bats ${CHEFS[s.chef].n} (chapitre ${s.ch})` : ''; };
-  el.innerHTML = `<div class="page">
-    <h2 class="caption">Armurerie</h2>
-    <p class="narr">Un artéfact se porte par le chef d’une faction et agit à chaque combat de cette faction. Chaque artéfact ne se porte que par un chef à la fois. Tu as ${META.sh} Éclats.</p>
-    <div class="artlist">${Object.entries(ARTS).map(([a, A]) => {
-      const own = META.arts[a], on = fs.filter(f => META.artq[f] === a)[0];
-      const act = own ? `<div class="row">${fs.map(f => META.artq[f] === a ? `<button class="btn small primary" data-act="artoff" data-f="${f}">Porté par ${CHEFS[FACTIONS[f].chef].n} ✓</button>` : `<button class="btn small" data-act="artequip" data-id="${a}" data-f="${f}">${CHEFS[FACTIONS[f].chef].n}</button>`).join('')}</div>`
-        : A.price ? `<div class="row"><button class="btn small${META.sh >= A.price ? ' primary' : ''}" data-act="artbuy" data-id="${a}">${icon('coin')} ${A.price} Éclats</button><span class="muted">${src(a)}</span></div>` : `<span class="muted">${src(a)}</span>`;
-      return `<div class="panel${on ? ' ok' : ''}"><span class="art-ic${typeof ART_ART !== 'undefined' && ART_ART[a] ? ' drawn' : ''}" style="--ac:${{ R: '#5ad1ff', E: '#b98cff', L: '#ffd21f' }[A.rar]}">${typeof ART_ART !== 'undefined' && ART_ART[a] ? artefactSVG(a) : icon(A.icon)}</span><div class="art-main"><b>${A.n}</b> ${rarStars(A.rar)}<p>${A.d}</p>${act}</div></div>`;
-    }).join('')}</div>
-    <h3 class="sub">Bonus de faction</h3><p class="narr">Un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus.</p>
-    ${PLAYABLE.map(f => `<div class="fbline" style="margin:4px 0"><b>${FACTIONS[f].n}</b> · ${FBONUS[f].n} : ${FBONUS[f].d}</div>`).join('')}
-  </div>`;
-};
+/* ---------- Armurerie (artéfacts des chefs) : voir gear.js ---------- */
 SCR.ach = el => {
   achCheck();
   const n = ACH.filter(achDone).length;
@@ -451,8 +448,8 @@ const rewBadge = () => { const S = SEASONS[seasonIdx()]; return (+qready() || 0)
 SCR.team = el => {
   el.innerHTML = `<div class="page"><h2 class="caption">Mon équipe</h2><div class="tiles modes">
     ${hubTile('collection', 'cards', 'Héros & decks', `${colSize()} cartes · niveaux, attaques`)}
-    ${hubTile('armory', 'shield', 'Armurerie', `${Object.keys(META.arts).length} / ${Object.keys(ARTS).length} artéfacts · bonus de faction`)}
-    ${hubTile('gear', 'fist', 'Atelier', `${Object.keys(META.it || {}).length} / ${Object.keys(ITEMS).length} objets · équipement des héros`)}
+    ${hubTile('armory', 'shield', 'Armurerie', `${arkKinds()} / ${Object.keys(ARTS).length * RAR_ORD.length} artéfacts · bonus de faction`)}
+    ${hubTile('gear', 'fist', 'Atelier', `${invKinds()} / ${Object.keys(ITEMS).length} objets · équipement des héros`)}
   </div></div>`;
 };
 SCR.rewards = el => {
@@ -600,7 +597,7 @@ function curveHTML(deck) {
 function fbHTML(f, deck) {
   const b = FBONUS[f], n = deck.filter(id => CARDS[id].f === f).length, on = n >= FB_MIN, a = artOf(f);
   return `<div class="fbline${on ? ' on' : ''}">${icon('star')} Bonus de faction « ${b.n} » : ${b.d} ${on ? '<b>Actif.</b>' : `<span>${n} / ${FB_MIN} cartes ${FACTIONS[f].n} dans le deck pour l’activer.</span>`}</div>
-    <div class="fbline${a ? ' on' : ''}" data-act="go" data-to="armory" style="margin-top:6px;cursor:pointer">${icon(a ? ARTS[a].icon : 'crown')} Artéfact du chef : ${a ? `<b>${ARTS[a].n}</b> · ${ARTS[a].d}` : 'aucun. Équipe-en un dans l’Armurerie.'}</div>`;
+    <div class="fbline${a ? ' on' : ''}" data-act="go" data-to="armory" style="margin-top:6px;cursor:pointer">${icon(a ? artObj(a).icon : 'crown')} Artéfact du chef : ${a ? `<b>${artObj(a).n}</b> ${rarStars(artObj(a).r)} · ${artObj(a).d}` : 'aucun. Équipe-en un dans l’Armurerie.'}</div>`;
 }
 SCR.deck = (el, f) => {
   f = f || META.fac;
@@ -669,7 +666,7 @@ SCR.result = (el, r) => {
     ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
     ${r.tip ? `<div class="panel endtip"><b>${icon('eye')} Conseil</b><p>${r.tip}</p></div>` : ''}
     ${r.loot && r.loot.length && typeof lootRowHTML === 'function' ? `<h3 class="sub center">Butin</h3>${lootRowHTML(r.loot)}` : ''}
-    ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}${evoOf(u.to) > evoOf(u.from) ? ` · <b class="evotag">évolue : ${EVO_N[evoOf(u.to)]} !</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
+    ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${u.learned.length ? ` · apprend <b>${u.learned.map(m => MOVES[m].n).join(', ')}</b>` : ''}${u.pw ? ` · <b>${esc(CARDS[u.id].pwn)}</b> s’améliore : ${esc(CARDS[u.id].pwu[u.pw - 1])}` : ''}${evoOf(u.to) > evoOf(u.from) ? ` · <b class="evotag">évolue : ${EVO_N[evoOf(u.to)]} !</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
     <div class="row center"><button class="btn primary big" data-act="go" data-to="${r.back}">Continuer</button>${r.retry ? `<button class="btn" data-act="${r.ract || 'fight'}" data-id="${r.retry}">Revanche</button>` : ''}</div>
   </div>`;
   if (r.loot && r.loot.length && !r.lootSeen && typeof showLoot === 'function') { r.lootSeen = 1; setTimeout(() => { if (CUR === 'result') showLoot(r.loot); }, 650); }
@@ -689,19 +686,20 @@ function sheetHTML(id) {
       <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
       ${h ? `<p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>
       <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
-      <p class="muted">PV ${st.pv} · ATQ ${st.atq} · TIR ${st.tir}. Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.</p>
+      <p class="muted">PV ${st.pv} · ATQ ${st.atq} · TIR ${st.tir}. ${c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>
       ${lv < MAX_LV ? `<div class="row"><button class="btn small" data-act="train" data-id="${id}" data-n="1"${purse >= t1.cost ? '' : ' disabled'}>+1 niveau · ${t1.cost} Éclats</button>${t5.to > lv + 1 ? `<button class="btn small" data-act="train" data-id="${id}" data-n="5"${purse >= t5.cost ? '' : ' disabled'}>+${t5.to - lv} niveaux · ${t5.cost}</button>` : ''}<span class="muted">${hs ? `Éclats du héros : <b>${hs}</b> (dépensés en premier) · ` : 'Tu as '}${META.sh} Éclats.</span></div>
       <p class="muted">Ce héros tiré en double dans un booster donne ${RAR[c.rar].dup * HS_MUL} éclats du héros.</p>` : ''}` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
     </div></div>
     ${h && typeof gearHTML === 'function' ? gearHTML(id) : ''}
-    <h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
+    ${c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
     <div class="mlist">${ls.map((m, i) => {
       const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);
       return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
-    }).join('')}</div>
-    <h3 class="sub">Aperçu des niveaux <small>stats et attaques gagnées</small></h3>
-    <div class="lvtab"><table><tr><th>Niv.</th><th>PV</th><th>ATQ</th><th>TIR</th><th>Nouvelle attaque</th></tr>${[1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(L => {
-      const s = heroStats(c, L), nm = L === 1 ? ls.slice(0, 2) : ls[L / 5 + 1] ? [ls[L / 5 + 1]] : [];
+    }).join('')}</div>`}
+    <h3 class="sub">Aperçu des niveaux <small>${c.pwn ? 'stats et paliers du pouvoir' : 'stats et attaques gagnées'}</small></h3>
+    <div class="lvtab"><table><tr><th>Niv.</th><th>PV</th><th>ATQ</th><th>TIR</th><th>${c.pwn ? 'Pouvoir' : 'Nouvelle attaque'}</th></tr>${[1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(L => {
+      const s = heroStats(c, L), nm = c.pwn ? [] : L === 1 ? ls.slice(0, 2) : ls[L / 5 + 1] ? [ls[L / 5 + 1]] : [];
+      if (c.pwn) { const j = PW_LV.indexOf(L); return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td><td>${s.atq}</td><td>${s.tir}</td><td>${L === 1 ? esc(c.pwn) : j >= 0 ? `<b>Palier ${j + 1}</b> : ${esc(c.pwu[j])}` : '—'}${evoOf(L) && !evoOf(L - 1) ? ` <b class="evotag">Évolution : ${EVO_N[evoOf(L)]}</b>` : ''}</td></tr>`; }
       return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td><td>${s.atq}</td><td>${s.tir}</td><td>${nm.map(m => MOVES[m] ? `<span class="tchip" style="--tc:${TYPES[MOVES[m].t].c}">${MOVES[m].n}</span>` : '').join(' ') || (evoOf(L) && !evoOf(L - 1) ? '' : '—')}${evoOf(L) && !evoOf(L - 1) ? ` <b class="evotag">Évolution : ${EVO_N[evoOf(L)]}</b>` : ''}</td></tr>`;
     }).join('')}</table></div>`;
 }
@@ -713,7 +711,7 @@ function helpHTML() {
     <div class="help">
     ${sec('1. Le but', ['Fais tomber à zéro les PV du chef adverse.', 'Tant qu’il a des héros sur le terrain, tes attaques ne peuvent pas le viser : il faut d’abord percer ses défenses. Les dégâts en trop d’un K.O. le traversent quand même (« Percée »). Objets, talents, pouvoirs et Surcharge peuvent le toucher directement.'])}
     ${sec('2. Ton tour', [`Tu pioches 1 carte (main de ${HAND_MAX} cartes au plus) et ton Énergie se recharge : +1 maximum par tour, jusqu’à ${E_CAP}.`, 'Dans l’ordre que tu veux : joue des cartes, attaque avec tes héros, lance le pouvoir de ton chef, déclenche ta Surcharge. Puis termine ton tour.', 'En fin de tour, Tourment et Brûlure font leurs dégâts et les effets temporaires baissent d’un tour.'])}
-    ${sec('3. Les héros', [`Jusqu’à ${BOARD_MAX} sur le terrain. Un héros attaque une fois par tour, à partir du tour qui suit son arrivée (sauf Célérité).`, 'Touche un héros pour voir ses 4 attaques, choisis-en une, puis la cible. Chaque attaque coûte de l’Énergie (0 à 3).', '<b>Mêlée</b> : utilise l’ATQ et ne peut viser que le héros <b>d’en face</b> (même place sur le terrain), ou un héros avec Garde s’il y en a. Le défenseur, s’il tient debout, <b>riposte</b> : il renvoie 40 % de son ATQ (80 % avec Garde ; pas de riposte s’il est Sonné ou Gelé). <b>Distance</b> : utilise le TIR, vise qui tu veux, ignore la Garde et ne subit jamais de riposte. <b>Statut</b> : aucun dégât, mais sonne, gèle, brûle, protège ou soigne.', '<b>Zone</b> : frappe tous les héros adverses en même temps (la zone totale touche aussi le chef). <b>Éclats</b> : la cible, puis ses voisins à moitié de la force. Place bien tes héros.'])}
+    ${sec('3. Les héros', [`Jusqu’à ${BOARD_MAX} sur le terrain. Un héros attaque une fois par tour, à partir du tour qui suit son arrivée (sauf Célérité).`, 'Touche un héros pour voir ses attaques, choisis-en une, puis la cible. Chaque attaque coûte de l’Énergie (0 à 3). Les héros Foudre ont une attaque simple gratuite et un pouvoir unique, qui grandit aux niveaux 10, 25 et 50.', '<b>Mêlée</b> : utilise l’ATQ et ne peut viser que le héros <b>d’en face</b> (même place sur le terrain), ou un héros avec Garde s’il y en a. Le défenseur, s’il tient debout, <b>riposte</b> : il renvoie 40 % de son ATQ (80 % avec Garde ; pas de riposte s’il est Sonné ou Gelé). <b>Distance</b> : utilise le TIR, vise qui tu veux, ignore la Garde et ne subit jamais de riposte. <b>Statut</b> : aucun dégât, mais sonne, gèle, brûle, protège ou soigne.', '<b>Zone</b> : frappe tous les héros adverses en même temps (la zone totale touche aussi le chef). <b>Éclats</b> : la cible, puis ses voisins à moitié de la force. Place bien tes héros.'])}
     ${sec('Le plateau en hexagones', ['Tous les combats se jouent sur un plateau en hexagones. Chaque camp a jusqu’à <b>6 héros</b> ; en jouant un héros, tu choisis sa case. <b>Hexagones 4-3-4</b> : 11 cases par camp, la rangée du milieu est décalée d’une demi-case ; chaque case touche jusqu’à 6 voisines, et un héros est protégé par un allié placé devant lui en diagonale. Le plateau étant plus petit, les zones y portent une case de moins. Sur la grille, la main se replie dans l’onglet du bas : touche-le pour la montrer ou la cacher.', '<b>Mêlée</b> : seuls les héros <b>exposés</b> (personne devant eux dans leur colonne) peuvent frapper ou être frappés au contact. La mêlée ne touche qu’au contact : le héros exposé de sa colonne ou d’une colonne voisine. Les <b>jets</b> (boulon, rivet, pavé, grêlon, éclat de glace) portent à <b>2 cases</b> (on compte les héros entre les deux, pas les cases vides). Les tirs, rayons et sorts portent partout. Les <b>charges</b> (Charge Blindée, Rafale Éclair, Avalanche) foncent en première ligne sur n’importe quel héros exposé. La Garde protège ceux qui sont à portée. <b>Distance</b> : vise n’importe qui.', '<b>Se déplacer</b> : seuls les héros avec Célérité avancent d’une case (haut, bas, gauche, droite) une fois par tour, gratuitement. <b>Être déplacé</b> : un gardien qui frappe en mêlée <b>repousse</b> sa cible d’une rangée ; une attaque Psy à distance l’<b>attire</b> d’une rangée. <b>Éclats</b> : touchent les cases voisines.', '<b>Attaques de zone</b> : tu choisis le point d’impact. Selon l’attaque, la zone touche les héros à <b>1, 2 ou 3 cases</b> de ce point (en comptant les pas en haut, en bas, à gauche, à droite), ou toute la <b>ligne droite</b> de la colonne visée, de l’avant à l’arrière, ou en <b>chaîne</b> : comme un courant, elle part de la cible et saute à chaque héros adverse collé à elle (haut, bas, gauche, droite), puis aux suivants ; une case vide l’arrête. Chaîne d’Éclairs frappe en chaîne, Mitraille en ligne ; Tir de Barrage et Blizzard à 1 case ; Flash Aveuglant et Napalm à 2 ; Vague de Migraine et Éruption à 3. Les attaques des héros visent toujours un héros.', '<b>Bond</b> (héros Néon) : saute sur n’importe quelle case libre de ton terrain, une fois par tour, gratuitement.', '<b>Objets lancés</b> : un objet qui frappe tous les héros adverses se lance sur une case en face, vide ou occupée. Il touche les héros à 1 case de l’impact (coût 3 ou moins), 2 cases (coût 4-5) ou 3 cases (coût 6 et plus) : lancé au milieu, un gros objet couvre tout le terrain. Les objets qui explosent (Bidon d’Essence, Onde de Choc, Bobine Tesla, Napalm, Frappe Orbitale), comme les attaques Napalm, Éruption et Flash Aveuglant, frappent moins fort en s’éloignant de l’impact : 70 % à 1 case, 45 % à 2. Pluies, tempêtes et vagues frappent pareil partout.', '<b>Combats éclair</b> : sur le plateau, les chefs ont moins de PV, les coups font +40 % et on démarre avec 3 Énergie. À partir du tour 6, la <b>Surtension</b> ronge les chefs à chaque fin de tour, de plus en plus fort : une partie dure environ 3 minutes.', '<b>Tactiques de placement</b> : <b>Flanc</b>, frapper en mêlée un héros d’une autre colonne fait +20 % et ne subit que la moitié de la riposte. <b>Élan</b>, un cogneur qui s’est déplacé ce tour frappe +15 %. <b>Perchoir</b>, un tireur au dernier rang tire +15 %. <b>Formation serrée</b>, un héros collé à 2 alliés ou plus encaisse −15 % (mais les zones et les chaînes l’adorent). <b>Interposition</b>, un gardien collé à un allié visé à distance prend 30 % des dégâts à sa place. <b>Brèche</b>, un héros au premier rang dont la colonne d’en face est vide peut frapper le chef adverse en mêlée (dégâts −40 %).', '<b>Identités de faction sur le plateau</b> : <b>Survitesse</b> (Foudre) se déplace de 2 cases, mais encaisse +15 %. <b>Rempart</b> (Acier) encaisse −25 % au premier rang. <b>Halo</b> (Ordre de l’Aube) soigne en fin de tour les alliés collés. <b>Mur de glace</b> (Front Polaire) donne de l’Armure à l’allié juste derrière, mais la glace est cassante : +20 % de dégâts subis. <b>Instinct de meute</b> : chaque allié de la Meute collé rend un loup +3 % plus féroce. <b>Éclat</b> (Néon) frappe +50 % après un Bond. <b>Reflets</b> (Néon) : −30 % de dégâts subis à distance. <b>Ligne de mire</b> (Néon, Psy) : +20 % à distance sur la colonne d’en face. <b>Propagation</b> : un héros qui brûle fort (4+) transmet la moitié de sa Brûlure à ses alliés collés.'])}
     ${sec('4. Ton chef et son pouvoir', [`Le pouvoir de ton chef coûte ${POWER_COST} Énergie (moins avec certains artéfacts) et s’utilise une fois par tour. Il progresse jusqu’au niveau 3 grâce aux quêtes de faction.`])}
     ${sec('5. La Surcharge d’équipe', [`Une jauge, sous ton chef, se remplit pendant le combat : <b>+${SG.mv}</b> par attaque de tes héros, <b>+${SG.ko}</b> par héros adverse mis K.O., <b>+${SG.lost}</b> quand tu perds un héros, et <b>+${SG.e}</b> par point d’Énergie non dépensé à la fin de ton tour.`, 'À 100 %, touche la jauge deux fois pour libérer le super-pouvoir de ton équipe : gratuit, sans cible, puis la jauge repart de zéro. Elle ne se perd pas : garde-la pour le bon moment. Celle de l’adversaire est visible sous son chef.', 'Le super-pouvoir dépend de la faction de ton chef (ou de la faction la plus présente dans le deck) :'])}
@@ -818,6 +816,7 @@ Object.assign(ACT, {
     const up = addXp(id, t.cost / TRAIN_MUL);   // le prix est en Éclats (TRAIN_MUL par point d'XP) : on gagne juste les niveaux annoncés
     save(); SFX.play('buff'); draw(); openModal(sheetHTML(id));
     if (up && up.learned.length) toast(`${CARDS[id].name} apprend ${up.learned.map(m => MOVES[m].n).join(', ')} !`);
+    if (up && up.pw) toast(`${CARDS[id].pwn} s’améliore : ${CARDS[id].pwu[up.pw - 1]} !`);
   },
   equip: el => {
     const id = el.dataset.id, m = el.dataset.m, h = META.hl[id];
@@ -844,9 +843,6 @@ Object.assign(ACT, {
   },
   deckdel: el => { const f = el.dataset.f, d = deckOf(f), i = d.indexOf(el.dataset.id); if (i >= 0) { d.splice(i, 1); save(); SFX.play('click'); draw(); } },
   deckauto: el => { const f = el.dataset.f, d = autoFill(f, true); if (d.length < DECK_SIZE) { toast('Pas assez de cartes jouables pour un deck complet.'); return; } META.decks[f] = d; save(); SFX.play('buff'); toast(`Deck auto construit : ${d.filter(id => CARDS[id].type === 'hero').length} héros, coût moyen ${(d.reduce((s, id) => s + CARDS[id].cost, 0) / d.length).toFixed(1)}.`); draw(); },
-  artbuy: el => { const a = el.dataset.id, A = ARTS[a]; if (!A || META.arts[a] || !A.price) return; if (META.sh < A.price) { toast(`Il te faut ${A.price} Éclats.`); return; } META.sh -= A.price; META.arts[a] = 1; save(); draw(); showLoot([['art', a]], 'Acheté !'); },
-  artequip: el => { const a = el.dataset.id, f = el.dataset.f; if (!META.arts[a] || !FACTIONS[f]) return; for (const k in META.artq) if (META.artq[k] === a) delete META.artq[k]; META.artq[f] = a; save(); toast(`${ARTS[a].n} équipé sur ${CHEFS[FACTIONS[f].chef].n}.`); draw(); },
-  artoff: el => { delete META.artq[el.dataset.f]; save(); draw(); },
   deckreset: el => { const f = el.dataset.f; META.decks[f] = STARTER[f].slice(); save(); toast('Deck de base rétabli.'); draw(); },
   claim: el => {
     const id = el.dataset.id;

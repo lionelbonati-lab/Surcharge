@@ -142,7 +142,7 @@ function patEnemy(run, t, row, col) {
   else { const v = VILLAINS[h % VILLAINS.length]; chef = 'v_' + v[0]; facs = v[3]; if (el) say = v[4]; }
   const deck = storyDeck(facs, h % 997, Math.min(1, D.tier + a * 0.22 + (el ? 0.1 : 0) + (bo ? 0.2 : 0) + run.alert * 0.03));
   const arts = Object.keys(ARTS).filter(x => x !== 'sablier');
-  const art = el || bo || run.alert >= 8 ? arts[h % arts.length] : '';
+  const art = el || bo || run.alert >= 8 ? artAt(arts[h % arts.length], RAR_ORD[Math.min(4, 1 + a + (bo ? 1 : 0))]) : '';   // Rare aux Docks, plus rare ensuite et chez les boss
   return { lv, hp, chef, deck, art, say, plv: Math.min(3, 1 + (a >= 1 ? 1 : 0) + (bo ? 1 : 0)), t };
 }
 /* Une seule carte de chaque : le deck de combat est le deck de la run. Quand il est vide, les cartes déjà jouées sont remélangées (rec). */
@@ -436,7 +436,7 @@ Object.assign(ACT, {
     if (n.t === 'f' || n.t === 'e' || n.t === 'b') {
       const E = patEnemy(run, n.t, r, c), ch = CHEFS[E.chef];
       openModal(`${mhead(NODE[n.t].n + ' · ' + PAT_ACTS[run.act].n)}${talkHTML(ch.art, ch.n, E.say)}
-        <p>Ennemis de niveau <b>${E.lv}</b> · chef à <b>${kOf(E.lv)(E.hp)} PV</b>${E.art ? ` · artéfact : ${ARTS[E.art].n}` : ''}. Tes héros sont au niveau ${heroLv(run, '')} (plus leur entraînement).</p>
+        <p>Ennemis de niveau <b>${E.lv}</b> · chef à <b>${kOf(E.lv)(E.hp)} PV</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}. Tes héros sont au niveau ${heroLv(run, '')} (plus leur entraînement).</p>
         <p class="muted">Ton chef entre avec ${run.hp} PV sur ${run.maxHp}. Une défaite termine la patrouille.</p>
         <button class="btn primary big" data-act="patfight" data-r="${r}" data-c="${c}">Au combat !</button>`, true);
       return;

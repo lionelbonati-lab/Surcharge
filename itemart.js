@@ -226,7 +226,14 @@ const IMP_ART = {
     <rect x="18" y="30" width="20" height="14" fill="#d6dbe5" ${s4()}/><rect x="62" y="30" width="20" height="14" fill="#d6dbe5" ${s4()}/>${ln('M23 50 L23 64', '#ff8f87', 4)}`,
 };
 const artSvg = body => `<svg class="itart" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
-const itemSVG = x => artSvg(ITEM_ART[x] || '');
+/* Objet sans dessin : médaillon de la couleur de sa rareté, avec son picto. */
+function itemBadgeSVG(x) {
+  const I = ITEMS[x] || {}, c = (RAR[I.rar] || RAR.C).c, p = ICONS[I.icon] || ICONS.star, d = iconPath(I.icon);
+  const glyph = typeof p === 'string' ? `<path d="${d}" fill="#fff" fill-rule="evenodd" stroke="${IK}" stroke-width="1.1" stroke-linejoin="round"/>`
+    : `<path d="${d}" fill="none" stroke="${IK}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<circle cx="50" cy="50" r="42" fill="${c}" ${s4()}/>${ln('M24 34 C28 24 36 18 46 16', '#fff', 4)}<g transform="translate(20 20) scale(2.5)">${glyph}</g>`;
+}
+const itemSVG = x => artSvg(ITEM_ART[x] || (ITEMS[x] ? itemBadgeSVG(x) : ''));
 const artefactSVG = a => artSvg(ART_ART[a] || '');
 const implantSVG = id => artSvg(IMP_ART[id] || '');
 /* Rareté en étoiles : Commun 1 … Céleste 6. */
@@ -238,8 +245,8 @@ const impRar = id => { const r = (IMPLANTS[id] || {}).rep || 0; return !r ? 'R' 
 /* Ce qu'on peut gagner : k = 'it' (équipement), 'art' (artéfact de chef), 'imp' (implant de patrouille). */
 function lootOf(k, id) {
   if (k === 'imp') { const o = typeof IMPLANTS !== 'undefined' && IMPLANTS[id]; return o && { n: o.n, rar: impRar(id), svg: implantSVG(id), kind: 'implant de patrouille', fx: o.d, lock: !impOpen(id) && o.rep }; }
-  const it = k === 'it', o = it ? ITEMS[id] : ARTS[id];
-  return o && { n: o.n, rar: o.rar, svg: it ? itemSVG(id) : artefactSVG(id), kind: it ? 'équipement' : 'artéfact de chef', fx: it ? itemText(id, null, 1) : o.d };
+  if (k === 'art') { const o = artObj(id); return o && { n: o.n, rar: o.r, svg: artefactSVG(o.a), kind: 'artéfact de chef', fx: o.d }; }   // id : « type:rareté »
+  return isItem(id) ? { n: ITEMS[id].n, rar: ITEMS[id].rar, svg: itemSVG(id), kind: 'équipement · ' + IT_FAM[ITEMS[id].fam].n, fx: itemText(id) } : null;
 }
 
 /* Fenêtre « butin » : list = [['it' | 'art' | 'imp', id], …]. next : fonction appelée à la fermeture (la Patrouille enchaîne). */
@@ -252,7 +259,7 @@ function lootHTML(list, title, next, view) {   // view : simple consultation (en
       ${rarStars(o.rar, 1)}<b class="loot-n">${o.n}</b><small class="loot-k">${RAR_NAME[o.rar]} · ${o.kind}</small><p>${o.fx}</p>${o.lock ? `<p class="muted">Se débloque à ${o.lock} de Réputation.</p>` : ''}</div>`;
   };
   const has = k => list.some(l => l[0] === k), hasIt = has('it'), hasArt = has('art'), hasImp = has('imp');
-  const tips = [hasIt && 'Équipe-le depuis la fiche d’un héros (3 emplacements par héros).', hasArt && 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie.', hasImp && 'Un implant reste actif jusqu’à la fin de la patrouille.'].filter(Boolean).join(' ');
+  const tips = [hasIt && 'Équipe-le depuis la fiche d’un héros (3 emplacements par héros). À l’Atelier, 4 exemplaires s’assemblent en l’objet de la rareté suivante.', hasArt && 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie, où 4 exemplaires identiques s’assemblent en 1 de la rareté suivante.', hasImp && 'Un implant reste actif jusqu’à la fin de la patrouille.'].filter(Boolean).join(' ');
   const html = `${mhead(title || (list.length > 1 ? 'Butin !' : hasArt ? 'Nouvel artéfact !' : hasImp ? 'Nouvel implant !' : 'Nouvel objet !'))}
     <div class="loots${view ? ' compact' : ''}">${list.map(one).join('')}</div>
     ${view ? '' : `<p class="narr center">${tips}</p>`}
