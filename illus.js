@@ -33,6 +33,8 @@ const ILLUS_CUT = {
   ohm: 'ohm-detoure.png', dynamo: 'dynamo-detoure.png', foudroyeur: 'foudroyeur-detoure.png',
   mercenaire: 'mercenaire-detoure.png', forgeron: 'forgeron-detoure.png', bouclier: 'bouclier-detoure.png',
   sentinelle: 'sentinelle-detoure.png', enclume: 'enclume-detoure.png', apprentie: 'apprentie-detoure.png',
+  oracle: 'oracle-detoure.png', marchand: 'marchand-detoure.png', cauchemar: 'cauchemar-detoure.png',
+  miroir: 'miroir-detoure.png', insomnie: 'insomnie-detoure.png', medecin: 'medecin-detoure.png', robomedic: 'robomedic-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
