@@ -1789,3 +1789,17 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .misbig { font-size: 1.12em; line-height: 1.35; background: #fff; border: 2px solid #16131f; border-radius: 10px; padding: 10px 12px; box-shadow: 3px 3px 0 #000; }
 .misbig .ico { width: 16px; height: 16px; vertical-align: -2px; color: #e8392f; }
 @media (prefers-reduced-motion: reduce) { .unit.hos.tgt .u-sos { animation: none; } }
+/* v111 : chefs détourés (image en pied, 2:3) : chaque cadre montre la tête et le buste. */
+.cover-art .fig.figcut:nth-child(2) { margin-inline: clamp(-44px, -9vw, -8px); }
+.hubfig .fig.figcut, .talkfig .fig.figcut { left: -50%; top: 1%; width: 200%; }
+.nface .fig.figcut { width: 243%; max-width: none; height: auto; margin: 10% 0 0 -71.5%; }
+/* Barres des joueurs : le chef détouré est montré en buste, comme le dessin (la partie basse de l'image est coupée et ne capte pas les clics). */
+.bstrip .pface .fig.figcut { display: inline; width: 134px; max-width: none; height: auto; margin: -20px -29px -105px -49px; clip-path: inset(0 16% 52% 16%);
+  -webkit-mask-image: radial-gradient(ellipse 38% 28% at 50% 20%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 38% 28% at 50% 20%, #000 70%, transparent 100%); }
+@media (max-width: 640px) { .bstrip .pface .fig.figcut { width: 110px; margin: -16px -24px -86px -40px; } }
+.battle.grid .bstrip.slim .pface .fig.figcut { width: 92px; margin: -13px -20px -72px -34px; }
+/* Images détourées : pas de contour de rareté (il dessinerait un rectangle autour de la zone vide). */
+.fig.figimg.figcut { outline: none; box-shadow: none; }
+/* Écussons de combat : le héros détouré (image en pied 2:3) est cadré en buste. */
+.unit .u-port .u-fig .fig.figimg.figcut { width: 160cqh; height: 240cqh; left: calc(50% - 80cqh); top: 4cqh; object-fit: fill; }
+.unit.ro-G .u-port .u-fig .fig.figimg.figcut { top: 9cqh; }

@@ -25,11 +25,15 @@ const ILLUS_ALT = {
 const ILLUS_CUT = {
   atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
   medic: 'medic-detoure.png',
+  origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
+  firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
+  eternite: 'eternite-detoure.png', 'eternite-variante': 'eternite-variante-detoure.png',
+  airain: 'airain-detoure.png', 'airain-variante': 'airain-variante-detoure.png',
 };
 
-/* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : L, E, R, C. */
+/* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
 const ILLUS_FOND = {
-  L: 'fond-legendaire.jpg', E: 'fond-epique.jpg', R: 'fond-rare.jpg', C: 'fond-commun.jpg',
+  X: 'fond-celeste.jpg', M: 'fond-mythique.jpg', L: 'fond-legendaire.jpg', E: 'fond-epique.jpg', R: 'fond-rare.jpg', C: 'fond-commun.jpg',
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
@@ -38,4 +42,6 @@ const ILLUS_ITEM = {
 
 /* Personnages non-héros : chefs de faction et méchants (illus/chef-<clé>.png, fond transparent). Clé : celle de CHEFS. */
 const ILLUS_CHEF = {
+  fulgur: 'chef-fulgur.png', rempart: 'chef-rempart.png', onirys: 'chef-onirys.png', reine: 'chef-reine.png',
+  cendra: 'chef-cendra.png', boreal: 'chef-boreal.png', croc: 'chef-croc.png',
 };

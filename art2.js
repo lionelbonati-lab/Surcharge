@@ -23,9 +23,11 @@ function illusPick(a) {
   if (a.chef && !a.vector && typeof ILLUS_CHEF !== 'undefined' && ILLUS_CHEF[a.chef]) return { src: ILLUS_CHEF[a.chef], cut: 1 };
   if (!a.id || a.vector || typeof ILLUS === 'undefined') return null;
   const alt = a.alt != null && a.alt >= 0, CUT = typeof ILLUS_CUT !== 'undefined' ? ILLUS_CUT : {}, ALT = typeof ILLUS_ALT !== 'undefined' ? ILLUS_ALT : {};
-  if (a.cut && alt && CUT[a.id + '-variante']) return { src: CUT[a.id + '-variante'], cut: 1, own: 1 };
+  // Un héros qui n'a qu'une image détourée (pas d'illustration avec fond) l'utilise partout, combat compris.
+  const only = !ILLUS[a.id];
+  if ((a.cut || only && !ALT[a.id]) && alt && CUT[a.id + '-variante']) return { src: CUT[a.id + '-variante'], cut: 1, own: 1 };
   if (alt && ALT[a.id]) return { src: ALT[a.id], own: 1 };
-  if (a.cut && CUT[a.id]) return { src: CUT[a.id], cut: 1 };
+  if ((a.cut || only) && CUT[a.id]) return { src: CUT[a.id], cut: 1 };
   return ILLUS[a.id] ? { src: ILLUS[a.id] } : null;
 }
 function figure(a, cls) {
