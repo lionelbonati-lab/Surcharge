@@ -29,6 +29,10 @@ const ILLUS_CUT = {
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
   eternite: 'eternite-detoure.png', 'eternite-variante': 'eternite-variante-detoure.png',
   airain: 'airain-detoure.png', 'airain-variante': 'airain-variante-detoure.png',
+  coursier: 'coursier-detoure.png', etincelle: 'etincelle-detoure.png', voltige: 'voltige-detoure.png',
+  ohm: 'ohm-detoure.png', dynamo: 'dynamo-detoure.png', foudroyeur: 'foudroyeur-detoure.png',
+  mercenaire: 'mercenaire-detoure.png', forgeron: 'forgeron-detoure.png', bouclier: 'bouclier-detoure.png',
+  sentinelle: 'sentinelle-detoure.png', enclume: 'enclume-detoure.png', apprentie: 'apprentie-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
@@ -43,5 +47,5 @@ const ILLUS_ITEM = {
 /* Personnages non-héros : chefs de faction et méchants (illus/chef-<clé>.png, fond transparent). Clé : celle de CHEFS. */
 const ILLUS_CHEF = {
   fulgur: 'chef-fulgur.png', rempart: 'chef-rempart.png', onirys: 'chef-onirys.png', reine: 'chef-reine.png',
-  cendra: 'chef-cendra.png', boreal: 'chef-boreal.png', croc: 'chef-croc.png',
+  cendra: 'chef-cendra.png', boreal: 'chef-boreal.png', croc: 'chef-croc.png', aurore: 'chef-aurore.png',
 };
