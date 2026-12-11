@@ -1572,7 +1572,7 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* v97 : halo du joueur actif bien plus visible */
 @keyframes actglow { to { box-shadow: 0 0 0 3px #fff, 0 0 0 8px var(--fc), 0 0 32px 16px color-mix(in srgb, var(--fc) 95%, transparent); } }
 /* v97 : carte touchée nettement agrandie, pour bien lire son texte */
-.battle.grid .hand .card.sel { transform: translateY(-6px) scale(1.8); transform-origin: 50% 100%; z-index: 60; box-shadow: 0 10px 24px rgba(0, 0, 0, .65); transition: transform .14s ease-out; }
+.battle.grid .hand .card.sel { transform: translateY(-6px) scale(var(--zs, 1.8)); transform-origin: 50% 100%; z-index: 60; box-shadow: 0 10px 24px rgba(0, 0, 0, .65); transition: transform .14s ease-out; }
 .battle.grid .hand .card.sel:first-child { transform-origin: 0 100%; }
 .battle.grid .hand .card.sel:last-child { transform-origin: 100% 100%; }
 /* v97 : halo du joueur actif = silhouette qui brille + grande lumière derrière le chef */
@@ -1726,3 +1726,5 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .impcard .rstars { font-size: 1rem; }
 .impcard.art.rR { background: #e6f4ff; } .impcard.art.rE { background: #f1e8ff; } .impcard.art.rL { background: #fff6cf; }
 .loot.lockd .loot-art svg { filter: grayscale(1) opacity(.5); animation: none; }
+/* Cibles tactiles : les filtres en pilule font au moins 34 px de haut sur écran tactile. */
+@media (pointer: coarse) { button.pill { min-height: 34px; } }

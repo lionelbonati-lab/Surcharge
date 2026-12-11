@@ -384,7 +384,7 @@ const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); retu
 let LOGIN_SHOWN = false;
 function loginDue() { const L = META.login || {}; return L.d !== today(); }
 function loginPop() {
-  if (LOGIN_SHOWN || !loginDue() || !MODAL.hidden) return;
+  if (LOGIN_SHOWN || !loginDue() || !MODAL.hidden || CUR !== 'hub') return;   // jamais par-dessus un combat lancé entre-temps
   LOGIN_SHOWN = true;
   const L = META.login || {}, n = L.d === yesterday() ? ((L.n || 0) + 1) % 7 : 0;
   openModal(`${mhead('Récompense du jour')}<p>Reviens chaque jour : la récompense grossit jusqu’au 7ᵉ jour d’affilée.</p>

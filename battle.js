@@ -309,6 +309,14 @@ function layoutHand() {
     c.style.setProperty('--ov', ov + 'px'); c.style.setProperty('--r', (t * Math.min(12, n * 2)).toFixed(1) + 'deg'); c.style.setProperty('--y', Math.round(t * t * 26) + 'px');
     c.style.transformOrigin = Math.round((t + 0.5) * 100) + '% 100%';   // une carte agrandie reste dans l'écran
   });
+  /* La carte choisie s'agrandit, mais jamais par-dessus une case ou une cible qu'il faut toucher : l'agrandissement s'arrête à leur bord. */
+  const sel = $('.card.sel', h);
+  if (sel && B && B.grid) {
+    const r = sel.getBoundingClientRect(), ch = sel.offsetHeight, cx = (r.left + r.right) / 2, half = sel.offsetWidth;
+    let lim = -1;
+    $$('.slot.pick, .unit.tgt', SCREEN).forEach(t => { const b = t.getBoundingClientRect(); if (b.bottom < r.bottom && b.right > cx - half && b.left < cx + half) lim = Math.max(lim, b.bottom - 8); });
+    sel.style.setProperty('--zs', lim < 0 ? 1.8 : clamp((r.bottom - lim) / ch, 1.06, 1.8).toFixed(2));
+  }
 }
 SCR.battle = el => {
   if (!B) { go('hub'); return; }
