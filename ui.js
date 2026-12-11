@@ -16,7 +16,14 @@ function repair() {
     // Ancienne sauvegarde : un 2ᵉ exemplaire devient des éclats (ceux du héros, ou des Éclats pour un objet).
     if (META.col[id] > 1) { const x = META.col[id] - 1; META.col[id] = 1; for (let i = 0; i < x; i++) dupGain(id); REPAIRED = 1; }
   }
-  for (const f of Object.keys(META.decks)) if (Array.isArray(META.decks[f])) META.decks[f] = META.decks[f].filter(id => CARDS[id]);
+  // Les decks de base ont changé (une seule carte de chaque) : chaque faction recrutée reçoit les cartes de son deck de base.
+  for (const f of Object.keys(META.fu || {})) if (STARTER[f]) grantDeck(STARTER[f]);
+  // Une seule carte de chaque par deck : un deck avec des doubles les perd et se complète avec d'autres cartes de la collection.
+  for (const f of Object.keys(META.decks)) if (Array.isArray(META.decks[f])) {
+    const all = META.decks[f].filter(id => CARDS[id]), one = [...new Set(all)];
+    META.decks[f] = one;
+    if (one.length < all.length) { META.decks[f] = autoFill(f); REPAIRED = 1; }
+  }
   if (META.fac && !FACTIONS[META.fac]) META.fac = PLAYABLE[0];
 }
 function load() {
@@ -121,7 +128,7 @@ const facs = () => PLAYABLE.filter(unlocked);
 const avgLv = () => { const v = Object.values(META.hl); return v.length ? v.reduce((n, x) => n + x.lv, 0) / v.length : 1; };
 const myName = () => META.name || 'Recrue';
 const plvOf = chef => META.plv[chef] || 1;
-/* La collection garde une seule carte de chaque héros ou objet ; un deck peut quand même en contenir maxCopies. */
+/* La collection garde une seule carte de chaque héros ou objet, et un deck aussi. */
 function addCopy(id) {
   if (!owned(id) && CARDS[id].type === 'hero') META.hl[id] = { lv: Math.max(1, Math.round(avgLv() * 0.8)), xp: 0 };
   META.col[id] = 1;
@@ -143,6 +150,30 @@ function grant(id) {
   return null;
 }
 function grantDeck(deck) { for (const id of new Set(deck)) if (!owned(id)) addCopy(id); }
+/* Les decks écrits avec des doubles (départ, IA, histoire) gardent une carte de chacune et sont complétés avec d'autres cartes
+   de leurs factions (la principale d'abord, puis les autres, puis les neutres ; les plus courantes et les moins chères d'abord),
+   en gardant leur part de héros. top : rareté la plus haute admise pour compléter. */
+function soloDeck(deck, top) {
+  const out = [...new Set(deck)].filter(id => CARDS[id]);
+  if (out.length >= DECK_SIZE) return out.slice(0, DECK_SIZE);
+  const rk = { C: 0, R: 1, E: 2, L: 3, M: 4, X: 5 }, lim = rk[top || 'E'], n = {};
+  deck.forEach(id => { const f = CARDS[id] && CARDS[id].f; if (f) n[f] = (n[f] || 0) + 1; });
+  const main = Object.keys(n).filter(f => f !== 'neutre').sort((a, b) => n[b] - n[a])[0] || 'neutre';
+  const near = c => (c.f === main ? 0 : c.f === 'neutre' ? 2 : 1);
+  const pool = Object.values(CARDS).filter(c => !out.includes(c.id) && c.rar !== 'T' && !c.season && rk[c.rar] <= lim && (n[c.f] || c.f === 'neutre') && (!c.ex || c.f === main))
+    .sort((a, b) => near(a) - near(b) || rk[a.rar] - rk[b.rar] || a.cost - b.cost || a.id.localeCompare(b.id));
+  const wantH = Math.round(DECK_SIZE * deck.filter(id => CARDS[id] && CARDS[id].type === 'hero').length / deck.length);
+  const heroes = () => out.filter(id => CARDS[id].type === 'hero').length;
+  for (const c of pool) {
+    if (out.length >= DECK_SIZE) break;
+    if (c.type === 'hero' ? heroes() < wantH : out.length - heroes() < DECK_SIZE - wantH) out.push(c.id);
+  }
+  for (const c of pool) { if (out.length >= DECK_SIZE) break; if (!out.includes(c.id)) out.push(c.id); }
+  return out;
+}
+for (const f in STARTER) STARTER[f] = soloDeck(STARTER[f], 'R');
+for (const f in PRESET) PRESET[f] = soloDeck(PRESET[f]);
+STORY.forEach(s => { s.deck = soloDeck(s.deck); });
 function firstSetup(f) {
   META.fu = {}; unlockFac(f);
   META.bo = 1;
@@ -581,14 +612,14 @@ SCR.deck = (el, f) => {
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
   el.innerHTML = `<div class="page">
     <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small primary" data-act="deckauto" data-f="${f}">${icon('spiral')} Deck auto</button><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
-    <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes pour combattre.'}</span></div>
+    <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes, toutes différentes, pour combattre.'}</span></div>
     ${curveHTML(deck)}${fbHTML(f, deck)}
     <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
-    <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"`, badge: '×' + cnt[id] })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
+    <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"` })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
     <h3 class="sub">Réserve <small>touche une carte pour l’ajouter · tous les héros et objets se jouent dans n’importe quelle faction, sauf les objets « Réservé »</small></h3>
     <div class="filters">${[['', 'Tout'], ['hero', 'Héros'], ['obj', 'Objets']].map(([v, n]) => `<button class="pill${DF.k === v ? ' on' : ''}" data-act="df" data-k="k" data-v="${v}">${n}</button>`).join('')}${[['', 'Toutes raretés'], ['C', '★'], ['R', '★★'], ['E', '★★★'], ['L', '★★★★']].map(([v, n]) => `<button class="pill${DF.r === v ? ' on' : ''}" data-act="df" data-k="r" data-v="${v}">${n}</button>`).join('')}</div>
     <div class="filters"><button class="pill${DF.ty ? '' : ' on'}" data-act="df" data-k="ty" data-v="">Tous types</button>${Object.keys(TYPES).map(t => `<button class="pill${DF.ty === t ? ' on' : ''}" style="--tc:${TYPES[t].c}" data-act="df" data-k="ty" data-v="${t}">${TYPES[t].n}</button>`).join('')}</div>
-    <div class="cards small">${shown.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"`, badge: '×' + (maxCopies(CARDS[id]) - (cnt[id] || 0)) })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
+    <div class="cards small">${shown.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"` })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
   </div>`;
 };
 SCR.quests = el => {
@@ -647,7 +678,7 @@ SCR.result = (el, r) => {
 /* ---------- Fenêtres : fiche de carte, règles ---------- */
 function sheetHTML(id) {
   const c = CARDS[id], n = owned(id);
-  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.</p><p class="muted">${n ? `Elle est dans ta collection : un deck peut en contenir ${maxCopies(c) > 1 ? 'deux' : 'une seule'}. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Éclats.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
+  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.</p><p class="muted">${n ? `Elle est dans ta collection. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Éclats.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
   const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
   const t1 = h ? trainCost(id, 1) : null, t5 = h ? trainCost(id, 5) : null, T = TYPES[c.ty], hs = heroSh(id), purse = META.sh + hs;
   return `${mhead(esc(c.name))}
@@ -689,7 +720,7 @@ function helpHTML() {
     <div class="surges">${PLAYABLE.concat(['neutre']).filter(f => SURGES[f] && FACTIONS[f]).map(f => `<div style="--sc:${FACTIONS[f].c}"><b>${SURGES[f].n}</b><small>${FACTIONS[f].n}</small><br>${SURGES[f].text(k)}</div>`).join('')}</div>
     ${sec('6. Types', ['Chaque type est fort contre deux autres : +50 % de dégâts, et −25 % dans l’autre sens. Une attaque du même type que son héros gagne +20 % (affinité).'])}
     ${sec('7. Fin du combat', [`Deck vide : chaque pioche manquée blesse ton chef, de plus en plus fort. À partir du tour ${SUDDEN}, c’est la mort subite : les deux chefs perdent des PV au début de chaque tour.`, 'Le joueur qui commence en second reçoit une carte de plus et +1 Énergie à ses deux premiers tours.'])}
-    ${sec('8. Progression', ['Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.', 'Ta collection garde <b>une seule carte</b> de chaque héros ou objet. Un deck peut quand même en contenir deux (une seule pour les Légendaires, Mythiques et Célestes).', `Un héros déjà obtenu, tiré à nouveau dans un booster, donne des <b>éclats du héros</b> (${HS_MUL} fois sa valeur en Éclats) : ils ne servent qu’à l’entraîner, lui, et partent avant tes Éclats ordinaires. Un objet déjà obtenu donne des Éclats.`])}
+    ${sec('8. Progression', ['Tes héros gagnent de l’expérience à chaque combat, jusqu’au niveau 50. Ils connaissent 2 attaques au départ et en apprennent une tous les 5 niveaux : à toi de choisir les 4 qu’ils emportent.', 'Ta collection garde <b>une seule carte</b> de chaque héros ou objet, et un deck ne contient qu’une fois chaque carte.', `Un héros déjà obtenu, tiré à nouveau dans un booster, donne des <b>éclats du héros</b> (${HS_MUL} fois sa valeur en Éclats) : ils ne servent qu’à l’entraîner, lui, et partent avant tes Éclats ordinaires. Un objet déjà obtenu donne des Éclats.`])}
     ${sec('9. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Les PV de ton chef se gardent d’un combat à l’autre, et une défaite termine la patrouille. Planques, marchands et événements t’aident à tenir. Les élites et les boss donnent des <b>implants</b>, des bonus qui se cumulent jusqu’à la fin de la run.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> (nouveaux implants) et des Éclats. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
     ${typeof SIM_T !== 'undefined' ? sec('10. Duel simultané', ['Dans Duel contre l’IA, choisis « Simultanés » : chaque manche, les deux camps reçoivent leur Énergie et piochent, puis préparent leurs actions en secret avant la fin du chrono (20 s, puis 30, 40 et 45 s). Touche « Prêt » quand ta manche est prête ; la flèche ↶ annule la dernière action prévue.', 'Ensuite tout se joue : les héros posés arrivent, puis Surcharge, pouvoirs et objets agissent, puis les héros attaquent du plus rapide au plus lent. La <b>Vitesse</b> (de 1 à 10) est sur chaque héros ; Survolté donne +2, Gelé −2. Un héros avec Célérité attaque dès sa manche d’arrivée.', 'Si un héros adverse s’est interposé, il intercepte le coup. Si ta cible est déjà K.O. ou si ton héros tombe avant d’agir, l’action est perdue, et son Énergie aussi. Aucune action pendant les deux premières manches : défaite.']) : ''}
     ${typeof VIC !== 'undefined' ? sec('11. Conditions de victoire', ['Dans Duel contre l’IA, la ligne « Victoire » change la façon de gagner. Le chef K.O. fait toujours gagner.', `<b>Otage</b> : ${VIC.hos.d} Un héros placé devant lui, dans sa colonne, le couvre.`, `<b>Aux points</b> : ${VIC.pts.d} En cas d’égalité, on compare les PV des héros restés sur le terrain, puis les K.O.`, `<b>Mission</b> : ${VIC.mis.d} Exemples : mettre K.O. 3 héros, déclencher ta Surcharge, finir une manche avec 4 héros sur le terrain. La pastille en haut de l’écran montre ton avancement.`]) : ''}

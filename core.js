@@ -21,7 +21,7 @@ const kOf = lv => n => Math.round(n * lvm(lv));
 const cardText = (c, lv) => (typeof c.text === 'function' ? c.text(kOf(lv || 1)) : c.text);
 const moveText = (m, lv) => (typeof m.txt === 'function' ? m.txt(kOf(lv || 1)) : m.txt || '');
 const heroStats = (c, lv) => { const m = lvm(lv || 1); return { pv: Math.round(c.pv * m), atq: Math.round(c.atq * m), tir: Math.round(c.tir * m) }; };
-const maxCopies = c => (TOP(c.rar) ? 1 : 2);
+const maxCopies = () => 1;   // une seule carte de chaque héros ou objet par deck
 const utype = u => CARDS[u.id].ty;
 const loOf = (i, id) => B.p[i].lo[id] || B.p[1 - i].lo[id] || { lv: B.p[i].lv, mv: autoMoves(CARDS[id], B.p[i].lv) };
 /* Table des niveaux et attaques d'un deck : { idCarte: { lv, mv } } pour chaque héros. */

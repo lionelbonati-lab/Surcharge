@@ -97,7 +97,7 @@ function storyDeck(facs, seed, tier) {
   const add = c => { for (let j = has(c.id); j < maxCopies(c) && deck.length < DECK_SIZE; j++) deck.push(c.id); };
   const heroes = sorted.filter(c => c.type === 'hero');
   heroes.filter(c => c.cost <= 2).slice(0, 2).forEach(add);
-  heroes.slice(0, 9).forEach(c => { if (deck.length < 14) add(c); });
+  heroes.forEach(c => { if (deck.length < 14) add(c); });   // une carte de chaque : jusqu'à 14 héros différents
   sorted.filter(c => c.type !== 'hero').forEach(add);
   heroes.forEach(add);
   return deck;
