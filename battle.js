@@ -27,6 +27,7 @@ async function kickoff() {
   await splash(B.info.title, B.info.color);
   LOG = [];
   BUSY = false;
+  if (B.vic) { const e = vicIntro(); SFX.play('draw'); banner(e[1], '#63d8c1', e[2]); await sleep(1500 / SPD()); if (B.vic === 'mis') toast('Ta mission : ' + misTxt(B.ms[VIEW])); vicTip(); }   // Otage, aux points, mission : annonce
   if (B.sim) return simRound();   // Simultané : la première manche commence
   if (B.mode === 'local') { PASSING = true; draw(); return; }
   await after();
@@ -68,7 +69,7 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.sim ? 'Duel simultané !' : 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : DU.sim ? 'Duel simultané !' : 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
   });
 };
@@ -163,12 +164,12 @@ function statusText(u) {
 }
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
-  const cls = ['unit', mine ? 'mine' : 'foe', u.pl ? 'pl' : '', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', u.sick || u.stun ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
+  const cls = ['unit', mine ? 'mine' : 'foe', u.hos ? 'hos' : '', u.pl ? 'pl' : '', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', !u.hos && (u.sick || u.stun) ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
   const bc = (v, b) => (v > b ? ' bup' : v < b ? ' bdn' : '');
   return `<button class="${cls} f-${c.f} rar-${c.rar} ro-${c.role}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-port"><span class="u-frame"></span>
       <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>${stFx(u)}
-      <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>${B.sim ? simMark(u) : ''}
+      <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>${B.sim && !u.hos ? simMark(u) : ''}${u.hos ? '<i class="u-sos">SOS</i>' : ''}
       <b class="u-a${bc(effA(u), u.atq)}">${icon('fist')}${effA(u)}</b><b class="u-t${bc(effT(u), u.tir)}">${icon('target')}${effT(u)}</b>
     </span>
     <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>${B.plan ? simPlanMark(u) : ''}
@@ -193,7 +194,7 @@ function gridHTML(i, tg) {
   const mine = i === VIEW, ok = canPlay(), b = B.p[i].board.filter(u => !u.gone), pc = pickCells(i), ys = mine ? [0, 1, 2] : [2, 1, 0];
   let h = '';
   for (const y of ys) for (let x = 0; x < rowW(y); x++) {   // chaque case couvre 2 demi-colonnes : la rangée décalée des hexagones tombe entre deux cases
-    const u = b.find(o => o.x === x && o.y === y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
+    const u = b.find(o => o.x === x && o.y === y) || hosAt(i, x, y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
     const ga = `grid-area:${ys.indexOf(y) + 1}/${dc({ x, y }) + 1}/span 1/span 2`;
     if (u && hexG()) h += `<span class="hexc" style="${ga}"></span>`;   // plateau : la tuile reste visible sous le héros
     h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
@@ -229,7 +230,7 @@ function stripHTML(i, mine, tg) {
   if (!mine && B.grid) return `<div class="bstrip foe slim${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">
     <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}</span>
     <span class="slimhp" title="${esc(s.name)} · Surcharge ${s.sg} %"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span><i class="sgline${full ? ' full' : ''}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'};width:${s.sg}%"></i></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}
-    <span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
+    ${vicChip()}<span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
   if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     <span class="pile">Main<b>${s.hand.length}</b></span>${B.grid ? '' : `<span class="pile">Deck<b>${s.deck.length}</b></span>`}<span class="energy mini">${s.energy}</span>
@@ -1010,6 +1011,7 @@ function settle() {
   else if (info.kind === 'patrol') patrolSettle(r, win, info);
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
+  if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
   if (B.sim && B.sim.idle && B.sim.idle[me] >= 2) r.sub = 'Aucune action pendant les deux premières manches : le combat est perdu. Prépare au moins une action avant la fin du chrono.';
   META.sh += r.sh; META.bo += r.bo;
   if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) (r.loot = r.loot || []).push(['it', x]); }
@@ -1081,6 +1083,7 @@ Object.assign(ACT, {
     const uid = el.dataset.uid, u = find(uid);
     if (!u) return;
     if (targetSet().has(uid)) return applyTarget(uid);
+    if (u.hos) { toast(u.own === VIEW ? 'Ton otage : s’il tombe, tu perds. Garde un héros devant lui pour le couvrir.' : 'L’otage adverse : mets-le K.O. pour gagner. Écarte d’abord les héros qui le couvrent.'); nope(el); return; }
     if (SEL && SEL.kind !== 'unit' && canPlay() && !(SEL.kind === 'move' && u.own === VIEW)) { toast('Cible non valable.'); nope(el); return; }
     SEL = SEL && SEL.uid === uid && SEL.kind === 'unit' ? null : { kind: 'unit', uid };
     SFX.play('click'); draw();

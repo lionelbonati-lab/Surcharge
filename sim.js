@@ -187,7 +187,7 @@ function simEnd() {
   const f = B.round % 2 ? B.first : 1 - B.first;
   for (const i of [f, 1 - f]) { if (B.over) break; B.turn = i; endPhase(i); }
   B.turn = B.me;
-  if (!B.over) B.round++;
+  if (!B.over) { B.round++; if (B.vic || B.ms) vicRound(); }
 }
 /* Combat complet entre deux IA, sans écran : sert aux simulations d'équilibrage. */
 function simAuto(maxR) {
