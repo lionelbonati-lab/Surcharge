@@ -1,82 +1,94 @@
 'use strict';
 /* ============ Équipement des héros ============
-   Chaque héros a 3 emplacements. Les objets vont par familles (IT_FAM) : une famille a exactement un objet par rareté,
-   de Commun à Céleste, et ses effets grandissent d'une rareté à l'autre.
+   Chaque héros a 6 emplacements, un par type d'objet (IT_SL : Tête, Torse, Mains, Jambes, Accessoire, Gadget) :
+   il ne porte qu'un objet de chaque type. Les objets vont aussi par familles (IT_FAM) : une famille a exactement un objet
+   par rareté, de Commun à Céleste, et ses effets grandissent d'une rareté à l'autre. Le type ne dépend que de ce qu'est
+   l'objet (sl) : une famille mélange les types, l'assemblage ne regarde que la famille.
    On achète les Communs et les Rares ; 4 exemplaires d'un objet s'assemblent en 1 exemplaire de l'objet de la rareté suivante
    de sa famille. On peut posséder plusieurs exemplaires d'un même objet : chaque exemplaire se porte par un héros.
    Effets (e) : pv / atq / tir en % ; ar = Armure à l'entrée en jeu ; rg = soin à chaque fin de tour ;
    art = Armure gagnée à chaque fin de tour ; up = tours de Survolté à l'entrée ; kw = mots-clés gagnés (une lettre par mot-clé, voir KW).
-   Les valeurs ar, rg et art suivent le niveau du héros. p : description de l'objet pour le prompt d'image. */
-const ITEM_SLOTS = 3;
+   Les valeurs ar, rg et art suivent le niveau du héros. sl : type (clé de IT_SL). p : description de l'objet pour le prompt d'image. */
+/* Types d'objets = emplacements d'un héros, dans l'ordre d'affichage (o). icon : picto de icon(). */
+const IT_SL = {
+  tete: { n: 'Tête', icon: 'mask', o: 0, d: 'casques, masques, viseurs, couronnes' },
+  torse: { n: 'Torse', icon: 'shield', o: 1, d: 'gilets, armures, capes, combinaisons' },
+  mains: { n: 'Mains', icon: 'fist', o: 2, d: 'gants, poings, lames, armes et boucliers' },
+  jambes: { n: 'Jambes', icon: 'speed', o: 3, d: 'bottes, réacteurs, ailes' },
+  acc: { n: 'Accessoire', icon: 'star', o: 4, d: 'ceintures, emblèmes, bracelets, pendentifs' },
+  gadget: { n: 'Gadget', icon: 'bolt', o: 5, d: 'appareils, soins, cristaux, énergie' },
+};
+const IT_SL_ORD = Object.keys(IT_SL).sort((a, b) => IT_SL[a].o - IT_SL[b].o);
+const ITEM_SLOTS = IT_SL_ORD.length;   // 6 : un emplacement par type
 const ITEM_PRICE = { C: 100, R: 300 };   // seuls les Communs et les Rares s'achètent : le reste s'assemble
 const CRAFT_N = 4;                        // exemplaires assemblés pour monter d'une rareté
 const ITEMS = {
   // Communs
-  gants: { n: 'Gants renforcés', rar: 'C', icon: 'fist', e: { atq: 10 }, p: 'a pair of reinforced leather fighting gloves with metal knuckle plates' },
-  lunette: { n: 'Lunette de visée', rar: 'C', icon: 'target', e: { tir: 10 }, p: 'a compact sniper scope with a glowing red lens' },
-  gilet: { n: 'Gilet matelassé', rar: 'C', icon: 'wall', e: { pv: 10 }, p: 'a padded protective vest with straps' },
-  bouclierp: { n: 'Bouclier de poing', rar: 'C', icon: 'shield', e: { art: 1 }, p: 'a small round fist shield with a handle' },
-  trousse: { n: 'Trousse de secours', rar: 'C', icon: 'plus', e: { rg: 2 }, p: 'a red first aid kit pouch with a white cross' },
-  bottes: { n: 'Bottes de course', rar: 'C', icon: 'speed', e: { atq: 5, tir: 5 }, p: 'a pair of sleek running boots with speed stripes' },
-  ceinture: { n: 'Ceinture utilitaire', rar: 'C', icon: 'hex', e: { pv: 6, rg: 1 }, p: 'a superhero utility belt with pouches and a round buckle' },
-  casque: { n: 'Casque de chantier', rar: 'C', icon: 'wall', e: { pv: 8, ar: 2 }, p: 'a yellow hard hat helmet with a small headlamp' },
-  boisson: { n: 'Boisson énergétique', rar: 'C', icon: 'bolt', e: { up: 1 }, p: 'an energy drink can with a lightning bolt logo' },
-  radio: { n: 'Talkie-walkie', rar: 'C', icon: 'wave', e: { tir: 5, up: 1 }, p: 'a chunky walkie-talkie radio with an antenna' },
+  gants: { n: 'Gants renforcés', rar: 'C', sl: 'mains', icon: 'fist', e: { atq: 10 }, p: 'a pair of reinforced leather fighting gloves with metal knuckle plates' },
+  lunette: { n: 'Lunette de visée', rar: 'C', sl: 'gadget', icon: 'target', e: { tir: 10 }, p: 'a compact sniper scope with a glowing red lens' },
+  gilet: { n: 'Gilet matelassé', rar: 'C', sl: 'torse', icon: 'wall', e: { pv: 10 }, p: 'a padded protective vest with straps' },
+  bouclierp: { n: 'Bouclier de poing', rar: 'C', sl: 'mains', icon: 'shield', e: { art: 1 }, p: 'a small round fist shield with a handle' },
+  trousse: { n: 'Trousse de secours', rar: 'C', sl: 'gadget', icon: 'plus', e: { rg: 2 }, p: 'a red first aid kit pouch with a white cross' },
+  bottes: { n: 'Bottes de course', rar: 'C', sl: 'jambes', icon: 'speed', e: { atq: 5, tir: 5 }, p: 'a pair of sleek running boots with speed stripes' },
+  ceinture: { n: 'Ceinture utilitaire', rar: 'C', sl: 'acc', icon: 'hex', e: { pv: 6, rg: 1 }, p: 'a superhero utility belt with pouches and a round buckle' },
+  casque: { n: 'Casque de chantier', rar: 'C', sl: 'tete', icon: 'wall', e: { pv: 8, ar: 2 }, p: 'a yellow hard hat helmet with a small headlamp' },
+  boisson: { n: 'Boisson énergétique', rar: 'C', sl: 'gadget', icon: 'bolt', e: { up: 1 }, p: 'an energy drink can with a lightning bolt logo' },
+  radio: { n: 'Talkie-walkie', rar: 'C', sl: 'gadget', icon: 'wave', e: { tir: 5, up: 1 }, p: 'a chunky walkie-talkie radio with an antenna' },
   // Rares
-  poingacier: { n: 'Poing d’acier', rar: 'R', icon: 'fist', e: { atq: 18 }, p: 'a heavy steel power gauntlet with glowing blue joints' },
-  viseur: { n: 'Viseur holographique', rar: 'R', icon: 'eye', e: { tir: 18 }, p: 'a futuristic holographic targeting visor with cyan projections' },
-  armure: { n: 'Armure composite', rar: 'R', icon: 'wall', e: { pv: 18 }, p: 'a composite chest armor plate with layered panels' },
-  plaques: { n: 'Plaques réactives', rar: 'R', icon: 'shield', e: { art: 2 }, p: 'a set of hexagonal reactive armor plates with small lights' },
-  injecteur: { n: 'Injecteur de nanosoins', rar: 'R', icon: 'plus', e: { rg: 4 }, p: 'a sci-fi medical injector pen filled with glowing green liquid' },
-  cape: { n: 'Cape isolante', rar: 'R', icon: 'mask', e: { pv: 10, ar: 4 }, p: 'a folded heroic cape made of shimmering insulating fabric' },
-  batterie: { n: 'Batterie portative', rar: 'R', icon: 'bolt', e: { up: 2 }, p: 'a portable power battery pack with crackling electricity' },
-  lame: { n: 'Lame vibrante', rar: 'R', icon: 'blade', e: { atq: 10, tir: 8 }, p: 'a short vibro-blade knife with a humming energy edge' },
-  lentille: { n: 'Lentille focalisante', rar: 'R', icon: 'burst', e: { tir: 12, up: 1 }, p: 'a crystal focusing lens in a brass ring, beaming light' },
-  masque: { n: 'Masque filtrant', rar: 'R', icon: 'mask', e: { pv: 12, rg: 2 }, p: 'a sleek hero gas mask with twin filters' },
+  poingacier: { n: 'Poing d’acier', rar: 'R', sl: 'mains', icon: 'fist', e: { atq: 18 }, p: 'a heavy steel power gauntlet with glowing blue joints' },
+  viseur: { n: 'Viseur holographique', rar: 'R', sl: 'tete', icon: 'eye', e: { tir: 18 }, p: 'a futuristic holographic targeting visor with cyan projections' },
+  armure: { n: 'Armure composite', rar: 'R', sl: 'torse', icon: 'wall', e: { pv: 18 }, p: 'a composite chest armor plate with layered panels' },
+  plaques: { n: 'Plaques réactives', rar: 'R', sl: 'torse', icon: 'shield', e: { art: 2 }, p: 'a set of hexagonal reactive armor plates with small lights' },
+  injecteur: { n: 'Injecteur de nanosoins', rar: 'R', sl: 'gadget', icon: 'plus', e: { rg: 4 }, p: 'a sci-fi medical injector pen filled with glowing green liquid' },
+  cape: { n: 'Cape isolante', rar: 'R', sl: 'torse', icon: 'mask', e: { pv: 10, ar: 4 }, p: 'a folded heroic cape made of shimmering insulating fabric' },
+  batterie: { n: 'Batterie portative', rar: 'R', sl: 'gadget', icon: 'bolt', e: { up: 2 }, p: 'a portable power battery pack with crackling electricity' },
+  lame: { n: 'Lame vibrante', rar: 'R', sl: 'mains', icon: 'blade', e: { atq: 10, tir: 8 }, p: 'a short vibro-blade knife with a humming energy edge' },
+  lentille: { n: 'Lentille focalisante', rar: 'R', sl: 'gadget', icon: 'burst', e: { tir: 12, up: 1 }, p: 'a crystal focusing lens in a brass ring, beaming light' },
+  masque: { n: 'Masque filtrant', rar: 'R', sl: 'tete', icon: 'mask', e: { pv: 12, rg: 2 }, p: 'a sleek hero gas mask with twin filters' },
   // Épiques
-  reacteurs: { n: 'Réacteurs dorsaux', rar: 'E', icon: 'speed', e: { kw: 'c', atq: 12, tir: 10 }, p: 'a compact jetpack with two thrusters blasting flames' },
-  embleme: { n: 'Emblème du rempart', rar: 'E', icon: 'shield', e: { kw: 'g', pv: 12, ar: 4 }, p: 'a large golden shield emblem badge shaped like a fortress wall' },
-  generateur: { n: 'Générateur de bouclier', rar: 'E', icon: 'hex', e: { kw: 's', pv: 12, rg: 2 }, p: 'a wrist-mounted force field generator projecting a hexagonal energy dome' },
-  exo: { n: 'Exosquelette', rar: 'E', icon: 'wall', e: { pv: 20, atq: 10 }, p: 'a powered exoskeleton arm and leg frame with hydraulic pistons' },
-  cristal: { n: 'Cristal d’Onde', rar: 'E', icon: 'star', e: { tir: 15, up: 2 }, p: 'a floating violet energy crystal radiating waves' },
-  coeur: { n: 'Cœur régénérant', rar: 'E', icon: 'heart', e: { rg: 6 }, p: 'a glowing mechanical heart core with green healing light' },
-  blindage: { n: 'Blindage adaptatif', rar: 'E', icon: 'wall', e: { art: 3, ar: 2 }, p: 'living adaptive armor plates that shift like scales, metallic blue' },
-  griffes: { n: 'Griffes de choc', rar: 'E', icon: 'blade', e: { atq: 24, up: 1 }, p: 'a pair of electrified metal claws with sparks' },
-  balistique: { n: 'Calculateur balistique', rar: 'E', icon: 'target', e: { kw: 'c', tir: 22 }, p: 'a wrist-mounted ballistic computer with a small violet radar screen and a red laser pointer' },
-  bobine: { n: 'Bobine Tesla', rar: 'E', icon: 'bolt', e: { up: 2, atq: 6, tir: 6 }, p: 'a small handheld tesla coil crackling with violet electric arcs' },
+  reacteurs: { n: 'Réacteurs dorsaux', rar: 'E', sl: 'jambes', icon: 'speed', e: { kw: 'c', atq: 12, tir: 10 }, p: 'a compact jetpack with two thrusters blasting flames' },
+  embleme: { n: 'Emblème du rempart', rar: 'E', sl: 'acc', icon: 'shield', e: { kw: 'g', pv: 12, ar: 4 }, p: 'a large golden shield emblem badge shaped like a fortress wall' },
+  generateur: { n: 'Générateur de bouclier', rar: 'E', sl: 'gadget', icon: 'hex', e: { kw: 's', pv: 12, rg: 2 }, p: 'a wrist-mounted force field generator projecting a hexagonal energy dome' },
+  exo: { n: 'Exosquelette', rar: 'E', sl: 'torse', icon: 'wall', e: { pv: 20, atq: 10 }, p: 'a powered exoskeleton arm and leg frame with hydraulic pistons' },
+  cristal: { n: 'Cristal d’Onde', rar: 'E', sl: 'gadget', icon: 'star', e: { tir: 15, up: 2 }, p: 'a floating violet energy crystal radiating waves' },
+  coeur: { n: 'Cœur régénérant', rar: 'E', sl: 'gadget', icon: 'heart', e: { rg: 6 }, p: 'a glowing mechanical heart core with green healing light' },
+  blindage: { n: 'Blindage adaptatif', rar: 'E', sl: 'torse', icon: 'wall', e: { art: 3, ar: 2 }, p: 'living adaptive armor plates that shift like scales, metallic blue' },
+  griffes: { n: 'Griffes de choc', rar: 'E', sl: 'mains', icon: 'blade', e: { atq: 24, up: 1 }, p: 'a pair of electrified metal claws with sparks' },
+  balistique: { n: 'Calculateur balistique', rar: 'E', sl: 'gadget', icon: 'target', e: { kw: 'c', tir: 22 }, p: 'a wrist-mounted ballistic computer with a small violet radar screen and a red laser pointer' },
+  bobine: { n: 'Bobine Tesla', rar: 'E', sl: 'gadget', icon: 'bolt', e: { up: 2, atq: 6, tir: 6 }, p: 'a small handheld tesla coil crackling with violet electric arcs' },
   // Légendaires
-  bracelets: { n: 'Bracelets jumeaux', rar: 'L', icon: 'blade', e: { kw: 'cd', atq: 12, tir: 10 }, p: 'two matching golden power bracelets glowing with twin energy trails' },
-  couronne: { n: 'Couronne de l’Onde', rar: 'L', icon: 'crown', e: { pv: 22, atq: 14, tir: 14 }, p: 'a radiant golden crown with a glowing violet gem' },
-  noyau: { n: 'Noyau de Surcharge', rar: 'L', icon: 'burst', e: { up: 3, atq: 10, tir: 10 }, p: 'an unstable glowing energy core orb in a metal cage, crackling with power' },
-  egide: { n: 'Égide éternelle', rar: 'L', icon: 'hex', e: { kw: 's', art: 3, ar: 3 }, p: 'an ancient ornate round shield with a glowing golden rune in the center' },
-  seisme: { n: 'Gantelets sismiques', rar: 'L', icon: 'fist', e: { atq: 30, up: 2 }, p: 'a pair of massive stone-and-steel seismic gauntlets cracking the ground with glowing golden shockwaves' },
-  canon: { n: 'Canon d’épaule', rar: 'L', icon: 'burst', e: { kw: 'c', tir: 28, up: 1 }, p: 'a compact shoulder-mounted plasma cannon with a glowing golden barrel and a targeting light' },
-  bastion: { n: 'Pavois du Bastion', rar: 'L', icon: 'wall', e: { kw: 'g', pv: 16, ar: 6 }, p: 'a tall rectangular tower shield of riveted golden steel with a fortress emblem and a viewing slit' },
-  elixir: { n: 'Élixir du phénix', rar: 'L', icon: 'flame', e: { rg: 7, pv: 12 }, p: 'a glowing vial of swirling orange and gold elixir with a phoenix feather inside' },
-  combinaison: { n: 'Combinaison de survie', rar: 'L', icon: 'mask', e: { kw: 's', pv: 18, rg: 3 }, p: 'a sleek armored survival suit with glowing golden life-support tubes and a sealed helmet' },
-  photon: { n: 'Projecteur à photons', rar: 'L', icon: 'burst', e: { tir: 24, up: 2 }, p: 'a handheld photon projector with a glowing golden lens and cooling fins' },
+  bracelets: { n: 'Bracelets jumeaux', rar: 'L', sl: 'acc', icon: 'blade', e: { kw: 'cd', atq: 12, tir: 10 }, p: 'two matching golden power bracelets glowing with twin energy trails' },
+  couronne: { n: 'Couronne de l’Onde', rar: 'L', sl: 'tete', icon: 'crown', e: { pv: 22, atq: 14, tir: 14 }, p: 'a radiant golden crown with a glowing violet gem' },
+  noyau: { n: 'Noyau de Surcharge', rar: 'L', sl: 'gadget', icon: 'burst', e: { up: 3, atq: 10, tir: 10 }, p: 'an unstable glowing energy core orb in a metal cage, crackling with power' },
+  egide: { n: 'Égide éternelle', rar: 'L', sl: 'mains', icon: 'hex', e: { kw: 's', art: 3, ar: 3 }, p: 'an ancient ornate round shield with a glowing golden rune in the center' },
+  seisme: { n: 'Gantelets sismiques', rar: 'L', sl: 'mains', icon: 'fist', e: { atq: 30, up: 2 }, p: 'a pair of massive stone-and-steel seismic gauntlets cracking the ground with glowing golden shockwaves' },
+  canon: { n: 'Canon d’épaule', rar: 'L', sl: 'gadget', icon: 'burst', e: { kw: 'c', tir: 28, up: 1 }, p: 'a compact shoulder-mounted plasma cannon with a glowing golden barrel and a targeting light' },
+  bastion: { n: 'Pavois du Bastion', rar: 'L', sl: 'mains', icon: 'wall', e: { kw: 'g', pv: 16, ar: 6 }, p: 'a tall rectangular tower shield of riveted golden steel with a fortress emblem and a viewing slit' },
+  elixir: { n: 'Élixir du phénix', rar: 'L', sl: 'gadget', icon: 'flame', e: { rg: 7, pv: 12 }, p: 'a glowing vial of swirling orange and gold elixir with a phoenix feather inside' },
+  combinaison: { n: 'Combinaison de survie', rar: 'L', sl: 'torse', icon: 'mask', e: { kw: 's', pv: 18, rg: 3 }, p: 'a sleek armored survival suit with glowing golden life-support tubes and a sealed helmet' },
+  photon: { n: 'Projecteur à photons', rar: 'L', sl: 'gadget', icon: 'burst', e: { tir: 24, up: 2 }, p: 'a handheld photon projector with a glowing golden lens and cooling fins' },
   // Mythiques
-  sceptre: { n: 'Sceptre du Néant', rar: 'M', icon: 'eye', e: { kw: 'd', tir: 28, up: 2 }, p: 'a dark obsidian royal scepter crowned with a swirling red and violet void orb' },
-  armurefeu: { n: 'Armure de Magma', rar: 'M', icon: 'flame', e: { kw: 'g', pv: 24, ar: 10 }, p: 'a heavy armor chestplate made of cooling magma rock with glowing red cracks' },
-  marteau: { n: 'Marteau des Titans', rar: 'M', icon: 'fist', e: { kw: 'c', atq: 36, up: 2 }, p: 'a colossal war hammer with a crimson metal head and lightning runes' },
-  plasma: { n: 'Arbalète à plasma', rar: 'M', icon: 'target', e: { kw: 'c', tir: 36, up: 2 }, p: 'a sleek plasma crossbow with crimson metal limbs and a glowing red energy bolt loaded' },
-  cuirasse: { n: 'Cuirasse du Monarque', rar: 'M', icon: 'crown', e: { pv: 26, atq: 18, tir: 18, rg: 2 }, p: 'an ornate royal breastplate in gold and crimson enamel with a glowing ruby at the heart' },
-  carapace: { n: 'Carapace de titane', rar: 'M', icon: 'hex', e: { kw: 's', art: 4, ar: 4 }, p: 'a heavy segmented titanium carapace backplate with glowing red hexagonal seams' },
-  lotus: { n: 'Lotus de vie', rar: 'M', icon: 'heart', e: { rg: 9, pv: 18 }, p: 'a luminous crimson lotus flower of living energy floating above a small stone pedestal' },
-  turbine: { n: 'Turbine d’Onde', rar: 'M', icon: 'wave', e: { up: 4, atq: 14, tir: 14 }, p: 'a compact wave turbine engine with spinning crimson blades and crackling energy' },
-  sabres: { n: 'Sabres d’Onde', rar: 'M', icon: 'blade', e: { kw: 'cd', atq: 18, tir: 16 }, p: 'a pair of curved energy sabers with glowing crimson and violet blades' },
-  capsule: { n: 'Capsule de stase', rar: 'M', icon: 'hex', e: { kw: 's', pv: 24, rg: 5 }, p: 'a small glowing stasis capsule with a frosted glass dome and crimson energy rings' },
+  sceptre: { n: 'Sceptre du Néant', rar: 'M', sl: 'mains', icon: 'eye', e: { kw: 'd', tir: 28, up: 2 }, p: 'a dark obsidian royal scepter crowned with a swirling red and violet void orb' },
+  armurefeu: { n: 'Armure de Magma', rar: 'M', sl: 'torse', icon: 'flame', e: { kw: 'g', pv: 24, ar: 10 }, p: 'a heavy armor chestplate made of cooling magma rock with glowing red cracks' },
+  marteau: { n: 'Marteau des Titans', rar: 'M', sl: 'mains', icon: 'fist', e: { kw: 'c', atq: 36, up: 2 }, p: 'a colossal war hammer with a crimson metal head and lightning runes' },
+  plasma: { n: 'Arbalète à plasma', rar: 'M', sl: 'mains', icon: 'target', e: { kw: 'c', tir: 36, up: 2 }, p: 'a sleek plasma crossbow with crimson metal limbs and a glowing red energy bolt loaded' },
+  cuirasse: { n: 'Cuirasse du Monarque', rar: 'M', sl: 'torse', icon: 'crown', e: { pv: 26, atq: 18, tir: 18, rg: 2 }, p: 'an ornate royal breastplate in gold and crimson enamel with a glowing ruby at the heart' },
+  carapace: { n: 'Carapace de titane', rar: 'M', sl: 'torse', icon: 'hex', e: { kw: 's', art: 4, ar: 4 }, p: 'a heavy segmented titanium carapace backplate with glowing red hexagonal seams' },
+  lotus: { n: 'Lotus de vie', rar: 'M', sl: 'gadget', icon: 'heart', e: { rg: 9, pv: 18 }, p: 'a luminous crimson lotus flower of living energy floating above a small stone pedestal' },
+  turbine: { n: 'Turbine d’Onde', rar: 'M', sl: 'gadget', icon: 'wave', e: { up: 4, atq: 14, tir: 14 }, p: 'a compact wave turbine engine with spinning crimson blades and crackling energy' },
+  sabres: { n: 'Sabres d’Onde', rar: 'M', sl: 'mains', icon: 'blade', e: { kw: 'cd', atq: 18, tir: 16 }, p: 'a pair of curved energy sabers with glowing crimson and violet blades' },
+  capsule: { n: 'Capsule de stase', rar: 'M', sl: 'gadget', icon: 'hex', e: { kw: 's', pv: 24, rg: 5 }, p: 'a small glowing stasis capsule with a frosted glass dome and crimson energy rings' },
   // Célestes
-  aureole: { n: 'Auréole Céleste', rar: 'X', icon: 'star', e: { kw: 's', pv: 30, atq: 22, tir: 22, rg: 4 }, p: 'a floating iridescent halo ring shimmering with cyan, pink and gold prismatic light' },
-  ailes: { n: 'Ailes d’Astre', rar: 'X', icon: 'speed', e: { kw: 'cd', atq: 24, tir: 24, up: 2 }, p: 'a pair of crystalline star wings made of prismatic light shards, cyan pink and gold' },
-  supernova: { n: 'Poing Supernova', rar: 'X', icon: 'burst', e: { kw: 'cd', atq: 45, up: 3 }, p: 'a radiant cosmic gauntlet of prismatic star crystal, cyan pink and gold, holding a tiny exploding supernova in its palm' },
-  comete: { n: 'Œil de Comète', rar: 'X', icon: 'eye', e: { kw: 'cd', tir: 45, up: 3 }, p: 'a floating crystal monocle eye made of prismatic starlight, cyan pink and gold, trailing a comet tail' },
-  citadelle: { n: 'Citadelle d’Astre', rar: 'X', icon: 'shield', e: { kw: 'gs', pv: 32, ar: 14 }, p: 'a huge floating crystalline tower shield made of prismatic light panels, cyan pink and gold, with a glowing star crest' },
-  prisme: { n: 'Bouclier prismatique', rar: 'X', icon: 'hex', e: { kw: 's', art: 6, ar: 6 }, p: 'a hovering hexagonal energy shield made of layered translucent prismatic panels, cyan pink and gold' },
-  larme: { n: 'Larme d’Astre', rar: 'X', icon: 'star', e: { kw: 's', rg: 12, pv: 24 }, p: 'a floating teardrop-shaped prismatic star crystal, cyan pink and gold, dripping healing light' },
-  etoile: { n: 'Étoile survoltée', rar: 'X', icon: 'star', e: { kw: 'c', up: 5, atq: 20, tir: 20 }, p: 'a crackling prismatic lightning star, cyan pink and gold, bursting with electric arcs' },
-  cocon: { n: 'Cocon d’Astre', rar: 'X', icon: 'star', e: { kw: 's', pv: 30, rg: 7, ar: 4 }, p: 'a floating cocoon of woven prismatic starlight threads, cyan pink and gold, glowing softly' },
-  soleil: { n: 'Soleil captif', rar: 'X', icon: 'burst', e: { kw: 'cd', tir: 36, up: 3 }, p: 'a tiny captive sun held in a floating prismatic crystal cage, cyan pink and gold, radiating focused beams' },
+  aureole: { n: 'Auréole Céleste', rar: 'X', sl: 'tete', icon: 'star', e: { kw: 's', pv: 30, atq: 22, tir: 22, rg: 4 }, p: 'a floating iridescent halo ring shimmering with cyan, pink and gold prismatic light' },
+  ailes: { n: 'Ailes d’Astre', rar: 'X', sl: 'jambes', icon: 'speed', e: { kw: 'cd', atq: 24, tir: 24, up: 2 }, p: 'a pair of crystalline star wings made of prismatic light shards, cyan pink and gold' },
+  supernova: { n: 'Poing Supernova', rar: 'X', sl: 'mains', icon: 'burst', e: { kw: 'cd', atq: 45, up: 3 }, p: 'a radiant cosmic gauntlet of prismatic star crystal, cyan pink and gold, holding a tiny exploding supernova in its palm' },
+  comete: { n: 'Œil de Comète', rar: 'X', sl: 'tete', icon: 'eye', e: { kw: 'cd', tir: 45, up: 3 }, p: 'a floating crystal monocle eye made of prismatic starlight, cyan pink and gold, trailing a comet tail' },
+  citadelle: { n: 'Citadelle d’Astre', rar: 'X', sl: 'mains', icon: 'shield', e: { kw: 'gs', pv: 32, ar: 14 }, p: 'a huge floating crystalline tower shield made of prismatic light panels, cyan pink and gold, with a glowing star crest' },
+  prisme: { n: 'Bouclier prismatique', rar: 'X', sl: 'mains', icon: 'hex', e: { kw: 's', art: 6, ar: 6 }, p: 'a hovering hexagonal energy shield made of layered translucent prismatic panels, cyan pink and gold' },
+  larme: { n: 'Larme d’Astre', rar: 'X', sl: 'acc', icon: 'star', e: { kw: 's', rg: 12, pv: 24 }, p: 'a floating teardrop-shaped prismatic star crystal, cyan pink and gold, dripping healing light' },
+  etoile: { n: 'Étoile survoltée', rar: 'X', sl: 'gadget', icon: 'star', e: { kw: 'c', up: 5, atq: 20, tir: 20 }, p: 'a crackling prismatic lightning star, cyan pink and gold, bursting with electric arcs' },
+  cocon: { n: 'Cocon d’Astre', rar: 'X', sl: 'torse', icon: 'star', e: { kw: 's', pv: 30, rg: 7, ar: 4 }, p: 'a floating cocoon of woven prismatic starlight threads, cyan pink and gold, glowing softly' },
+  soleil: { n: 'Soleil captif', rar: 'X', sl: 'gadget', icon: 'burst', e: { kw: 'cd', tir: 36, up: 3 }, p: 'a tiny captive sun held in a floating prismatic crystal cage, cyan pink and gold, radiating focused beams' },
 };
 /* Familles : un objet par rareté, de Commun (l[0]) à Céleste (l[5]). */
 const IT_FAM = {
@@ -92,20 +104,24 @@ const IT_FAM = {
   focus: { n: 'Focus', icon: 'eye', d: 'TIR et Survolté, puis Double frappe.', l: ['radio', 'lentille', 'cristal', 'photon', 'sceptre', 'soleil'] },
 };
 for (const f in IT_FAM) IT_FAM[f].l.forEach((x, j) => { ITEMS[x].fam = f; ITEMS[x].tier = j; });
+// Un objet ajouté sans type (ou avec un type inconnu) devient un Gadget : il reste équipable.
+for (const x in ITEMS) if (!Object.prototype.hasOwnProperty.call(IT_SL, ITEMS[x].sl)) { console.warn('Objet sans type :', x); ITEMS[x].sl = 'gadget'; }
 const isItem = x => typeof x === 'string' && Object.prototype.hasOwnProperty.call(ITEMS, x);
+const itSl = x => (isItem(x) ? ITEMS[x].sl : '');   // type (emplacement) d'un objet
 /* Objet de la rareté suivante dans la famille ('' au sommet). */
 const itNext = x => { const I = ITEMS[x], l = I && IT_FAM[I.fam] && IT_FAM[I.fam].l; return l ? l[I.tier + 1] || '' : ''; };
 const itPrev = x => { const I = ITEMS[x], l = I && IT_FAM[I.fam] && IT_FAM[I.fam].l; return l && I.tier > 0 ? l[I.tier - 1] : ''; };
 /* Un objet porté s'écrit par son identifiant. Un ancien « id:niveau » est accepté : le niveau n'existe plus. */
 const itId = s => String(s).split(':')[0];
-/* Liste d'objets valide : connus, sans doublon, 3 au plus. */
+/* Liste d'objets valide : connus, un seul de chaque type (le premier de la liste reste), donc 6 au plus et sans doublon.
+   Sert partout : équipement du joueur (mkLoadout), loadouts reçus en duel en ligne (sideFromHello, parseLo), applyItems. */
 const itList = a => {
   if (!Array.isArray(a)) return [];
-  const out = [];
+  const out = [], seen = {};
   for (const s of a.slice(0, 12)) {
     if (typeof s !== 'string' || s.length > 32) continue;
-    const x = itId(s);
-    if (isItem(x) && !out.includes(x)) out.push(x);
+    const x = itId(s), t = itSl(x);
+    if (t && !seen[t]) { seen[t] = 1; out.push(x); }
   }
   return out.slice(0, ITEM_SLOTS);
 };
@@ -125,7 +141,8 @@ function itemText(x, k) {
   const s = out.join(', ');
   return s.charAt(0).toUpperCase() + s.slice(1) + '.';
 }
-/* Applique l'équipement à une unité qui entre en jeu. */
+/* Applique l'équipement à une unité qui entre en jeu (mkUnit). Les % de PV, ATQ et TIR se multiplient d'un objet à l'autre,
+   avec un arrondi après chaque objet ; ar, rg et art s'additionnent ; Survolté garde la plus longue durée. eqStats (gear.js) en dépend. */
 function applyItems(u, it, lv) {
   const k = kOf(lv);
   for (const x of itList(it)) {

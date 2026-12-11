@@ -14,6 +14,7 @@ function mySide(f, arena) {
 }
 function needDeck(f) { if (deckOk(f)) return true; toast(`Le deck ${FACTIONS[f].n} doit compter ${DECK_SIZE} cartes.`); return false; }
 function startBattle(cfg) {
+  if (cfg.mode !== 'net') cfg.sim = true;   // un seul mode de combat : le Simultané (le duel en ligne reste au tour par tour en attendant)
   newBattle(cfg);
   VIEW = cfg.mode === 'net' ? cfg.me : cfg.mode === 'local' ? B.turn : 0;
   SEL = null; BUSY = true; PASSING = false;
@@ -69,16 +70,9 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : DU.sim ? 'Duel simultané !' : 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv) }],
   });
-};
-ACT.playlocal = () => {
-  const f = META.fac, g = unlocked(DU.p2) ? DU.p2 : META.fac, arena = DU.rule === 'arena';
-  if (!needDeck(f) || !needDeck(g)) return;
-  const s2 = mySide(g, arena);
-  s2.name = 'Joueur 2';
-  startBattle({ mode: 'local', me: 0, grid: DU.grid, info: { kind: 'local', fac: f, deck: deckOf(f).slice(), oppLv: deckLv(f), act: 2, title: 'Duel !', color: '#8a3ffc' }, sides: [mySide(f, arena), s2] });
 };
 
 /* ---------- Affichage ---------- */
@@ -1211,8 +1205,8 @@ function netFail(e) {
   if (NET.timer) clearInterval(NET.timer);
   if (room) { try { room.leave(); } catch (x) {} }
   NET.room = null; NET.status = 'err';
-  NET.err = code === 'nolib' ? (ONLINE.web ? 'Le duel en ligne n’est pas encore configuré sur ce site (fichier firebase-config.js). Les duels contre l’IA et à deux sur le même écran restent disponibles.'
-      : 'Le duel en ligne fonctionne dans la page publiée sur Claude, ouverte par une personne connectée et invitée avec le droit d’interagir, ou sur le site du jeu une fois configuré. Les duels contre l’IA et à deux sur le même écran restent disponibles partout.')
+  NET.err = code === 'nolib' ? (ONLINE.web ? 'Le duel en ligne n’est pas encore configuré sur ce site (fichier firebase-config.js). Les duels contre l’IA restent disponibles.'
+      : 'Le duel en ligne fonctionne dans la page publiée sur Claude, ouverte par une personne connectée et invitée avec le droit d’interagir, ou sur le site du jeu une fois configuré. Les duels contre l’IA restent disponibles partout.')
     : /not_permitted|not_granted|revoked/.test(code) ? 'Ton accès à cette page ne permet pas de jouer en ligne. Demande à son propriétaire de t’inviter avec le droit d’interagir.'
       : /offline|network/i.test(code) || (navigator.onLine === false) ? 'Pas de connexion Internet : le duel en ligne attendra ton retour en ligne.'
         : 'Connexion au salon impossible pour le moment. Réessaie dans un instant.';

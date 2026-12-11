@@ -259,7 +259,7 @@ function lootHTML(list, title, next, view) {   // view : simple consultation (en
       ${rarStars(o.rar, 1)}<b class="loot-n">${o.n}</b><small class="loot-k">${RAR_NAME[o.rar]} · ${o.kind}</small><p>${o.fx}</p>${o.lock ? `<p class="muted">Se débloque à ${o.lock} de Réputation.</p>` : ''}</div>`;
   };
   const has = k => list.some(l => l[0] === k), hasIt = has('it'), hasArt = has('art'), hasImp = has('imp');
-  const tips = [hasIt && 'Équipe-le depuis la fiche d’un héros (3 emplacements par héros). À l’Atelier, 4 exemplaires s’assemblent en l’objet de la rareté suivante.', hasArt && 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie, où 4 exemplaires identiques s’assemblent en 1 de la rareté suivante.', hasImp && 'Un implant reste actif jusqu’à la fin de la patrouille.'].filter(Boolean).join(' ');
+  const tips = [hasIt && `Équipe-le depuis la fiche d’un héros (${ITEM_SLOTS} emplacements, un par type : tête, torse, mains, jambes, accessoire, gadget). À l’Atelier, 4 exemplaires s’assemblent en l’objet de la rareté suivante.`, hasArt && 'Un artéfact se porte par le chef d’une faction, dans l’Armurerie, où 4 exemplaires identiques s’assemblent en 1 de la rareté suivante.', hasImp && 'Un implant reste actif jusqu’à la fin de la patrouille.'].filter(Boolean).join(' ');
   const html = `${mhead(title || (list.length > 1 ? 'Butin !' : hasArt ? 'Nouvel artéfact !' : hasImp ? 'Nouvel implant !' : 'Nouvel objet !'))}
     <div class="loots${view ? ' compact' : ''}">${list.map(one).join('')}</div>
     ${view ? '' : `<p class="narr center">${tips}</p>`}

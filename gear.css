@@ -1,0 +1,53 @@
+/* ============ Équipement : 6 emplacements par héros (un par partie du corps) ============
+   Classes gs-* (gear.js) ; le reste vient de style.css : .it-slot, .it-row, .it-ic, .it-main, .filters, .pill. */
+
+/* Fiche du héros : 6 cases étiquetées, sur deux colonnes quand la place le permet. */
+.gs-slots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px 10px; padding-top: 6px; }
+.gs-slot { position: relative; flex-wrap: wrap; padding-top: 14px; min-height: 78px; }
+.gs-slot .it-main { flex: 1 1 140px; }
+.gs-slot .it-main > span { line-height: 1.2; }
+/* Étiquette du type, posée sur le bord comme un cartouche de BD. */
+.gs-tag {
+  position: absolute; top: -11px; left: 10px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); border-radius: 5px; box-shadow: 2px 2px 0 #000;
+  padding: 1px 7px 0; font-family: var(--font-display); font-size: .9rem; letter-spacing: .05em; line-height: 1.15;
+  transform: rotate(-1.5deg); pointer-events: none;
+}
+.gs-tag .ico { width: .95em; height: .95em; vertical-align: 0; }
+.gs-slot.empty .gs-tag { background: #fff; }
+.gs-slot.empty .it-ic { background: rgba(233, 228, 214, .7); border-style: dashed; color: var(--ink); opacity: .7; }
+.gs-slot.empty .it-main b { font-family: var(--font-display); font-weight: 400; letter-spacing: .05em; font-size: 1.05rem; }
+.gs-slot.empty .it-main span { opacity: .75; }
+.gs-slot.empty:hover { background: #fff; border-color: var(--blue); }
+.gs-plus { flex: none; font-family: var(--font-body); font-weight: 800; font-size: 2.2rem; line-height: 1; color: var(--ink); opacity: .4; padding: 0 4px; }
+.gs-slot.empty:hover .gs-plus { opacity: .9; color: var(--blue); }
+/* Changer / Retirer : en colonne à droite, ou en ligne sous l'objet quand c'est étroit. */
+.gs-acts { flex: none; margin-left: auto; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+
+/* Type d'un objet dans l'Atelier et le sélecteur. */
+.gs-chip {
+  display: inline-flex; align-items: center; gap: 3px; vertical-align: 1px; white-space: nowrap;
+  background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 0 7px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.35;
+}
+.gs-chip .ico { width: 11px; height: 11px; vertical-align: 0; }
+
+/* Filtres par type (Atelier, sélecteur). */
+.gs-tabs .pill { gap: 5px; }
+.gs-tabs .pill .ico { width: 1.05em; height: 1.05em; vertical-align: 0; }
+.gs-tabs .pill small { font-size: .78em; font-weight: 700; opacity: .65; }
+.gs-tabs .pill.on small { opacity: .9; }
+.gs-fnote .ico { width: 1em; height: 1em; }
+
+/* Atelier : grille des objets d'une famille. */
+.gs-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+
+/* Téléphone : boutons sous l'objet pour laisser la place au texte. */
+@media (max-width: 560px) {
+  .gs-slots { grid-template-columns: 1fr; }
+  .gs-acts { flex-direction: row; flex-basis: 100%; justify-content: flex-end; }
+  .gs-acts .btn { padding-left: .7em; padding-right: .7em; }
+  .gs-tabs { gap: 5px; }
+  .gs-tabs .pill { padding: 3px 8px; }
+}

@@ -1,15 +1,17 @@
 'use strict';
 /* ============ Équipement : objets des héros (Atelier) et artéfacts des chefs (Armurerie) ============
    Inventaire en exemplaires : META.inv = { idObjet: nombre }, META.ark = { 'type:rareté': nombre }.
-   Porté : META.eq = { idHéros: [idObjet, …] } (3 au plus, un exemplaire de chaque objet par héros) ; META.artq = { faction: 'type:rareté' }.
+   Porté : META.eq = { idHéros: [idObjet, …] } (un objet par type, donc 6 au plus, voir IT_SL) ; META.artq = { faction: 'type:rareté' }.
    On ne porte jamais plus d'exemplaires qu'on en possède. Seuls les exemplaires libres (portés par personne) s'assemblent :
    l'Atelier et l'Armurerie le disent, et le bouton « Assembler » n'apparaît qu'avec 4 exemplaires libres. */
 const hasKey = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 const itN = x => (isItem(x) && hasKey(META.inv, x) && Math.max(0, META.inv[x] | 0)) || 0;
 const wearers = x => Object.keys(META.eq || {}).filter(h => Array.isArray(META.eq[h]) && META.eq[h].includes(x));
 const itFree = x => itN(x) - wearers(x).length;
-const eqOf = id => ((META.eq && Array.isArray(META.eq[id]) && META.eq[id]) || []).filter(x => itN(x) > 0);
+/* Objets portés par un héros : possédés, un par type (itList). */
+const eqOf = id => itList(((META.eq && Array.isArray(META.eq[id]) && META.eq[id]) || []).filter(x => itN(x) > 0));
 const eqLo = id => eqOf(id);   // équipement d'un héros pour mkLoadout : liste d'identifiants
+const eqSlot = (id, sl) => eqOf(id).find(x => ITEMS[x].sl === sl) || '';   // objet porté dans l'emplacement sl, ou ''
 const arN = c => (hasKey(META.ark, c) && Math.max(0, META.ark[c] | 0)) || 0;
 const arWearers = c => Object.keys(META.artq || {}).filter(f => META.artq[f] === c);
 const arFree = c => arN(c) - arWearers(c).length;
@@ -63,14 +65,22 @@ function gearFix() {
   // Exemplaires : nombres entiers positifs d'objets et d'artéfacts connus.
   for (const x of Object.keys(inv)) { const n = Math.floor(+inv[x]) || 0; if (!isItem(x) || n <= 0) { delete inv[x]; ch = 1; } else if (n !== inv[x]) { inv[x] = n; ch = 1; } }
   for (const c of Object.keys(ark)) { const n = Math.floor(+ark[c]) || 0; if (artCode(c) !== c || n <= 0) { delete ark[c]; ch = 1; } else if (n !== ark[c]) { ark[c] = n; ch = 1; } }
-  // Objets portés : connus, possédés, sans doublon, 3 par héros, jamais plus de porteurs que d'exemplaires.
+  // Objets portés : connus, possédés, un par type (donc sans doublon, 6 au plus), jamais plus de porteurs que d'exemplaires.
+  // Ancienne sauvegarde (3 emplacements libres) : de deux objets du même type, le premier reste porté, l'autre redevient libre.
   const used = {};
+  let tyOut = 0;
   for (const h of Object.keys(META.eq)) {
     const l = Array.isArray(META.eq[h]) ? META.eq[h] : [], out = [];
-    for (const s of l) { const x = typeof s === 'string' ? itId(s) : ''; if (isItem(x) && !out.includes(x) && out.length < ITEM_SLOTS && (used[x] || 0) < itN(x)) { out.push(x); used[x] = (used[x] || 0) + 1; } }
+    for (const s of l) {
+      const x = typeof s === 'string' ? itId(s) : '';
+      if (!isItem(x) || out.includes(x) || (used[x] || 0) >= itN(x)) continue;
+      if (out.some(y => ITEMS[y].sl === ITEMS[x].sl) || out.length >= ITEM_SLOTS) { if (CARDS[h]) tyOut++; continue; }
+      out.push(x); used[x] = (used[x] || 0) + 1;
+    }
     if (!CARDS[h] || !out.length) { delete META.eq[h]; ch = 1; }
     else if (out.length !== l.length || out.some((x, j) => x !== l[j])) { META.eq[h] = out; ch = 1; }
   }
+  if (tyOut) setTimeout(() => { try { toast(`Équipement : un objet par type maintenant. ${tyOut} objet${tyOut > 1 ? 's' : ''} du même type qu’un autre ${tyOut > 1 ? 'ont été rangés' : 'a été rangé'} dans ton inventaire.`); } catch (e) {} }, 1600);
   // Artéfacts portés : codes « type:rareté » (un ancien code prend sa rareté d'avant), jamais plus de chefs que d'exemplaires.
   const ua = {};
   for (const f of Object.keys(META.artq)) {
@@ -82,29 +92,59 @@ function gearFix() {
   return ch;
 }
 
-/* ---------- Fiche d'un héros : emplacements et choix d'un objet ---------- */
-function gearHTML(id) {
-  const eq = eqOf(id), k = kOf(hlv(id));
-  const slot = i => {
-    const x = eq[i];
-    return x ? `<div class="it-slot on ir${ITEMS[x].rar}">${itIcon(x)}<div class="it-main"><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)}<span>${itemText(x, k)}</span></div><button class="btn small alt" data-act="itoff" data-id="${id}" data-it="${x}">Retirer</button></div>`
-      : `<button class="it-slot empty" data-act="itpick" data-id="${id}"><span class="it-ic">+</span><span>Emplacement libre</span></button>`;
-  };
-  return `<h3 class="sub">Équipement <small>${eq.length} / ${ITEM_SLOTS} · chaque exemplaire d’objet se porte par un seul héros</small></h3>
-    <div class="it-slots">${[0, 1, 2].map(slot).join('')}</div>`;
+/* Stats finales d'un héros avec son équipement, aux règles des combats : mkLoadout (niveau, itList) puis mkUnit et applyItems.
+   id : carte de héros ; lv : niveau (par défaut celui du héros, hlv) ; it : liste d'objets (par défaut son équipement, eqLo ;
+   [] pour l'arène, où mkLoadout n'applique pas d'objets). Renvoie { pv, atq, tir, ar, rg, art, up, kw } : PV max, ATQ, TIR ;
+   Armure à l'entrée en jeu ; PV soignés et Armure gagnée à chaque fin de tour ; tours de Survolté à l'entrée ;
+   kw = lettres des mots-clés du héros en jeu (ceux de sa carte et ceux de ses objets), dans l'ordre de KW.
+   null si id n'est pas un héros. Hors combat : sans bonus de faction, artéfact, implant ni effet de plateau. */
+function eqStats(id, lv, it) {
+  const c = CARDS[id];
+  if (!c || c.type !== 'hero') return null;
+  const L = clamp(+lv || hlv(id) || 1, 1, MAX_LV), st = heroStats(c, L);
+  const u = { hp: st.pv, maxHp: st.pv, atq: st.atq, tir: st.tir, up: 0, ar: 0 };
+  for (const k of String(c.kw || '')) u[k] = 1;
+  applyItems(u, it === undefined ? eqLo(id) : it, L);
+  return { pv: u.maxHp, atq: u.atq, tir: u.tir, ar: u.ar, rg: u.rg || 0, art: u.art || 0, up: u.up, kw: Object.keys(KW).filter(k => u[k]) };
 }
+
+/* ---------- Fiche d'un héros : 6 emplacements (un par type) et choix d'un objet ---------- */
+const slIc = s => icon(IT_SL[s].icon);
+const slTag = s => `<span class="gs-tag">${slIc(s)}${IT_SL[s].n}</span>`;          // étiquette d'un emplacement
+const slChip = s => `<span class="gs-chip">${slIc(s)}${IT_SL[s].n}</span>`;        // type d'un objet, dans une liste
 /* Objets possédés, du plus rare au plus commun, puis par famille. */
 const itOwned = () => RAR_ORD.slice().reverse().flatMap(r => Object.values(IT_FAM).map(F => F.l[RAR_ORD.indexOf(r)])).filter(x => itN(x) > 0);
-function itPickHTML(id) {
-  const own = itOwned(), k = kOf(hlv(id)), mine = eqOf(id);
-  return `${mhead('Équiper ' + esc(CARDS[id].name))}
-    ${own.length ? `<div class="it-list">${own.map(x => {
-      const n = itN(x), here = mine.includes(x), free = itFree(x), w = wearers(x).filter(h => h !== id);
-      const note = here ? '' : free > 0 ? `${free} exemplaire${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} sur ${n}` : `Tous tes exemplaires sont portés : il le retire à ${esc(CARDS[w[0]].name)}.`;
-      return `<div class="it-row ir${ITEMS[x].rar}${here ? ' on' : ''}">${itIcon(x)}<div class="it-main"><div><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)} ${cntTag(n)}</div><span>${itemText(x, k)}</span>${note ? `<small class="muted">${note}</small>` : ''}</div>
-      ${here ? '<span class="muted">Équipé</span>' : `<button class="btn small primary" data-act="itset" data-id="${id}" data-it="${x}">Équiper</button>`}</div>`; }).join('')}</div>`
-      : '<p class="muted">Tu n’as encore aucun objet. Gagne des combats ou passe à l’Atelier.</p>'}
-    <div class="row"><button class="btn small" data-act="sheet" data-id="${id}">Retour au héros</button><button class="btn small alt" data-act="go" data-to="gear">Atelier</button></div>`;
+const ownOfSl = s => itOwned().filter(x => ITEMS[x].sl === s);
+function gearHTML(id) {
+  const eq = eqOf(id), k = kOf(hlv(id));
+  const slot = s => {
+    const x = eqSlot(id, s), I = x && ITEMS[x];
+    if (x) return `<div class="it-slot gs-slot on ir${I.rar}">${slTag(s)}${itIcon(x)}<div class="it-main"><div><b>${I.n}</b> ${rarStars(I.rar)}</div><span>${itemText(x, k)}</span></div>
+      <div class="gs-acts"><button class="btn small" data-act="itpick" data-id="${id}" data-sl="${s}">Changer</button><button class="btn small alt" data-act="itoff" data-id="${id}" data-it="${x}">Retirer</button></div></div>`;
+    const n = ownOfSl(s).length;
+    return `<button class="it-slot gs-slot empty" data-act="itpick" data-id="${id}" data-sl="${s}">${slTag(s)}<span class="it-ic">${slIc(s)}</span><span class="it-main"><b>Libre</b><span>${n ? `Touche pour choisir parmi ${n} objet${n > 1 ? 's' : ''}.` : 'Aucun objet de ce type pour l’instant.'}</span></span><span class="gs-plus">+</span></button>`;
+  };
+  return `<h3 class="sub">Équipement <small>${eq.length} / ${ITEM_SLOTS} · un objet par type · chaque exemplaire se porte par un seul héros</small></h3>
+    <div class="it-slots gs-slots">${IT_SL_ORD.map(slot).join('')}</div>`;
+}
+/* Choix d'un objet pour le héros id ; sl : type de l'emplacement visé ('' : tous les objets). */
+function itPickHTML(id, sl) {
+  sl = hasKey(IT_SL, sl) ? sl : '';
+  const own = itOwned(), k = kOf(hlv(id)), mine = eqOf(id), list = own.filter(x => !sl || ITEMS[x].sl === sl);
+  const tabs = `<div class="filters gs-tabs">${IT_SL_ORD.map(s => `<button class="pill${s === sl ? ' on' : ''}" data-act="itpick" data-id="${id}" data-sl="${s}">${slIc(s)} ${IT_SL[s].n} <small>${eqSlot(id, s) ? '✓' : own.filter(x => ITEMS[x].sl === s).length}</small></button>`).join('')}</div>`;
+  const row = x => {
+    const n = itN(x), here = mine.includes(x), free = itFree(x), w = wearers(x).filter(h => h !== id), rep = here ? '' : eqSlot(id, ITEMS[x].sl);
+    const note = here ? '' : [free > 0 ? `${free} exemplaire${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} sur ${n}` : `Tous tes exemplaires sont portés : il le retire à ${esc(CARDS[w[0]].name)}.`, rep ? `Remplace ${ITEMS[rep].n}.` : ''].filter(Boolean).join(' · ');
+    return `<div class="it-row ir${ITEMS[x].rar}${here ? ' on' : ''}">${itIcon(x)}<div class="it-main"><div><b>${ITEMS[x].n}</b> ${rarStars(ITEMS[x].rar)} ${cntTag(n)}${sl ? '' : ' ' + slChip(ITEMS[x].sl)}</div><span>${itemText(x, k)}</span>${note ? `<small class="muted">${note}</small>` : ''}</div>
+      ${here ? `<button class="btn small alt" data-act="itoff" data-id="${id}" data-it="${x}" data-pick="${sl}">Retirer</button>` : `<button class="btn small primary" data-act="itset" data-id="${id}" data-it="${x}">Équiper</button>`}</div>`;
+  };
+  const shop = sl ? Object.keys(ITEMS).filter(x => ITEMS[x].sl === sl && ITEM_PRICE[ITEMS[x].rar]) : [];
+  const none = !sl ? 'Tu n’as encore aucun objet. Gagne des combats ou passe à l’Atelier.'
+    : `Tu n’as aucun objet ${IT_SL[sl].n} (${IT_SL[sl].d}).${shop.length ? ` À l’Atelier : ${shop.map(x => `${ITEMS[x].n} (${ITEM_PRICE[ITEMS[x].rar]} Éclats)`).join(', ')}.` : ''}`;
+  return `${mhead(`Équiper ${esc(CARDS[id].name)}${sl ? ` · ${IT_SL[sl].n}` : ''}`)}
+    ${tabs}
+    ${list.length ? `<div class="it-list">${list.map(row).join('')}</div>` : `<p class="muted">${none}</p>`}
+    <div class="row"><button class="btn small" data-act="sheet" data-id="${id}">Retour au héros</button><button class="btn small alt" data-act="itfil" data-sl="${sl}">Atelier${sl ? ' · ' + IT_SL[sl].n : ''}</button></div>`;
 }
 
 /* ---------- Atelier : familles d'objets, achat des Communs et des Rares, assemblage 4 → 1 ---------- */
@@ -113,22 +153,32 @@ function itRowHTML(x) {
   const I = ITEMS[x], n = itN(x), w = wearers(x), free = n - w.length, nx = itNext(x), pv = itPrev(x), p = ITEM_PRICE[I.rar];
   const acts = (p ? `<button class="btn small${META.sh >= p ? ' primary' : ''}" data-act="itbuy" data-it="${x}">${icon('coin')} ${p}</button>` : '')
     + (nx && free >= CRAFT_N ? `<button class="btn small primary" data-act="itcraft" data-it="${x}">Assembler ${CRAFT_N} → 1</button>` : '');
+  const nsl = nx && ITEMS[nx].sl !== I.sl ? ` (${IT_SL[ITEMS[nx].sl].n})` : '';   // l'objet suivant de la famille peut changer de type
   const sub = [
     w.length ? `Porté par ${w.map(h => esc(CARDS[h] ? CARDS[h].name : h)).join(', ')}` : '',
-    n && nx ? `${Math.max(0, free)} / ${CRAFT_N} libres pour ${ITEMS[nx].n}` : '',
+    n && nx ? `${Math.max(0, free)} / ${CRAFT_N} libres pour ${ITEMS[nx].n}${nsl}` : '',
     !n && !p && pv ? `S’obtient en assemblant ${CRAFT_N} × ${ITEMS[pv].n}` : '',
   ].filter(Boolean).join(' · ');
-  return `<div class="it-row ir${I.rar}${n ? '' : ' lockd'}">${itIcon(x)}<div class="it-main"><div><b>${I.n}</b> ${rarStars(I.rar)} ${cntTag(n)}</div><span>${itemText(x)}</span>${sub ? `<small class="muted">${sub}</small>` : ''}</div>${actCol(acts)}</div>`;
+  return `<div class="it-row ir${I.rar}${n ? '' : ' lockd'}">${itIcon(x)}<div class="it-main"><div><b>${I.n}</b> ${rarStars(I.rar)} ${cntTag(n)} ${slChip(I.sl)}</div><span>${itemText(x)}</span>${sub ? `<small class="muted">${sub}</small>` : ''}</div>${actCol(acts)}</div>`;
 }
+let GEAR_SL = '';   // filtre de l'Atelier par type ('' : tous les types), le temps de la session
 SCR.gear = el => {
   const note = META.gnote ? `<p class="note">Les niveaux d’amélioration des objets ont disparu : la puissance d’un objet vient maintenant de sa rareté. Les ${META.gnote} Éclats que tu avais dépensés en améliorations t’ont été rendus.</p>` : '';
   if (META.gnote) { delete META.gnote; save(); }
+  const f = hasKey(IT_SL, GEAR_SL) ? GEAR_SL : '', all = Object.keys(ITEMS);
+  const cnt = s => { const l = all.filter(x => ITEMS[x].sl === s); return `${l.filter(x => itN(x) > 0).length}/${l.length}`; };
+  const tabs = `<div class="filters gs-tabs"><button class="pill${f ? '' : ' on'}" data-act="itfil" data-sl="">Tous les types</button>${IT_SL_ORD.map(s => `<button class="pill${f === s ? ' on' : ''}" data-act="itfil" data-sl="${s}">${slIc(s)} ${IT_SL[s].n} <small>${cnt(s)}</small></button>`).join('')}</div>`;
+  const fams = Object.values(IT_FAM).map(F => {
+    const l = F.l.filter(x => !f || ITEMS[x].sl === f);
+    return l.length ? `<h3 class="sub">${F.n} <small>${F.d}</small></h3><div class="it-list gs-grid">${l.map(itRowHTML).join('')}</div>` : '';
+  }).join('');
   el.innerHTML = `<div class="page">
-    <h2 class="caption">Atelier · ${invKinds()} / ${Object.keys(ITEMS).length} objets</h2>
+    <h2 class="caption">Atelier · ${invKinds()} / ${all.length} objets</h2>
     ${note}
-    <p class="narr">Chaque héros porte jusqu’à ${ITEM_SLOTS} objets, à équiper depuis sa fiche. Les objets vont par familles, du Commun au Céleste. Tu peux acheter les Communs et les Rares. Pour les autres, assemble ${CRAFT_N} exemplaires d’un objet : tu obtiens l’objet de la rareté suivante de sa famille. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes héros. Des objets Communs et Rares se gagnent aussi en combat. Tu as ${META.sh} Éclats.</p>
-    ${Object.values(IT_FAM).map(F => `<h3 class="sub">${F.n} <small>${F.d}</small></h3>
-      <div class="it-list" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">${F.l.map(itRowHTML).join('')}</div>`).join('')}
+    <p class="narr">Chaque héros a ${ITEM_SLOTS} emplacements, un par type : ${IT_SL_ORD.map(s => IT_SL[s].n).join(', ').replace(/, ([^,]*)$/, ' et $1')}. Il ne porte qu’un objet de chaque type : en équiper un autre du même type remplace le premier. Équipe-les depuis la fiche du héros. Les objets vont aussi par familles, du Commun au Céleste. Tu peux acheter les Communs et les Rares. Pour les autres, assemble ${CRAFT_N} exemplaires d’un objet : tu obtiens l’objet de la rareté suivante de sa famille, qui n’est pas toujours du même type. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes héros. Des objets Communs et Rares se gagnent aussi en combat. Tu as ${META.sh} Éclats.</p>
+    ${tabs}
+    ${f ? `<p class="narr gs-fnote">${slIc(f)} ${IT_SL[f].n} : ${IT_SL[f].d}. Chaque famille ne montre que ses objets de ce type.</p>` : ''}
+    ${fams}
   </div>`;
 };
 
@@ -180,17 +230,26 @@ function artPickHTML(c) {
 }
 
 Object.assign(ACT, {
-  itpick: el => openModal(itPickHTML(el.dataset.id)),
+  itpick: el => { if (CARDS[el.dataset.id]) openModal(itPickHTML(el.dataset.id, el.dataset.sl)); },
+  /* Équiper : un objet par type, le nouveau prend la place de l'ancien du même type, qui redevient libre. */
   itset: el => {
     const id = el.dataset.id, x = el.dataset.it;
     if (!META.hl[id] || !itN(x)) return;
     const eq = eqOf(id);
     if (eq.includes(x)) return;
-    if (eq.length >= ITEM_SLOTS) { toast('Les 3 emplacements sont pris.'); return; }
-    if (itFree(x) <= 0) { const w = wearers(x).find(h => h !== id); if (!w) return; META.eq[w] = META.eq[w].filter(y => y !== x); }   // tous portés : on le reprend à un autre héros
-    META.eq[id] = eq.concat(x); save(); SFX.play('buff'); toast(`${ITEMS[x].n} équipé sur ${CARDS[id].name}.`); openModal(sheetHTML(id));
+    const old = eq.find(y => ITEMS[y].sl === ITEMS[x].sl) || '';
+    let from = '';
+    if (itFree(x) <= 0) { from = wearers(x).find(h => h !== id); if (!from) return; META.eq[from] = META.eq[from].filter(y => y !== x); }   // tous portés : on le reprend à un autre héros
+    META.eq[id] = old ? eq.map(y => (y === old ? x : y)) : eq.concat(x);
+    save(); SFX.play('buff');
+    toast(`${CARDS[id].name} porte ${ITEMS[x].n}${old ? ` à la place de ${ITEMS[old].n}` : ''}${from ? ` (repris à ${CARDS[from].name})` : ''}.`);
+    openModal(sheetHTML(id));
   },
-  itoff: el => { const id = el.dataset.id; META.eq[id] = eqOf(id).filter(y => y !== el.dataset.it); save(); openModal(sheetHTML(id)); },
+  itoff: el => {
+    const id = el.dataset.id; META.eq[id] = eqOf(id).filter(y => y !== el.dataset.it); save();
+    openModal(el.dataset.pick !== undefined ? itPickHTML(id, el.dataset.pick) : sheetHTML(id));
+  },
+  itfil: el => { GEAR_SL = hasKey(IT_SL, el.dataset.sl) ? el.dataset.sl : ''; SFX.play('click'); if (CUR === 'gear') { closeModal(); draw(); } else go('gear'); },
   itbuy: el => {
     const x = el.dataset.it, p = isItem(x) && ITEM_PRICE[ITEMS[x].rar];
     if (!p) return;

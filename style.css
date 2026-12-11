@@ -1303,7 +1303,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 21.5em; }
 .card.pop .c-art .fig2:not(.figimg) { top: -3.4em; }
 .c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 3.4em); }
-.c-pop.vec .c-popin { clip-path: inset(-1.2em -1.6em .3em -1.6em); }
+/* Héros détouré ou dessiné : il dépasse en entier, en haut et sur les côtés ; seul le bas reste dans le cadre (stats et bulle). */
+.c-pop.vec .c-popin { clip-path: inset(-40em -40em .3em -40em); }
 .card.pop .c-type, .card.pop .c-fin { z-index: 6; }
 /* La copie Hors-cadre ne garde que le personnage, sans le fond du dessin (rayons, halo). */
 .c-pop .burst { display: none; }
@@ -1810,3 +1811,54 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Écussons de combat : le héros détouré (image en pied 2:3) est cadré en buste. */
 .unit .u-port .u-fig .fig.figimg.figcut { width: 160cqh; height: 240cqh; left: calc(50% - 80cqh); top: 4cqh; object-fit: fill; }
 .unit.ro-G .u-port .u-fig .fig.figimg.figcut { top: 9cqh; }
+/* Ouverture de boosters : les 3 cartes d'un booster restent sur une seule ligne, même sur mobile ; à ×10, un booster par ligne. */
+.pulls { display: grid; gap: 4px; }
+.cards.pull { flex-wrap: nowrap; gap: 12px 14px; }
+.cards.pull .slot { width: calc(var(--cs) * 15); gap: 6px; }
+.cards.pull .caption { font-size: .95rem; text-align: center; white-space: normal; line-height: 1.1; }
+.cards.pull .caption.dupcap { font-size: .85rem; }
+.pulls.many .cards.pull .card { margin-bottom: 0; }
+.pulls.many .cards.pull .card .c-text { display: none; }
+@media (max-width: 640px) {
+  .cards.pull { --cs: min(9.5px, calc((100vw - 64px) / 45)); gap: 8px; padding: 6px 0 8px; }   /* 3 cartes de 15em et 2 écarts */
+  .cards.pull .card { margin-bottom: 0; }
+  .cards.pull .card .c-text { display: none; }
+  .cards.pull .caption, .cards.pull .caption.dupcap { font-size: .72rem; }
+}
+/* Vitesse sur la carte (combat simultané : le plus rapide agit en premier). */
+.c-stats b.c-spd .ico { color: #ffd21f; }
+/* Fiche du héros : le héros en entier, sans cadre de carte, sur un halo de la couleur de son type. */
+.sheet > .sh-hero { position: relative; flex: none; width: 240px; height: 340px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px;
+  background: radial-gradient(ellipse 58% 40% at 50% 56%, color-mix(in srgb, var(--sc) 60%, transparent), transparent 72%); }
+.sh-hero::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 4px; height: 14px; border-radius: 50%; background: rgba(0, 0, 0, .45); filter: blur(3px); z-index: 0; }
+.sh-hero .fig { position: relative; z-index: 1; left: auto; top: auto; transform: none; margin: 0; width: auto; max-width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(3px 3px 0 rgba(22, 19, 31, .55)); }
+.sh-hero .fig.figimg:not(.figcut) { width: 100%; height: auto; max-height: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: 4px solid var(--ink); border-radius: 6px; }
+.sh-cost { position: absolute; z-index: 2; top: 4px; left: 4px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--ink);
+  background: var(--yellow); font-family: var(--font-display); font-size: 1.5rem; box-shadow: 2px 2px 0 #000; }
+.shstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.shs { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: rgba(22, 19, 31, .07); border: 2px solid var(--ink); border-radius: 6px; }
+.shs .ico { width: 16px; height: 16px; flex: none; }
+.shs i { font-style: normal; font-weight: 600; flex: 1 1 auto; }
+.shs b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; letter-spacing: .03em; }
+.shs small { color: #1d8a3a; font-weight: 700; }
+.shs.pv .ico { color: var(--red); } .shs.atq .ico { color: #b85c00; } .shs.tir .ico { color: #1672b8; } .shs.spd .ico { color: #d9a400; }
+@media (max-width: 640px) { .sheet > .sh-hero { width: 100%; height: 300px; } }
+/* Menu Decks : une ligne par faction, la faction active mise en avant. */
+.decklist { display: grid; gap: 10px; }
+.deckrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-left: 12px solid var(--tc); }
+.deckrow.on { box-shadow: 0 0 0 3px var(--tc), var(--shadow); }
+.dr-main { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dr-main b { font-family: var(--font-display); font-size: 1.45rem; font-weight: 400; letter-spacing: .04em; }
+.dr-main .muted { flex-basis: 100%; }
+.dr-on { background: var(--tc); color: #fff; }
+.dr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Carte déjà obtenue dans un booster : grisée, barrée en oblique de ce qu'elle a rapporté, avec un éclat à la couleur du héros. */
+.pcard { position: relative; font-size: var(--cs, 9.5px); }
+.pcard.dup .card { filter: grayscale(1) brightness(.78) contrast(.92); }
+.dupmark { position: absolute; z-index: 8; left: 0; top: 0; width: 15em; height: 21.5em; display: grid; place-items: center; pointer-events: none; }
+.dm-band { display: flex; align-items: center; gap: .45em; width: 17em; padding: .4em .8em; transform: rotate(-26deg); color: #fff; background: rgba(22, 19, 31, .9);
+  border-top: .28em solid var(--sc); border-bottom: .28em solid var(--sc); box-shadow: 0 .3em .9em rgba(0, 0, 0, .55); }
+.dm-band .dm-shard { width: 2.4em; height: 3.2em; flex: none; filter: drop-shadow(0 0 .45em var(--sc)); }
+.dm-t { flex: 1 1 auto; font-family: var(--font-display); font-size: 1.35em; line-height: 1.02; letter-spacing: .04em; text-align: left; text-transform: uppercase; }
+.dm-t b { font-weight: 400; font-size: 1.35em; color: #ffd21f; }
+.dm-t em { font-style: normal; display: block; }
