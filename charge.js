@@ -447,6 +447,7 @@ function chPlay(S, pi, hi, t) {
   const p = S.p[pi], id = p.hand[hi]; if (!id || p.b[t]) return false;
   const d = chCard(id); if (d.cost > p.nrg) return false;
   p.hand.splice(hi, 1); p.nrg -= d.cost; p.played++;
+  if (!S.sim) S.last = { pi, id };
   if (d.hero) chPut(S, pi, id, t);
   else { p.b[t] = { sp: id, uid: ++S.uid }; chFx(S, pi, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null)); }
   return true;
@@ -522,87 +523,91 @@ function chAiPick(S, pi, lvl) {
 const chAiDo = (S, pi, a) => (a.k === 'play' ? chPlay(S, pi, a.hi, a.t) : chMove(S, pi, a.f, a.t));
 
 /* ---------- Écran ---------- */
-const chIco = u => [u.shd ? icon('shield') : '', u.frz > 0 ? icon('snow') : '', u.brn > 0 ? icon('flame') + (u.brn > 1 ? u.brn : '') : '', u.sil ? icon('mask') : '', u.kw.mob && !u.mv ? icon('speed') : '', u.kw.gar ? icon('wall') : '', u.kw.imm ? icon('lock') : '', u.kw.elus ? icon('eye') : ''].join('');
+const chMy = S => !!S && S.turn === 0 && !S.over && !CHU.busy;
+const chMovable = (S, i) => { const u = S.p[0].b[i]; return chMy(S) && chHero(u) && !!u.kw.mob && !u.mv && !(u.frz > 0); };
+const chIco = u => [u.shd ? ['shd', icon('shield')] : 0, u.frz > 0 ? ['frz', icon('snow')] : 0, u.brn > 0 ? ['brn', icon('flame') + (u.brn > 1 ? '<small>' + u.brn + '</small>' : '')] : 0, u.sil ? ['sil', icon('mask')] : 0, u.kw.gar ? ['kw', icon('wall')] : 0, u.kw.imm ? ['kw', icon('lock')] : 0, u.kw.elus ? ['kw', icon('eye')] : 0].filter(Boolean).map(([k, x]) => `<span class="i-${k}">${x}</span>`).join('');
+/* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
+function chCardHTML(id, o) {
+  o = o || {};
+  const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt;
+  let h = cardHTML(id, { lv: 1, fin: 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '' });
+  h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost">${d.cost}</span>`);
+  if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
+  const n = String(txt).replace(/<[^>]+>/g, '').length;
+  h = h.replace(/<span class="c-text[^"]*"><span>[\s\S]*<\/span><\/span>/, `<span class="c-text chtxt${n > 105 ? ' long xl xxl' : n > 78 ? ' long xl' : n > 48 ? ' long' : ''}"><span>${txt || '<i>Pas d’effet.</i>'}</span></span>`);
+  if (d.kw.mob) h = h.replace(/(<\/(div|button)>)\s*$/, `<i class="ch-mobb" title="Mobile : se déplace une fois par manche">${icon('speed')}</i>$1`);
+  return h;
+}
 function chTileHTML(S, s, i, P, hint) {
-  const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1.5 : t.x + 1;
-  let inner = '', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
+  const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
+  let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
   if (chHero(u)) {
-    const c = CARDS[u.id], f = chF(S, s, i, P), r = chRange(S, s, i, P);
-    inner = `<span class="ch-fig">${figure(heroArt(c, 1, s === 0 ? undefined : 0))}</span><b class="ch-f${f > u.f0 ? ' up' : f < u.f0 ? ' dn' : ''}">${f}</b><i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i><i class="ch-st">${chIco(u)}</i>`;
-    cls += ' hero' + (u.frz > 0 ? ' frz' : '');
-    if (s === 0 && CHU.mv === i) cls += ' on';
-  } else if (u && u.sp) { inner = `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; cls += ' spl'; }
-  else if (hint != null) { cls += hint === "+0" ? " pick z" : " pick"; inner = hint === "" ? "" : `<em class="ch-hint">${hint}</em>`; }
-  return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}">${inner}</button>`;
+    const c = CARDS[u.id], f = chF(S, s, i, P), r = chRange(S, s, i, P), dl = f - u.f0, mv = s === 0 && chMovable(S, i);
+    cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv ? ' mob' : '') + (s === 0 && CHU.mv === i ? ' on' : '');
+    inner += `<span class="ch-fig">${figure(heroArt(c, 1, s === 0 ? undefined : 0))}</span><i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
+      <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
+      <i class="ch-st">${chIco(u)}</i>${mv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}`;
+  } else if (u && u.sp) { cls += ' spl'; inner += `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; }
+  else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
+  return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : ''}">${inner}</button>`;
+}
+function chHints(S) {
+  const p = S.p[0], h = {};
+  if (!chMy(S)) return h;
+  const id = CHU.sel >= 0 ? p.hand[CHU.sel] : null, d = id ? chCard(id) : null;
+  chEmpty(S, 0).forEach(i => {
+    if (d && d.cost <= p.nrg) h[i] = d.hero ? '+' + d.f * [0, 1].filter(a => CHD[i][a] <= d.r).length : '';
+    else if (CHU.mv >= 0) { const u = p.b[CHU.mv]; h[i] = '+' + chF(S, 0, CHU.mv) * [0, 1].filter(a => CHD[i][a] <= u.r + u.rb).length; }
+  });
+  return h;
 }
 function chBoardHTML(S, s) {
-  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), mine = s === 0 && S.turn === 0 && !S.over && !CHU.busy;
-  const selId = mine && CHU.sel >= 0 ? p.hand[CHU.sel] : null, d = selId ? chCard(selId) : null;
-  const tiles = CHT.map((t, i) => {
-    let hint = null;
-    if (mine && !p.b[i] && d && d.cost <= p.nrg) hint = d.hero ? '+' + d.f * [0, 1].filter(a => CHD[i][a] <= d.r).length : '';
-    if (mine && !p.b[i] && CHU.mv >= 0) hint = '';
-    return chTileHTML(S, s, i, P, hint);
-  });
+  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), H = s === 0 ? chHints(S) : {};
+  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i]));
   const accs = [0, 1].map(a => `<div class="ch-acc a${a}" data-s="${s}" data-a="${a}" title="Accumulateur : ${p.acc[a]} de charge, +${g[a]} à la fin de la manche"><b>${p.acc[a]}</b><small>+${g[a]}</small></div>`);
   return `<div class="ch-b s${s}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${accs.join('')}</div>`;
 }
-function chInfoHTML(S) {
-  const I = CHU.info;
-  if (!I) {
-    if (S.over) return '<p class="muted">Partie terminée.</p>';
-    if (S.turn !== 0 || CHU.busy) return `<p class="muted">${esc(S.p[1].name)} joue…</p>`;
-    return '<p class="muted">Choisis une carte, puis une case vide. Un héros charge les accumulateurs à sa portée ; un sort agit depuis la case où tu le poses.</p>';
-  }
-  let id, f, r, extra = '';
-  if (I.hand != null) { id = S.p[0].hand[I.hand]; if (!id) return ''; const d = chCard(id); f = d.f; r = d.r; }
-  else {
-    const u = S.p[I.s].b[I.i]; if (!u) return '';
-    if (u.sp) { id = u.sp; } else {
-      id = u.id; const P = chPerm(S); f = chF(S, I.s, I.i, P); r = chRange(S, I.s, I.i, P);
-      extra = [u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', u.tok ? 'Invoqué' : ''].filter(Boolean).join(' · ');
-    }
-  }
-  const c = CARDS[id], d = chCard(id), txt = d.hero && (CHU.info.s != null) ? chText({ hero: 1, fx: S.p[I.s].b[I.i].fx, kw: S.p[I.s].b[I.i].kw }) : d.txt;
-  return `<p><b>${esc(c.name)}</b> <span class="ch-meta">${d.hero ? `${icon('bolt')}${d.cost} · force ${f} · portée ${r}` : `Sort · ${icon('bolt')}${d.cost}`}${I.s === 1 ? ' · adverse' : ''}</span>${extra ? ` <span class="ch-meta st">${extra}</span>` : ''}</p><p class="ch-txt">${txt || '<i>Pas d’effet.</i>'}</p>`;
-}
 function chHandHTML(S) {
-  const p = S.p[0], my = S.turn === 0 && !S.over && !CHU.busy;
-  return p.hand.map((id, hi) => {
-    const c = CARDS[id], d = chCard(id), hero = d.hero;
-    const sart = !hero && typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id);
-    const art = hero ? figure(Object.assign(heroArt(c, 1), { cut: 1 })) : sart ? `<img src="illus/sort-${id}.jpg" alt="" draggable="false">` : icon(c.icon || 'star');
-    return `<button class="ch-c${CHU.sel === hi ? ' sel' : ''}${!my || d.cost > p.nrg ? ' no' : ''}${hero ? '' : ' sp'}" data-act="chcard" data-i="${hi}" style="--tc:${(FACTIONS[c.f] || FACTIONS.neutre).c}">
-      <span class="ch-cart">${art}</span><span class="ch-cost">${d.cost}</span>
-      ${hero ? `<b class="ch-cf">${d.f}</b><i class="ch-cr">${'◆'.repeat(d.r)}</i>` : '<i class="ch-cs">Sort</i>'}
-      <span class="ch-cn">${esc(c.name)}</span></button>`;
-  }).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  const p = S.p[0], my = chMy(S);
+  return p.hand.map((id, hi) => chCardHTML(id, { act: 'chcard', attr: ` data-hi="${hi}"`, cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCard(id).cost > p.nrg ? ' no' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+}
+function chStatus(S) {
+  const foe = S.p[1], who = esc(foe.name);
+  if (S.over) return 'Partie terminée';
+  if (CHU.busy && S.turn === 0) return 'Mode auto : l’IA joue pour toi…';
+  if (CHU.busy || S.turn === 1) return S.last && S.last.pi === 1 ? `${who} pose ${esc(CARDS[S.last.id].name)}` : `${who} réfléchit…`;
+  const last = S.last && S.last.pi === 1 && S.done[1] ? ` · ${who} a posé ${esc(CARDS[S.last.id].name)}` : '';
+  return (S.done[1] ? 'À toi, tu joues en second' : 'À toi de jouer') + last;
 }
 SCR.charge = el => {
   const S = CH;
   if (!S) { el.innerHTML = '<div class="page"><p>Aucune partie en cours.</p><button class="btn primary" data-act="go" data-to="duel">Retour</button></div>'; return; }
-  const me = S.p[0], foe = S.p[1], my = S.turn === 0 && !S.over && !CHU.busy;
-  const status = S.over ? 'Partie terminée' : CHU.busy || S.turn === 1 ? `${esc(foe.name)} joue…` : S.done[1] ? 'À toi : tu joues en second' : 'À toi de jouer';
+  const me = S.p[0], foe = S.p[1], my = chMy(S);
   el.innerHTML = `<div class="chg">
     <div class="ch-top"><button class="btn small" data-act="chquit" aria-label="Quitter">◀</button>
       <span class="ch-round">Manche <b>${S.r}</b>/${CH_ROUNDS}</span>
-      <span class="ch-score"><b class="me">${chScore(S, 0)}</b><small>toi</small> – <small>${esc(foe.name)}</small><b class="foe">${chScore(S, 1)}</b></span>
+      <span class="ch-score"><b class="me">${chScore(S, 0)}</b><small>toi</small><i>–</i><small>${esc(foe.name)}</small><b class="foe">${chScore(S, 1)}</b></span>
+      <button class="btn small autob${META.chAuto ? ' on' : ''}" data-act="chauto" aria-pressed="${META.chAuto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button>
       <button class="btn small" data-act="chrules" aria-label="Règles">?</button></div>
-    <div class="ch-side foe">${typeof facLogo === 'function' ? facLogo(foe.fac, 'ch-logo') : ''}<span>${esc(foe.name)} · ${foe.hand.length} carte${foe.hand.length > 1 ? 's' : ''} en main · ${icon('bolt')}${foe.nrg}</span></div>
-    ${chBoardHTML(S, 1)}
-    <div class="ch-mid"><span>${status}</span></div>
-    ${chBoardHTML(S, 0)}
-    <div class="ch-info">${chInfoHTML(S)}</div>
-    <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-deck muted">${me.deck.length} dans le deck</span>
-      <button class="btn primary" data-act="chend"${my ? '' : ' disabled'}>${S.done[1] ? 'Fin de la manche' : 'Fin du tour'}</button></div>
-    <div class="ch-hand">${chHandHTML(S)}</div>
+    <div class="ch-main">
+      <div class="ch-field">
+        <div class="ch-side">${typeof facLogo === 'function' ? facLogo(foe.fac, 'ch-logo') : ''}<span>${esc(foe.name)} · ${foe.hand.length} carte${foe.hand.length > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</span></div>
+        ${chBoardHTML(S, 1)}
+        <div class="ch-mid"><span>${chStatus(S)}</span></div>
+        ${chBoardHTML(S, 0)}
+      </div>
+      <div class="ch-panel">
+        <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-deck">${me.deck.length} dans le deck<br><small>Glisse une carte sur une case, ou touche-la pour l’agrandir</small></span>
+          <button class="btn primary" data-act="chend"${my ? '' : ' disabled'}>${S.done[1] ? 'Fin de la manche' : 'Fin du tour'}</button></div>
+        <div class="ch-hand">${chHandHTML(S)}</div>
+      </div>
+    </div>
   </div>`;
 };
 /* Petits textes animés sur les cases et les accumulateurs touchés. */
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
-  const l = S.fx.splice(0);
-  l.forEach((f, k) => {
+  S.fx.splice(0).forEach((f, k) => {
     const host = f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${f.s}"][data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b.s${f.s} .ch-t[data-i="${f.j}"]`);
     if (!host) return;
     const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = Math.min(k, 6) * 0.06 + 's';
@@ -610,17 +615,22 @@ function chShowFx() {
   });
 }
 function chRedraw() { if (CUR === 'charge') { draw(); chShowFx(); } }
+
+/* ---------- Déroulé : l'IA, le mode auto, la fin de manche ---------- */
 function chFlow() {
   const S = CH; if (!S || CUR !== 'charge') return;
-  if (S.over) { chRedraw(); setTimeout(chEndGame, 900); return; }
-  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; chRedraw(); setTimeout(() => chAiNext(S), 600); return; }
+  if (S.over) { CHU.busy = 0; chRedraw(); setTimeout(chEndGame, 900); return; }
+  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; chRedraw(); setTimeout(() => chAiNext(S, 1), 600); return; }
+  if (S.turn === 0 && META.chAuto) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; chRedraw(); setTimeout(() => chAiNext(S, 0), 600); return; }
   CHU.busy = 0; chRedraw();
 }
-function chAiNext(S) {
-  if (CH !== S || CUR !== 'charge') return;
-  const a = chAiPick(S, 1, S.p[1].ai);
-  if (a) { chAiDo(S, 1, a); SFX.play('card'); CHU.info = a.k === 'play' && S.p[1].b[a.t] ? { s: 1, i: a.t } : CHU.info; chRedraw(); setTimeout(() => chAiNext(S), 850); return; }
-  const r = S.r; chPass(S, 1); CHU.busy = 0; CHU.info = null;
+/* Un coup de l'IA (pi = 1), ou de l'IA qui joue pour toi en mode auto (pi = 0). */
+function chAiNext(S, pi) {
+  if (CH !== S || CUR !== 'charge' || S.turn !== pi || S.over) return;
+  if (pi === 0 && !META.chAuto) { CHU.busy = 0; chRedraw(); return; }
+  const a = chAiPick(S, pi, pi === 1 ? S.p[1].ai : 2);
+  if (a) { chAiDo(S, pi, a); SFX.play('card'); chRedraw(); setTimeout(() => chAiNext(S, pi), 850); return; }
+  const r = S.r; chPass(S, pi); CHU.busy = 0;
   if (S.r !== r || S.over) chRoundDone(S); else chFlow();
 }
 function chRoundDone(S) {
@@ -639,14 +649,84 @@ function chEndGame() {
 const CH_RULES = `<h2 class="caption">Mode Charge</h2>
   <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases.</p>
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche. <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
-  <p><b>Héros :</b> un coût, une force et une portée (◆). Pose-le sur une case vide. À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
+  <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
+  <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Tour :</b> chacun joue à son tour ; celui qui commence change à chaque manche. Pas d’attaque : on se gêne avec les effets.</p>
+  <p><b>Tour :</b> chacun joue à son tour ; celui qui commence change à chaque manche. Pas d’attaque : on se gêne avec les effets. Le bouton Auto fait jouer l’IA à ta place.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
+  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
   <p><b>États :</b> Gelé : il ne charge pas à la prochaine fin de manche. Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
   <div class="row"><button class="btn primary" data-act="close">Compris</button></div>`;
+
+/* ---------- Agrandir une carte ---------- */
+function chZoom(html, btns, note) {
+  SFX.play('click');
+  openModal(`<div class="czoom chzoom">${html}${note ? `<p class="ch-znote">${note}</p>` : ''}<div class="row center">${btns || ''}<button class="btn alt" data-act="close">Fermer</button></div></div>`, true);
+  const b = MODAL.querySelector('.mbox'); if (b) b.classList.add('zoombox');
+}
+function chZoomHand(hi) {
+  const S = CH, id = S.p[0].hand[hi]; if (!id) return;
+  const ok = chMy(S) && chCard(id).cost <= S.p[0].nrg && chEmpty(S, 0).length;
+  chZoom(chCardHTML(id, { act: 'close' }), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
+}
+function chZoomUnit(s, i) {
+  const S = CH, u = S.p[s].b[i]; if (!u) return;
+  if (u.sp) { chZoom(chCardHTML(u.sp, { act: 'close' }), '', 'Ce sort s’efface à la fin de la manche.'); return; }
+  const P = chPerm(S), f = chF(S, s, i, P), r = chRange(S, s, i, P), txt = chText({ hero: 1, fx: u.fx, kw: u.kw });
+  const st = [s === 1 ? 'Héros adverse' : '', u.tok ? 'Invoqué' : '', f !== u.f0 ? `Force ${f} (carte : ${u.f0}, ${f > u.f0 ? '+' + (f - u.f0) : chMinus(f - u.f0)})` : '', u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', `Atteint ${['aucun accumulateur', 'un accumulateur', 'les deux accumulateurs'][chReach(S, s, i, P).length]}`].filter(Boolean).join(' · ');
+  const mv = s === 0 && chMovable(S, i) && chEmpty(S, 0).length;
+  chZoom(chCardHTML(u.id, { act: 'close', f, r, txt: txt || '<i>Pas d’effet.</i>' }), mv ? `<button class="btn primary" data-act="chmvpick" data-i="${i}">Déplacer</button>` : '', st);
+}
+
+/* ---------- Glisser-déposer : une carte de la main, ou un héros Mobile, vers une case vide ---------- */
+let CHDRAG = null;
+const chNoClick = () => CHU.drop && Date.now() - CHU.drop < 400;
+function chDragOver(x, y) {
+  const el = document.elementFromPoint(x, y), t = el && el.closest('.ch-b.s0 .ch-t');
+  SCREEN.querySelectorAll('.ch-t.over').forEach(e => e.classList.remove('over'));
+  if (t && t.classList.contains('pick')) t.classList.add('over');
+  return t;
+}
+document.addEventListener('pointerdown', e => {
+  if (CUR !== 'charge' || !CH || e.button > 0 || !MODAL.hidden) return;
+  const card = e.target.closest('.ch-hand .card[data-hi]'), tile = e.target.closest('.ch-b.s0 .ch-t.mob');
+  if (card) CHDRAG = { k: 'card', hi: +card.dataset.hi, x: e.clientX, y: e.clientY, el: card };
+  else if (tile) CHDRAG = { k: 'mv', from: +tile.dataset.i, x: e.clientX, y: e.clientY, el: tile };
+});
+document.addEventListener('pointermove', e => {
+  const D = CHDRAG; if (!D) return;
+  if (!D.g) {
+    if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 10) return;
+    const S = CH;
+    if (!chMy(S) || (D.k === 'card' && chCard(S.p[0].hand[D.hi]).cost > S.p[0].nrg)) { CHDRAG = null; if (D.k === 'card' && chMy(S)) toast('Pas assez d’énergie.'); return; }
+    if (D.k === 'card') { CHU.sel = D.hi; CHU.mv = -1; } else { CHU.mv = D.from; CHU.sel = -1; }
+    const r = D.el.getBoundingClientRect();
+    chRedraw();
+    D.g = document.createElement('div'); D.g.className = 'ch-ghost' + (D.k === 'mv' ? ' unit' : '');
+    D.g.innerHTML = D.k === 'card' ? chCardHTML(S.p[0].hand[D.hi]) : `<span class="ch-fig">${figure(heroArt(CARDS[S.p[0].b[D.from].id], 1))}</span>`;
+    D.g.style.setProperty('--cs', Math.min(r.width, 110) / 15.6 + 'px');
+    document.body.appendChild(D.g);
+    SFX.play('click');
+  }
+  D.g.style.left = e.clientX + 'px'; D.g.style.top = e.clientY + 'px';
+  chDragOver(e.clientX, e.clientY);
+  e.preventDefault();
+}, { passive: false });
+function chDragEnd(e, cancel) {
+  const D = CHDRAG; CHDRAG = null; if (!D || !D.g) return;
+  D.g.remove(); CHU.drop = Date.now();
+  const S = CH, t = cancel ? null : chDragOver(e.clientX, e.clientY);
+  const i = t ? +t.dataset.i : -1;
+  if (i >= 0 && chMy(S) && !S.p[0].b[i]) {
+    if (D.k === 'card') { if (chPlay(S, 0, D.hi, i)) SFX.play('card'); }
+    else if (chMove(S, 0, D.from, i)) SFX.play('click');
+  }
+  CHU.sel = -1; CHU.mv = -1; chRedraw();
+}
+document.addEventListener('pointerup', e => chDragEnd(e, false));
+document.addEventListener('pointercancel', e => chDragEnd(e, true));
 
 /* ---------- Actions ---------- */
 ACT.playcharge = () => {
@@ -654,43 +734,38 @@ ACT.playcharge = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   CH = chNew([{ name: 'Toi', fac: f, deck: deckOf(f).slice() }, { name: CHEFS[FACTIONS[of].chef].n, fac: of, ai: DU.lvl, deck }]);
-  CHU = { sel: -1, mv: -1, info: null, busy: 0 };
+  CHU = { sel: -1, mv: -1, busy: 0 };
   go('charge');
   if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); }
+  else chFlow();
 };
 ACT.chrules = () => openModal(CH_RULES);
+ACT.chauto = () => {
+  META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click');
+  if (META.chAuto && CH && CH.turn === 0 && !CH.over && !CHU.busy) chFlow(); else chRedraw();
+};
 ACT.chquit = () => {
   if (!CH || CH.over) { go('duel'); return; }
   openModal(`<h2 class="caption">Quitter la partie ?</h2><p>La partie en cours sera perdue.</p><div class="row"><button class="btn primary" data-act="chquityes">Quitter</button><button class="btn" data-act="close">Continuer</button></div>`, true);
 };
 ACT.chquityes = () => { CH = null; go('duel'); };
-ACT.chcard = el => {
-  const S = CH; if (!S) return;
-  const hi = +el.dataset.i;
-  CHU.mv = -1;
-  if (CHU.sel === hi) { CHU.sel = -1; CHU.info = null; }
-  else { CHU.sel = S.turn === 0 && !S.over && !CHU.busy ? hi : -1; CHU.info = { hand: hi }; SFX.play('click'); }
-  chRedraw();
-};
+ACT.chcard = el => { if (!CH || chNoClick()) return; chZoomHand(+el.dataset.hi); };
+ACT.chpick = el => { closeModal(); CHU.sel = +el.dataset.hi; CHU.mv = -1; chRedraw(); };
+ACT.chmvpick = el => { closeModal(); CHU.mv = +el.dataset.i; CHU.sel = -1; chRedraw(); };
 ACT.chtile = el => {
-  const S = CH; if (!S) return;
-  const s = +el.dataset.s, i = +el.dataset.i, u = S.p[s].b[i], my = S.turn === 0 && !S.over && !CHU.busy;
-  if (my && s === 0 && !u && CHU.sel >= 0) {
-    const d = chCard(S.p[0].hand[CHU.sel]);
-    if (d.cost > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
-    chPlay(S, 0, CHU.sel, i); SFX.play('card'); CHU.sel = -1; CHU.info = S.p[0].b[i] ? { s: 0, i } : null; chRedraw(); return;
+  const S = CH; if (!S || chNoClick()) return;
+  const s = +el.dataset.s, i = +el.dataset.i, u = S.p[s].b[i];
+  if (chMy(S) && s === 0 && !u && CHU.sel >= 0) {
+    if (chCard(S.p[0].hand[CHU.sel]).cost > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
+    chPlay(S, 0, CHU.sel, i); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
   }
-  if (my && s === 0 && !u && CHU.mv >= 0) { chMove(S, 0, CHU.mv, i); SFX.play('click'); CHU.mv = -1; CHU.info = { s: 0, i }; chRedraw(); return; }
-  if (u) {
-    CHU.info = { s, i };
-    if (my && s === 0 && chHero(u) && u.kw.mob && !u.mv && !(u.frz > 0) && CHU.sel < 0) CHU.mv = CHU.mv === i ? -1 : i;
-    chRedraw(); return;
-  }
-  CHU.info = null; CHU.sel = -1; CHU.mv = -1; chRedraw();
+  if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { chMove(S, 0, CHU.mv, i); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
+  if (u) { chZoomUnit(s, i); return; }
+  if (CHU.sel >= 0 || CHU.mv >= 0) { CHU.sel = -1; CHU.mv = -1; chRedraw(); }
 };
 ACT.chend = () => {
-  const S = CH; if (!S || S.turn !== 0 || S.over || CHU.busy) return;
-  CHU.sel = -1; CHU.mv = -1; CHU.info = null; SFX.play('click');
+  const S = CH; if (!chMy(S)) return;
+  CHU.sel = -1; CHU.mv = -1; SFX.play('click');
   const r = S.r; chPass(S, 0);
   if (S.r !== r || S.over) chRoundDone(S); else chFlow();
 };
