@@ -763,26 +763,28 @@ function sheetHTML(id) {
   const c = CARDS[id], n = owned(id);
   if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.</p><p class="muted">${n ? `Elle est dans ta collection. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Éclats.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
   const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
-  const t1 = h ? trainCost(id, 1) : null, t5 = h ? trainCost(id, 5) : null, T = TYPES[c.ty], hs = heroSh(id), purse = META.sh + hs;
-  return `${mhead(esc(c.name))}
-    <div class="sheet"><div class="sh-hero rar-${c.rar}" style="--sc:${T.c}"><span class="sh-cost" title="Coût en Énergie">${c.cost}</span>${figure(Object.assign(heroArt(c, lv), { cut: 1 }))}</div>
-    <div class="sh-info">
-      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span><span class="tchip" style="--tc:${FACTIONS[c.f].c}" title="Faction">${typeof facLogo === "function" ? facLogo(c.f) : ""}${FACTIONS[c.f].n}</span></div>
-      ${heroStatGrid(c, lv, h)}
-      ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
-      <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
-      ${h ? `<p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>
-      <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
-      <p class="muted">${c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>
-      ${lv < MAX_LV ? `<div class="row"><button class="btn small" data-act="train" data-id="${id}" data-n="1"${purse >= t1.cost ? '' : ' disabled'}>+1 niveau · ${t1.cost} Éclats</button>${t5.to > lv + 1 ? `<button class="btn small" data-act="train" data-id="${id}" data-n="5"${purse >= t5.cost ? '' : ' disabled'}>+${t5.to - lv} niveaux · ${t5.cost}</button>` : ''}<span class="muted">${hs ? `Éclats du héros : <b>${hs}</b> (dépensés en premier) · ` : 'Tu as '}${META.sh} Éclats.</span></div>
-      <p class="muted">Ce héros tiré en double dans un booster donne ${RAR[c.rar].dup * HS_MUL} éclats du héros.</p>` : ''}` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
-    </div></div>
-    ${h && typeof gearHTML === 'function' ? gearHTML(id) : ''}
-    ${c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
+  const T = TYPES[c.ty], hs = heroSh(id), purse = META.sh + hs, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
+  // Attaques et pouvoir : sous le héros, dans la colonne de gauche.
+  const moves = c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
     <div class="mlist">${ls.map((m, i) => {
       const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);
       return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
-    }).join('')}</div>`}
+    }).join('')}</div>`;
+  // Bouton Éclats : un appui dépense tout ce qui est possible (éclats du héros d'abord), plusieurs niveaux d'un coup si besoin.
+  const shBtn = tmax ? `<button class="shbtn" data-act="train" data-id="${id}"${purse >= TRAIN_MUL ? '' : ' disabled'} title="Entraîner avec tes Éclats${hs ? ` (dont ${hs} éclats du héros, dépensés en premier)` : ''}" aria-label="Entraîner avec tes Éclats : ${purse} disponibles">${icon('star')}<b>${purse > 9999 ? Math.floor(purse / 1000) + 'k' : purse}</b></button>` : '';
+  return `${mhead(esc(c.name))}
+    <div class="sheet"><div class="sh-left"><div class="sh-hero rar-${c.rar}" style="--sc:${T.c}"><span class="sh-cost" title="Coût en Énergie">${c.cost}</span>${figure(Object.assign(heroArt(c, lv), { cut: 1 }))}</div>
+    <div class="sh-moves">${moves}</div></div>
+    <div class="sh-info">
+      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span>${typeof facLogo === 'function' ? `<span class="sh-fac" title="${esc(FACTIONS[c.f].n)}" aria-label="Faction : ${esc(FACTIONS[c.f].n)}">${facLogo(c.f)}</span>` : ''}</div>
+      ${heroStatGrid(c, lv, h)}
+      ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
+      <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
+      ${h ? `<div class="lvrow"><p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>${shBtn}</div>
+      <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
+      <p class="muted">${c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
+    </div></div>
+    ${h && typeof gearHTML === 'function' ? gearHTML(id) : ''}
     <h3 class="sub">Aperçu des niveaux <small>${c.pwn ? 'stats et paliers du pouvoir' : 'stats et attaques gagnées'}</small></h3>
     <div class="lvtab"><table><tr><th>Niv.</th><th>PV</th>${c.role !== 'S' ? '<th>ATQ</th>' : ''}<th title="Défense physique">DÉF</th><th title="Défense spéciale">DSP</th><th>${c.pwn ? 'Pouvoir' : 'Nouvelle attaque'}</th></tr>${[1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(L => {
       const s = heroStats(c, L), nm = c.pwn ? [] : L === 1 ? ls.slice(0, 2) : ls[L / 5 + 1] ? [ls[L / 5 + 1]] : [];
@@ -896,13 +898,18 @@ Object.assign(ACT, {
   sheet: el => openModal(sheetHTML(el.dataset.id)),
   skin: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || !SKINS_ALT[k] || hlv(id) < SKINS_ALT[k].lv) return; META.skin[id] = k; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   train: el => {
-    const id = el.dataset.id, t = trainCost(id, +el.dataset.n), h = META.hl[id], own = Math.min(heroSh(id), t.cost);
-    if (META.sh + own < t.cost) return;
+    // Un appui dépense le plus d'Éclats possible : jusqu'au niveau max, en multiples de TRAIN_MUL (1 point d'XP).
+    const id = el.dataset.id, h = META.hl[id];
+    if (!h || h.lv >= MAX_LV) return;
+    const purse = META.sh + heroSh(id), cost = Math.min(trainCost(id, MAX_LV).cost, Math.floor(purse / TRAIN_MUL) * TRAIN_MUL);
+    if (cost <= 0) return;
+    const own = Math.min(heroSh(id), cost), from = h.lv;
     // Les éclats du héros partent en premier, les Éclats ordinaires complètent.
     h.hs = heroSh(id) - own; if (!h.hs) delete h.hs;
-    META.sh -= t.cost - own;
-    const up = addXp(id, t.cost / TRAIN_MUL);   // le prix est en Éclats (TRAIN_MUL par point d'XP) : on gagne juste les niveaux annoncés
+    META.sh -= cost - own;
+    const up = addXp(id, cost / TRAIN_MUL);
     save(); SFX.play('buff'); draw(); openModal(sheetHTML(id));
+    toast(up && up.to > from ? `${CARDS[id].name} : niveau ${up.to} (+${up.to - from}) · ${cost} Éclats` : `${CARDS[id].name} : +${cost / TRAIN_MUL} XP · ${cost} Éclats`);
     if (up && up.learned.length) toast(`${CARDS[id].name} apprend ${up.learned.map(m => MOVES[m].n).join(', ')} !`);
     if (up && up.pw) toast(`${CARDS[id].pwn} s’améliore : ${CARDS[id].pwu[up.pw - 1]} !`);
   },
