@@ -5,7 +5,8 @@
    Quand les deux sont prêts (ou que le temps est écoulé), tout se résout :
    1. les héros posés arrivent, du plus rapide au plus lent ;
    2. Surcharge, pouvoir du chef et objets agissent, un camp après l'autre ;
-   3. les héros agissent (déplacement, attaque) dans l'ordre de leur Vitesse, la plus haute d'abord.
+   3. les héros qui le peuvent se déplacent (Célérité, Bond, Télékinésie), du plus rapide au plus lent : un héros qui change de case esquive ;
+   4. les héros attaquent dans l'ordre de leur Vitesse, la plus haute d'abord.
    Une action dont l'auteur ou la cible a disparu entre-temps est perdue, et son Énergie aussi. */
 
 /* Vitesse de chaque héros, de 1 (très lent) à 10 (très rapide). Survolté : +2. Gelé : −2. En combat, avec l'équipement, de 1 à 12 (spdOf).
@@ -290,11 +291,22 @@ function* simSteps(plans) {
     simExec(x, map);
     yield x;
   }
-  // Les héros agissent par Vitesse décroissante, recalculée à chaque fois (un Gel ou un Survolté peut changer l'ordre).
-  const left = [...grp.values()];
+  const unit = g => { const u = find(map[g[0].i][g[0].u] || g[0].u); return u && alive(u) && !u.isChef && u.own === g[0].i ? u : null; };
+  const v = g => { const u = unit(g); return u ? spdOf(u) : 0; };
+  const isMv = x => x.k === 'walk' || x.k === 'tk';
+  const mov = [], left = [];
+  for (const g of grp.values()) { const a = g.filter(isMv), b = g.filter(x => !isMv(x)); if (a.length) mov.push(a); if (b.length) left.push(b); }
+  // Les déplacements (Célérité, Bond, Télékinésie) passent tous avant les attaques, du plus rapide au plus lent :
+  // un héros qui change de case esquive le coup prévu sur lui (l'attaquant vise alors qui s'est interposé, ou perd son action).
+  while (mov.length && !B.over) {
+    mov.sort((a, b) => v(b) - v(a) || rnd(a[0].i + a[0].u) - rnd(b[0].i + b[0].u));
+    const g = mov.shift(), u = unit(g);
+    for (const x of g) { if (B.over) break; simExec(x, map); }
+    if (u && !grp.get(g[0].i + ':' + g[0].u).some(x => !isMv(x))) u.acted = 1;
+    yield g;
+  }
+  // Puis les héros attaquent par Vitesse décroissante, recalculée à chaque fois (un Gel ou un Survolté peut changer l'ordre).
   while (left.length && !B.over) {
-    const unit = g => { const u = find(map[g[0].i][g[0].u] || g[0].u); return u && alive(u) && !u.isChef && u.own === g[0].i ? u : null; };
-    const v = g => { const u = unit(g); return u ? spdOf(u) : 0; };
     left.sort((a, b) => v(b) - v(a) || rnd(a[0].i + a[0].u) - rnd(b[0].i + b[0].u));
     const g = left.shift(), u = unit(g);
     if (u) ev('txt', u.uid, 'Vitesse ' + spdOf(u), 'buff');
@@ -408,7 +420,7 @@ function simTip() {
   if (META.tips.sim || META.auto || document.querySelector('.tipbox')) return;
   const el = document.createElement('div');
   el.className = 'tipbox'; el.setAttribute('role', 'status');
-  el.innerHTML = `<b>Mode Simultané</b>Avant la fin du chrono, place tes cartes : tes héros sur leur case, tes objets sur leur cible. Touche « Prêt » quand tu as fini. Tes héros attaquent ensuite tout seuls, comme le ferait un bon stratège : ils achèvent les blessés, visent les faiblesses, soignent qui en a besoin. Ton chef lance son pouvoir et ta Surcharge part quand ils valent le coup. Tout se joue en même temps que l’adversaire : les héros arrivent, puis objets et pouvoirs, puis les héros attaquent du plus rapide au plus lent (${icon('speed')} sur chaque héros).<br><button class="btn small" type="button">Compris</button>`;
+  el.innerHTML = `<b>Mode Simultané</b>Avant la fin du chrono, place tes cartes : tes héros sur leur case, tes objets sur leur cible. Touche « Prêt » quand tu as fini. Tes héros attaquent ensuite tout seuls, comme le ferait un bon stratège : ils achèvent les blessés, visent les faiblesses, soignent qui en a besoin. Ton chef lance son pouvoir et ta Surcharge part quand ils valent le coup. Tout se joue en même temps que l’adversaire : les héros arrivent, puis objets et pouvoirs, puis les déplacements (un héros qui change de case esquive), puis les héros attaquent du plus rapide au plus lent (${icon('speed')} sur chaque héros).<br><button class="btn small" type="button">Compris</button>`;
   el.querySelector('button').onclick = () => { META.tips.sim = 1; save(); el.remove(); };
   document.body.appendChild(el);
 }

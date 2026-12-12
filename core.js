@@ -83,10 +83,10 @@ function find(uid) {
 }
 const alive = u => u.hp > 0 && !u.gone;
 
-/* ---------- Grille tactique (essai), 6 héros par camp. Rangée 0 = première ligne, face à l'ennemi.
+/* ---------- Grille tactique (essai), 4 héros par camp (plus 3 Drones). Rangée 0 = première ligne, face à l'ennemi.
    B.grid 1 : carré 3 rangées × 5 colonnes. B.grid 2 : damier hexagonal 4/3/4 (la rangée du milieu est décalée d'une demi-case).
    Géométrie commune : dc = colonne « doublée » (2x, +1 sur la rangée décalée) ; même couloir si les dc diffèrent de 1 au plus (hexagones). ---------- */
-const GH = 3, GRID_MAX = 6;
+const GH = 3, GRID_MAX = 4, DRONE_MAX = 3;   // grille : 4 héros par camp, plus 3 Drones au plus (ils ne comptent pas dans les 4)
 const hexG = () => !!B && B.grid === 2;
 const gW = () => (hexG() ? 4 : 5);
 const shifted = y => hexG() && y === 1;   // rangée décalée des hexagones
@@ -98,6 +98,10 @@ const gdist = (a, b) => { const dy = Math.abs(a.y - b.y), dx = ldiff(a, b); retu
 const sameCol = (a, b) => ldiff(a, b) <= (hexG() ? 1 : 0);
 const nearCol = (a, b) => ldiff(a, b) <= 2;
 const bmax = () => (B && B.grid ? GRID_MAX : BOARD_MAX);
+const isDrone = u => u.id === 'drone';
+const heroCnt = i => B.p[i].board.filter(u => alive(u) && !(B.grid && isDrone(u))).length;
+/* Place pour un nouveau venu (héros posé, invoqué ou volé) : une case libre, et de la place dans les 4 héros, ou dans les 3 Drones. */
+const canSum = (i, id) => (B.grid ? freeCells(i).length > 0 && (id === 'drone' ? B.p[i].board.filter(u => alive(u) && isDrone(u)).length < DRONE_MAX : heroCnt(i) < bmax()) : B.p[i].board.filter(alive).length < bmax());
 const cellFree = (i, x, y) => cellOk(x, y) && !B.p[i].board.some(u => alive(u) && u.x === x && u.y === y) && !(B.p[i].hos && alive(B.p[i].hos) && B.p[i].hos.x === x && B.p[i].hos.y === y);
 function allCells() { const a = []; for (let y = 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) a.push({ x, y }); return a; }
 function freeCells(i) { return allCells().filter(c => cellFree(i, c.x, c.y)); }
@@ -158,6 +162,7 @@ function tkWhyNot(i, u) {
   if (B.over) return 'Le combat est terminé';
   if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
   if (u.tk) return 'Télékinésie déjà utilisée ce tour';
+  if (B.plan && u.att) return 'Les déplacements se font avant les attaques';
   if (u.stun || u.frz) return u.stun ? 'Sonné : pas de Télékinésie' : 'Gelé : pas de Télékinésie';
   if (u.mute) return 'Talent effacé';
   if (B.p[i].energy < TK_COST) return 'Il faut ' + TK_COST + ' Énergie';
@@ -180,6 +185,7 @@ function walkWhyNot(i, u) {
   if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
   if (!mobile(u)) return 'Seuls les héros avec Célérité et les Néon (Bond) se déplacent';
   if (u.walked) return 'Déjà déplacé ce tour';
+  if (B.plan && u.att) return 'Les déplacements se font avant les attaques';   // Simultané : à la résolution, tous les déplacements passent avant les attaques
   if (u.stun || u.frz) return u.stun ? 'Sonné : il ne bouge pas' : 'Gelé : il ne bouge pas';
   if (!walkCells(u).length) return 'Aucune case libre à côté';
   return '';
@@ -349,7 +355,7 @@ const G = {
   emax(i, n) { const s = B.p[i]; s.emax = Math.min(E_HARD, s.emax + n); ev('txt', 'c' + i, 'Énergie max +' + n, 'buff'); },
   sum(i, id) {
     const s = B.p[i];
-    if (s.board.filter(alive).length >= bmax() || (B.grid && !freeCells(i).length)) return null;
+    if (!canSum(i, id)) return null;
     const u = mkUnit(id, loOf(i, id), i);
     s.board.push(u); gPlace(i, u); ev('sum', u.uid);
     return u;
@@ -373,7 +379,7 @@ const G = {
   },
   steal(t, i) {
     if (!unitOk(t) || t.own === i) return;
-    if (B.p[i].board.filter(alive).length >= bmax() || (B.grid && !freeCells(i).length)) { G.kill(t); return; }
+    if (!canSum(i, t.id)) { G.kill(t); return; }
     B.p[t.own].board = B.p[t.own].board.filter(u => u !== t);
     t.own = i; t.att = 0; t.sick = t.c ? 0 : 1;
     B.p[i].board.push(t); gPlace(i, t); ev('txt', t.uid, 'Sous contrôle !', 'buff');
@@ -439,7 +445,7 @@ function whyNot(i, hi) {
   if (B.over) return 'Le combat est terminé';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (c.cost > s.energy) return 'Pas assez d’Énergie';
-  if (c.type === 'hero' && s.board.length >= bmax()) return 'Terrain plein : ' + bmax() + ' héros maximum';
+  if (c.type === 'hero' && heroCnt(i) >= bmax()) return 'Terrain plein : ' + bmax() + ' héros maximum' + (B.grid ? ' (sans compter les Drones)' : '');
   if (c.type === 'hero' && B.grid && !freeCells(i).length) return 'Aucune case libre';
   if (c.type === 'obj' && c.target && !cardTargets(i, id).length) return 'Aucune cible valable';
   return '';
@@ -509,9 +515,14 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
    Élan : un cogneur qui s'est déplacé ce tour frappe plus fort. Perchoir : un tireur au dernier rang tire plus fort.
    Formation serrée : un héros entouré d'au moins deux alliés encaisse moins (mais les zones et les chaînes l'adorent).
    Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
-const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
+const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, drone: 0.6, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
 /* Réglages propres aux hexagones (plateau plus serré) : ils remplacent ceux de GT, et atk/def multiplient les dégâts infligés / reçus par faction. */
-const HX = { rempart: 0.8, pack: 0.015, halo: 18, atk: { brasier: 1.1, celeste: 1.1, meute: 0.96 }, def: {} };   // équilibré sur 16 000 parties IA (neon ramené à 1 en v125, après l'arrivée des défenses)
+/* atk / def : un nombre, ou [niveau 6, niveau 22] (interpolé entre les deux) : certaines factions mûrissent plus vite que d'autres.
+   v151 : 4 héros par camp, déplacements avant les attaques ; réglé sur ~12 000 parties IA (niveaux 6, 14 et 22). */
+const HX = { rempart: 0.8, pack: 0.015, halo: 18,
+  atk: { foudre: [0.78, 0.8], neon: [0.9, 0.72], psy: [1.32, 1.02], brasier: [1.18, 1.3], celeste: [1.15, 1.32], meute: [0.89, 1.13], acier: [1, 1.12], givre: [1.18, 1.06] },
+  def: { givre: 0.9, acier: 0.95, foudre: 1.1, celeste: 0.92 } };
+const hxv = (v, lv) => (v == null ? 1 : Array.isArray(v) ? v[0] + (v[1] - v[0]) * clamp(((lv || 1) - 6) / 16, 0, 1) : v);
 const gv = k => (hexG() && HX[k] != null ? HX[k] : GT[k]);
 const adj = (a, b) => gdist(a, b) === 1;
 const mates = u => B.p[u.own].board.filter(o => o !== u && alive(o) && adj(o, u));
@@ -520,12 +531,13 @@ const flank = (u, m, t) => !!B.grid && m.k === 'm' && !!t && !t.isChef && !sameC
 function gridMul(u, m, t) {
   if (!B || !B.grid || !u || u.isChef) return 1;
   let k = GT.dmg;   // grille : combats plus nerveux
+  if (isDrone(u)) k *= GT.drone;   // les Drones, hors des 4 héros, frappent moins fort
   if (B.fc && t && !t.isChef) k *= fallK(gdist(t, B.fc));
   if (flank(u, m, t)) k *= GT.flank;
   if (m.k === 'm' && u.walked && CARDS[u.id].role === 'C') k *= GT.elan;
   if (u.walked && facOf(u) === 'neon') k *= GT.eclat;   // Éclat : un héros Néon qui vient de bondir frappe plus fort
   if (m.k === 'd' && CARDS[u.id].role === 'T' && u.y === GH - 1) k *= GT.perch;
-  if (hexG()) k *= (HX.atk[facOf(u)] || 1) * (t && !t.isChef ? HX.def[facOf(t)] || 1 : 1);
+  if (hexG()) k *= hxv(HX.atk[facOf(u)], u.lv) * (t && !t.isChef ? hxv(HX.def[facOf(t)], t.lv) : 1);
   if (facOf(u) === 'meute') k *= 1 + gv('pack') * Math.min(3, mates(u).filter(o => facOf(o) === 'meute').length);
   if (t && t.isChef) { if (m.k === 'm' && G.foes(u.own).length) k *= GT.breach; }
   else if (t && mates(t).length >= 2) k *= GT.tight;
@@ -621,7 +633,7 @@ function moveWhyNot(i, u, m) {
   if (B.grid && m.k === 'm' && !isCharge(m) && !leaps(u, m) && !gExposed(u)) return 'Un allié lui barre la route : la mêlée se fait depuis l’avant';
   if (m.ok && !m.ok(G, u)) return m.no || 'Pas encore prêt';
   if (m.aoe === 1 && !G.foes(i).length) return 'Aucun héros adverse';
-  if (m.ai === 'sum' && G.allies(i).length >= bmax()) return 'Terrain plein';
+  if (m.ai === 'sum' && !canSum(i, 'drone')) return B.grid && freeCells(i).length ? 'Déjà ' + DRONE_MAX + ' Drones' : 'Terrain plein';
   if (needsTarget(m) && !moveTargets(i, u, m).length) return B.grid && m.k === 'm' ? 'Trop loin : la mêlée ne touche que le héros au contact' : B.grid && isThrow(m) ? 'Trop loin : un jet porte à 2 cases' : 'Aucune cible valable';
   return '';
 }
@@ -707,7 +719,7 @@ const SURGES = {
   psy: { n: 'Cauchemar Collectif', icon: 'eye', ok: (G, i) => G.foes(i).length > 0, text: k => `Tous les héros adverses subissent ${k(14)} Tourment. Le plus dangereux est aussi Sonné.`,
     use: (G, i, k) => { const f = G.foes(i), s = strongest(f); f.forEach(t => G.tor(t, k(14))); if (s) G.stun(s); }, v: (G, i) => G.foes(i).length * 5 },
   neon: { n: 'Black-out', icon: 'hex', text: k => `Retire Armure et Champ de force de tous les héros adverses et leur inflige ${k(13)} dégâts Néon. Invoque ensuite un Drone.`,
-    use: (G, i, k) => { G.foes(i).forEach(t => { G.strip(t); G.hurt(t, k(13), 'neon'); }); G.sum(i, 'drone'); }, v: (G, i) => G.foes(i).reduce((n, t) => n + 3 + (t.ar || t.s ? 4 : 0), 0) + (G.allies(i).length < bmax() ? 4 : 0) },
+    use: (G, i, k) => { G.foes(i).forEach(t => { G.strip(t); G.hurt(t, k(13), 'neon'); }); G.sum(i, 'drone'); }, v: (G, i) => G.foes(i).reduce((n, t) => n + 3 + (t.ar || t.s ? 4 : 0), 0) + (canSum(i, 'drone') ? 4 : 0) },
   brasier: { n: 'Embrasement', icon: 'flame', ok: (G, i) => G.foes(i).length > 0, text: k => `Inflige ${k(14)} dégâts Brasier à tous les héros adverses et leur applique ${k(8)} Brûlure.`,
     use: (G, i, k) => G.foes(i).forEach(t => { G.hurt(t, k(14), 'brasier'); G.brn(t, k(8)); }), v: (G, i) => G.foes(i).length * 6 },
   givre: { n: 'Âge de Glace', icon: 'snow', ok: (G, i) => G.foes(i).length > 0, text: k => `Gèle tous les héros adverses (2 tours) et leur inflige ${k(7)} dégâts Givre. Vos héros gagnent ${k(6)} Armure.`,
@@ -1042,7 +1054,7 @@ function unpack(o, keep) {
   const nb = { mode: keep.mode, me: keep.me, info: keep.info, st: keep.st, grid: o.g === 1 ? 1 : 2, turn: int(o.t, 0, 1), round: int(o.r, 1, 999), first: int(o.f, 0, 1), n: int(o.n, 0, 1e6), over: o.o ? 1 : 0, winner: int(o.w, -1, 1) };
   nb.p = o.p.map((s, i) => {
     const k = keep.p[i];
-    if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > GRID_MAX) throw new Error('camp');
+    if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > GRID_MAX + DRONE_MAX) throw new Error('camp');
     return {
       name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2), sg: int(s.e[4] || 0, 0, SURGE_MAX), sf: k.sf || 'neutre',
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0, def: (k.chef && k.chef.def) || chefDef(k.lv, k.chefId), dsp: (k.chef && k.chef.dsp) || chefDef(k.lv, k.chefId) },

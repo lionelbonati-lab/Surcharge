@@ -40,7 +40,7 @@ hero('chamane', 'Chamane des Bois', 'meute', 'R', 3, 36, 5, 9, 'S', 'psy', { c: 
 hero('tigredents', 'Tigre à Dents de Sabre', 'meute', 'E', 5, 60, 15, 6, 'C', 'givre', { k: 'beast', c: '#ff8a3d', c2: '#16131f', eye: '#6df09a' }, '', { kw: 'd' });
 hero('fenrir', 'Fenrir', 'meute', 'L', 7, 92, 17, 8, 'C', 'foudre', { k: 'beast', c: '#e9f7ff', c2: '#5ad1ff', eye: '#ff4fd8' }, k => `${PASSIF}vos héros ont +${k(4)} ATQ ; les héros adverses −${k(2)} ATQ.`, { aura: { atq: 4, fatq: -2 } });
 obj('pistage', 'Pistage', 'meute', 'C', 2, 'target', k => `Un héros allié gagne +${k(3)} ATQ et Célérité.`, (G, k, t) => { G.stat(t, k(3)); G.kw(t, 'c'); }, { target: 'allyUnit', ai: 'up' });
-obj('appelmeute', 'Appel de la Meute', 'meute', 'R', 3, 'wave', () => 'Invoque deux Louveteaux.', (G, k, t, i) => { G.sum(i, 'louveteau'); G.sum(i, 'louveteau'); }, { ex: 1, aiok: (G, i) => G.allies(i).length <= 2 });
+obj('appelmeute', 'Appel de la Meute', 'meute', 'R', 3, 'wave', () => 'Invoque deux Louveteaux.', (G, k, t, i) => { G.sum(i, 'louveteau'); G.sum(i, 'louveteau'); }, { ex: 1, aiok: (G, i) => heroCnt(i) <= 2 });
 /* L'Ordre de l’Aube */
 hero('novice', 'Novice de l’Aube', 'celeste', 'C', 1, 26, 5, 7, 'S', 'foudre', { c: '#ffffff', hair: '#ffd21f', skin: '#f6d7bd', emblem: 'plus', ec: '#7fd6ff', grin: 1 }, k => `Entrée : soigne ${k(8)} PV à votre chef.`, { enter: (G, u) => G.heal(G.chef(u.own), G.sc(u, 8)) });
 hero('gardienlum', 'Gardien de Lumière', 'celeste', 'C', 2, 40, 7, 5, 'G', 'psy', { w: 50, c: '#ffe9a8', full: 1, hc: '#ffffff', visor: 1, eye: '#ffd21f', emblem: 'shield', ec: '#ffb300', mouth: 0 }, k => `Entrée : gagne ${k(6)} Armure.`, { kw: 'g', enter: (G, u) => G.ar(u, G.sc(u, 6)) });

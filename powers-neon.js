@@ -5,7 +5,7 @@
 /* Aides locales, dans un bloc pour ne pas croiser les noms des autres fichiers. */
 const nbOf = x => (x && !x.isChef ? B.p[x.own].board.filter(o => o !== x && alive(o) && adj(o, x)) : []);   // voisins d’un héros, même s’il vient de tomber
 const hurtest = (i, n) => G.allies(i).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, n);   // vos héros les plus blessés
-const room = i => G.allies(i).length < 5;   // les invocations automatiques laissent toujours une case libre
+const room = i => canSum(i, 'drone') && freeCells(i).length > 1;   // les invocations automatiques laissent toujours une case libre
 const drones = i => G.allies(i).filter(x => x.id === 'drone');
 const bad = x => x.stun || NEG.some(s => x[s]);
 

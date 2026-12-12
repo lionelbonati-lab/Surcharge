@@ -178,7 +178,7 @@ const POWERS = {
   decharge: { n: 'Décharge', icon: 'bolt', target: 'foe', ai: 'dmg', an: l => 3 + 3 * l, text: (l, k) => `Inflige ${k(3 + 3 * l)} dégâts Foudre à une cible ennemie.`, use: (G, i, t, l, k) => G.hurt(t, k(3 + 3 * l), 'foudre') },
   renfort: { n: 'Renfort', icon: 'wall', target: 'allyUnit', ai: 'ar', text: (l, k) => `Un héros allié gagne ${k(6 + 4 * l)} Armure.`, use: (G, i, t, l, k) => G.ar(t, k(6 + 4 * l)) },
   suggestion: { n: 'Suggestion', icon: 'eye', target: 'foeUnit', ai: 'tor', text: (l, k) => `Applique ${k(2 + 5 * l)} Tourment à un héros adverse.`, use: (G, i, t, l, k) => G.tor(t, k(2 + 5 * l)) },
-  drones: { n: 'Appel aux drones', icon: 'hex', ok: (G, i) => G.allies(i).length < 4, text: (l, k) => `Invoque un Drone${l > 1 ? ` avec ${k(6 * l - 6)} Armure` : ''}.`, use: (G, i, t, l, k) => { const d = G.sum(i, 'drone'); if (d && l > 1) G.ar(d, k(6 * l - 6)); } },
+  drones: { n: 'Appel aux drones', icon: 'hex', ok: (G, i) => canSum(i, 'drone'), text: (l, k) => `Invoque un Drone${l > 1 ? ` avec ${k(6 * l - 6)} Armure` : ''}.`, use: (G, i, t, l, k) => { const d = G.sum(i, 'drone'); if (d && l > 1) G.ar(d, k(6 * l - 6)); } },
   rustine: { n: 'Rustine', icon: 'wall', text: (l, k) => `Gagne ${k(3 + 3 * l)} Armure.`, use: (G, i, t, l, k) => G.ar(G.chef(i), k(3 + 3 * l)) },
   neant: { n: 'Néant', icon: 'skull', ok: (G, i) => G.foes(i).length > 0, text: (l, k) => `Inflige ${k(2 + 3 * l)} dégâts à tous les héros adverses.`, use: (G, i, t, l, k) => G.foes(i).forEach(u => G.hurt(u, k(2 + 3 * l), 'neutre')) },
 };
@@ -261,7 +261,7 @@ hero('mecha', 'Mécha-Vigile', 'neon', 'R', 5, 62, 12, 8, 'G', 'acier', { k: 'me
 hero('sniper', 'Tireur d’Élite', 'neon', 'R', 4, 36, 6, 14, 'T', 'psy', { c: '#4b4f5c', full: 1, hc: '#17171c', cyclops: 1, eye: '#ff5a4f', mouth: 0 }, k => `Entrée : inflige ${k(12)} dégâts Néon à une cible ennemie.`, { target: 'foe', ai: 'dmg', an: 12, enter: (G, u, t) => G.hurt(t, G.sc(u, 12), 'neon') });
 hero('fossoyeur', 'Le Fossoyeur', 'neon', 'E', 4, 50, 11, 8, 'C', 'psy', { w: 46, c: '#3d3a4a', hat: '#1d1d1d', skin: '#c3cfc7', eye: '#9cff6e' }, k => `Quand un autre de vos héros est mis K.O. : +2 ATQ et soigne ${k(8)} PV.`, { mate: (G, u) => { G.stat(u, 2); G.heal(u, G.sc(u, 8)); } });
 hero('baronr', 'Baron Rouille', 'neon', 'L', 6, 74, 14, 9, 'C', 'acier', { w: 54, c: '#8a4b1c', hat: '#5a2d0c', skin: '#c58b5a', eye: '#ffd21f', emblem: 'hex', ec: '#d9a05b', grin: 1 }, 'Entrée : vos autres héros deviennent Survoltés (2 tours), puis invoque un Drone.', { enter: (G, u) => { others(G, u).forEach(m => G.up(m, 2)); G.sum(u.own, 'drone'); } });
-obj('essaim', 'Essaim', 'neon', 'C', 2, 'hex', () => 'Invoque 2 Drones.', (G, k, t, i) => { G.sum(i, 'drone'); G.sum(i, 'drone'); }, { aiok: (G, i) => G.allies(i).length <= 2 });
+obj('essaim', 'Essaim', 'neon', 'C', 2, 'hex', () => 'Invoque 2 Drones.', (G, k, t, i) => { G.sum(i, 'drone'); G.sum(i, 'drone'); }, { aiok: (G, i) => canSum(i, 'drone') });
 obj('potdevin', 'Pot-de-vin', 'neon', 'R', 0, 'coin', () => 'Gagnez 2 Énergie ce tour.', (G, k, t, i) => G.energy(i, 2));
 
 // Mercenaires et gadgets (toutes factions)
