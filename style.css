@@ -1228,9 +1228,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 @keyframes finrot { to { --sha: 360deg; } }
 .card.fin2, .card.fin3 { border-color: transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, conic-gradient(from var(--sha), #ff4fd8, #ffd21f, #6ef3ff, #7dff6e, #a76cff, #ff4fd8) border-box; animation: finrot 4s linear infinite; }
 .card.fin2 .c-art .holo, .card.fin3 .c-art .holo { opacity: .9; animation-duration: 2.2s; }
-.c-fin { position: absolute; left: .3em; bottom: 1.6em; z-index: 3; padding: .05em .45em; font-size: .85em; font-weight: 700; letter-spacing: .05em; color: #fff; background: linear-gradient(90deg, #2bc3ff, #a76cff); border: .1em solid var(--ink); border-radius: .5em; white-space: nowrap; }
-.card.fin2 .c-fin, .card.fin3 .c-fin { background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); }
-.card.fin3 .c-fin { background: linear-gradient(90deg, #ffd21f, #ff4fd8, #2bc3ff); color: var(--ink); }
 .finfx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .finfx b { position: absolute; width: .9em; height: .9em; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 .2em #ff4fd8); animation: twinkle 1.8s ease-in-out infinite; opacity: 0; }
 .finfx b:nth-child(1) { left: 10%; top: 24%; }
@@ -1267,7 +1264,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .c-art .fig2 { height: 17.5em; margin-top: -.6em; }
 .card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: calc(6.8em / 1.5); margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
 .card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
-.c-fin { bottom: 4.05em; }
 .card .c-text, .card.hero .c-text, .card .c-text.long { flex: none; height: 5.4em; margin: 0 .65em .8em; padding: .25em .5em; display: flex; flex-direction: column; justify-content: center; align-items: stretch;
   text-align: left; font-size: 1em !important; line-height: 1; background: #fff; border: .16em solid var(--ink); border-radius: .4em; overflow: hidden; }
 .card.obj .c-text { text-align: center; }
@@ -1291,7 +1287,7 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* Héros agrandi dans sa case, légèrement rogné sur les 4 côtés. */
 .c-art .fig.figimg, .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 118%; height: auto; top: -1.2em; margin: 0; object-fit: initial; }
 .c-art .fig2:not(.figimg) { height: 20em; margin-top: -1em; }
-.card.pop .c-type, .card.pop .c-fin { z-index: 6; }
+.card.pop .c-type { z-index: 6; }
 /* La copie Hors-cadre et les héros sur fond de rareté en image n’ont ni rayons ni halo : figure({ nob: 1 }) les retire dans le SVG lui-même (art2.js). */
 
 
@@ -2025,7 +2021,6 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .card .c-name.xlong { height: calc(3.145em / 1.2); }
 /* La couleur de la carte donne le type : plus de bandeau ; le rôle est une icône à droite du titre du pouvoir.
    La finition rare (« ✦ Hors-cadre »…) descend à la place du bandeau, juste au-dessus des stats. */
-.c-fin { bottom: 2.3em; }
 .c-text .c-pwn span { flex: 1 1 auto; }
 .c-text .c-pwn .c-role { flex: none; align-self: center; display: grid; place-items: center; width: 1.3em; height: 1.3em; margin: -.15em 0 -.1em .05em; color: var(--ink); opacity: 1; }
 .c-text .c-pwn .c-role .ico { width: 1.18em; height: 1.18em; }   /* icône noire, sans fond */
