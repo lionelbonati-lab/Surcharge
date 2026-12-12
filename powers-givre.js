@@ -297,6 +297,7 @@ heroPower('zeroabs', {
    Soldats de fortune, chasseurs de primes, robots et créatures de labo : chacun vend un savoir-faire précis
    (évacuer, brouiller, posséder, voler, exécuter) qui s’ajoute à n’importe quelle faction. */
 heroPower('brouilleur', {
+  eDn: 1,   // brouille les batteries adverses
   pp: 'small hovering jammer drone with tall antennas emitting distorted radio waves, static glitches scrambling the hero it targets',
   n: 'Brouillage',
   bio: 'Un drone espion de la préfecture, perdu pendant l’Onde et revendu au marché noir. Il émet un grésillement qui fait oublier à n’importe quel héros ce qu’il sait faire.',
@@ -543,6 +544,7 @@ heroPower('firmament', {
   },
 });
 heroPower('origine', {
+  eUp: 1,
   pp: 'luminous woman floating at the heart of a glowing shockwave, rings of energy rippling out from her chest and lighting up her allies',
   n: 'Source de l’Onde',
   bio: 'Personne ne sait d’où elle vient : on dit qu’elle se tenait au centre quand l’Onde est partie. Chaque pouvoir de Néo-Lutèce est un écho du sien, et tous brillent plus fort près d’elle.',

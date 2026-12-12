@@ -10,7 +10,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const HAND_MAX = 8, BOARD_MAX = 4, E_CAP = 8, E_HARD = 10, DECK_SIZE = 20, SUDDEN = 14, POWER_COST = 2;
+const HAND_MAX = 8, BOARD_MAX = 4, E_CAP = 6, E_HARD = 10, DECK_SIZE = 20, SUDDEN = 14, POWER_COST = 2;
 
 let B = null;   // combat en cours
 let LOG = [];   // événements visuels produits depuis le dernier affichage
@@ -515,13 +515,13 @@ function zoneOf(i, m, t) {   // zone, ou zone totale ; sur la grille, les héros
    Élan : un cogneur qui s'est déplacé ce tour frappe plus fort. Perchoir : un tireur au dernier rang tire plus fort.
    Formation serrée : un héros entouré d'au moins deux alliés encaisse moins (mais les zones et les chaînes l'adorent).
    Instinct de meute : chaque allié de la Meute collé à un héros de la Meute le rend plus féroce. */
-const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, drone: 0.6, chef: 0.45, e0: 3, sd: 6, neon: 0.7, foudre: 1.15 };
+const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover: 0.3, breach: 0.6, rempart: 0.75, givre: 1.2, halo: 10, focus: 1.2, eclat: 1.5, dmg: 1.4, drone: 0.6, chef: 0.45, sd: 6, neon: 0.7, foudre: 1.15 };
 /* Réglages propres aux hexagones (plateau plus serré) : ils remplacent ceux de GT, et atk/def multiplient les dégâts infligés / reçus par faction. */
 /* atk / def : un nombre, ou [niveau 6, niveau 22] (interpolé entre les deux) : certaines factions mûrissent plus vite que d'autres.
-   v151 : 4 héros par camp, déplacements avant les attaques ; réglé sur ~12 000 parties IA (niveaux 6, 14 et 22). */
+   v153 : 4 héros par camp, déplacements avant les attaques, Énergie 1 → 6 ; réglé sur ~12 000 parties IA (niveaux 6, 14 et 22). */
 const HX = { rempart: 0.8, pack: 0.015, halo: 18,
-  atk: { foudre: [0.78, 0.77], neon: [0.9, 0.72], psy: [1.32, 1.02], brasier: [1.18, 1.3], celeste: [1.15, 1.32], meute: [0.89, 1.13], acier: [1, 1.12], givre: [1.18, 1.06] },
-  def: { givre: 0.9, acier: 0.95, foudre: 1.1, celeste: 0.92 } };
+  atk: { foudre: [0.7, 0.73], neon: [0.72, 0.54], psy: [1.28, 1.02], brasier: [1.1, 1.25], celeste: [1.46, 1.5], meute: [0.86, 1.08], acier: [1.1, 1.32], givre: [1.21, 1.06] },
+  def: { givre: 0.9, acier: 0.95, foudre: 1.1, celeste: 0.8, neon: 1.12 } };
 const hxv = (v, lv) => (v == null ? 1 : Array.isArray(v) ? v[0] + (v[1] - v[0]) * clamp(((lv || 1) - 6) / 16, 0, 1) : v);
 const gv = k => (hexG() && HX[k] != null ? HX[k] : GT[k]);
 const adj = (a, b) => gdist(a, b) === 1;
@@ -765,11 +765,13 @@ function useSurge(i) {
   sweep();
   return true;
 }
+/* Énergie max réelle : +1 par héros allié « Énergie max +1 » en jeu, −1 par héros adverse « Énergie max adverse −1 » (Amnésie les coupe). */
+const eAdj = i => B.p[i].board.filter(u => alive(u) && !u.mute && CARDS[u.id].eUp).length - B.p[1 - i].board.filter(u => alive(u) && !u.mute && CARDS[u.id].eDn).length;
+const emaxOf = i => clamp(B.p[i].emax + eAdj(i), 1, E_HARD);
 function startTurn(i) {
   const s = B.p[i];
   if (s.emax < E_CAP) s.emax++;
-  if (B.grid && s.emax < Math.min(E_CAP, GT.e0)) s.emax = Math.min(E_CAP, GT.e0);   // grille : on démarre avec plus d'Énergie
-  s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0) + (s.ne || 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
+  s.energy = Math.min(E_HARD, emaxOf(i) + (s.bonus > 0 ? 1 : 0) + (s.ne || 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
   if (s.ne) { ev('txt', 'c' + i, '+' + s.ne + ' Énergie', 'buff'); s.ne = 0; }   // Survoltage joué au tour d'avant
   s.board.forEach(u => { u.sick = 0; u.att = 0; u.xa = 0; u.walked = 0; u.tk = 0; u.pt = 0; if (u.cd > 0) u.cd--; });   // cd : recharge du pouvoir ; pt : compteur « une fois par tour » des pouvoirs
   ev('turn', i);

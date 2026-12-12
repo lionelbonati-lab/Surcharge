@@ -226,7 +226,7 @@ function simStart() {
 /* Ne rien jouer aux deux premières manches fait perdre le combat. */
 function simIdle(plans) {
   if (B.round > 2 || B.over) return;
-  plans.forEach((c, i) => { if (!c.length) B.sim.idle[i]++; });
+  plans.forEach((c, i) => { if (!c.length && B.p[i].hand.some(id => CARDS[id].cost <= B.p[i].energy)) B.sim.idle[i]++; });   // rien de jouable (1 Énergie au premier tour) : pas compté
   if (B.round === 2) {
     const a = B.sim.idle[0] >= 2, b = B.sim.idle[1] >= 2;
     if (a || b) { B.over = 1; B.winner = a && b ? 1 - B.me : a ? 1 : 0; ev('txt', 'c' + (a ? 0 : 1), 'Abandon : aucune action', 'deb'); ev('over', B.winner); }

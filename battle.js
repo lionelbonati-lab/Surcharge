@@ -268,7 +268,7 @@ function stripHTML(i, mine, tg) {
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     ${B.grid ? '' : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
     <button class="btn small pw${B.sim ? ' auto' : ''}${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="${B.sim ? 'Pouvoir automatique' : 'Pouvoir'} : ${p.n}"${B.sim ? ' title="Automatique : ton chef le lance quand il vaut le coup"' : ''}>${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
-    ${B.grid && ok ? `<button class="energy endb${s.energy ? '' : ' zero'}${hasAction(i) ? '' : ' done'}" data-act="endturn" aria-label="${B.plan ? 'Prêt : lancer la manche' : 'Fin du tour'}" title="${B.plan ? 'Appuie quand ta manche est prête' : 'Appuie pour finir ton tour'}">${s.energy}<small>/${s.emax}</small><i>${B.plan ? 'PRÊT' : 'FIN'}</i></button>` : `<span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>`}</div>`;   // grille : la pastille d'énergie sert aussi à finir le tour
+    ${B.grid && ok ? `<button class="energy endb${s.energy ? '' : ' zero'}${hasAction(i) ? '' : ' done'}" data-act="endturn" aria-label="${B.plan ? 'Prêt : lancer la manche' : 'Fin du tour'}" title="${B.plan ? 'Appuie quand ta manche est prête' : 'Appuie pour finir ton tour'}">${s.energy}<small>/${emaxOf(i)}</small><i>${B.plan ? 'PRÊT' : 'FIN'}</i></button>` : `<span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${emaxOf(i)}</small></span>`}</div>`;   // grille : la pastille d'énergie sert aussi à finir le tour
 }
 function midHTML() {
   const mineTurn = B.turn === VIEW;

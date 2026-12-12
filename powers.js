@@ -17,7 +17,7 @@ function heroPower(id, o) {
   for (const k of ['enter', 'hit', 'end', 'death', 'aura', 'mate', 'target', 'ai', 'an', 'aiok', 'ls']) delete c[k];   // l'ancien talent disparaît
   Object.assign(c, o.on || {});
   if (o.kw !== undefined) c.kw = o.kw;
-  Object.assign(c, { bio: o.bio, pwn: o.n, pwu: o.up, pcl: o.pcl || '', pp: o.pp || '', text: (k, t) => o.txt(k, t || 0) });   // pp : la pose de l'illustration, le héros en train d'utiliser son pouvoir
+  Object.assign(c, { bio: o.bio, pwn: o.n, pwu: o.up, pcl: o.pcl || '', pp: o.pp || '', eUp: o.eUp || 0, eDn: o.eDn || 0, text: (k, t) => o.txt(k, t || 0) + (o.eUp ? ' Votre Énergie max : +1.' : '') + (o.eDn ? ' Énergie max adverse : −1.' : '') });   // pp : la pose de l'illustration, le héros en train d'utiliser son pouvoir
   if (o.act) {
     const mid = 'PQRSTUVWXY'[Math.floor(pwN / 62)] + PW_CH[pwN % 62]; pwN++;   // identifiant de 2 caractères, comme les autres attaques
     MOVES[mid] = Object.assign({ id: mid, n: o.n, t: c.ty, k: 's', pw: 1 }, o.act, { c: 0, cd: o.act.cd || o.act.c || 1, p: Math.round((o.act.p || 0) * 1.5), txt: (k, t) => o.txt(k, t || 0) });   // gratuit : l’Énergie sert à poser les cartes ; cd = tours de recharge
@@ -248,6 +248,7 @@ heroPower('flash', {
   act: { k: 'm', cat: 'p', c: 2, p: 6, hits: T => 3 + (T >= 1 ? 1 : 0) + (T >= 3 ? 1 : 0), norip: u => pwT(u) >= 2 },
 });
 heroPower('generatrice', {
+  eUp: 1,   // tant qu'elle est en jeu : votre Énergie max +1
   pp: 'holding glowing power cables plugged into her own chest, sending crackling energy out to her allies',
   n: 'Branchement',
   bio: 'Adolescente du dernier étage d’une cité sans ascenseur, elle a avalé l’Onde et alimente tout l’immeuble. En combat, elle branche ses amis sur sa propre batterie.',
@@ -310,6 +311,7 @@ heroPower('etincelante', {
   },
 });
 heroPower('magnetar', {
+  eDn: 1,   // tant qu'il est en jeu : Énergie max adverse −1
   pp: 'hands raised, a powerful magnetic field pulling metal weapons and armor plates through the air toward him, glowing field lines',
   n: 'Polarité',
   bio: 'Physicien des étoiles mortes, il a reçu l’Onde dans un accélérateur de particules. Il aimante les armes, les armures… et les mauvaises intentions.',
