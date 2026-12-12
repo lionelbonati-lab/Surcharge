@@ -1240,27 +1240,21 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .finfx b:nth-child(5) { left: 52%; top: 6%; animation-delay: .65s; width: .6em; height: .6em; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 
-/* Hors-cadre : le héros est décalé vers le bas dans son cadre ; une copie, au-dessus, déborde du bord haut sur le bandeau du nom. */
+/* Hors-cadre : une copie du héros, au-dessus de la carte, montre ce que la fenêtre coupe (même taille, même place). */
 .card.pop { --pt: -3em; }
 .card.pop .c-cost, .card.pop .c-rar { z-index: 6; }
-.card.pop .c-art .fig, .c-pop .fig { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
-.card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 112%; height: auto; object-fit: initial; }
-.card.pop .c-art .fig.figimg { top: var(--pt); }
-.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 13.6em; width: auto; }
-.c-pop { position: absolute; z-index: 4; left: .2em; right: .2em; top: -3.4em; bottom: .2em; pointer-events: none; }
+.c-pop { position: absolute; z-index: 4; inset: 0; pointer-events: none; clip-path: inset(-3.694em -.649em -6.598em -.649em round .62em); }
 .c-popin { position: absolute; inset: 0; }
 /* Dessin (fond transparent) : seule la silhouette déborde. */
 /* Illustration : le haut de l'image crève le cadre, en éclat de BD cerné d'encre. */
 .c-pop.img { filter: drop-shadow(.13em 0 0 var(--ink)) drop-shadow(-.13em 0 0 var(--ink)) drop-shadow(0 -.13em 0 var(--ink)); }
-.c-pop.img .c-popin { clip-path: polygon(20% 3.75em, 25% 3em, 31% 3.25em, 36% 2.5em, 42% 2.95em, 48% 2.25em, 54% 2.85em, 60% 2.4em, 65% 3.1em, 71% 2.9em, 77% 3.75em); }
-.c-pop .fig.fig2.figimg { top: calc(3.6em + var(--pt)); }
+.c-pop.img .c-popin { clip-path: polygon(20% .35em, 25% -.4em, 31% -.15em, 36% -.9em, 42% -.45em, 48% -1.15em, 54% -.55em, 60% -1em, 65% -.3em, 71% -.5em, 77% .35em); }
 .caption.fincap { color: #fff; background: linear-gradient(90deg, #2bc3ff, #a76cff); padding: .1em .5em; border-radius: .4em; font-weight: 700; }
 .caption.fincap.f2 { background: linear-gradient(90deg, #ff4fd8, #a76cff, #2bc3ff); }
 .caption.fincap.f3 { background: linear-gradient(90deg, #ffd21f, #ff4fd8, #2bc3ff); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .card.fin2, .card.fin3, .finfx b { animation: none !important; } .finfx b { opacity: .8; } }
 /* Héros détouré (illus/<id>-detoure.png) : posé sur le fond de rareté dessiné par la carte. */
 .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 112%; height: auto; top: -.4em; margin: 0; object-fit: initial; }
-.card.pop .c-art .fig.figcut { top: var(--pt); }
 /* Carte au format d'origine (15 × 21,5), comme une carte à collectionner classique : le nom en haut, l'illustration dans une
    fenêtre (stats posées sur son bas), et le texte du pouvoir dans un cadre en bas de la carte (avant v131 : une bulle de BD
    sous la carte). La fenêtre est plus courte qu'avant : le fond de rareté et la tête du héros remontent ensemble (--py,
@@ -1295,13 +1289,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* Héros agrandi dans sa case, légèrement rogné sur les 4 côtés. */
 .c-art .fig.figimg, .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 118%; height: auto; top: -1.2em; margin: 0; object-fit: initial; }
 .c-art .fig2:not(.figimg) { height: 20em; margin-top: -1em; }
-/* Hors-cadre : encore plus grand, il passe devant le cadre et dépasse un peu de la carte (haut et côtés). */
-.card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 118%; }
-.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 20em; }
-.card.pop .c-art .fig2:not(.figimg) { top: -3.4em; }
-.c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 3.4em); }
-/* Figures dessinées en un bloc (drone, mécha, iceberg…) : la copie Hors-cadre prend la taille de la figure du cadre. */
-.c-pop .fig.figsvg:not(.fig2):not(.figimg):not(.figcut) { height: 10.6em; width: auto; top: 3.6em; }
 .card.pop .c-type, .card.pop .c-fin { z-index: 6; }
 /* La copie Hors-cadre et les héros sur fond de rareté en image n’ont ni rayons ni halo : figure({ nob: 1 }) les retire dans le SVG lui-même (art2.js). */
 
@@ -1309,8 +1296,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 
 /* Héros détourés en corps entier : cadrés de la tête aux cuisses dans la case. */
 .c-art .fig.fig2.figcut { width: 165%; top: .2em; }
-.card.pop .c-art .fig.fig2.figcut, .c-pop .fig.fig2.figcut { width: 165%; }
-.card.pop .c-art .fig.fig2.figcut { top: -2.4em; }
 
 /* Équipement des héros */
 .it-slots, .it-list { display: grid; gap: 6px; }
@@ -2011,11 +1996,8 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Héros détourés : la tête (illus.js, ILLUS_HEAD) est posée sur le centre des rayons du fond de rareté,
    au milieu de la largeur et à 24,3 % de la hauteur du fond. Le fond est en « cover » sur la largeur, calé à --py de sa hauteur :
    ce centre est à --py de la hauteur de la case plus (0,3645 − 1,5 × --py) de sa largeur (les marges en % comptent sur la largeur).
-   Hors-cadre : même taille, un peu plus haut, pour que le héros sorte du cadre ; la copie du dessus (.c-pop)
-   commence 3,6em plus haut que la case, d'où son point de départ décalé. */
-.card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * var(--kz, 1)); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: calc(var(--py, .5) * 100%); margin-top: calc((.3645 - 1.5 * var(--py, .5) - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
-.card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --up: .12; }   /* même taille qu’en cadre : seule la hauteur change */
-.card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(var(--py, .5) * 100% + 3.6em * (1 - var(--py, .5))); }
+   Hors-cadre : mêmes taille et place ; la copie du dessus (.c-pop) reprend la fenêtre et ne la découpe pas. */
+.card .c-art .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * var(--kz, 1)); transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: calc(var(--py, .5) * 100%); margin-top: calc((.3645 - 1.5 * var(--py, .5) - 1.5 * var(--hy) * var(--kk)) * 100%); }
 /* Collection : en-tête collé en haut (titre, onglets de faction, filtres), rangées qui défilent de côté sur téléphone. */
 .colhead { position: sticky; top: 0; z-index: 30; margin: -14px -16px 0; padding: 10px 16px 6px; display: flex; flex-direction: column; gap: 7px;
   background: #16131f; border-bottom: 3px solid #000; box-shadow: 0 6px 12px rgba(0, 0, 0, .5); }
@@ -2048,13 +2030,11 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .card .c-fac { --fc: #2b2735 !important; }
 .card .c-fac > circle:nth-of-type(-n+2) { display: none; }   /* sur les cartes : le symbole seul, sans le rond */
 .card .c-fac { width: 3.6em; height: 3.6em; right: .2em; top: 3.3em; filter: drop-shadow(0 0 .12em #16131f) drop-shadow(.08em .12em 0 rgba(22, 19, 31, .7)); }
-/* Hors-cadre : le héros sort de sa fenêtre de tous côtés, jusqu'au bord intérieur de la carte (haut, côtés, bas). La copie
-   .c-pop couvre toute la carte (la fenêtre commence 3,694em sous le haut, à ,649em des côtés et finit 6,598em au-dessus du bas),
-   coupée net au bord, coins arrondis compris ; sa zone .c-popin garde exactement sa place d'avant (les formules de cadrage
-   de la tête restent justes). En bas, le héros passe derrière le cadre du texte, un peu transparent ; le nom reste lisible
-   (copie du nom, sans fond, au-dessus du héros). */
-.card .c-pop.vec { left: -.649em; right: -.649em; top: -3.694em; bottom: -6.598em; clip-path: inset(0 round .62em); }
-.card .c-pop.vec .c-popin { inset: calc(3.694em - 3.4em) calc(.649em + .2em) calc(6.598em + .2em) calc(.649em + .2em); clip-path: none; }
+/* Hors-cadre : le héros dépasse de sa fenêtre jusqu'au bord intérieur de la carte. La copie vit dans une fenêtre jumelle
+   (.c-ghost), invisible et sans découpe : les règles de « .c-art .fig » s'y appliquent telles quelles, le héros a donc
+   exactement la même taille et la même place qu'en cadre. En bas il passe derrière le cadre du texte ; le nom reste lisible. */
+.card .c-pop .c-popin .c-ghost { position: relative; height: 100%; margin: 0; overflow: visible; background: none !important; border-color: transparent; box-shadow: none !important; animation: none !important; }
+.card .c-pop .c-popin .c-ghost::before, .card .c-pop .c-popin .c-ghost::after { display: none; }
 .card.pop .c-text { position: relative; z-index: 5; background: rgba(255, 255, 255, .8); }
 .card .c-nameup { position: absolute; z-index: 5; top: 0; left: 0; right: 0; background: none !important; border-bottom-color: transparent; pointer-events: none;
   -webkit-text-stroke: .16em #fff; paint-order: stroke fill; }
