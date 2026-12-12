@@ -39,6 +39,8 @@ const ILLUS_CUT = {
   sentinellegel: 'sentinellegel-detoure.png', 'sentinellegel-variante': 'sentinellegel-variante-detoure.png', coureuse: 'coureuse-detoure.png', 'coureuse-variante': 'coureuse-variante-detoure.png', lamegivre: 'lamegivre-detoure.png', 'lamegivre-variante': 'lamegivre-variante-detoure.png',
   // planche n° 5
   hologramme: 'hologramme-detoure.png', 'hologramme-variante': 'hologramme-variante-detoure.png', yeti: 'yeti-detoure.png', 'yeti-variante': 'yeti-variante-detoure.png', amplificateur: 'amplificateur-detoure.png', 'amplificateur-variante': 'amplificateur-variante-detoure.png',
+  // planche n° 6
+  brisegivre: 'brisegivre-detoure.png', 'brisegivre-variante': 'brisegivre-variante-detoure.png', cameleon: 'cameleon-detoure.png', 'cameleon-variante': 'cameleon-variante-detoure.png', faucon: 'faucon-detoure.png', 'faucon-variante': 'faucon-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
@@ -75,6 +77,7 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  brisegivre: [0.510, 0.158, 1.78], 'brisegivre-variante': [0.510, 0.158, 1.78], cameleon: [0.390, 0.360, 1.45], 'cameleon-variante': [0.390, 0.350, 1.45], faucon: [0.470, 0.440, 1.30], 'faucon-variante': [0.470, 0.430, 1.30],
   hologramme: [0.550, 0.140, 1.96], 'hologramme-variante': [0.554, 0.135, 1.96], yeti: [0.497, 0.240, 1.50], 'yeti-variante': [0.497, 0.245, 1.50], amplificateur: [0.448, 0.180, 1.90], 'amplificateur-variante': [0.448, 0.175, 1.90],
   louveteau: [0.640, 0.450, 1.50], 'louveteau-variante': [0.650, 0.440, 1.50], loupgris: [0.660, 0.400, 1.35], 'loupgris-variante': [0.660, 0.390, 1.35], ours: [0.620, 0.400, 1.30], 'ours-variante': [0.620, 0.390, 1.30],
   sentinellegel: [0.482, 0.160, 1.75], 'sentinellegel-variante': [0.480, 0.158, 1.75], coureuse: [0.505, 0.170, 1.96], 'coureuse-variante': [0.505, 0.163, 1.96], lamegivre: [0.558, 0.190, 1.96], 'lamegivre-variante': [0.558, 0.188, 1.96],

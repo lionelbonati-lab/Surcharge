@@ -2024,8 +2024,8 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
    La finition rare (« ✦ Hors-cadre »…) descend à la place du bandeau, juste au-dessus des stats. */
 .c-fin { bottom: 2.3em; }
 .c-text .c-pwn span { flex: 1 1 auto; }
-.c-text .c-pwn .c-role { flex: none; align-self: center; display: grid; place-items: center; width: 1.3em; height: 1.3em; margin: -.15em 0 -.1em .05em; border-radius: 50%; color: #fff; background: var(--ink); opacity: 1; }
-.c-text .c-pwn .c-role .ico { width: .78em; height: .78em; }
+.c-text .c-pwn .c-role { flex: none; align-self: center; display: grid; place-items: center; width: 1.3em; height: 1.3em; margin: -.15em 0 -.1em .05em; color: var(--ink); opacity: 1; }
+.c-text .c-pwn .c-role .ico { width: 1.18em; height: 1.18em; }   /* icône noire, sans fond */
 /* Logo de faction sans couleur (une couleur se confondrait avec un type) : écusson d'encre, symbole blanc. */
 .card .c-fac { --fc: #2b2735 !important; }
 .card .c-fac > circle:nth-of-type(-n+2) { display: none; }   /* sur les cartes : le symbole seul, sans le rond */
