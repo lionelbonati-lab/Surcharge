@@ -2045,8 +2045,9 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .c-text .c-pwn .c-role { flex: none; align-self: center; display: grid; place-items: center; width: 1.3em; height: 1.3em; margin: -.15em 0 -.1em .05em; border-radius: 50%; color: #fff; background: var(--ink); opacity: 1; }
 .c-text .c-pwn .c-role .ico { width: .78em; height: .78em; }
 /* Logo de faction sans couleur (une couleur se confondrait avec un type) : écusson d'encre, symbole blanc. */
-.card .c-fac { --fc: #fff !important; }
-.card .c-fac > circle:first-of-type { fill: #2b2735; }
+.card .c-fac { --fc: #2b2735 !important; }
+.card .c-fac > circle:nth-of-type(-n+2) { display: none; }   /* sur les cartes : le symbole seul, sans le rond */
+.card .c-fac { width: 3.6em; height: 3.6em; right: .2em; top: 3.3em; filter: drop-shadow(0 0 .12em #16131f) drop-shadow(.08em .12em 0 rgba(22, 19, 31, .7)); }
 /* Hors-cadre : le héros sort de sa fenêtre de tous côtés, jusqu'au bord intérieur de la carte (haut, côtés, bas). La copie
    .c-pop couvre toute la carte (la fenêtre commence 3,694em sous le haut, à ,649em des côtés et finit 6,598em au-dessus du bas),
    coupée net au bord, coins arrondis compris ; sa zone .c-popin garde exactement sa place d'avant (les formules de cadrage
@@ -2107,3 +2108,10 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .czoom { display: grid; justify-items: center; gap: 26px; }
 .czoom > .card { font-size: min(24px, calc((100vw - 48px) / 15.6), calc((100dvh - 150px) / 22.4)); }
 .czoom .muted { color: #fff; }
+/* Logos de faction : decks, titre d'un deck, fiches de faction. */
+.dr-logo { flex: none; width: 52px; height: 52px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45)); }
+.deck-logo { flex: none; width: 46px; height: 46px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45)); }
+.fiche-top { position: relative; }
+.fiche-top .fi-logo { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .45)); }
+.fiche-top h2 { padding-right: 44px; }
+.deckrow .dr-main { flex-basis: 180px; }

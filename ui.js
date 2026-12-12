@@ -350,7 +350,7 @@ function drawHud() {
   HUD.innerHTML = `<button class="hud-btn" data-act="go" data-to="${BACK[CUR] || 'hub'}">◀ Retour</button>
     <span class="hud-hero" style="--hc:${F.c}">${F.n}</span>
     <span class="hud-fill"></span>
-    <span class="hud-stat gold" title="Volts : ils servent à entraîner tes héros">${icon('bolt')}${META.sh}</span>
+    <span class="hud-stat gold" title="Volts : ils servent à entraîner tes héros">${icon('volt')}${META.sh}</span>
     <button class="hud-btn" data-act="go" data-to="boosters">${icon('cards')}${META.bo}</button>
     <button class="hud-btn" data-act="help">?</button>
     <button class="hud-btn" data-act="sound" aria-label="Son">${SFX.on ? '♪' : '✕♪'}</button>`;
@@ -377,9 +377,9 @@ function ficheHTML(f) {
   const fresh = !META.fac, lock = fresh ? !BASE_FAC.includes(f) : !unlocked(f);
   const why = fresh ? 'Se recrute plus tard, en avançant dans l’histoire.' : lockText(f);
   const btn = !lock ? `<button class="btn${on ? ' primary' : ''}" data-act="choose" data-f="${f}">${on ? 'Faction active' : fresh ? 'Commencer avec elle' : 'Mener cette faction'}</button>`
-    : fresh ? '' : `<button class="btn${META.sh >= RECRUIT ? '' : ' alt'}" data-act="recruit" data-f="${f}">${icon('lock')} Recruter · ${RECRUIT} ${icon('bolt')}</button>`;
+    : fresh ? '' : `<button class="btn${META.sh >= RECRUIT ? '' : ' alt'}" data-act="recruit" data-f="${f}">${icon('lock')} Recruter · ${RECRUIT} ${icon('volt')}</button>`;
   return `<div class="panel fiche${lock ? ' locked' : ''}" style="--hc:${F.c}">
-    <div class="fiche-top">${figure(ch.art)}<div><h2 style="font-size:${Math.min(2.1, 16 / Math.max(...F.n.split(/[ ’]/).map(w => w.length))).toFixed(2)}rem">${F.n}</h2><p>${ch.n}, ${ch.alias.toLowerCase()}</p></div></div>
+    <div class="fiche-top">${facLogo(f, 'fi-logo')}${figure(ch.art)}<div><h2 style="font-size:${Math.min(2.1, 16 / Math.max(...F.n.split(/[ ’]/).map(w => w.length))).toFixed(2)}rem">${F.n}</h2><p>${ch.n}, ${ch.alias.toLowerCase()}</p></div></div>
     <dl><dt>Style</dt><dd>${F.d}</dd>
     <dt>Pouvoir du chef · ${p.n}${lock ? '' : ' · niveau ' + l}</dt><dd>${lock ? why : p.text(l, kOf(deckOk(f) ? deckLv(f) : 1)) + ' <span class="muted">(2 Énergie, une fois par tour)</span>'}</dd>
     ${SURGES[f] ? `<dt>Surcharge d’équipe · ${SURGES[f].n}</dt><dd>${SURGES[f].text(kOf(!lock && deckOk(f) ? deckLv(f) : 1))} <span class="muted">(quand la jauge est pleine)</span></dd>` : ''}</dl>
@@ -573,7 +573,7 @@ SCR.decks = el => {
     <div class="decklist">${facs().map(f => {
       const d = deckOf(f), on = META.fac === f, F = FACTIONS[f], ch = CHEFS[F.chef], nh = d.filter(id => CARDS[id] && CARDS[id].type === 'hero').length;
       return `<div class="panel deckrow${on ? ' on' : ''}" style="--tc:${F.c}">
-        <div class="dr-main"><b>${F.n}</b>${on ? '<span class="tchip dr-on">Active</span>' : ''}
+        ${facLogo(f, 'dr-logo')}<div class="dr-main"><b>${F.n}</b>${on ? '<span class="tchip dr-on">Active</span>' : ''}
           <span class="muted">${ch ? 'Chef : ' + esc(ch.n) + ' · ' : ''}${d.length} / ${DECK_SIZE} cartes · ${nh} héros · niveau moyen ${d.length ? deckLv(f) : 1}</span></div>
         <div class="dr-btns">${on ? '' : `<button class="btn small" data-act="deckfac" data-f="${f}">Jouer cette faction</button>`}<button class="btn small primary" data-act="go" data-to="deck" data-arg="${f}">Modifier</button></div>
       </div>`;
@@ -671,7 +671,7 @@ SCR.deck = (el, f) => {
   const pool = Object.keys(META.col).filter(id => owned(id) && (cnt[id] || 0) < maxCopies(CARDS[id]) && canDeck(id, f)).sort(order), shown = pool.filter(dfOk);
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
   el.innerHTML = `<div class="page">
-    <div class="row"><h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small primary" data-act="deckauto" data-f="${f}">${icon('spiral')} Deck auto</button><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
+    <div class="row">${facLogo(f, 'deck-logo')}<h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small primary" data-act="deckauto" data-f="${f}">${icon('spiral')} Deck auto</button><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
     <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes, toutes différentes, pour combattre.'}</span></div>
     ${curveHTML(deck)}${fbHTML(f, deck)}
     <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
@@ -717,7 +717,7 @@ const shardSVG = (cols, cls) => {
   cols = [].concat(cols);
   return `<svg class="${cls || 'dm-shard'}" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1 21 11 16 31 7 28 3 12z" fill="${cols[0]}"/><path d="M12 1 21 11 12 20z" fill="${cols[2] || 'rgba(255,255,255,.28)'}"/><path d="M3 12 12 20 7 28z" fill="rgba(0,0,0,.18)"/><path d="M12 1v19l4 11M12 20 3 12m9 8 9-9" fill="none" stroke="${cols[1] || 'rgba(255,255,255,.65)'}" stroke-width="1.6" stroke-linecap="round"/><path d="M12 1 21 11 16 31 7 28 3 12z" fill="none" stroke="#16131f" stroke-width="2" stroke-linejoin="round"/></svg>`;
 };
-const voltSVG = cls => `<svg class="${cls || 'dm-shard'}" viewBox="0 0 24 32" aria-hidden="true"><path d="M15 1 4 18h7l-3 13 12-18h-7z" fill="#ffd21f" stroke="#16131f" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const voltSVG = cls => `<svg class="${cls || 'dm-shard'}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS.volt}" fill="#ffd21f" stroke="#16131f" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 /* Carte tirée d'un booster ; si elle était déjà dans la collection, elle est grisée et barrée en oblique de ce qu'elle a rapporté. */
 function pullCard(p) {
   const c = CARDS[p.id], card = cardHTML(p.id, { act: 'sheet' });
@@ -789,7 +789,7 @@ function sheetHTML(id) {
       return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
     }).join('')}</div>`;
   // Bouton Volts : un appui dépense tout ce qui est possible (éclats du héros d'abord), plusieurs niveaux d'un coup si besoin.
-  const shBtn = tmax ? `<button class="shbtn" data-act="train" data-id="${id}"${purse >= TRAIN_MUL ? '' : ' disabled'} title="Entraîner : ${hs} éclats du héros (dépensés en premier) et ${META.sh} Volts" aria-label="Entraîner : ${hs} éclats du héros et ${META.sh} Volts">${shardSVG(shardCols(id), 'shb-ico')}<b class="shb-hs">${hs}</b><b class="shb-v">${icon('bolt')}${META.sh > 9999 ? Math.floor(META.sh / 1000) + 'k' : META.sh}</b></button>` : '';
+  const shBtn = tmax ? `<button class="shbtn" data-act="train" data-id="${id}"${purse >= TRAIN_MUL ? '' : ' disabled'} title="Entraîner : ${hs} éclats du héros (dépensés en premier) et ${META.sh} Volts" aria-label="Entraîner : ${hs} éclats du héros et ${META.sh} Volts">${shardSVG(shardCols(id), 'shb-ico')}<b class="shb-hs">${hs}</b><b class="shb-v">${icon('volt')}${META.sh > 9999 ? Math.floor(META.sh / 1000) + 'k' : META.sh}</b></button>` : '';
   return `${mhead(esc(c.name))}
     <div class="sheet"><div class="sh-left"><div class="sh-hero rar-${c.rar}" style="--sc:${T.c}"><span class="sh-cost" title="Coût en Énergie">${c.cost}</span>${typeof facLogo === 'function' ? `<span class="sh-fac" title="${esc(FACTIONS[c.f].n)}" aria-label="Faction : ${esc(FACTIONS[c.f].n)}">${facLogo(c.f)}</span>` : ''}${figure(Object.assign(heroArt(c, lv), { cut: 1 }))}</div>
     <div class="sh-moves">${moves}</div></div>

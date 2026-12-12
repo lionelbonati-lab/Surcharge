@@ -4,6 +4,7 @@ const INK = '#16131f';
 
 /* Pictos 24×24. Une chaîne = tracé plein ; {s:…} = tracé au trait. */
 const ICONS = {
+  volt: 'M9 1.5h6V4h3.5a1.5 1.5 0 0 1 1.5 1.5V21a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 21V5.5A1.5 1.5 0 0 1 5.500 4H9zM7 8.5l3.700 10h2.600l3.700-10h-2.800L12 15.300 9.800 8.500z',   // Volts (la monnaie) : une pile marquée d'un V
   bolt: 'M13.5 1.5 4 13.5h5.6L8 22.5 19.5 9.5h-5.8z',
   fist: 'M5 9a2 2 0 0 1 2-2h1V5.5a1.5 1.5 0 0 1 3 0V7h1V5a1.5 1.5 0 0 1 3 0v2h1V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-1a6 6 0 0 1-6-6z',
   shield: 'M12 1.5 3.5 5v6.2c0 5.2 3.6 9.7 8.5 11.3 4.9-1.6 8.5-6.1 8.5-11.3V5z',

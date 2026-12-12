@@ -8,7 +8,6 @@
 const ILLUS = {
   atlas: 'atlas.jpg?3',
   solaris: 'solaris.jpg',
-  recrue: 'recrue.jpg',
   vaillant: 'vaillant.jpg',
   medic: 'medic.jpg',
   matrice: 'matrice.jpg',
@@ -32,6 +31,8 @@ const ILLUS_CUT = {
   atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
   // planche n° 1 (2 héros, version normale et variante sur la même image)
   morphee: 'morphee-detoure.png', 'morphee-variante': 'morphee-variante-detoure.png', receleur: 'receleur-detoure.png', 'receleur-variante': 'receleur-variante-detoure.png',
+  // planche n° 2
+  recrue: 'recrue-detoure.png', 'recrue-variante': 'recrue-variante-detoure.png', mammouth: 'mammouth-detoure.png', 'mammouth-variante': 'mammouth-variante-detoure.png', glitch: 'glitch-detoure.png', 'glitch-variante': 'glitch-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
@@ -68,6 +69,7 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  recrue: [0.560, 0.165, 1.72], 'recrue-variante': [0.560, 0.148, 1.72], mammouth: [0.600, 0.300, 1.40], 'mammouth-variante': [0.590, 0.296, 1.40], glitch: [0.420, 0.155, 1.75], 'glitch-variante': [0.415, 0.135, 1.75],
   morphee: [0.498, 0.145, 1.80], 'morphee-variante': [0.503, 0.146, 1.80], receleur: [0.494, 0.165, 1.75], 'receleur-variante': [0.494, 0.165, 1.75],
   airain: [0.495, 0.080, 1.76], 'airain-variante': [0.494, 0.071, 1.74], allumette: [0.493, 0.169, 1.53], apex: [0.730, 0.235, 1.90],
   apprentie: [0.511, 0.123, 1.53], archange: [0.530, 0.260, 1.85], arcvolt: [0.520, 0.129, 1.53], armurier: [0.514, 0.176, 1.85],
