@@ -49,6 +49,10 @@ const ILLUS_CUT = {
   cracheur: 'cracheur-detoure.png', 'cracheur-variante': 'cracheur-variante-detoure.png', hyene: 'hyene-detoure.png', 'hyene-variante': 'hyene-variante-detoure.png', ange: 'ange-detoure.png', 'ange-variante': 'ange-variante-detoure.png',
   // planche n° 10
   pyromane: 'pyromane-detoure.png', 'pyromane-variante': 'pyromane-variante-detoure.png', chacal: 'chacal-detoure.png', 'chacal-variante': 'chacal-variante-detoure.png', chimere: 'chimere-detoure.png', 'chimere-variante': 'chimere-variante-detoure.png',
+  // planche n° 11
+  kamikaze: 'kamikaze-detoure.png', 'kamikaze-variante': 'kamikaze-variante-detoure.png', colosse: 'colosse-detoure.png', 'colosse-variante': 'colosse-variante-detoure.png', feudejoie: 'feudejoie-detoure.png', 'feudejoie-variante': 'feudejoie-variante-detoure.png',
+  // planche n° 12
+  ombre: 'ombre-detoure.png', 'ombre-variante': 'ombre-variante-detoure.png', templier: 'templier-detoure.png', 'templier-variante': 'templier-variante-detoure.png', chasseurprime: 'chasseurprime-detoure.png', 'chasseurprime-variante': 'chasseurprime-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
@@ -85,6 +89,8 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  kamikaze: [0.506, 0.160, 1.75], 'kamikaze-variante': [0.506, 0.153, 1.75], colosse: [0.531, 0.135, 1.55], 'colosse-variante': [0.535, 0.132, 1.55], feudejoie: [0.531, 0.262, 1.75], 'feudejoie-variante': [0.531, 0.256, 1.75],
+  ombre: [0.510, 0.176, 1.75], 'ombre-variante': [0.510, 0.180, 1.75], templier: [0.490, 0.146, 1.55], 'templier-variante': [0.490, 0.152, 1.55], chasseurprime: [0.510, 0.172, 1.75], 'chasseurprime-variante': [0.510, 0.172, 1.75],
   pyromane: [0.510, 0.132, 1.75], 'pyromane-variante': [0.510, 0.132, 1.75], chacal: [0.735, 0.370, 1.35], 'chacal-variante': [0.735, 0.370, 1.35], chimere: [0.730, 0.375, 1.30], 'chimere-variante': [0.730, 0.375, 1.30],
   cracheur: [0.515, 0.146, 1.80], 'cracheur-variante': [0.515, 0.146, 1.80], hyene: [0.740, 0.375, 1.35], 'hyene-variante': [0.740, 0.370, 1.35], ange: [0.494, 0.172, 1.75], 'ange-variante': [0.494, 0.166, 1.75],
   alpha: [0.620, 0.370, 1.35], 'alpha-variante': [0.620, 0.370, 1.35], pirate: [0.483, 0.145, 1.82], 'pirate-variante': [0.481, 0.145, 1.82], hacktiviste: [0.505, 0.140, 1.75], 'hacktiviste-variante': [0.505, 0.140, 1.75],
