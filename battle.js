@@ -168,12 +168,12 @@ function pwBadge(u, c) {
   const cd = u.cd > 0 && !u.mute ? u.cd : 0;
   return `<i class="u-pw act ${side}${u.mute ? ' off' : cd ? ' cd' : ' rdy'}" title="Pouvoir actif : ${esc(c.pwn)}${u.mute ? ' (effacé)' : cd ? ` (recharge : ${cd})` : ' (prêt)'}">${icon('star')}${cd ? `<b>${cd}</b>` : ''}</i>`;
 }
-/* Auras visibles sur le plateau, recalculées à chaque affichage : halo sur la case du héros qui la porte (vert : bonus pour son camp,
-   rouge : malus pour l'adversaire, or : les deux, pâle : personne n'en profite encore), teinte sous les héros qui la reçoivent
-   (verte ou rouge) et cases voisines marquées pour une aura de voisinage. */
-let AUR = { src: {}, got: {}, nb: new Set() };
+/* Auras visibles sur le plateau, recalculées à chaque affichage : un cercle centré sur le héros qui la porte, de la taille de sa portée
+   (aura de voisinage : il couvre les cases collées ; aura d'équipe : un anneau serré autour du héros, ses chiffres changés suffisent).
+   Couleur : vert, bonus pour son camp ; rouge, malus pour l'adversaire ; or, les deux ; pâle, personne n'en profite encore. */
+let AUR = { src: {}, got: {}, nb: {} };
 function auraView() {
-  const v = { src: {}, got: {}, nb: new Set() };
+  const v = { src: {}, got: {}, nb: {} };   // nb[uid] : le héros porte une aura de voisinage
   if (!B || !B.grid) return v;
   const units = B.p[0].board.concat(B.p[1].board).filter(x => alive(x) && !x.isChef);
   for (const u of units) for (const l of auraLinks(u)) {
@@ -183,11 +183,12 @@ function auraView() {
   for (const m of units) {
     if (!aurasOf(m).length) continue;
     if (!(m.uid in v.src)) v.src[m.uid] = 0;
-    if (aurasOf(m).some(auraNb)) for (let y = 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) if (adj({ x, y }, m)) v.nb.add(m.own + ':' + x + ':' + y);
+    if (aurasOf(m).some(auraNb)) v.nb[m.uid] = 1;
   }
   return v;
 }
-const auCls = s => ` au-src au-${['0', 'b', 'm', 'x'][s]}`;
+/* Cercle d'aura d'un héros, à placer dans la case de son héros (r : rangée affichée 0-2, la 1re et la 3e sont coupées au bord du terrain). */
+const auraRing = (u, ga, r) => `<span class="aur au-${['0', 'b', 'm', 'x'][AUR.src[u.uid]]}${AUR.nb[u.uid] ? ' nb' : ' all'}${r === 0 ? ' ct' : r === 2 ? ' cb' : ''}" style="${ga}"></span>`;
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
   const cls = ['unit', mine ? 'mine' : 'foe', u.hos ? 'hos' : '', u.pl ? 'pl' : '', mine && ok && !B.plan && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', !u.hos && (u.sick || u.stun) ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
@@ -222,13 +223,11 @@ function gridHTML(i, tg) {
   for (const y of ys) for (let x = 0; x < rowW(y); x++) {   // chaque case couvre 2 demi-colonnes : la rangée décalée des hexagones tombe entre deux cases
     const u = b.find(o => o.x === x && o.y === y) || hosAt(i, x, y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
     const ga = `grid-area:${ys.indexOf(y) + 1}/${dc({ x, y }) + 1}/span 1/span 2`;
-    // Auras : halo sur la case de celui qui la porte, teinte sous ceux qui la reçoivent, cases voisines d'une aura de voisinage
-    const nb = AUR.nb.has(i + ':' + x + ':' + y) ? ' au-nb' : '', got = u && AUR.got[u.uid];
-    const au = u && u.uid in AUR.src ? auCls(AUR.src[u.uid]) : got ? ` au-got${got & 1 ? ' au-up' : ''}${got & 2 ? ' au-dn' : ''}` : nb;
-    if (u && hexG()) h += `<span class="hexc${au}" style="${ga}"></span>`;   // plateau : la tuile reste visible sous le héros
+    if (u && hexG()) h += `<span class="hexc" style="${ga}"></span>`;   // tuile sous le héros (visible pendant un déplacement)
+    if (u && u.uid in AUR.src) h += auraRing(u, ga, ys.indexOf(y));
     const gm = !u && B.plan && B.sim ? simGoMark(i, x, y) : '';   // Simultané : case où un héros se rendra (prévision)
     h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
-      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}${nb}${gm ? ' sgo' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}">${gm}</span>`;
+      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}${gm ? ' sgo' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}">${gm}</span>`;
   }
   return h;
 }
