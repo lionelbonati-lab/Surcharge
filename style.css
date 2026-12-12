@@ -2136,7 +2136,8 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .battle.grid .unit.pl .u-port { outline: 0; }
 .battle.grid .unit.pl .u-port::after { content: ''; position: absolute; inset: -3px; z-index: 3; pointer-events: none; background: var(--yellow);
   -webkit-mask: var(--hexdash) 0 0 / 100% 100% no-repeat; mask: var(--hexdash) 0 0 / 100% 100% no-repeat; }
-/* Un peu d'air au milieu : les rangées s'éloignent de la ligne centrale (chrono, repères du plan) ; le plateau garde au moins 8 % de marge. */
+/* Un peu d'air au milieu : les rangées adverses montent, loin du chrono de la ligne centrale (les tiennes restent centrées, loin de la main) ; le plateau garde au moins 8 % de marge. */
 .battle.grid .brow.gr.hx { --hw: min(25cqw, 100cqh / 3.25 / .75 / 1.1547); }
 .battle.grid .brow.foe.gr.hx { align-content: start; }
-.battle.grid .brow.me.gr.hx { align-content: end; }
+/* Ton nom, écrit en encre sombre sur le fond sombre et à moitié caché par la main, n'apparaissait que comme une trace : on le masque (l'adversaire n'a pas de nom non plus). */
+.battle .bstrip.me .bname { visibility: hidden; }
