@@ -261,9 +261,15 @@ const rarChip = r => `<span class="tchip" style="--tc:${RAR[r].c}">${RAR[r].n}</
 const RSTARS = { C: '★', R: '★★', E: '★★★', L: '★★★★', M: '★★★★★', X: '✦✦✦✦✦✦' };
 /* Type d'un objet, pour sa couleur : celui de sa faction (Survoltés → Foudre…), neutre pour les factions sans type (Meute, Aube, Mercenaires). */
 const objTy = c => (TYPES[c.f] ? c.f : 'neutre');
-/* Rôle d'un héros en icône (à droite du titre de son pouvoir) : Cogneur poing, Tireur cible, Soutien croix de soin, Gardien rempart. */
-const ROLE_ICO = { C: 'fist', T: 'target', S: 'plus', G: 'wall' };
-const roleIco = r => `<i class="c-role" title="${ROLES[r].n}">${icon(ROLE_ICO[r])}</i>`;
+/* Icône à droite du titre du pouvoir : Gardien bouclier, Soutien croix de soin ; sinon poing pour des dégâts physiques,
+   et pour des dégâts spéciaux éclat (Cogneur) ou cible (Tireur).
+   La catégorie est celle du pouvoir s’il fait des dégâts, sinon celle de l’attaque simple ; un Soutien n’attaque pas. */
+const ROLE_ICO = { C: 'burst', T: 'target', S: 'plus', G: 'shield' };   // C et T : quand les dégâts sont spéciaux
+const physAtk = c => { const p = c.pmv && MOVES[c.pmv]; return mcat(p && p.k !== 's' ? p : MOVES[basicMove(c)]) === 'p'; };
+const roleIco = c => {
+  const phys = c.role !== 'G' && c.role !== 'S' && physAtk(c);
+  return `<i class="c-role" title="${ROLES[c.role].n}${phys ? ' · attaque physique' : ''}">${icon(phys ? 'fist' : ROLE_ICO[c.role])}</i>`;
+};
 function cardHTML(id, o) {
   o = o || {};
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
@@ -271,7 +277,7 @@ function cardHTML(id, o) {
   const kws = c.kw ? c.kw.split('').map(k => `<b>${KW[k][0]}</b>`).join(', ') : '';
   // Ligne de titre du cadre du texte : héros, le nom du pouvoir (et sa recharge s’il est actif), son rôle en icône à droite ;
   // objet : pas de titre, seulement son effet (un objet réservé porte le logo de sa faction, comme un héros).
-  const pwh = hero ? (c.pwn ? `<b class="c-pwn${c.pwn.length + (c.pmv ? 3 : 0) > 16 ? ' lg' : ''}"><span>${esc(c.pwn)}</span>${c.pmv ? `<small title="Recharge : ${MOVES[c.pmv].cd} tours">${icon('hourglass')}${MOVES[c.pmv].cd}</small>` : ''}${roleIco(c.role)}</b>` : '')
+  const pwh = hero ? (c.pwn ? `<b class="c-pwn${c.pwn.length + (c.pmv ? 3 : 0) > 16 ? ' lg' : ''}"><span>${esc(c.pwn)}</span>${c.pmv ? `<small title="Recharge : ${MOVES[c.pmv].cd} tours">${icon('hourglass')}${MOVES[c.pmv].cd}</small>` : ''}${roleIco(c)}</b>` : '')
     : '';
   const sart = !hero && typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id);   // objet illustré (illus/sort-<id>.jpg)
   const txt = pwh + ([kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : ''));
@@ -293,7 +299,7 @@ function cardHTML(id, o) {
 const catChip = (m, short) => {
   if (!m || (m.k === 's' && !m.cat)) return '';
   const k = mcat(m), C = CAT[k];
-  return `<span class="catp cat-${k}" title="Attaque ${C[0].toLowerCase()} : ses dégâts se mesurent à la ${C[2]} de la cible">${short ? C[0].slice(0, 3) : C[0]}</span>`;
+  return `<span class="catp cat-${k}" title="Attaque ${C[0].toLowerCase()} : ses dégâts se mesurent à la ${C[2]} de la cible">${k === 'p' ? icon('fist') : ''}${short ? C[0].slice(0, 3) : C[0]}</span>`;
 };
 function moveRow(id, lv, extra) {
   const m = MOVES[id], T = TYPES[m.t];

@@ -238,7 +238,7 @@ const auraNb = id => typeof CARDS[id].aura === 'function' && /\badj\(/.test(Stri
 /* Catégorie d'une attaque : 'p' physique (le corps, une arme, un objet, un projectile), 's' spéciale (électricité, feu, laser, psy, son, froid, énergie…).
    Une attaque sans cat en reçoit une par défaut : mêlée → physique, sinon spéciale. */
 const mcat = m => (m && (m.cat === 'p' || m.cat === 's') ? m.cat : m && m.k === 'm' ? 'p' : 's');
-const CAT = { p: ['Physique', 'shield', 'DÉF'], s: ['Spéciale', 'hex', 'DSP'] };
+const CAT = { p: ['Physique', 'fist', 'DÉF'], s: ['Spéciale', 'hex', 'DSP'] };
 /* Facteur de défense d'un coup qui dépend de l'ATQ : 2 × ATQ / (ATQ + défense de la cible), défense = DÉF (physique) ou DSP (spéciale).
    Défense égale à l'ATQ : ×1 ; deux fois plus haute : ×2/3 ; moitié moins haute : ×4/3. Sans cible (ou cible sans défense connue) : ×1. */
 function defMul(att, t, cat) {

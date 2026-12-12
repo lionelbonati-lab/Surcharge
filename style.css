@@ -1986,6 +1986,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .catp.cat-s { background: #dccfff; }
 .mv-i .catp { margin-left: 2px; }
 .mv-n .catp { margin: 0 3px 0 0; padding: 0 3px; border-width: 1px; font-size: .56rem; line-height: 1.25; vertical-align: 1px; }
+.catp .ico { width: 1.15em; height: 1.15em; margin-right: 2px; flex: none; }
 .mp-def { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; font-weight: 700; white-space: nowrap; vertical-align: middle; }
 .mp-def .ico { width: 12px; height: 12px; }
 .mp-def .ico:first-child { color: #5d6778; } .mp-def .ico:last-of-type { color: #8a3ffc; margin-left: 4px; }
@@ -2029,7 +2030,8 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Logo de faction sans couleur (une couleur se confondrait avec un type) : écusson d'encre, symbole blanc. */
 .card .c-fac { --fc: #2b2735 !important; }
 .card .c-fac > circle:nth-of-type(-n+2) { display: none; }   /* sur les cartes : le symbole seul, sans le rond */
-.card .c-fac { width: 3.6em; height: 3.6em; right: .2em; top: 3.3em; filter: drop-shadow(0 0 .12em #16131f) drop-shadow(.08em .12em 0 rgba(22, 19, 31, .7)); }
+.card .c-fac { width: 3.6em; height: 3.6em; right: .2em; top: 3.3em; filter: drop-shadow(.05em .08em .05em rgba(22, 19, 31, .45)); }
+.card .c-fac [stroke="#16131f"] { stroke-width: .8; }   /* contour fin */
 /* Hors-cadre : le héros dépasse de sa fenêtre jusqu'au bord intérieur de la carte. La copie vit dans une fenêtre jumelle
    (.c-ghost), invisible et sans découpe : les règles de « .c-art .fig » s'y appliquent telles quelles, le héros a donc
    exactement la même taille et la même place qu'en cadre. En bas il passe derrière le cadre du texte ; le nom reste lisible. */
