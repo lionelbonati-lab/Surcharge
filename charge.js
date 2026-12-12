@@ -4,7 +4,7 @@
    se charge de la force des héros qui l'atteignent (distance en cases ≤ portée). Tes points, c'est la charge
    de tes deux accumulateurs. 6 manches, énergie = numéro de la manche. Les cartes agissent par leurs effets.
    Un sort se pose sur une case vide : il agit depuis cette case, puis s'efface à la fin de la manche. */
-const CH_ROUNDS = 6, CH_HAND0 = 4, CH_HANDMAX = 8, CH_NMAX = 6;
+const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 8, CH_NMAX = 6;
 
 /* ---------- Le terrain : 11 cases par camp ---------- */
 const CHT = [];
@@ -219,17 +219,7 @@ function chNew(sides) {
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0 });
   });
-  S.p.forEach(p => {
-    chDraw(S, p, CH_HAND0);
-    // Main de départ jouable : au moins une carte à 1 et deux cartes à 2 ou moins, si le deck en a.
-    [1, 2].forEach(lim => {
-      if (p.hand.filter(id => chCard(id).cost <= lim).length >= lim) return;
-      const j = p.deck.findIndex(id => chCard(id).cost <= lim); if (j < 0) return;
-      const k = p.hand.reduce((m, id, x) => (chCard(id).cost > chCard(p.hand[m]).cost ? x : m), 0);
-      if (chCard(p.hand[k]).cost <= lim) return;
-      [p.hand[k], p.deck[j]] = [p.deck[j], p.hand[k]];
-    });
-  });
+  S.p.forEach(p => chDraw(S, p, CH_HAND0));   // main de départ : 3 cartes au hasard
   return S;
 }
 function chDraw(S, p, n, kind) {
@@ -648,7 +638,7 @@ function chEndGame() {
 }
 const CH_RULES = `<h2 class="caption">Mode Charge</h2>
   <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases.</p>
-  <p><b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus). Tu pioches 1 carte par manche.</p>
+  <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche. <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). Pose-le sur une case vide. À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
   <p><b>Tour :</b> chacun joue à son tour ; celui qui commence change à chaque manche. Pas d’attaque : on se gêne avec les effets.</p>
