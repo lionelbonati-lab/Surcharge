@@ -2262,3 +2262,20 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-time.hot { background: conic-gradient(#ff4a3a calc(var(--p) * 1turn), rgba(255, 255, 255, .14) 0); animation: chhot .5s infinite alternate; }
 .ch-time.hot b { color: #ff8a7a; }
 @keyframes chhot { to { transform: scale(1.1); } }
+/* Mode Charge : aperçu d'un coup (survol ou glisser) et bouton Annuler. */
+.ch-t.pvnew .ch-fig, .ch-t.pvnew .ch-spl { animation: chpv .7s infinite alternate; }
+@keyframes chpv { from { opacity: .95; } to { opacity: .5; } }
+.ch-b .ch-t.pvt { --bd: #fff; }
+.ch-t.pvgone .ch-fig { filter: grayscale(1) brightness(.55); }
+.ch-x { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--hw) * .55) Bangers, cursive; font-style: normal; color: #ff4a3a; text-shadow: 0 0 4px #000, 0 0 8px #000; z-index: 6; }
+.ch-pvs { position: absolute; right: 5%; top: 44%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-style: normal; z-index: 7; }
+.ch-pv { display: inline-flex; align-items: center; gap: 1px; font: calc(var(--hw) * .2) Bangers, cursive; font-style: normal; line-height: 1.1; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; background: #d8342a; color: #fff; animation: chpvb .55s infinite alternate; }
+.ch-pv.up { background: #1fae5b; } .ch-pv.fz { background: #3a9be8; } .ch-pv.br { background: #e8761f; }
+.ch-pv svg { width: 1em; height: 1em; }
+@keyframes chpvb { to { transform: scale(1.12); } }
+.ch-pva { position: absolute; top: -.55em; right: -.7em; font: calc(var(--hw) * .2) Bangers, cursive; font-style: normal; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; background: #d8342a; color: #fff; z-index: 8; animation: chpvb .55s infinite alternate; }
+.ch-pva.up { background: #1fae5b; }
+.ch-mid.pv { border-top-color: #ffd21f; } .ch-mid.pv b { color: #ffd21f; }
+.ch-bar .chundo { margin-left: 0; flex: none; }
+.ch-bar .chundo + .btn { margin-left: 6px; }
+@media (prefers-reduced-motion: reduce) { .ch-pv, .ch-pva, .ch-t.pvnew .ch-fig { animation: none; } }

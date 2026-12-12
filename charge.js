@@ -542,34 +542,89 @@ function chCardHTML(id, o) {
   if (d.kw.mob) h = h.replace(/(<\/(div|button)>)\s*$/, `<i class="ch-mobb" title="Mobile : se déplace une fois par manche">${icon('speed')}</i>$1`);
   return h;
 }
-function chTileHTML(S, s, i, P, hint) {
+/* pv : aperçu d'un coup (voir chSetPv). S est alors la partie après le coup, pv.S0 celle d'avant. */
+function chTileHTML(S, s, i, P, hint, pv) {
   const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
   let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
+  if (pv && s === 0 && i === pv.i) cls += ' pvt';
+  const old = pv ? pv.S0.p[s].b[i] : null;
   if (chHero(u)) {
     const c = CARDS[u.id], f = chF(S, s, i, P), r = chRange(S, s, i, P), dl = f - u.f0, mv = s === 0 && chMovable(S, i);
-    cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv ? ' mob' : '') + (s === 0 && CHU.mv === i ? ' on' : '');
+    const pvc = [];
+    if (pv) {
+      const j0 = pv.S0.p[s].b.findIndex(v => v && v.uid === u.uid);
+      if (j0 < 0) cls += ' pvnew';
+      else {
+        const o = pv.S0.p[s].b[j0], pd = f - chF(pv.S0, s, j0, pv.P0);
+        if (pd) pvc.push(`<i class="ch-pv ${pd > 0 ? 'up' : 'dn'}">${chSigned(pd)}</i>`);
+        if (u.frz > 0 && !(o.frz > 0)) pvc.push(`<i class="ch-pv fz">${icon('snow')}</i>`);
+        if (u.brn > (o.brn || 0)) pvc.push(`<i class="ch-pv br">${icon('flame')}</i>`);
+        if (o.shd && !u.shd) pvc.push(`<i class="ch-pv dn">${icon('shield')}✖</i>`);
+        else if (u.shd && !o.shd) pvc.push(`<i class="ch-pv up">${icon('shield')}</i>`);
+        if (u.sil && !o.sil) pvc.push(`<i class="ch-pv dn">${icon('mask')}</i>`);
+        if (j0 !== i) cls += ' pvnew';
+      }
+    }
+    cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
     inner += `<span class="ch-fig">${figure(heroArt(c, 1, s === 0 ? undefined : 0))}</span><i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
-      <i class="ch-st">${chIco(u)}</i>${mv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}`;
-  } else if (u && u.sp) { cls += ' spl'; inner += `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; }
+      <i class="ch-st">${chIco(u)}</i>${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
+  } else if (u && u.sp) { cls += ' spl' + (pv && !(old && old.uid === u.uid) ? ' pvnew' : ''); inner += `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; }
+  else if (pv && chHero(old) && !S.p[s].b.some(v => v && v.uid === old.uid)) {   // retiré du terrain par le coup
+    cls += ' hero pvgone';
+    inner += `<span class="ch-fig">${figure(heroArt(CARDS[old.id], 1, s === 0 ? undefined : 0))}</span><i class="ch-x">✖</i>`;
+  }
   else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
   return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : ''}">${inner}</button>`;
 }
+/* ---------- Aperçu d'un coup : on le joue sur une copie de la partie, puis on compare ---------- */
+function chTry(S, k, a, i) {   // k 'card' : a = place dans la main ; k 'mv' : a = case de départ
+  const T = chClone(S);
+  return (k === 'card' ? chPlay(T, 0, a, i) : chMove(T, 0, a, i)) ? T : null;
+}
+/* Ce que le coup change à la prochaine charge, pour chaque camp (charge immédiate comprise). */
+function chSwing(S, T) {
+  const P0 = chPerm(S), P1 = chPerm(T), sum = g => g[0] + g[1];
+  const side = pi => sum(chRate(T, pi, P1, true)) - sum(chRate(S, pi, P0, true)) + chScore(T, pi) - chScore(S, pi);
+  const me = side(0), foe = side(1);
+  return { me, foe, net: me - foe };
+}
+const chSigned = n => n > 0 ? '+' + n : n < 0 ? chMinus(n) : '+0';
+const chPick = () => CHU.sel >= 0 ? ['card', CHU.sel] : CHU.mv >= 0 ? ['mv', CHU.mv] : null;
+/* Les cases où le coup choisi peut aller, avec ce qu'il rapporte (pour toi, moins pour l'adversaire). */
 function chHints(S) {
-  const p = S.p[0], h = {};
-  if (!chMy(S)) return h;
-  const id = CHU.sel >= 0 ? p.hand[CHU.sel] : null, d = id ? chCard(id) : null;
-  chEmpty(S, 0).forEach(i => {
-    if (d && d.cost <= p.nrg) h[i] = d.hero ? '+' + d.f * [0, 1].filter(a => CHD[i][a] <= d.r).length : '';
-    else if (CHU.mv >= 0) { const u = p.b[CHU.mv]; h[i] = '+' + chF(S, 0, CHU.mv) * [0, 1].filter(a => CHD[i][a] <= u.r + u.rb).length; }
-  });
+  const h = {}, k = chPick();
+  if (!chMy(S) || !k) return h;
+  if (k[0] === 'card' && chCard(S.p[0].hand[k[1]]).cost > S.p[0].nrg) return h;
+  chEmpty(S, 0).forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) h[i] = chSigned(chSwing(S, T).net); });
   return h;
 }
-function chBoardHTML(S, s) {
-  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), H = s === 0 ? chHints(S) : {};
-  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i]));
-  const accs = [0, 1].map(a => `<div class="ch-acc a${a}" data-s="${s}" data-a="${a}" title="Accumulateur : ${p.acc[a]} de charge, +${g[a]} à la fin de la manche"><b>${p.acc[a]}</b><small>+${g[a]}</small></div>`);
-  return `<div class="ch-b s${s}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${accs.join('')}</div>`;
+/* Case visée (survol à la souris, ou carte glissée au-dessus) : le terrain montre la partie après le coup. */
+function chSetPv(i) {
+  const S = CH, k = chPick(), cur = CHU.pv && CHU.pv.S0 === S ? CHU.pv.i : -1;
+  if (i === cur) return;
+  CHU.pv = null;
+  if (i >= 0 && k && chMy(S) && !S.p[0].b[i]) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, k, T, P0: chPerm(S) }; }
+  chRedraw();
+}
+function chPvText(pv) {
+  const S = pv.S0, T = pv.T, sw = chSwing(S, T), me = S.p[0], tm = T.p[0], foe = esc(S.p[1].name), card = pv.k[0] === 'card';
+  const id = card ? me.hand[pv.k[1]] : me.b[pv.k[1]].id, cost = card ? chCard(id).cost : 0;
+  const extra = [], dn = tm.nrg - (me.nrg - cost), dh = tm.hand.length - (me.hand.length - (card ? 1 : 0));
+  if (dn > 0) extra.push(`+${dn} énergie`);
+  if (dh > 0) extra.push(`pioche ${dh}`);
+  const gone = [0, 1].reduce((n, s) => n + chUnits(S, s).filter(({ u }) => !T.p[s].b.some(v => v && v.uid === u.uid)).length, 0);
+  if (gone) extra.push(`${gone} héros retiré${gone > 1 ? 's' : ''}`);
+  return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${extra.length ? ' · ' + extra.join(', ') : ''}`;
+}
+function chBoardHTML(S, s, pv) {
+  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), H = s === 0 && !pv ? chHints(S) : {}, g0 = pv ? chRate(pv.S0, s, pv.P0, true) : null;
+  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv));
+  const accs = [0, 1].map(a => {
+    const d = pv ? p.acc[a] + g[a] - pv.S0.p[s].acc[a] - g0[a] : 0;
+    return `<div class="ch-acc a${a}" data-s="${s}" data-a="${a}" title="Accumulateur : ${p.acc[a]} de charge, +${g[a]} à la fin de la manche"><b>${p.acc[a]}</b><small>+${g[a]}</small>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
+  });
+  return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${accs.join('')}</div>`;
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S);
@@ -586,7 +641,7 @@ function chStatus(S) {
 SCR.charge = el => {
   const S = CH;
   if (!S) { el.innerHTML = '<div class="page"><p>Aucune partie en cours.</p><button class="btn primary" data-act="go" data-to="duel">Retour</button></div>'; return; }
-  const me = S.p[0], foe = S.p[1], my = chMy(S);
+  const me = S.p[0], foe = S.p[1], my = chMy(S), pv = my && CHU.pv && CHU.pv.S0 === S ? CHU.pv : null, V = pv ? pv.T : S, undo = my && !META.chAuto && CHU.undo && CHU.undo.length;
   el.innerHTML = `<div class="chg">
     <div class="ch-top"><button class="btn small" data-act="chquit" aria-label="Quitter">◀</button>
       <span class="ch-round">Manche <b>${S.r}</b>/${CH_ROUNDS}</span>
@@ -596,12 +651,12 @@ SCR.charge = el => {
     <div class="ch-main">
       <div class="ch-field">
         <div class="ch-side">${typeof facLogo === 'function' ? facLogo(foe.fac, 'ch-logo') : ''}<span>${esc(foe.name)} · ${foe.hand.length} carte${foe.hand.length > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</span></div>
-        ${chBoardHTML(S, 1)}
-        <div class="ch-mid"><span>${chStatus(S)}</span></div>
-        ${chBoardHTML(S, 0)}
+        ${chBoardHTML(V, 1, pv)}
+        <div class="ch-mid${pv ? ' pv' : ''}"><span>${pv ? chPvText(pv) : chStatus(S)}</span></div>
+        ${chBoardHTML(V, 0, pv)}
       </div>
       <div class="ch-panel">
-        <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span>${chMy(S) && !META.chAuto ? chTimeHTML() : ''}<span class="ch-deck">${me.deck.length} dans le deck<br><small>Glisse une carte sur une case, ou touche-la pour l’agrandir</small></span>
+        <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span>${chMy(S) && !META.chAuto ? chTimeHTML() : ''}<span class="ch-deck">${me.deck.length} dans le deck${undo ? '' : '<br><small>Glisse une carte sur une case, ou touche-la pour l’agrandir</small>'}</span>${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}
           <button class="btn primary" data-act="chend"${my ? '' : ' disabled'}>${S.done[1] ? 'Fin de la manche' : 'Fin du tour'}</button></div>
         <div class="ch-hand">${chHandHTML(S)}</div>
       </div>
@@ -624,7 +679,7 @@ function chRedraw() { if (CUR === 'charge') { draw(); chShowFx(); } }
 function chFlow() {
   const S = CH; if (!S || CUR !== 'charge') return;
   if (S.over) { CHU.busy = 0; chRedraw(); setTimeout(chEndGame, 900); return; }
-  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; chRedraw(); setTimeout(() => chAiNext(S, 1), 600); return; }
+  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.undo = []; chRedraw(); setTimeout(() => chAiNext(S, 1), 600); return; }
   if (S.turn === 0 && META.chAuto) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; chRedraw(); setTimeout(() => chAiNext(S, 0), 600); return; }
   CHU.busy = 0; chRedraw();
 }
@@ -670,7 +725,7 @@ function chStart(cfg) {
   CH = chNew([{ name: 'Toi', fac: info.fac, deck: (me.deck || info.deck).slice() }, { name: op.name, fac: chFacOf(op.chefId, op.deck), ai: op.ai === 1 ? 1 : 2, deck: op.deck.slice() }]);
   CH.cfg = { mode: cfg.mode, info };
   if (cfg.first === 0) CH.first = CH.turn = 0;   // premier combat de l'histoire : tu commences
-  CHU = { sel: -1, mv: -1, busy: 0 };
+  CHU = { sel: -1, mv: -1, busy: 0, undo: [] };
   go('charge');
   SFX.play('ult');
   if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); } else toast(chFirstMsg(CH));
@@ -736,9 +791,12 @@ function chZoomUnit(s, i) {
 let CHDRAG = null;
 const chNoClick = () => CHU.drop && Date.now() - CHU.drop < 400;
 function chDragOver(x, y) {
-  const el = document.elementFromPoint(x, y), t = el && el.closest('.ch-b.s0 .ch-t');
+  const el = document.elementFromPoint(x, y), t0 = el && el.closest('.ch-b.s0 .ch-t');
+  const i = t0 && (t0.classList.contains('pick') || t0.classList.contains('pvt')) ? +t0.dataset.i : -1;
+  chSetPv(i);   // aperçu du coup sur cette case (le terrain est redessiné)
+  const t = i >= 0 ? SCREEN.querySelector(`.ch-b.s0 .ch-t[data-i="${i}"]`) : null;
   SCREEN.querySelectorAll('.ch-t.over').forEach(e => e.classList.remove('over'));
-  if (t && t.classList.contains('pick')) t.classList.add('over');
+  if (t) t.classList.add('over');
   return t;
 }
 document.addEventListener('pointerdown', e => {
@@ -771,9 +829,11 @@ function chDragEnd(e, cancel) {
   D.g.remove(); CHU.drop = Date.now();
   const S = CH, t = cancel ? null : chDragOver(e.clientX, e.clientY);
   const i = t ? +t.dataset.i : -1;
+  CHU.pv = null;
   if (i >= 0 && chMy(S) && !S.p[0].b[i]) {
-    if (D.k === 'card') { if (chPlay(S, 0, D.hi, i)) SFX.play('card'); }
-    else if (chMove(S, 0, D.from, i)) SFX.play('click');
+    chSnap();
+    if (D.k === 'card') { if (chPlay(S, 0, D.hi, i)) SFX.play('card'); else CHU.undo.pop(); }
+    else if (chMove(S, 0, D.from, i)) SFX.play('click'); else CHU.undo.pop();
   }
   CHU.sel = -1; CHU.mv = -1; chRedraw();
 }
@@ -784,7 +844,7 @@ document.addEventListener('pointercancel', e => chDragEnd(e, true));
 ACT.playcharge = () => ACT.playai();
 ACT.chrules = () => openModal(CH_RULES);
 ACT.chauto = () => {
-  META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click');
+  META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click'); CHU.undo = []; CHU.pv = null;
   if (META.chAuto && CH && CH.turn === 0 && !CH.over && !CHU.busy) chFlow(); else chRedraw();
 };
 ACT.chquit = () => {
@@ -806,15 +866,15 @@ ACT.chtile = el => {
   const s = +el.dataset.s, i = +el.dataset.i, u = S.p[s].b[i];
   if (chMy(S) && s === 0 && !u && CHU.sel >= 0) {
     if (chCard(S.p[0].hand[CHU.sel]).cost > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
-    chPlay(S, 0, CHU.sel, i); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
+    CHU.pv = null; chSnap(); if (!chPlay(S, 0, CHU.sel, i)) CHU.undo.pop(); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
   }
-  if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { chMove(S, 0, CHU.mv, i); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
+  if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { CHU.pv = null; chSnap(); if (!chMove(S, 0, CHU.mv, i)) CHU.undo.pop(); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
   if (u) { chZoomUnit(s, i); return; }
-  if (CHU.sel >= 0 || CHU.mv >= 0) { CHU.sel = -1; CHU.mv = -1; chRedraw(); }
+  if (CHU.sel >= 0 || CHU.mv >= 0) { CHU.sel = -1; CHU.mv = -1; CHU.pv = null; chRedraw(); }
 };
 ACT.chend = () => {
   const S = CH; if (!chMy(S)) return;
-  CHU.sel = -1; CHU.mv = -1; SFX.play('click');
+  CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.undo = []; SFX.play('click');
   const r = S.r; chPass(S, 0);
   if (S.r !== r || S.over) chRoundDone(S); else chFlow();
 };
@@ -845,3 +905,18 @@ setInterval(() => {
   SFX.play('nope');
   ACT.chend();
 }, 200);
+
+/* ---------- Annuler : tant que tu n'as pas touché Fin du tour, tes coups se reprennent un par un ---------- */
+function chSnap() { (CHU.undo = CHU.undo || []).push(JSON.stringify(CH)); if (CHU.undo.length > 30) CHU.undo.shift(); }
+ACT.chundo = () => {
+  if (!chMy(CH) || !CHU.undo || !CHU.undo.length) return;
+  const T = JSON.parse(CHU.undo.pop()); T.fx = [];
+  CH = T; CHU.sel = -1; CHU.mv = -1; CHU.pv = null;
+  SFX.play('click'); chRedraw();
+};
+/* Survol à la souris d'une case quand une carte est choisie : aperçu du coup. */
+document.addEventListener('pointerover', e => {
+  if (CUR !== 'charge' || CHDRAG || e.pointerType !== 'mouse' || !CH || !chMy(CH) || !chPick() || !MODAL.hidden) return;
+  const t = e.target.closest('.ch-b.s0 .ch-t');
+  chSetPv(t && (t.classList.contains('pick') || t.classList.contains('pvt')) ? +t.dataset.i : -1);
+});
