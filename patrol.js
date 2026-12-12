@@ -458,7 +458,7 @@ Object.assign(ACT, {
   patimp: el => { if (IMPLANTS[el.dataset.id]) openModal(lootHTML([['imp', el.dataset.id]], impOpen(el.dataset.id) ? 'Implant' : 'Implant verrouillé'), true); },
   patdeck: () => {
     const run = runOf(); if (!run) return;
-    const ids = [...new Set(run.deck)].sort((a, b) => CARDS[a].cost - CARDS[b].cost);
+    const ids = [...new Set(run.deck)].sort((a, b) => cCost(CARDS[a]) - cCost(CARDS[b]));
     openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes. Une seule carte de chaque. En combat, quand ton deck est vide, les cartes déjà jouées sont remélangées.</p><div class="cards small">${ids.map(id => cardHTML(id, { lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
   },
   patquit: () => openModal(`${mhead('Abandonner la patrouille ?')}<p>La run s’arrête ici. Tu gardes la Réputation et les récompenses de ce que tu as déjà fait.</p><div class="row center"><button class="btn" data-act="close">Continuer la patrouille</button><button class="btn primary" data-act="patquitok">Abandonner</button></div>`, true),

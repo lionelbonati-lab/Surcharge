@@ -2279,3 +2279,10 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-bar .chundo { margin-left: 0; flex: none; }
 .ch-bar .chundo + .btn { margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) { .ch-pv, .ch-pva, .ch-t.pvnew .ch-fig { animation: none; } }
+.ch-stash { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+/* Fiche d'un héros : ses valeurs du mode Charge. */
+.chsh { display: flex; gap: 8px; margin: 4px 0 8px; }
+.chsh span { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border: 2.5px solid #111; border-radius: 8px; background: #fff8e1; box-shadow: 3px 3px 0 #111; }
+.chsh small { font-size: .75em; text-transform: uppercase; opacity: .75; }
+.chsh b { font: 1.7em Bangers, cursive; line-height: 1; }
+.chsh-t { font-size: 1.05em; }

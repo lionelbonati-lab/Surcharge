@@ -530,11 +530,29 @@ const chAiDo = (S, pi, a) => (a.k === 'play' ? chPlay(S, pi, a.hi, a.t) : chMove
 const chMy = S => !!S && S.turn === 0 && !S.over && !CHU.busy;
 const chMovable = (S, i) => { const u = S.p[0].b[i]; return chMy(S) && chHero(u) && !!u.kw.mob && !u.mv && !(u.frz > 0); };
 const chIco = u => [u.shd ? ['shd', icon('shield')] : 0, u.frz > 0 ? ['frz', icon('snow')] : 0, u.brn > 0 ? ['brn', icon('flame') + (u.brn > 1 ? '<small>' + u.brn + '</small>' : '')] : 0, u.sil ? ['sil', icon('mask')] : 0, u.kw.gar ? ['kw', icon('wall')] : 0, u.kw.imm ? ['kw', icon('lock')] : 0, u.kw.elus ? ['kw', icon('eye')] : 0].filter(Boolean).map(([k, x]) => `<span class="i-${k}">${x}</span>`).join('');
+/* Tout le jeu se joue en mode Charge : hors du combat classique (duel en ligne ou à deux sur le même écran),
+   chaque carte montre sa version Charge (coût, force, portée, texte), avec la finition et l'allure choisies par le joueur. */
+const cardHTML0 = cardHTML;
+cardHTML = function (id, o) {
+  o = o || {};
+  const c = CARDS[id];
+  if (CUR === 'battle' || !c || c.rar === 'T') return cardHTML0(id, o);
+  return chCardHTML(id, Object.assign({}, o, { own: 1, lv: o.lv || (c.type === 'hero' ? hlv(id) : 1) }));
+};
+/* Fiche d'un héros (collection) : ce qu'il fait en partie. */
+function chSheetHTML(id) {
+  const d = chCard(id), kw = [];
+  if (d.kw.mob) kw.push('<b>Mobile</b> : une fois par manche, il peut changer de case (glisse-le sur une case vide).');
+  return `<h3 class="sub">En partie</h3>
+    <div class="chsh"><span><small>Coût</small><b>${d.cost}</b></span><span><small>Force</small><b>${d.f}</b></span><span><small>Portée</small><b>${d.r}</b></span></div>
+    <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}
+    <p class="muted">La force charge les accumulateurs à portée ; la portée dit jusqu’où (1 : les deux plus proches).</p>`;
+}
 /* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
 function chCardHTML(id, o) {
   o = o || {};
   const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt;
-  let h = cardHTML(id, { lv: 1, fin: o.fin || 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '' });
+  let h = cardHTML0(id, { lv: o.lv || 1, fin: o.own && o.fin === undefined ? undefined : o.fin || 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '', badge: o.badge });
   h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost">${d.cost}</span>`);
   if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
   const n = String(txt).replace(/<[^>]+>/g, '').length;
@@ -595,7 +613,7 @@ const chPick = () => CHU.sel >= 0 ? ['card', CHU.sel] : CHU.mv >= 0 ? ['mv', CHU
 function chHints(S) {
   const h = {}, k = chPick();
   if (!chMy(S) || !k) return h;
-  if (k[0] === 'card' && chCard(S.p[0].hand[k[1]]).cost > S.p[0].nrg) return h;
+  if (k[0] === 'card' && (!S.p[0].hand[k[1]] || chCard(S.p[0].hand[k[1]]).cost > S.p[0].nrg)) return h;
   chEmpty(S, 0).forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) h[i] = chSigned(chSwing(S, T).net); });
   return h;
 }
@@ -673,14 +691,29 @@ function chShowFx() {
     host.appendChild(x); setTimeout(() => x.remove(), 1400);
   });
 }
-function chRedraw() { if (CUR === 'charge') { draw(); chShowFx(); } }
+/* Pendant un glisser, la carte (ou le héros) touchée au départ ne doit pas quitter la page : le téléphone continue
+   d'envoyer « doigt bougé / levé » à cet élément-là. On la met de côté, invisible, au lieu de la laisser remplacer. */
+const chStash = () => document.getElementById('chstash') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'chstash', className: 'ch-stash' }));
+function chRedraw() {
+  if (CUR !== 'charge') return;
+  if (CHDRAG && CHDRAG.el && SCREEN.contains(CHDRAG.el)) chStash().appendChild(CHDRAG.el);
+  draw(); chShowFx();
+}
+/* Fin d'un glisser, quelle qu'elle soit : plus de carte fantôme ni d'élément mis de côté. */
+function chDragKill() {
+  const D = CHDRAG; CHDRAG = null;
+  if (D && D.g) D.g.remove();
+  document.querySelectorAll('.ch-ghost').forEach(g => g.remove());
+  const st = document.getElementById('chstash'); if (st) st.textContent = '';
+}
 
 /* ---------- Déroulé : l'IA, le mode auto, la fin de manche ---------- */
 function chFlow() {
   const S = CH; if (!S || CUR !== 'charge') return;
   if (S.over) { CHU.busy = 0; chRedraw(); setTimeout(chEndGame, 900); return; }
-  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.undo = []; chRedraw(); setTimeout(() => chAiNext(S, 1), 600); return; }
-  if (S.turn === 0 && META.chAuto) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; chRedraw(); setTimeout(() => chAiNext(S, 0), 600); return; }
+  // Le coup suivant est programmé avant de redessiner : un souci d'affichage ne peut pas arrêter l'IA.
+  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.undo = []; CHU.aiT = Date.now(); setTimeout(() => chAiNext(S, 1), 600); chRedraw(); return; }
+  if (S.turn === 0 && META.chAuto) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.aiT = Date.now(); setTimeout(() => chAiNext(S, 0), 600); chRedraw(); return; }
   CHU.busy = 0; chRedraw();
 }
 /* Un coup de l'IA (pi = 1), ou de l'IA qui joue pour toi en mode auto (pi = 0). */
@@ -688,7 +721,7 @@ function chAiNext(S, pi) {
   if (CH !== S || CUR !== 'charge' || S.turn !== pi || S.over) return;
   if (pi === 0 && !META.chAuto) { CHU.busy = 0; chRedraw(); return; }
   const a = chAiPick(S, pi, pi === 1 ? S.p[1].ai : 2);
-  if (a) { chAiDo(S, pi, a); SFX.play('card'); chRedraw(); setTimeout(() => chAiNext(S, pi), 850); return; }
+  if (a) { chAiDo(S, pi, a); CHU.aiT = Date.now(); setTimeout(() => chAiNext(S, pi), 850); SFX.play('card'); chRedraw(); return; }
   const r = S.r; chPass(S, pi); CHU.busy = 0;
   if (S.r !== r || S.over) chRoundDone(S); else chFlow();
 }
@@ -699,9 +732,9 @@ function chFirstMsg(S) {
   return `Manche ${S.r} : ${S.first === 0 ? 'tu mènes, tu joues en premier' : name + ' mène et joue en premier'}`;
 }
 function chRoundDone(S) {
+  CHU.aiT = Date.now(); setTimeout(chFlow, 1100);
   SFX.play('buff'); chRedraw();
   if (!S.over) toast(chFirstMsg(S));
-  setTimeout(chFlow, 1100);
 }
 function chEndGame() {
   const S = CH; if (!S || CUR !== 'charge') return;
@@ -800,6 +833,7 @@ function chDragOver(x, y) {
   return t;
 }
 document.addEventListener('pointerdown', e => {
+  if (CHDRAG) chDragKill();   // un nouveau toucher : le glisser précédent est fini, même si son « doigt levé » s'est perdu
   if (CUR !== 'charge' || !CH || e.button > 0 || !MODAL.hidden) return;
   const card = e.target.closest('.ch-hand .card[data-hi]'), tile = e.target.closest('.ch-b.s0 .ch-t.mob');
   if (card) CHDRAG = { k: 'card', hi: +card.dataset.hi, x: e.clientX, y: e.clientY, el: card };
@@ -825,9 +859,11 @@ document.addEventListener('pointermove', e => {
   e.preventDefault();
 }, { passive: false });
 function chDragEnd(e, cancel) {
-  const D = CHDRAG; CHDRAG = null; if (!D || !D.g) return;
-  D.g.remove(); CHU.drop = Date.now();
-  const S = CH, t = cancel ? null : chDragOver(e.clientX, e.clientY);
+  const D = CHDRAG; if (!D) return;
+  if (!D.g) { chDragKill(); return; }
+  const t = cancel || CUR !== 'charge' ? null : chDragOver(e.clientX, e.clientY);
+  chDragKill(); CHU.drop = Date.now();
+  const S = CH;
   const i = t ? +t.dataset.i : -1;
   CHU.pv = null;
   if (i >= 0 && chMy(S) && !S.p[0].b[i]) {
@@ -839,6 +875,11 @@ function chDragEnd(e, cancel) {
 }
 document.addEventListener('pointerup', e => chDragEnd(e, false));
 document.addEventListener('pointercancel', e => chDragEnd(e, true));
+/* Une carte de la main glissée vers le haut : le téléphone ne doit pas faire défiler la main à la place (il annulerait le glisser). */
+document.addEventListener('touchmove', e => {
+  const D = CHDRAG, t = e.touches[0]; if (!D || !t || !e.cancelable) return;
+  if (D.g || D.k === 'mv' || Math.abs(t.clientY - D.y) > Math.abs(t.clientX - D.x)) e.preventDefault();
+}, { passive: false });
 
 /* ---------- Actions ---------- */
 ACT.playcharge = () => ACT.playai();
@@ -889,6 +930,10 @@ function chTimeHTML() {
   return `<span class="ch-time${s <= 10 ? ' hot' : ''}" style="--p:${(s / CH_TURN_S).toFixed(3)}" title="Temps pour jouer ce tour" role="timer" aria-label="Temps restant"><b>${Math.ceil(s)}</b></span>`;
 }
 setInterval(() => {
+  // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ton tour.
+  if (CHDRAG ? CUR !== 'charge' || !CH || !chMy(CH) : document.querySelector('.ch-ghost')) chDragKill();
+  // Chien de garde : si ce n'est pas ton tour et que rien ne bouge depuis 5 s, on relance le déroulé (l'IA ne reste jamais figée).
+  if (CUR === 'charge' && CH && !CH.over && !chMy(CH) && Date.now() - (CHU.aiT || 0) > 5000) { CHU.aiT = Date.now(); CHU.busy = 0; chFlow(); }
   const S = CH;
   if (!S || CUR !== 'charge' || !chMy(S) || META.chAuto) { CHU.tEnd = 0; CHU.tLast = 0; return; }
   const now = Date.now();
@@ -898,7 +943,7 @@ setInterval(() => {
   const el = SCREEN.querySelector('.ch-time'), s = chTimeLeft();
   if (el) { el.style.setProperty('--p', (s / CH_TURN_S).toFixed(3)); el.classList.toggle('hot', s <= 10); const b = el.firstElementChild; if (b && b.textContent !== String(Math.ceil(s))) b.textContent = Math.ceil(s); }
   if (s > 0) return;
-  if (CHDRAG) { if (CHDRAG.g) CHDRAG.g.remove(); CHDRAG = null; }
+  chDragKill();
   if (!MODAL.hidden) closeModal();
   CHU.tEnd = 0; CHU.tLast = 0;
   toast('Temps écoulé : fin de ton tour');

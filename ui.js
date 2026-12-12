@@ -271,6 +271,9 @@ const roleIco = c => {
   const phys = c.role !== 'G' && c.role !== 'S' && physAtk(c);
   return `<i class="c-role" title="${ROLES[c.role].n}${phys ? ' · attaque physique' : ''}">${icon(phys ? 'fist' : ROLE_ICO[c.role])}</i>`;
 };
+/* Tout le jeu se joue en mode Charge (charge.js) : son coût, sa carte et sa fiche remplacent ceux du combat classique. */
+const CHG = () => typeof chCard === 'function';
+const cCost = c => CHG() && c.rar !== 'T' ? chCard(c.id).cost : c.cost;
 function cardHTML(id, o) {
   o = o || {};
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
@@ -592,7 +595,7 @@ let CF = { r: '' };
 function colList() {
   const nm = (a, b) => a.name.localeCompare(b.name);
   return Object.values(CARDS).filter(c => c.rar !== 'T' && released(c) && (TAB === 'all' || c.f === TAB) && (!CF.r || c.rar === CF.r))
-    .sort((a, b) => a.cost - b.cost || nm(a, b));
+    .sort((a, b) => cCost(a) - cCost(b) || nm(a, b));
 }
 const colCard = c => {
   const n = owned(c.id), h = META.hl[c.id];
@@ -656,8 +659,8 @@ function autoFill(f, fresh) {
 }
 /* Courbe d'énergie : nombre de cartes par coût, héros en jaune, objets en bleu. */
 function curveHTML(deck) {
-  const n = [0, 1, 2, 3, 4, 5, 6, 7].map(c => { const at = deck.filter(id => Math.min(7, CARDS[id].cost) === c); return [at.filter(id => CARDS[id].type === 'hero').length, at.length]; });
-  const mx = Math.max(4, ...n.map(x => x[1])), avg = deck.length ? (deck.reduce((s, id) => s + CARDS[id].cost, 0) / deck.length).toFixed(1) : '0';
+  const n = [0, 1, 2, 3, 4, 5, 6, 7].map(c => { const at = deck.filter(id => Math.min(7, cCost(CARDS[id])) === c); return [at.filter(id => CARDS[id].type === 'hero').length, at.length]; });
+  const mx = Math.max(4, ...n.map(x => x[1])), avg = deck.length ? (deck.reduce((s, id) => s + cCost(CARDS[id]), 0) / deck.length).toFixed(1) : '0';
   return `<div class="panel"><div class="row"><b>Courbe d’énergie</b><span class="hud-fill"></span><span class="muted">coût moyen ${avg} · <i style="color:#b08a00">■</i> héros <i style="color:#2aa7d8">■</i> objets</span></div>
     <div class="energy-curve">${n.map(([h, t], c) => `<div title="${t} carte${t > 1 ? 's' : ''} à ${c}${c === 7 ? '+' : ''} Énergie">${t || ''}<i class="o" style="height:${(t - h) / mx * 80}px"></i><i style="height:${h / mx * 80}px;border-top:${t - h ? 0 : 2}px solid"></i><span>${c}${c === 7 ? '+' : ''}</span></div>`).join('')}</div></div>`;
 }
@@ -670,7 +673,7 @@ SCR.deck = (el, f) => {
   f = f || META.fac;
   const deck = deckOf(f), cnt = {};
   deck.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
-  const order = (a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name);
+  const order = (a, b) => cCost(CARDS[a]) - cCost(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name);
   const inDeck = Object.keys(cnt).sort(order);
   const pool = Object.keys(META.col).filter(id => owned(id) && (cnt[id] || 0) < maxCopies(CARDS[id]) && canDeck(id, f)).sort(order), shown = pool.filter(dfOk);
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
@@ -783,11 +786,11 @@ function heroStatGrid(c, lv, h) {
 }
 function sheetHTML(id) {
   const c = CARDS[id], n = owned(id);
-  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.</p><p class="muted">${n ? `Elle est dans ta collection. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Volts.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
+  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>${CHG() ? 'Objet : pose-le sur une case vide de ton terrain. Son effet agit aussitôt, puis il s’efface à la fin de la manche.' : 'Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.'}</p><p class="muted">${n ? `Elle est dans ta collection. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Volts.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
   const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
   const T = TYPES[c.ty], hs = heroSh(id), purse = META.sh + hs, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
   // Attaques et pouvoir : sous le héros, dans la colonne de gauche.
-  const moves = c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
+  const moves = CHG() ? chSheetHTML(id) : c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
     <div class="mlist">${ls.map((m, i) => {
       const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);
       return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
@@ -795,24 +798,24 @@ function sheetHTML(id) {
   // Bouton Volts : un appui dépense tout ce qui est possible (éclats du héros d'abord), plusieurs niveaux d'un coup si besoin.
   const shBtn = tmax ? `<button class="shbtn" data-act="train" data-id="${id}"${purse >= TRAIN_MUL ? '' : ' disabled'} title="Entraîner : ${hs} éclats du héros (dépensés en premier) et ${META.sh} Volts" aria-label="Entraîner : ${hs} éclats du héros et ${META.sh} Volts">${shardSVG(shardCols(id), 'shb-ico')}<b class="shb-hs">${hs}</b><b class="shb-v">${icon('volt')}${META.sh > 9999 ? Math.floor(META.sh / 1000) + 'k' : META.sh}</b></button>` : '';
   return `${mhead(esc(c.name))}
-    <div class="sheet"><div class="sh-left"><div class="sh-hero rar-${c.rar}" style="--sc:${T.c}"><span class="sh-cost" title="Coût en Énergie">${c.cost}</span>${typeof facLogo === 'function' ? `<span class="sh-fac" title="${esc(FACTIONS[c.f].n)}" aria-label="Faction : ${esc(FACTIONS[c.f].n)}">${facLogo(c.f)}</span>` : ''}${figure(Object.assign(heroArt(c, lv), { cut: 1 }))}</div>
+    <div class="sheet"><div class="sh-left"><div class="sh-hero rar-${c.rar}" style="--sc:${T.c}"><span class="sh-cost" title="Coût en Énergie">${cCost(c)}</span>${typeof facLogo === 'function' ? `<span class="sh-fac" title="${esc(FACTIONS[c.f].n)}" aria-label="Faction : ${esc(FACTIONS[c.f].n)}">${facLogo(c.f)}</span>` : ''}${figure(Object.assign(heroArt(c, lv), { cut: 1 }))}</div>
     <div class="sh-moves">${moves}</div></div>
     <div class="sh-info">
-      <div class="row">${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span></div>
-      ${heroStatGrid(c, lv, h)}
+      <div class="row">${CHG() ? `${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span>` : `${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span>`}</div>
+      ${CHG() ? '' : heroStatGrid(c, lv, h)}
       ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
-      <p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>
+      ${CHG() ? '' : `<p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>`}
       ${h ? `<div class="lvrow"><p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>${shBtn}</div>
       <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
-      <p class="muted">${c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
+      <p class="muted">${CHG() ? 'Le niveau débloque ses costumes et fait évoluer son allure.' : c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
     </div></div>
-    ${h && typeof gearHTML === 'function' ? gearHTML(id) : ''}
-    <h3 class="sub">Aperçu des niveaux <small>${c.pwn ? 'stats et paliers du pouvoir' : 'stats et attaques gagnées'}</small></h3>
+    ${h && !CHG() && typeof gearHTML === 'function' ? gearHTML(id) : ''}
+    ${CHG() ? '' : `<h3 class="sub">Aperçu des niveaux <small>${c.pwn ? 'stats et paliers du pouvoir' : 'stats et attaques gagnées'}</small></h3>
     <div class="lvtab"><table><tr><th>Niv.</th><th>PV</th>${c.role !== 'S' ? '<th>ATQ</th>' : ''}<th title="Défense physique">DÉF</th><th title="Défense spéciale">DSP</th><th>${c.pwn ? 'Pouvoir' : 'Nouvelle attaque'}</th></tr>${[1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map(L => {
       const s = heroStats(c, L), nm = c.pwn ? [] : L === 1 ? ls.slice(0, 2) : ls[L / 5 + 1] ? [ls[L / 5 + 1]] : [];
       if (c.pwn) { const j = PW_LV.indexOf(L); return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td>${c.role !== 'S' ? `<td>${s.atq}</td>` : ''}<td>${s.def}</td><td>${s.dsp}</td><td>${L === 1 ? esc(c.pwn) : j >= 0 ? `<b>Palier ${j + 1}</b> : ${esc(c.pwu[j])}` : '—'}${evoOf(L) && !evoOf(L - 1) ? ` <b class="evotag">Évolution : ${EVO_N[evoOf(L)]}</b>` : ''}</td></tr>`; }
       return `<tr class="${L <= lv && h ? 'got' : ''}${h && L === Math.floor(lv / 5) * 5 ? ' cur' : ''}"><td>${L}</td><td>${s.pv}</td>${c.role !== 'S' ? `<td>${s.atq}</td>` : ''}<td>${s.def}</td><td>${s.dsp}</td><td>${nm.map(m => MOVES[m] ? `<span class="tchip" style="--tc:${TYPES[MOVES[m].t].c}">${MOVES[m].n}</span>` : '').join(' ') || (evoOf(L) && !evoOf(L - 1) ? '' : '—')}${evoOf(L) && !evoOf(L - 1) ? ` <b class="evotag">Évolution : ${EVO_N[evoOf(L)]}</b>` : ''}</td></tr>`;
-    }).join('')}</table></div>`;
+    }).join('')}</table></div>`}`;
 }
 function helpHTML() {
   const ty = Object.keys(TYPES).filter(t => TYPES[t].beats.length);
