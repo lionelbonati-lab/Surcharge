@@ -2090,10 +2090,12 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .battle.grid .unit .u-frame::before { inset: 2px; background: radial-gradient(ellipse 90% 70% at 50% 35%, color-mix(in srgb, var(--tc), transparent 50%), rgba(22, 19, 31, .78) 80%); }
 .battle.grid .unit .u-frame::after { display: none; }
 /* Le personnage : ouvert vers le haut et sur les côtés, coupé au bord intérieur du bas de la tuile. */
-.battle.grid .unit .u-port .u-fig { inset: 0; background: none; clip-path: polygon(-25% -70%, 125% -70%, 125% calc(62.5% - 2.3px), 100% calc(75% - 2.3px), 50% calc(100% - 2.3px), 0 calc(75% - 2.3px), -25% calc(62.5% - 2.3px)); }
+.battle.grid .unit .u-port .u-fig { inset: 0; overflow: visible; background: none; clip-path: polygon(-120% -120%, 220% -120%, 220% calc(15% - 2.3px), 100% calc(75% - 2.3px), 50% calc(100% - 2.3px), 0 calc(75% - 2.3px), -120% calc(15% - 2.3px)); }
 .battle.grid .unit .u-port .u-fig::after { display: none; }
 .battle.grid .unit .u-port .u-fig > .fx { clip-path: var(--clip); }   /* effets (garde, bonus...) : dans la tuile */
 .battle.grid .unit .u-port .u-fig .fig.figimg.figcut[style*="--hy"] { --uw: calc(var(--k) * 112cqw); width: var(--uw); height: calc(var(--uw) * 1.5); left: calc(50cqw - var(--hx) * var(--uw)); top: calc(30cqh - var(--hy) * 1.5 * var(--uw)); object-fit: fill; }
+/* Les bords de l'image (effets dessinés qui touchent le bord de la planche) s'effacent en fondu au lieu d'être coupés droit. */
+.battle.grid .unit .u-port .u-fig .fig.figimg.figcut { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 7%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 7%); mask-composite: intersect; }
 /* Illustration avec fond : elle reste dans la tuile. */
 .battle.grid .unit .u-port .u-fig:has(.figimg:not(.figcut)) { inset: 2px; clip-path: var(--clip); }
 /* Pastilles au bord de la tuile, jamais sur le visage : niveau et type aux coins du bas, vitesse à la pointe du bas. */
