@@ -557,15 +557,11 @@ SCR.duel = el => {
     <h2 class="caption">Duel</h2>
     <p class="narr">Tu joues ${FACTIONS[META.fac].n}. Change de faction depuis le quartier général.</p>
     <div class="panel duelbox"><h3>Contre l’IA</h3>
-      <p>${DU.ch ? 'Le nouveau mode Charge : pas d’attaque. Tes héros chargent tes deux accumulateurs, et le plus de points gagne. Mode d’essai, sans récompense pour l’instant.' : 'Un entraînement à ton niveau : il rapporte de l’expérience et des Volts.'}</p>
-      <div class="row"><span class="lbl">Mode</span><button class="pill${!DU.ch ? ' on' : ''}" data-act="dumode" data-f="">Combat</button><button class="pill${DU.ch ? ' on' : ''}" data-act="dumode" data-f="ch">Charge (nouveau)</button></div>
+      <p>Un entraînement à ton niveau, en mode Charge : il rapporte de l’expérience et des Volts.</p>
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
       <div class="row"><span class="lbl">Difficulté</span><button class="pill${DU.lvl === 1 ? ' on' : ''}" data-act="dulvl" data-f="1">Recrue</button><button class="pill${DU.lvl === 2 ? ' on' : ''}" data-act="dulvl" data-f="2">Vétéran</button></div>
-      ${DU.ch ? `<p class="muted simnote">${icon('bolt')} Chaque manche, pose tes cartes sur tes cases : à la fin de la manche, tes accumulateurs se chargent de la force des héros qui les atteignent. 6 manches.</p>` : `<p class="muted simnote">${icon('bolt')} Combat simultané : tu places tes cartes en même temps que l’adversaire, avec un chrono, puis tes héros attaquent tout seuls. Les plus rapides frappent d’abord.</p>
-      <div class="row"><span class="lbl">Victoire</span>${Object.keys(VIC).map(k => `<button class="pill${DU.vic === k ? ' on' : ''}" data-act="duvic" data-f="${k}">${VIC[k].n}</button>`).join('')}</div>
-      ${DU.vic ? `<p class="muted simnote">${icon(DU.vic === 'mis' ? 'target' : 'plus')} ${VIC[DU.vic].d}</p>` : ''}
-      ${terr}`}
-      <button class="btn primary" data-act="${DU.ch ? 'playcharge' : 'playai'}">${DU.ch ? 'Jouer en mode Charge' : 'Combattre'}</button></div>
+      <p class="muted simnote">${icon('bolt')} Pas d’attaque : chaque manche, pose tes cartes sur tes cases. À la fin de la manche, tes deux accumulateurs se chargent de la force des héros qui les atteignent. ${CH_ROUNDS} manches, et la plus grosse charge gagne.</p>
+      <button class="btn primary" data-act="playai">Jouer</button></div>
     <div class="panel duelbox"><h3>En ligne</h3>
       <p>${ONLINE.web ? 'Crée une partie et donne le code à ton adversaire : il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Crée une partie et donne le code à ton adversaire. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
       ${rule}

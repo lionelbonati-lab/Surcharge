@@ -449,6 +449,7 @@ function chPlay(S, pi, hi, t) {
   const d = chCard(id); if (d.cost > p.nrg) return false;
   p.hand.splice(hi, 1); p.nrg -= d.cost; p.played++;
   if (!S.sim) S.last = { pi, id };
+  if (!S.sim && pi === 0) { (S.mine = S.mine || {})[id] = 1; S.st = S.st || { hero: 0, obj: 0 }; S.st[d.hero ? 'hero' : 'obj']++; }   // pour les récompenses : cartes jouées, héros qui gagnent de l'expérience
   if (d.hero) chPut(S, pi, id, t);
   else { p.b[t] = { sp: id, uid: ++S.uid }; chFx(S, pi, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null)); }
   return true;
@@ -649,11 +650,53 @@ function chRoundDone(S) {
 }
 function chEndGame() {
   const S = CH; if (!S || CUR !== 'charge') return;
-  const a = chScore(S, 0), b = chScore(S, 1), res = a > b ? 'Victoire !' : a < b ? 'Défaite' : 'Égalité';
-  SFX.play(a >= b ? 'ult' : 'nope');
-  openModal(`<h2 class="caption">${res}</h2><p>Charge finale : <b>${a}</b> pour toi, <b>${b}</b> pour ${esc(S.p[1].name)}.</p>
-    <p class="muted">Mode d’essai : il ne rapporte pas encore de récompense.</p>
-    <div class="row"><button class="btn primary" data-act="playcharge">Rejouer</button><button class="btn" data-act="go" data-to="duel">Retour</button></div>`, true);
+  const a = chScore(S, 0), b = chScore(S, 1);
+  SFX.play(a > b ? 'win' : 'lose');
+  const r = chSettle(S);
+  CH = null;
+  go('result', r);
+}
+/* ---------- Tout le jeu se joue en mode Charge (v161) ----------
+   startBattle (histoire, épreuves, patrouilles, duel contre l'IA) passe ici : mêmes adversaires, mêmes decks, mêmes récompenses.
+   Le duel en ligne garde encore l'ancien combat. */
+const chFacOf = (chefId, deck) => {
+  const f = Object.keys(FACTIONS).find(k => FACTIONS[k].chef === chefId);
+  if (f) return f;
+  const n = {}; (deck || []).forEach(id => { const c = CARDS[id]; if (c && c.f) n[c.f] = (n[c.f] || 0) + 1; });
+  return Object.keys(n).sort((x, y) => n[y] - n[x])[0] || 'neutre';
+};
+function chStart(cfg) {
+  const me = cfg.sides[0], op = cfg.sides[1], info = cfg.info;
+  CH = chNew([{ name: 'Toi', fac: info.fac, deck: (me.deck || info.deck).slice() }, { name: op.name, fac: chFacOf(op.chefId, op.deck), ai: op.ai === 1 ? 1 : 2, deck: op.deck.slice() }]);
+  CH.cfg = { mode: cfg.mode, info };
+  if (cfg.first === 0) CH.first = CH.turn = 0;   // premier combat de l'histoire : tu commences
+  CHU = { sel: -1, mv: -1, busy: 0 };
+  go('charge');
+  SFX.play('ult');
+  if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); } else toast(chFirstMsg(CH));
+  chFlow();
+}
+/* Récompenses : on prête au calcul habituel (settle) un combat résumé, puis on remet B à zéro. */
+function chSettle(S) {
+  const a = chScore(S, 0), b = chScore(S, 1), win = a > b && !S.forfeit, st = Object.assign({ hero: 0, obj: 0, moves: 0, sup: 0, power: 0, kills: 0 }, S.st || {});
+  const foePct = Math.round(b / Math.max(1, a + b) * 100);   // patrouille : la part de l'adversaire compte comme les dégâts reçus par ton chef
+  B = { mode: S.cfg.mode, me: 0, winner: win ? 0 : 1, info: S.cfg.info, st: [st, st], why: '', vic: '', sim: null, round: S.r, done: 1, over: 1, seen: [S.mine || {}],
+    p: [{ board: [], lo: {}, lv: 0, chef: { hp0: 100, maxHp: 100, hp: 100 - foePct } }, { board: [], lo: {}, lv: 0, chef: { hp0: 100, maxHp: 100, hp: 100 } }] };
+  let r;
+  try { r = settle(); } finally { B = null; }
+  r.title = S.forfeit ? 'Abandon' : win ? 'Victoire !' : a === b ? 'Égalité' : 'Défaite';
+  r.sub = (S.forfeit ? 'Tu as quitté la partie. ' : `Charge finale : ${a} à ${b}${a === b ? ' : une égalité ne suffit pas' : ''}. `) + (r.sub || '');
+  if (!win) r.tip = chTip(S);
+  return r;
+}
+function chTip(S) {
+  const me = S.p[0], foe = S.p[1], heroes = me.b.filter(chHero).length;
+  if (heroes <= 3) return 'Pose plus de héros : chaque case remplie charge tes accumulateurs à chaque fin de manche. Un héros posé tôt rapporte plusieurs fois.';
+  if (me.acc[0] === 0 || me.acc[1] === 0) return 'Un de tes accumulateurs est resté vide : les deux comptent. La case centrale de ta ligne du milieu atteint les deux dès la portée 2.';
+  if (foe.acc[0] + foe.acc[1] > (me.acc[0] + me.acc[1]) * 1.4) return 'Gêne l’adversaire : les sorts qui baissent la force, gèlent ou vident ses accumulateurs font perdre des points chaque manche.';
+  return pick(['Les cases proches d’un accumulateur (bord doré) l’atteignent même avec une petite portée.',
+    'Un héros Mobile peut changer de case une fois par manche : rapproche-le de l’accumulateur qui en a besoin.',
+    'Garde de l’énergie pour la dernière manche : un gros héros posé là charge tout de suite, avant la fin.']);
 }
 const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden></i>
   <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases.</p>
@@ -738,27 +781,23 @@ document.addEventListener('pointerup', e => chDragEnd(e, false));
 document.addEventListener('pointercancel', e => chDragEnd(e, true));
 
 /* ---------- Actions ---------- */
-ACT.playcharge = () => {
-  const f = META.fac;
-  if (!needDeck(f)) return;
-  const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
-  CH = chNew([{ name: 'Toi', fac: f, deck: deckOf(f).slice() }, { name: CHEFS[FACTIONS[of].chef].n, fac: of, ai: DU.lvl, deck }]);
-  CHU = { sel: -1, mv: -1, busy: 0 };
-  go('charge');
-  if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); }
-  else toast(chFirstMsg(CH));
-  chFlow();
-};
+ACT.playcharge = () => ACT.playai();
 ACT.chrules = () => openModal(CH_RULES);
 ACT.chauto = () => {
   META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click');
   if (META.chAuto && CH && CH.turn === 0 && !CH.over && !CHU.busy) chFlow(); else chRedraw();
 };
 ACT.chquit = () => {
-  if (!CH || CH.over) { go('duel'); return; }
-  openModal(`<h2 class="caption">Quitter la partie ?</h2><p>La partie en cours sera perdue.</p><div class="row"><button class="btn primary" data-act="chquityes">Quitter</button><button class="btn" data-act="close">Continuer</button></div>`, true);
+  if (!CH || CH.over) { go(CH && CH.cfg ? (CH.cfg.info.kind === 'story' ? 'story' : CH.cfg.info.kind === 'trial' ? 'trials' : CH.cfg.info.kind === 'patrol' ? 'patrol' : 'duel') : 'duel'); return; }
+  openModal(`<h2 class="caption">Abandonner ?</h2><p>${CH.cfg ? 'La partie compte comme une défaite.' : 'La partie en cours sera perdue.'}</p><div class="row"><button class="btn primary" data-act="chquityes">Abandonner</button><button class="btn" data-act="close">Continuer</button></div>`, true);
 };
-ACT.chquityes = () => { CH = null; go('duel'); };
+ACT.chquityes = () => {
+  closeModal();
+  const S = CH; if (!S) { go('duel'); return; }
+  if (!S.cfg) { CH = null; go('duel'); return; }
+  S.over = 1; S.forfeit = 1; CHU.busy = 0;
+  chEndGame();
+};
 ACT.chcard = el => { if (!CH || chNoClick()) return; chZoomHand(+el.dataset.hi); };
 ACT.chpick = el => { closeModal(); CHU.sel = +el.dataset.hi; CHU.mv = -1; chRedraw(); };
 ACT.chmvpick = el => { closeModal(); CHU.mv = +el.dataset.i; CHU.sel = -1; chRedraw(); };
