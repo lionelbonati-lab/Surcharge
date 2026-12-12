@@ -225,7 +225,7 @@ hero('ohm', 'Miss Ohm', 'foudre', 'R', 2, 34, 9, 8, 'C', 'neon', { c: '#ffffff',
 hero('tempete', 'Capitaine Tempête', 'foudre', 'E', 5, 58, 13, 9, 'C', 'acier', { w: 50, c: '#2196e8', cape: '#ffffff', cowl: '#ffd21f', skin: '#d6a27e', emblem: 'star', ec: '#ffd21f', scar: 1 }, '', { kw: 'd' });
 hero('zenith', 'Zénith', 'foudre', 'L', 6, 66, 10, 15, 'T', 'psy', { w: 46, c: '#fff9cf', cape: '#ffd21f', hair: '#ffffff', crown: '#ffd21f', eye: '#6ef3ff', skin: '#f0c8a0', emblem: 'bolt', ec: '#ffb300', third: '#6ef3ff' }, k => `Entrée : inflige ${k(6)} dégâts Foudre à tous les ennemis.`, { kw: 'c', enter: (G, u) => G.enemies(u.own).forEach(t => G.hurt(t, G.sc(u, 6), 'foudre')) });
 obj('arc', 'Arc Voltaïque', 'foudre', 'C', 2, 'bolt', k => `Inflige ${k(16)} dégâts Foudre à une cible ennemie.`, (G, k, t) => G.hurt(t, k(16), 'foudre'), { target: 'foe', ai: 'dmg', an: 16 });
-obj('survolt', 'Survoltage', 'foudre', 'R', 1, 'speed', () => 'Un héros allié devient Survolté (2 tours) et gagne Célérité.', (G, k, t) => { G.up(t, 2); G.kw(t, 'c'); }, { target: 'allyUnit', ai: 'up' });
+obj('survolt', 'Survoltage', 'foudre', 'R', 1, 'speed', () => 'À votre prochain tour : +2 Énergie.', (G, k, t, i) => { B.p[i].ne = (B.p[i].ne || 0) + 2; ev('txt', 'c' + i, '+2 Énergie au prochain tour', 'buff'); }, { ai: 'ne' });   // on paie 1 maintenant pour 2 au tour suivant
 
 // La Garde d'Acier
 hero('recrue', 'Recrue Blindée', 'acier', 'C', 1, 30, 7, 6, 'G', 'foudre', { w: 46, c: '#8d99ae', full: 1, hc: '#aab4c4', visor: 1, eye: '#16131f', emblem: 'shield', ec: '#ff8a3d', mouth: 0 }, '', { kw: 'g' });

@@ -520,7 +520,7 @@ const GT = { flank: 1.2, elan: 1.15, perch: 1.15, tight: 0.85, pack: 0.03, cover
 /* atk / def : un nombre, ou [niveau 6, niveau 22] (interpolé entre les deux) : certaines factions mûrissent plus vite que d'autres.
    v151 : 4 héros par camp, déplacements avant les attaques ; réglé sur ~12 000 parties IA (niveaux 6, 14 et 22). */
 const HX = { rempart: 0.8, pack: 0.015, halo: 18,
-  atk: { foudre: [0.78, 0.8], neon: [0.9, 0.72], psy: [1.32, 1.02], brasier: [1.18, 1.3], celeste: [1.15, 1.32], meute: [0.89, 1.13], acier: [1, 1.12], givre: [1.18, 1.06] },
+  atk: { foudre: [0.78, 0.77], neon: [0.9, 0.72], psy: [1.32, 1.02], brasier: [1.18, 1.3], celeste: [1.15, 1.32], meute: [0.89, 1.13], acier: [1, 1.12], givre: [1.18, 1.06] },
   def: { givre: 0.9, acier: 0.95, foudre: 1.1, celeste: 0.92 } };
 const hxv = (v, lv) => (v == null ? 1 : Array.isArray(v) ? v[0] + (v[1] - v[0]) * clamp(((lv || 1) - 6) / 16, 0, 1) : v);
 const gv = k => (hexG() && HX[k] != null ? HX[k] : GT[k]);
@@ -769,7 +769,8 @@ function startTurn(i) {
   const s = B.p[i];
   if (s.emax < E_CAP) s.emax++;
   if (B.grid && s.emax < Math.min(E_CAP, GT.e0)) s.emax = Math.min(E_CAP, GT.e0);   // grille : on démarre avec plus d'Énergie
-  s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
+  s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0) + (s.ne || 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
+  if (s.ne) { ev('txt', 'c' + i, '+' + s.ne + ' Énergie', 'buff'); s.ne = 0; }   // Survoltage joué au tour d'avant
   s.board.forEach(u => { u.sick = 0; u.att = 0; u.xa = 0; u.walked = 0; u.tk = 0; u.pt = 0; if (u.cd > 0) u.cd--; });   // cd : recharge du pouvoir ; pt : compteur « une fois par tour » des pouvoirs
   ev('turn', i);
   G.draw(i, 1);
@@ -877,7 +878,7 @@ function aiCardPlan(i, hi) {
       if (!kill && !lethal && (t.isChef ? t.hp > 40 && s.hand.length < 6 : tval(t) < 14 && s.hand.length < 6)) return null;
     }
     if (c.ai === 'heal' && t.maxHp - t.hp < k(14)) return null;
-    if (c.ai === 'up' && !canAct(t) && id !== 'survolt') return null;
+    if (c.ai === 'up' && !canAct(t)) return null;
     if (['stun', 'steal', 'tor', 'frz', 'brn'].includes(c.ai) && tval(t) < 13) return null;
   }
   return { t: t.uid };
@@ -1036,7 +1037,7 @@ function pack() {
   return {
     t: B.turn, r: B.round, f: B.first, n: B.n, o: B.over ? 1 : 0, w: B.winner, g: B.grid,
     p: B.p.map(s => ({
-      c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus, s.sg], d: s.deck.join(' '), h: s.hand.join(' '),
+      c: [s.chef.hp, s.chef.maxHp, s.chef.ar, s.chef.used ? 1 : 0], e: [s.energy, s.emax, s.fat, s.bonus, s.sg, s.ne || 0], d: s.deck.join(' '), h: s.hand.join(' '),
       b: s.board.map(u => [+u.uid.slice(1), u.id, u.lv, u.hp, u.maxHp, u.atq, u.atq, u.att, UF.reduce((n, k, j) => n | (u[k] ? 1 << j : 0), 0), u.stun, u.tor, u.weak, u.vuln, u.up, u.ar, u.mv.join(''), u.brn, u.frz, u.xa || '', u.x | 0, u.y | 0, u.pc | 0, u.pt | 0, u.cd | 0, u.def | 0, u.dsp | 0, u.rg | 0, u.art | 0, u.spd | 0]),
     })),
   };
@@ -1056,7 +1057,7 @@ function unpack(o, keep) {
     const k = keep.p[i];
     if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !Array.isArray(s.e) || !Array.isArray(s.b) || s.b.length > GRID_MAX + DRONE_MAX) throw new Error('camp');
     return {
-      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2), sg: int(s.e[4] || 0, 0, SURGE_MAX), sf: k.sf || 'neutre',
+      name: k.name, chefId: k.chefId, plv: k.plv, lv: k.lv, lo: k.lo, art: k.art || '', fb: k.fb || '', ai: 0, energy: int(s.e[0], 0, E_HARD), emax: int(s.e[1], 0, E_HARD), fat: int(s.e[2], 0, 99), bonus: int(s.e[3] || 0, 0, 2), ne: int(s.e[5] || 0, 0, E_HARD), sg: int(s.e[4] || 0, 0, SURGE_MAX), sf: k.sf || 'neutre',
       chef: { uid: 'c' + i, isChef: 1, own: i, hp: int(s.c[0], -999, 999), maxHp: int(s.c[1], 1, 999), ar: int(s.c[2], 0, 999), used: s.c[3] ? 1 : 0, def: (k.chef && k.chef.def) || chefDef(k.lv, k.chefId), dsp: (k.chef && k.chef.dsp) || chefDef(k.lv, k.chefId) },
       deck: ids(s.d, 40), hand: ids(s.h, HAND_MAX),
       board: s.b.map(a => {
