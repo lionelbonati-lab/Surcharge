@@ -554,8 +554,6 @@ const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', grid: 2, s
 SCR.duel = el => {
   if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
-  const terr = terrRow();   // terrain du combat : au hasard ou choisi
-  const rule = `<div class="row"><span class="lbl">Niveaux</span><button class="pill${DU.rule === 'arena' ? ' on' : ''}" data-act="durule" data-f="arena">Arène : tous au niveau ${ARENA_LV}</button><button class="pill${DU.rule === 'free' ? ' on' : ''}" data-act="durule" data-f="free">Libre : niveaux réels</button></div>`;
   el.innerHTML = `<div class="page">
     <h2 class="caption">Duel</h2>
     <p class="narr">Tu joues ${FACTIONS[META.fac].n}. Change de faction depuis le quartier général.</p>
@@ -566,10 +564,15 @@ SCR.duel = el => {
       <p class="muted simnote">${icon('bolt')} Pas d’attaque : chaque manche, pose tes cartes sur tes cases. À la fin de la manche, tes deux accumulateurs se chargent de la force des héros qui les atteignent. ${CH_ROUNDS} manches, et la plus grosse charge gagne.</p>
       <button class="btn primary" data-act="playai">Jouer</button></div>
     <div class="panel duelbox"><h3>En ligne</h3>
-      <p>${ONLINE.web ? 'Crée une partie et donne le code à ton adversaire : il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Crée une partie et donne le code à ton adversaire. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
-      ${rule}
-      <div class="row"><button class="btn primary" data-act="nethost">Créer une partie</button>
+      <p>Affronte un autre joueur : vous préparez vos manches en même temps, puis vos cartes se révèlent.</p>
+      <div class="row"><button class="btn primary" data-act="netrnd">Adversaire au hasard</button></div>
+      <p class="muted">${ONLINE.web ? 'Ou joue contre un ami : crée une partie et donne-lui le code ; il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Au hasard : un joueur qui a ouvert cette page et cherche aussi un adversaire. Ou joue contre un ami : crée une partie et donne-lui le code. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
+      <div class="row"><button class="btn" data-act="nethost">Créer une partie</button>
       <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>
+    <div class="panel duelbox"><h3>À deux sur cet appareil</h3>
+      <p>Chacun prépare sa manche à son tour, sans regarder celle de l’autre : l’appareil passe de main en main, puis les cartes se révèlent. Le joueur 1 joue ${FACTIONS[META.fac].n}.</p>
+      <div class="row"><span class="lbl">Joueur 2</span>${fb(DU.p2, 'dup2', false)}</div>
+      <button class="btn primary" data-act="playlocal">Jouer à deux</button></div>
   </div>`;
 };
 let TAB = null;

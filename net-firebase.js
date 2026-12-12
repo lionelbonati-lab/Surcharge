@@ -87,16 +87,18 @@
   }));
 
   window.SC_ROOM = {
-    async join(name) {
+    async join(name, opt) {
       if (navigator.onLine === false) throw new Error('offline');
       const { db, f } = await load();
       const safe = String(name).replace(/[^a-z0-9-]/gi, '').slice(0, 24);
       const roomRef = f.ref(db, 'rooms/' + safe + '/msgs');
       const startKey = f.push(roomRef).key;          // seuls les messages postés après l'arrivée sont lus
-      const offs = [];
+      const offs = [], keep = !!(opt && opt.keep), own = [], last = {};   // keep : salon d'attente partagé, chacun n'efface que ses messages
       return {
         emit(topic, data) {
-          return f.push(roomRef, { t: String(topic), j: JSON.stringify(data), at: f.serverTimestamp() });
+          const r = f.push(roomRef, { t: String(topic), j: JSON.stringify(data), at: f.serverTimestamp() });
+          if (keep) { own.push(r); if (data && data.t === 'seek') { if (last.seek) f.remove(last.seek).catch(() => {}); last.seek = r; } }
+          return r;
         },
         on(topic, fn, onErr) {
           const q = f.query(roomRef, f.orderByKey(), f.startAt(startKey));
@@ -116,7 +118,8 @@
         },
         leave() {
           offs.splice(0).forEach(o => { try { o(); } catch (e) {} });
-          f.remove(f.ref(db, 'rooms/' + safe)).catch(() => {});   // la partie terminée ne laisse rien derrière elle
+          if (keep) own.splice(0).forEach(r => f.remove(r).catch(() => {}));
+          else f.remove(f.ref(db, 'rooms/' + safe)).catch(() => {});   // la partie terminée ne laisse rien derrière elle
         },
       };
     },

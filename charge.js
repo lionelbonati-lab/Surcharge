@@ -1,10 +1,11 @@
-/* Surcharge — mode Charge (v156) : un autre jeu avec les mêmes cartes, en duel contre l'IA.
+/* Surcharge — mode Charge (v156-v165) : un autre jeu avec les mêmes cartes, en manches simultanées.
    Pas d'attaque. Chaque héros a un coût, une force et une portée. Chaque camp a 11 cases (4-3-4)
    et deux accumulateurs, au bout de la ligne de 3 cases. À la fin de chaque manche, chaque accumulateur
    se charge de la force des héros qui l'atteignent (distance en cases ≤ portée). Tes points, c'est la charge
    de tes deux accumulateurs. 6 manches, énergie = numéro de la manche. Les cartes agissent par leurs effets.
    Un sort se pose sur une case vide : il agit depuis cette case, puis s'efface à la fin de la manche. */
-const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 8, CH_NMAX = 6, CH_TURN_S = 30;   // CH_TURN_S : secondes pour jouer ton tour
+const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 8, CH_NMAX = 6, CH_TURN_S = 40, CH_TURN_UP = 10;   // temps pour préparer sa manche : 40 s à la première, 10 s de plus à chaque manche
+const chTurnS = S => CH_TURN_S + CH_TURN_UP * (Math.min(CH_ROUNDS, (S && S.r) || 1) - 1);
 
 /* ---------- Le terrain : 11 cases par camp ---------- */
 const CHT = [];
@@ -20,7 +21,7 @@ const CH_MID = chI(1, 1);   // la case centrale : la seule à 2 cases des deux a
    anyd (quand un héros est détruit). kw : mots-clés (shd Bouclier, imm Inébranlable, gar Garde, mob Mobile, elus Insaisissable). */
 const CHX = {
   // Acier : protéger, tenir, faire bloc
-  recrue: '1 3 1|kw shd', forgeron: '2 4 1|arr pow adj 1', medic: '2 2 2|fin pow weakA 1', bonhomme: '2 5 1|kw imm',
+  recrue: '1 3 1|kw shd', forgeron: '2 4 1|arr hpow self 1', medic: '2 2 2|fin pow weakA 1', bonhomme: '2 5 1|kw imm',
   armurier: '2 2 2|arr drawS self 1', riveteuse: '2 3 2|arr prc face 2', ferrailleur: '2 4 1|ally pow self 2', soudeuse: '2 2 2|arr shd adj',
   bouclier: '3 6 1|kw shd;arr shd adj', enclume: '3 5 1|arr pow face -3', coach: '3 3 2|perm pow adj 1', sentinelle: '4 7 1|fin pow face -1',
   commandant: '4 5 1|perm pow self 1 xadj', blindor: '4 7 1|kw shd;fin shd self', vaillant: '5 9 1|die back self', titan: '6 10 1|kw imm;perm pow adj 2',
@@ -28,7 +29,7 @@ const CHX = {
   // Brasier : brûler, exploser, renaître
   allumette: '1 2 1|arr brn face 1', cracheuse: '2 2 2|arr brn row 1', boxeur: '2 4 1|arr pow face -2', flammejumelle: '2 3 1|arr sum flammejumelle 1 2',
   petard: '2 6 1|post kill self;die pow face -3', salamandre: '2 3 1|fin brn face 1', cracheur: '2 3 1|arr brn face 2', pyromane: '2 4 1|arr pow burning -2',
-  brasero: '3 6 1|fin pow adj 1', flambeur: '3 6 1|arr dbl self ?behind', feudejoie: '3 2 2|perm pow adj 2', fondeuse: '3 5 1|arr pow face -2;arr brn face 1',
+  brasero: '3 6 1|fin pow adj 1', flambeur: '3 6 1|arr dbl self ?behind', feudejoie: '3 2 2|perm pow adj 2', fondeuse: '3 5 1|arr pow face -2;arr mill foe 2',
   artificiere: '4 5 2|arr brn rnd3 1', cendre: '4 5 2|arr brn face 1;die rez self 3', ameardente: '5 8 1|fin pow self 1;fin brn face 1', golem: '6 11 1|perm pow face -2',
   magma: '6 12 1|kw imm;arr brn face 2', solaris: '6 10 2|arr brn foes 1', supernova: '6 12 2|arr pow foes -2;arr pow allies -1', phenix: '6 11 1|die rez self',
   volcanis: '6 11 2|arr pow row -3;arr brn row 1',
@@ -40,15 +41,15 @@ const CHX = {
   // Foudre : vitesse, énergie, accumulateurs
   coursier: '1 2 1|kw mob', fusible: '1 2 1|die drn accE 4', etincelle: '2 2 2|arr drn accE 3', ohm: '2 3 1|kw mob;arr pow face -1',
   farceuse: '2 3 1|arr push face', etincelante: '2 2 2|fin drn accE 1', voltige: '3 6 1|kw mob', dynamo: '3 3 2|fin chg acc 2',
-  aurore: '3 4 2|arr pow self 3 ?first', paratonnerre: '3 7 1|kw gar', generatrice: '3 2 2|fin nrg1 self 1', arcvolt: '3 4 2|arr pow face -2;arr drn accE 2',
+  aurore: '3 4 2|arr pow self 3 ?first', paratonnerre: '3 7 1|kw gar', generatrice: '3 2 2|arr hcost self -1;fin nrg1 self 1', arcvolt: '3 4 2|arr pow face -2;arr drn accE 2',
   foudroyeur: '4 5 2|arr pow row -2', recordwoman: '4 7 1|kw mob;fin pow self 1', tempete: '5 8 1|arr chg accs 3', flash: '5 7 1|kw mob;arr pow foes -1',
   magnetar: '5 5 2|perm pow both 2', zenith: '6 9 2|arr dbl self ?center', tempestaire: '6 9 2|arr pow rnd4 -2', apex: '6 11 1|kw mob;arr pow face -4',
   tonnerre: '6 10 2|arr drn accEs 5;arr pow face -3',
   // Givre : geler, ralentir, durer
-  flocon: '1 1 2|arr frz face', lutin: '1 1 2|arr drawS self 1', bucheron: '2 4 1|arr kill face ?frz', patineuse: '2 2 1|kw mob;arr frz face',
+  flocon: '1 1 2|arr frz face', lutin: '1 1 2|arr drawS self 1;arr mill self 1', bucheron: '2 4 1|arr kill face ?frz', patineuse: '2 2 1|kw mob;arr frz face',
   glaconfarceur: '2 2 2|arr frz rnd2', sentinellegel: '2 5 1|fin pow face -1', lamegivre: '2 4 1|arr pow face -2', glacier: '3 7 1|kw imm',
   brisegivre: '3 5 1|arr push face;arr frz face', cryo: '4 4 2|arr frz row', dameblanche: '4 5 2|arr frz strong;arr pow strong -2', coeurgivre: '4 5 2|arr frz face 2',
-  yeti: '4 8 1|arr pow row -1', iceberg: '5 7 1|kw imm;fin pow self 2', sorciereneige: '5 4 2|fin frz face', reinehiver: '6 8 2|perm pow allies 1;arr frz face',
+  yeti: '4 8 1|arr pow row -1', iceberg: '5 7 1|kw imm;fin pow self 2', sorciereneige: '5 4 2|arr hcost foe 1;fin frz face', reinehiver: '6 8 2|perm pow allies 1;arr frz face',
   reineglace: '6 8 2|arr frz row;perm pow adj 1', permafrost: '6 12 1|kw imm;perm pow face -3', hiverneur: '6 10 2|arr frz row;arr pow foes -1', zeroabs: '6 8 2|arr frz foes',
   // Meute : le nombre, grandir ensemble
   louveteau: '1 1 1|fin pow self 1 ?adj', hyene: '1 2 1|arr pow face -1', chacal: '1 1 1|anyd pow self 2', loupgris: '2 3 1|perm pow self 1 xadj',
@@ -57,7 +58,7 @@ const CHX = {
   behemoth: '6 12 1|arr kill row 4',
   // Néon : voler, pirater, casser
   voyou: '1 1 1|perm pow self 1 xadj', glitch: '1 1 1|arr swp face', hackeuse: '2 2 2|arr sil face', guirlande: '2 3 2|die pow face -2',
-  receleur: '2 3 1|arr vol accE 2', coureuse: '2 4 1|kw mob', casseur: '3 4 1|arr kill face 3', pyro: '3 3 2|arr brn row 1',
+  receleur: '2 3 1|arr vol accE 2', coureuse: '2 4 1|kw mob', casseur: '3 4 1|arr kill face 3', pyro: '3 3 2|arr brn row 1;arr mill foe 1',
   clown: '3 3 1|arr push row', hologramme: '3 2 2|kw gar shd', amplificateur: '3 1 2|arr dbl adjbest', cameleon: '3 1 1|arr cpy face',
   pirate: '3 4 2|arr vol accE 3', hacktiviste: '3 3 2|arr sil strong', sniper: '4 4 2|arr pow strong -5', fossoyeur: '4 5 1|arr pow self 2 xdead',
   mecha: '5 9 1|kw gar shd', essaim: '5 3 2|arr sum drone 3 2', demolisseur: '5 6 1|arr kill face', baronr: '6 9 1|arr sil row',
@@ -65,14 +66,14 @@ const CHX = {
   // Neutres
   medecin: '2 3 2|fin cln adj', robomedic: '2 2 2|perm pow adj 1', brouilleur: '2 2 2|arr sil face', mercenaire: '3 7 1|arr nrg1 self -1',
   kamikaze: '3 2 1|arr kill face;arr kill self', ombre: '3 5 1|kw elus', chasseurprime: '3 4 2|arr pow strong -3', spectre: '4 2 1|arr stl face 4',
-  voleuse: '4 4 2|arr thf self 1', tacticien: '4 3 2|arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '5 8 1|fin pow self 1',
+  voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '5 8 1|fin pow self 1',
   colosse: '5 9 1|arr duel face', chasseuse: '5 4 2|arr kill strong 8', origine: '6 8 3|perm rng allies 1', firmament: '6 10 3|arr pow foes -2',
   eternite: '6 12 1|perm prot allies',
   // Psy : déplacer, endormir, renvoyer, posséder
-  apprentie: '1 1 2|arr push face', oracle: '2 3 2|arr draw self 1', insomnie: '2 3 2|arr pow face -2', somnambule: '2 3 2|kw mob',
-  marchand: '3 2 2|arr frz faceN', cauchemar: '3 5 1|arr push face;arr pow face -1', exorciste: '3 3 2|arr sil face;arr cln adj', mentaliste: '3 3 2|arr pow faceN -1',
+  apprentie: '1 1 2|arr push face', oracle: '2 3 2|arr draw self 1', insomnie: '2 3 2|arr pow face -2;arr hpow foe -1', somnambule: '2 3 2|kw mob',
+  marchand: '3 2 2|arr frz faceN', cauchemar: '3 5 1|arr push face;arr pow face -1', exorciste: '3 3 2|arr sil face;arr cln adj', mentaliste: '3 3 2|arr dis foe 1;arr pow faceN -1',
   miroir: '4 4 2|arr rtn face', cupidon: '4 3 2|arr stl weak', brumeuse: '4 3 2|arr shd allies', hypno: '5 4 2|fin frz strong',
-  reveur: '6 8 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pow foes -1;arr draw self 1', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 6 2|arr stl strong',
+  reveur: '6 8 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pow foes -1;arr pick foe 1', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 6 2|arr stl strong',
   tisseuse: '6 8 2|arr push foes', neant: '6 9 2|arr rtn row',
   // Jetons (invoqués)
   drone: '1 1 1|', braise: '1 1 1|', poisson: '1 1 1|', otage: '1 1 1|',
@@ -80,19 +81,19 @@ const CHX = {
   plastron: '1|arr shd adj', blindage: '2|arr shd adj;arr pow adj 1', aimantation: '2|arr push face', rivets: '3|arr pow row -2',
   cocktail: '2|arr brn face 2', essence: '2|arr pow burning -2', lanceflammes: '3|arr brn face 1;arr pow face -2', napalm: '3|arr brn row 1',
   feubrousse: '4|arr brn foes 1', firestorm: '5|arr pow row -3;arr brn row 1', pluiecendres: '5|arr brn foes 1;arr pow foes -1',
-  eaubenite: '1|arr cln adj;arr pow adj 1', aube: '3|arr pow allies 1', gracedivine: '3|arr rez dead', sanctuaire: '4|arr shd allies',
+  eaubenite: '1|arr cln adj;arr pow adj 1', aube: '3|arr pow allies 1;arr hpow self 1', gracedivine: '3|arr rez dead', sanctuaire: '4|arr shd allies',
   survolt: '1|arr nrg1 self 2', arc: '2|arr pow face -3', chaineeclair: '3|arr pow row -2', giboulee: '4|arr frz rnd2;arr pow rnd2 -1',
   bobine: '4|arr chg acc 5', orage: '4|arr drn accE 5',
   congel: '2|arr frz face 2', igloo: '2|arr shd adj', grele: '3|arr pow rnd3 -1', banquise: '3|arr frz faceN', verglas: '3|arr frz row',
   morsurefroid: '3|arr frz face;arr pow face -2', eredeglace: '5|arr frz foes', blizzard: '5|arr frz row;arr pow row -1',
   odeursang: '1|arr pow adjbest 2', pistage: '2|arr pow weak -3', hurlelune: '2|arr pow allies 1', appelmeute: '3|arr sum louveteau 2',
-  potdevin: '0|arr nrg self 2', surtension: '1|arr pow adjbest 2', contrebande: '2|arr draw self 2', virus: '2|arr sil face', piratage: '3|arr stl face 3',
+  potdevin: '0|arr nrg self 2', surtension: '1|arr pow adjbest 2', contrebande: '2|arr pick foe 2', virus: '2|arr sil face;arr hcost foe 1', piratage: '3|arr stl face 3',
   serum: '1|arr cln adj', remontant: '1|arr pow adj 1', adrenaline: '1|arr pow adjbest 2;arr cln adjbest', kitsurvie: '1|arr shd adj;arr cln adj',
   grappin: '2|arr draw self 2', gants: '2|arr pow adjbest 3', lunette: '2|arr rng adjbest 1', gilet: '2|arr shd adj;arr pow adj 1', fumigene: '2|arr frz face',
   katana: '2|arr pow adjbest 4', blaster: '2|arr pow face -4', leurre: '2|arr sum drone 1 1 gar', grenade: '3|arr pow faceN -2', reacteur: '3|arr nrgmax self 1',
   ondechoc: '3|arr push faceN', generateur: '3|arr shd allies', bouclierplasma: '3|arr shd adj;arr pow adj 2', champneutre: '3|arr sil row',
   bombefrag: '4|arr pow faceN -3', omega: '5|arr dbl adjbest', frappeorbitale: '6|arr kill face;arr pow faceN -3',
-  migraine: '1|arr pow face -2', amnesie: '2|arr sil face', troumemoire: '2|arr rtn face 3', labyrinthe: '3|arr push face;arr frz face',
+  migraine: '1|arr pow face -2', amnesie: '2|arr sil face', troumemoire: '2|arr rtd face 3', labyrinthe: '3|arr push face;arr frz face',
   cauchemareveille: '3|arr pow faceN -2', emprise: '4|arr stl face 5', poissonavril: '4|arr sil face;arr set face 1',
 };
 
@@ -185,6 +186,12 @@ function chPhrase(e, sp) {
     case 'nrg1': return `${n > 0 ? '+' + n : chMinus(n)} énergie à la prochaine manche`;
     case 'nrgmax': return `+${n} énergie à chaque manche suivante`;
     case 'thf': return `vole ${n > 1 ? n + ' cartes' : 'une carte'} dans la main adverse`;
+    case 'dis': return `${e.t === 'self' ? 'tu défausses' : 'l’adversaire défausse'} ${n > 1 ? n + ' cartes' : 'une carte'} au hasard`;
+    case 'mill': return `détruit ${n > 1 ? `les ${n} cartes` : 'la carte'} du dessus ${e.t === 'self' ? 'de ton deck' : 'du deck adverse'}`;
+    case 'pick': return `prend ${n > 1 ? `les ${n} cartes` : 'la carte'} du dessus du deck adverse`;
+    case 'hpow': return `${n > 0 ? '+' + n : chMinus(n)} force aux héros ${e.t === 'self' ? 'de ta main' : 'de la main adverse'}`;
+    case 'hcost': return `${n > 0 ? '+' + n : chMinus(n)} coût aux cartes ${e.t === 'self' ? 'de ta main' : 'de la main adverse'}`;
+    case 'rtd': return `renvoie ${T.o} dans le deck de son joueur${lim(e.n, pl)}`;
     case 'sum': { const c = CARDS[e.t], nm = c ? c.name : e.t; return `invoque ${n} ${n > 1 ? nm.replace(/^(\S+?)(eau)?(\b|$)/, (m, a, b) => a + (b ? 'eaux' : 's')) : nm}${e.n2 ? ` de ${e.n2} force` : ''}${e.k && CH_KW[e.k] ? ` avec ${CH_KW[e.k][0]}` : ''}`; }
     case 'rez': return e.t === 'dead' ? 'ramène en jeu ton dernier héros détruit' : `revient sur sa case${e.n ? ` avec ${e.n} force` : ''} (une fois)`;
     case 'port': return 'pose gratuitement le héros le plus cher de ta main';
@@ -234,16 +241,16 @@ const chClone = S => { const C = JSON.parse(JSON.stringify(S)); C.fx = []; C.sim
 const chHero = u => !!u && !u.sp;
 const chScore = (S, pi) => S.p[pi].acc[0] + S.p[pi].acc[1];
 function chNew(sides, terr) {
-  const S = { terr: '', r: 1, first: 0, turn: 0, done: [0, 0], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
+  const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
   sides.forEach(sd => {
     const deck = sd.deck.filter(id => CARDS[id]);
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0 });
+    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {} });
   });
   const tk = Object.keys(CH_TERR); S.terr = CH_TERR[terr] ? terr : tk[chRi(S, tk.length)];
   const T = chT(S);
   S.p.forEach(p => { chDraw(S, p, CH_HAND0 + (T.hand || 0)); p.nrg += T.nrg || 0; });   // main de départ : 3 cartes au hasard
-  S.first = S.turn = chRi(S, 2);   // première manche : au hasard (0 à 0)
+  S.first = chRi(S, 2);   // première manche : au hasard (0 à 0), celui-là révèle ses cartes en premier
   return S;
 }
 function chDraw(S, p, n, kind) {
@@ -264,6 +271,12 @@ function chUnit(S, id, o) {
 }
 const chEmpty = (S, pi) => S.p[pi].b.map((u, i) => (u ? -1 : i)).filter(i => i >= 0);
 const chUnits = (S, pi) => S.p[pi].b.map((u, i) => ({ u, i })).filter(o => chHero(o.u));
+/* Effets sur la main : force et coût modifiés carte par carte (p.hm[id] = { f, c }). Une carte qui quitte la main perd ses modifications. */
+const chHM = (p, id) => (p.hm && p.hm[id]) || null;
+const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id); return Math.max(0, chCard(id).cost + (m ? m.c || 0 : 0)); };
+const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return Math.max(0, (chCard(id).f || 0) + (m ? m.f || 0 : 0)); };
+const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
+function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
 
 /* Effets permanents : force, portée et protection ajoutées à chaque case. */
 function chPerm(S) {
@@ -339,8 +352,8 @@ function chTargets(S, pi, i, e) {
   return out;
 }
 
-const CH_HOST = new Set(['pow', 'set', 'kill', 'eat', 'frz', 'brn', 'push', 'sil', 'stl', 'rtn', 'swp', 'duel', 'prc']);
-const CH_IMMA = new Set(['kill', 'eat', 'push', 'stl', 'rtn', 'duel']);
+const CH_HOST = new Set(['pow', 'set', 'kill', 'eat', 'frz', 'brn', 'push', 'sil', 'stl', 'rtn', 'rtd', 'swp', 'duel', 'prc']);
+const CH_IMMA = new Set(['kill', 'eat', 'push', 'stl', 'rtn', 'rtd', 'duel']);
 function chCond(S, pi, i, q) {
   const p = S.p[pi];
   switch (q) {
@@ -366,7 +379,12 @@ function chDo(S, pi, i, e, me) {
       case 'nrg': p.nrg += n; return;
       case 'nrg1': p.nx += n; return;
       case 'nrgmax': p.nmax += n; return;
-      case 'thf': { const o = S.p[q]; for (let k = 0; k < n && o.hand.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.hand.splice(chRi(S, o.hand.length), 1)[0]); return; }
+      case 'thf': { const o = S.p[q]; for (let k = 0; k < n && o.hand.length && p.hand.length < CH_HANDMAX; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; p.hand.push(id); chHMdel(o, id); } return; }
+      /* Main et deck : les tiens (self) ou ceux de l'adversaire (foe). */
+      case 'dis': { const s = e.t === 'self' ? pi : q, o = S.p[s]; let k = 0; for (; k < n && o.hand.length; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; chHMdel(o, id); } if (k) chFx(S, s, -9, 'dn', `Défausse ${k}`); return; }
+      case 'mill': { const s = e.t === 'self' ? pi : q, k = S.p[s].deck.splice(0, n).length; if (k) chFx(S, s, -9, 'dn', `Deck ${chMinus(k)}`); return; }
+      case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
+      case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
       case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) p.hand.push(me.id); return;
       case 'rez':
@@ -385,7 +403,8 @@ function chDo(S, pi, i, e, me) {
         if (as[0] < 0) as = [acc[0] >= acc[1] ? (e.a === 'chg' ? 1 : 0) : (e.a === 'chg' ? 0 : 1)];
         as.forEach(a => {
           if (e.a === 'chg') { acc[a] += n; chFx(S, pi, -1 - a, 'chg', '+' + n); return; }
-          const v = Math.min(n, acc[a]); acc[a] -= v; chFx(S, q, -1 - a, 'drn', chMinus(v));
+          const v = n; acc[a] -= v;   // un accumulateur peut passer en négatif
+          chFx(S, q, -1 - a, 'drn', chMinus(v));
           if (e.a === 'vol' && v) { p.acc[a] += v; chFx(S, pi, -1 - a, 'chg', '+' + v); }
         });
         return;
@@ -418,6 +437,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence'); break;
     case 'stl': if (!e.n || chF(S, s, j) <= e.n) chSteal(S, s, j, pi); break;
     case 'rtn': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok && S.p[s].hand.length < CH_HANDMAX) S.p[s].hand.push(u.id); chFx(S, s, j, 'dn', 'Renvoyé'); } break;
+    case 'rtd': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok) { const dk = S.p[s].deck; dk.splice(chRi(S, dk.length + 1), 0, u.id); } chFx(S, s, j, 'dn', 'Au deck'); } break;
     case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄'); chFx(S, pi, meAt, 'up', '⇄'); } break;
     case 'cpy': if (me && meAt >= 0) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f); } break;
     case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) chKill(S, s, j); else if (d > a) chKill(S, pi, meAt); } break;
@@ -465,18 +485,17 @@ function chSummon(S, pi, i, id, n, f, kw) {
   }
 }
 /* Pose un héros (ses effets d'Arrivée s'appliquent). */
-function chPut(S, pi, id, t) {
-  const u = chUnit(S, id); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');
+function chPut(S, pi, id, t, fb) {
+  const u = chUnit(S, id); if (fb) u.f = Math.max(0, u.f + fb); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');
   u.fx.filter(e => e.w === 'arr').forEach(e => S.p[pi].b.includes(u) && chDo(S, pi, S.p[pi].b.indexOf(u), e, u));
 }
 /* Joue la carte hi de la main sur la case vide t. */
 function chPlay(S, pi, hi, t) {
   const p = S.p[pi], id = p.hand[hi]; if (!id || p.b[t]) return false;
-  const d = chCard(id); if (d.cost > p.nrg) return false;
-  p.hand.splice(hi, 1); p.nrg -= d.cost; p.played++;
-  if (!S.sim) S.last = { pi, id };
-  if (!S.sim && pi === 0) { (S.mine = S.mine || {})[id] = 1; S.st = S.st || { hero: 0, obj: 0 }; S.st[d.hero ? 'hero' : 'obj']++; }   // pour les récompenses : cartes jouées, héros qui gagnent de l'expérience
-  if (d.hero) chPut(S, pi, id, t);
+  const d = chCard(id), cost = chCost(S, pi, id), m = chHM(p, id); if (cost > p.nrg) return false;
+  p.hand.splice(hi, 1); p.nrg -= cost; p.played++; chHMdel(p, id);
+  if (!S.sim) { S.last = { pi, id }; S.mn[pi][id] = 1; S.sts[pi][d.hero ? 'hero' : 'obj']++; }   // pour les récompenses : cartes jouées, héros qui gagnent de l'expérience
+  if (d.hero) chPut(S, pi, id, t, m ? m.f || 0 : 0);
   else { p.b[t] = { sp: id, uid: ++S.uid }; chFx(S, pi, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null)); }
   return true;
 }
@@ -498,13 +517,48 @@ function chEndRound(S) {
   if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
   [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
   S.r++;
-  if (S.r > CH_ROUNDS) { S.over = 1; S.r = CH_ROUNDS; return; }
+  if (S.r > CH_ROUNDS) { S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return; }
   // Celui qui mène au score commence la manche ; égalité : au hasard.
   const lead = chScore(S, 0) - chScore(S, 1);
-  S.first = lead > 0 ? 0 : lead < 0 ? 1 : chRi(S, 2); S.turn = S.first; S.done = [0, 0]; S.tie = lead === 0 ? 1 : 0;
+  S.first = lead > 0 ? 0 : lead < 0 ? 1 : chRi(S, 2); S.done = [0, 0]; S.pl = [[], []]; S.ph = 'plan'; S.tie = lead === 0 ? 1 : 0;
   S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax + (T.nrg || 0); p.nx = 0; p.played = 0; chDraw(S, p, 1 + (T.draw || 0)); });
 }
-function chPass(S, pi) { S.done[pi] = 1; if (S.done[0] && S.done[1]) { chEndRound(S); return true; } S.turn = 1 - pi; return false; }
+/* ---------- Manche simultanée (v165) ----------
+   Les deux camps préparent leur manche en même temps, chacun sur sa copie de la partie : ses coups y sont joués et notés (S.pl).
+   Quand les deux ont fini, la vraie partie les rejoue : d'abord tous ceux de celui qui mène (S.first), puis ceux de l'autre,
+   dans l'ordre où ils ont été joués. */
+/* Joue un coup et le note. a : { k: 'play', hi, t } (carte hi de la main sur la case t) ou { k: 'mv', f, t } (héros Mobile). */
+function chRec(S, pi, a) {
+  const p = S.p[pi];
+  if (a.k === 'play') { const id = p.hand[a.hi]; if (!chPlay(S, pi, a.hi, a.t)) return false; S.pl[pi].push({ k: 'play', id, t: a.t }); return true; }
+  const u = p.b[a.f]; if (!chMove(S, pi, a.f, a.t)) return false;
+  S.pl[pi].push({ k: 'mv', id: u.id, u: u.uid, f: a.f, t: a.t }); return true;
+}
+/* Rejoue un coup noté sur la vraie partie. Sa case a pu être prise entre-temps (héros repoussé) : la carte va sur une case voisine libre.
+   Une carte volée entre-temps, ou un héros retiré ou gelé : le coup est perdu (la carte reste en main, l'énergie aussi). */
+function chApply(S, pi, a) {
+  const p = S.p[pi];
+  if (!a || !p) return false;
+  if (a.k === 'play') {
+    const hi = p.hand.indexOf(a.id); if (hi < 0) return false;
+    let t = a.t;
+    if (p.b[t]) { const r = chCard(a.id).r, n = j => [0, 1].filter(x => CHD[j][x] <= r).length; t = CHN[t].filter(j => !p.b[j]).sort((x, y) => n(y) - n(x))[0]; if (t == null) return false; }
+    return chPlay(S, pi, hi, t);
+  }
+  let f = p.b.findIndex(u => chHero(u) && u.uid === a.u);
+  if (f < 0 && p.b[a.f] && p.b[a.f].id === a.id) f = a.f;
+  return f >= 0 && chMove(S, pi, f, a.t);
+}
+/* L'ordre de la révélation : [camp, coup]. */
+const chQueue = S => [S.first, 1 - S.first].flatMap(pi => (S.pl[pi] || []).map(a => [pi, a]));
+/* Une manche entière sans animation (simulations) : les coups notés, puis la fin de manche. */
+function chResolve(S) { S.ph = 'rev'; chQueue(S).forEach(([pi, a]) => chApply(S, pi, a)); chEndRound(S); }
+/* Le plan de l'IA, préparé sur une copie : elle ne voit pas les cartes posées par l'autre camp pendant cette manche. */
+function chAiPlan(S, pi, lvl) {
+  const C = chClone(S); C.pl = [[], []];
+  for (let k = 0; k < 20; k++) { const a = chAiPick(C, pi, lvl); if (!a || !chRec(C, pi, a)) break; }
+  return C.pl[pi];
+}
 
 /* ---------- IA : elle essaie chaque carte sur chaque case et garde le meilleur coup ---------- */
 function chFinVal(S, pi, P, R) {
@@ -527,18 +581,21 @@ function chFut(S, pi, P) {
   chUnits(S, pi).forEach(({ u, i }) => { if (u.frz > 1) return; t += Math.max(0, chF(S, pi, i, P) - u.brn * 1.5) * chReach(S, pi, i, P).length; });
   return t;
 }
+/* Ce que valent les modifications de la main (force gagnée, coût baissé). */
+function chHandVal(S, pi) { const p = S.p[pi]; let v = 0; p.hand.forEach(id => { const m = chHM(p, id); if (m) v += (m.f || 0) * 0.5 - (m.c || 0) * 0.9; }); return v; }
 function chEval(S, pi) {
   const q = 1 - pi, P = chPerm(S), R = Math.max(0, CH_ROUNDS - S.r), tot = g => g[0] + g[1];
   let v = chScore(S, pi) - chScore(S, q) + tot(chRate(S, pi, P, 1)) - tot(chRate(S, q, P, 1)) + (chFut(S, pi, P) - chFut(S, q, P)) * R;
   v += chFinVal(S, pi, P, R) - chFinVal(S, q, P, R);
+  v += chHandVal(S, pi) - chHandVal(S, q) + 0.15 * (S.p[pi].deck.length - S.p[q].deck.length);
   v += 0.6 * (S.p[pi].hand.length - S.p[q].hand.length) + 1.2 * (S.p[pi].nx - S.p[q].nx) + 1.2 * R * (S.p[pi].nmax - S.p[q].nmax);
   return v;
 }
 function chOpts(S, pi) {
   const p = S.p[pi], base = chEval(S, pi), out = [], seen = {}, empty = chEmpty(S, pi);
   p.hand.forEach((id, hi) => {
-    if (seen[id] || chCard(id).cost > p.nrg) return; seen[id] = 1;
-    const cost = chCard(id).cost;
+    if (seen[id] || chCost(S, pi, id) > p.nrg) return; seen[id] = 1;
+    const cost = chCost(S, pi, id);
     empty.forEach(t => { const C = chClone(S); chPlay(C, pi, hi, t); const dn = C.p[pi].nrg - (p.nrg - cost); out.push({ k: 'play', hi, t, v: chEval(C, pi) - base + (dn > 0 && p.hand.length > 1 ? dn * 1.5 : 0), C }); });
   });
   p.b.forEach((u, f) => { if (chHero(u) && u.kw.mob && !u.mv && !(u.frz > 0)) empty.forEach(t => { const C = chClone(S); chMove(C, pi, f, t); out.push({ k: 'mv', f, t, v: chEval(C, pi) - base - 0.5, C }); }); });
@@ -555,7 +612,7 @@ function chAiPick(S, pi, lvl) {
 const chAiDo = (S, pi, a) => (a.k === 'play' ? chPlay(S, pi, a.hi, a.t) : chMove(S, pi, a.f, a.t));
 
 /* ---------- Écran ---------- */
-const chMy = S => !!S && S.turn === 0 && !S.over && !CHU.busy;
+const chMy = S => !!S && S.ph === 'plan' && !S.done[0] && !S.over && !CHU.busy && !CHU.pass;   // tu prépares ta manche
 const chMovable = (S, i) => { const u = S.p[0].b[i]; return chMy(S) && chHero(u) && !!u.kw.mob && !u.mv && !(u.frz > 0); };
 const chIco = u => [u.shd ? ['shd', icon('shield')] : 0, u.frz > 0 ? ['frz', icon('snow')] : 0, u.brn > 0 ? ['brn', icon('flame') + (u.brn > 1 ? '<small>' + u.brn + '</small>' : '')] : 0, u.sil ? ['sil', icon('mask')] : 0, u.kw.gar ? ['kw', icon('wall')] : 0, u.kw.imm ? ['kw', icon('lock')] : 0, u.kw.elus ? ['kw', icon('eye')] : 0].filter(Boolean).map(([k, x]) => `<span class="i-${k}">${x}</span>`).join('');
 /* Tout le jeu se joue en mode Charge : hors du combat classique (duel en ligne ou à deux sur le même écran),
@@ -579,9 +636,9 @@ function chSheetHTML(id) {
 /* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
 function chCardHTML(id, o) {
   o = o || {};
-  const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt;
+  const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt, cost = o.cost != null ? o.cost : d.cost;
   let h = cardHTML0(id, { lv: o.lv || 1, fin: o.own && o.fin === undefined ? undefined : o.fin || 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '', badge: o.badge });
-  h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost">${d.cost}</span>`);
+  h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost${cost < d.cost ? ' cheap' : cost > d.cost ? ' dear' : ''}">${cost}</span>`);
   if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
   const n = String(txt).replace(/<[^>]+>/g, '').length;
   h = h.replace(/<span class="c-text[^"]*"><span>[\s\S]*<\/span><\/span>/, `<span class="c-text chtxt${n > 105 ? ' long xl xxl' : n > 78 ? ' long xl' : n > 48 ? ' long' : ''}"><span>${txt || '<i>Pas d’effet.</i>'}</span></span>`);
@@ -589,7 +646,7 @@ function chCardHTML(id, o) {
   return h;
 }
 /* pv : aperçu d'un coup (voir chSetPv). S est alors la partie après le coup, pv.S0 celle d'avant. */
-function chTileHTML(S, s, i, P, hint, pv) {
+function chTileHTML(S, s, i, P, hint, pv, fd) {
   const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
   let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
   if (pv && s === 0 && i === pv.i) cls += ' pvt';
@@ -620,6 +677,7 @@ function chTileHTML(S, s, i, P, hint, pv) {
     cls += ' hero pvgone';
     inner += `<span class="ch-fig">${figure(heroArt(CARDS[old.id], 1, s === 0 ? undefined : 0))}</span><i class="ch-x">✖</i>`;
   }
+  else if (fd) { cls += ' fd'; inner += '<span class="ch-back"></span>'; }   // carte posée, pas encore révélée
   else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
   if (!u) { const T = chT(S); if (T.tile && T.tile(i)) { cls += ' tb'; inner += `<i class="ch-tb">${icon(T.i)}</i>`; } }   // cases favorisées par le terrain
   return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : ''}">${inner}</button>`;
@@ -642,7 +700,7 @@ const chPick = () => CHU.sel >= 0 ? ['card', CHU.sel] : CHU.mv >= 0 ? ['mv', CHU
 function chHints(S) {
   const h = {}, k = chPick();
   if (!chMy(S) || !k) return h;
-  if (k[0] === 'card' && (!S.p[0].hand[k[1]] || chCard(S.p[0].hand[k[1]]).cost > S.p[0].nrg)) return h;
+  if (k[0] === 'card' && (!S.p[0].hand[k[1]] || chCost(S, 0, S.p[0].hand[k[1]]) > S.p[0].nrg)) return h;
   chEmpty(S, 0).forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) h[i] = chSigned(chSwing(S, T).net); });
   return h;
 }
@@ -656,7 +714,7 @@ function chSetPv(i) {
 }
 function chPvText(pv) {
   const S = pv.S0, T = pv.T, sw = chSwing(S, T), me = S.p[0], tm = T.p[0], foe = esc(S.p[1].name), card = pv.k[0] === 'card';
-  const id = card ? me.hand[pv.k[1]] : me.b[pv.k[1]].id, cost = card ? chCard(id).cost : 0;
+  const id = card ? me.hand[pv.k[1]] : me.b[pv.k[1]].id, cost = card ? chCost(S, 0, id) : 0;
   const extra = [], dn = tm.nrg - (me.nrg - cost), dh = tm.hand.length - (me.hand.length - (card ? 1 : 0));
   if (dn > 0) extra.push(`+${dn} énergie`);
   if (dh > 0) extra.push(`pioche ${dh}`);
@@ -665,49 +723,62 @@ function chPvText(pv) {
   return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${extra.length ? ' · ' + extra.join(', ') : ''}`;
 }
 function chBoardHTML(S, s, pv) {
-  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), H = s === 0 && !pv ? chHints(S) : {}, g0 = pv ? chRate(pv.S0, s, pv.P0, true) : null;
-  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv));
+  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), H = s === 0 && !pv ? chHints(S) : {}, g0 = pv ? chRate(pv.S0, s, pv.P0, true) : null, FD = chFdTiles(s);
+  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i]));
   const accs = [0, 1].map(a => {
     const d = pv ? p.acc[a] + g[a] - pv.S0.p[s].acc[a] - g0[a] : 0;
-    return `<div class="ch-acc a${a}" data-s="${s}" data-a="${a}" title="Accumulateur : ${p.acc[a]} de charge, +${g[a]} à la fin de la manche"><b>${p.acc[a]}</b><small>+${g[a]}</small>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
+    return `<div class="ch-acc a${a}${p.acc[a] < 0 ? ' neg' : ''}" data-s="${s}" data-a="${a}" title="Accumulateur : ${chNum(p.acc[a])} de charge, +${g[a]} à la fin de la manche"><b>${chNum(p.acc[a])}</b><small>+${g[a]}</small>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
   });
   return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${accs.join('')}</div>`;
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S);
-  return p.hand.map((id, hi) => chCardHTML(id, { act: 'chcard', attr: ` data-hi="${hi}"`, cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCard(id).cost > p.nrg ? ' no' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  return p.hand.map((id, hi) => chCardHTML(id, { act: 'chcard', attr: ` data-hi="${hi}"`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
 }
 function chStatus(S) {
-  const foe = S.p[1], who = esc(foe.name);
+  const loc = CHM && CHM.mode === 'local', who = esc(S.p[1].name);
   if (S.over) return 'Partie terminée';
-  if (CHU.busy && S.turn === 0) return 'Mode auto : l’IA joue pour toi…';
-  if (CHU.busy || S.turn === 1) return S.last && S.last.pi === 1 ? `${who} pose ${esc(CARDS[S.last.id].name)}` : `${who} réfléchit…`;
-  const last = S.last && S.last.pi === 1 && S.done[1] ? ` · ${who} a posé ${esc(CARDS[S.last.id].name)}` : '';
-  return (S.done[1] ? 'À toi, tu joues en second' : 'À toi de jouer') + last;
+  if (S.ph === 'rev') { const l = S.last; return l ? (l.pi === 0 && !loc ? 'Tu révèles ' : esc(S.p[l.pi].name) + ' révèle ') + esc(CARDS[l.id].name) : 'Révélation'; }
+  if (CHU.pass) return `À ${esc(S.p[0].name)} de jouer`;
+  if (CHU.busy && chAutoOn()) return 'Mode auto : l’IA prépare ta manche…';
+  if (S.done[0]) return `${loc ? esc(S.p[0].name) + ' a fini' : 'Tu as fini'} : ${who} prépare encore sa manche…`;
+  return (loc ? esc(S.p[0].name) + ' : prépare ta manche' : 'Prépare ta manche') + (chFoeDone() ? ` · ${who} a fini` : '');
 }
+const chNum = n => (n < 0 ? chMinus(n) : String(n));
 SCR.charge = el => {
-  const S = CH;
-  if (!S) { el.innerHTML = '<div class="page"><p>Aucune partie en cours.</p><button class="btn primary" data-act="go" data-to="duel">Retour</button></div>'; return; }
-  const me = S.p[0], foe = S.p[1], my = chMy(S), pv = my && CHU.pv && CHU.pv.S0 === S ? CHU.pv : null, V = pv ? pv.T : S, undo = my && !META.chAuto && CHU.undo && CHU.undo.length;
+  const S = CH, M = CHM;
+  if (!S || !M) { el.innerHTML = '<div class="page"><p>Aucune partie en cours.</p><button class="btn primary" data-act="go" data-to="duel">Retour</button></div>'; return; }
+  const loc = M.mode === 'local', plan = S.ph === 'plan', rv = S.ph === 'rev', me = S.p[0], foe = S.p[1], my = chMy(S);
+  const pv = my && CHU.pv && CHU.pv.S0 === S ? CHU.pv : null, V = pv ? pv.T : S, undo = my && !chAutoOn() && CHU.undo && CHU.undo.length;
   const T = chT(S), sky = T.bg && typeof skyline === 'function' ? skyline(T.bg) : '', logo = f => (typeof facLogo === 'function' ? facLogo(f, 'ch-logo') : '');
-  const nc = foe.hand.length;
-  el.innerHTML = `<div class="chg"${sky ? ` style="--sky:url('${sky}')"` : ''}>
+  const bg = sky ? ` style="--sky:url('${sky}')"` : '';
+  if (loc && CHU.pass && plan && !S.over) {   // duel à deux : l'autre joueur ne doit pas voir cette main
+    el.innerHTML = `<div class="chg"${bg}><div class="ch-pass">${logo(me.fac)}<h2 class="caption">À ${esc(me.name)} de jouer</h2>
+      <p>Manche ${S.r} sur ${CH_ROUNDS}. Passe l’appareil à ${esc(me.name)} : ${esc(foe.name)} ne doit pas voir sa main.</p>
+      <button class="btn primary" data-act="chgo">C’est moi, ${esc(me.name)} : jouer</button><button class="btn small alt" data-act="chmenu">Menu</button></div></div>`;
+    return;
+  }
+  const nc = foe.hand.length, fdone = plan && chFoeDone();
+  const fTurn = !S.over && (plan ? !fdone : rv && M.cur === 1), mTurn = !S.over && (plan ? !S.done[0] : rv && M.cur === 0);
+  const fState = S.over || !plan ? '' : fdone ? ' · a fini' : ' · prépare sa manche';
+  const showHand = !loc || (plan && !S.done[0]);
+  el.innerHTML = `<div class="chg"${bg}>
     <div class="ch-main">
       <div class="ch-field">
-        <div class="ch-pl foe${!S.over && S.turn === 1 ? ' turn' : ''}">${logo(foe.fac)}<span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}${S.done[1] && !S.over ? ' · a fini' : ''}</small></span>
-          <b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chScore(S, 1)}</b><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">⋮</button></div>
+        <div class="ch-pl foe${fTurn ? ' turn' : ''}">${logo(foe.fac)}<span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}${fState}</small></span>
+          <b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">⋮</button></div>
         ${chBoardHTML(V, 1, pv)}
         <div class="ch-cen">
           <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
-          ${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : ''}
+          ${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : rv && S.last ? `<span class="ch-pvbox rv">${chStatus(S)}</span>` : ''}
           ${chTimeHTML(S)}
         </div>
         ${chBoardHTML(V, 0, pv)}
-        <div class="ch-pl me${!S.over && S.turn === 0 ? ' turn' : ''}">${logo(me.fac)}<span class="ch-nrg" title="Ton énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-who"><b>Toi</b><small>${me.deck.length} dans le deck</small></span>
-          ${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}<b class="ch-sc me" title="Ton score">${chScore(S, 0)}</b></div>
+        <div class="ch-pl me${mTurn ? ' turn' : ''}">${logo(me.fac)}<span class="ch-nrg" title="Ton énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} dans le deck</small></span>
+          ${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}<b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
         <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
-      <div class="ch-panel"><div class="ch-hand">${chHandHTML(S)}</div></div>
+      <div class="ch-panel"><div class="ch-hand">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div></div>
     </div>
   </div>`;
 };
@@ -715,7 +786,7 @@ SCR.charge = el => {
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
   S.fx.splice(0).forEach((f, k) => {
-    const host = f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${f.s}"][data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b.s${f.s} .ch-t[data-i="${f.j}"]`);
+    const host = f.j === -9 ? SCREEN.querySelector(f.s === 0 ? '.ch-pl.me' : '.ch-pl.foe') : f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${f.s}"][data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b.s${f.s} .ch-t[data-i="${f.j}"]`);
     if (!host) return;
     const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = Math.min(k, 6) * 0.06 + 's';
     host.appendChild(x); setTimeout(() => x.remove(), 1400);
@@ -737,46 +808,141 @@ function chDragKill() {
   const st = document.getElementById('chstash'); if (st) st.textContent = '';
 }
 
-/* ---------- Déroulé : l'IA, le mode auto, la fin de manche ---------- */
-function chFlow() {
-  const S = CH; if (!S || CUR !== 'charge') return;
-  if (S.over) { CHU.busy = 0; chRedraw(); setTimeout(chEndGame, 900); return; }
-  // Le coup suivant est programmé avant de redessiner : un souci d'affichage ne peut pas arrêter l'IA.
-  if (S.turn === 1 && !S.done[1]) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.undo = []; CHU.aiT = Date.now(); setTimeout(() => chAiNext(S, 1), 600); chRedraw(); return; }
-  if (S.turn === 0 && META.chAuto) { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.aiT = Date.now(); setTimeout(() => chAiNext(S, 0), 600); chRedraw(); return; }
-  CHU.busy = 0; chRedraw();
+/* ---------- Déroulé d'une partie : préparation simultanée, puis révélation (v165) ----------
+   CHM : la partie elle-même (CHM.S, camp 0 = premier joueur) et son déroulé. CH : ce que montre l'écran, vu par le joueur qui regarde
+   (son camp en bas : camp 0 de CH). Pendant la préparation, CH est sa copie de travail : ses coups s'y jouent et s'y notent (CH.pl[0]),
+   sans que l'adversaire les voie. Quand les deux ont fini, CHM.S rejoue tous les coups dans l'ordre de la révélation, pas à pas.
+   mode 'ai' : contre l'IA (elle prépare sa manche dès le début, sur une copie) ; 'local' : à deux sur le même appareil ;
+   'net' : en ligne (chnet.js), chacun calcule la même partie à partir des mêmes coups. */
+let CHM = null;
+function chView(S, v) {
+  const T = JSON.parse(JSON.stringify(S));
+  if (v) {
+    ['p', 'done', 'pl', 'mn', 'sts'].forEach(k => Array.isArray(T[k]) && T[k].reverse());
+    T.first = 1 - T.first; if (T.last) T.last.pi = 1 - T.last.pi; if (T.win != null) T.win = 1 - T.win;
+    (T.fx || []).forEach(f => (f.s = 1 - f.s));
+  }
+  if (CHM) T.cfg = CHM.cfg;
+  return T;
 }
-/* Un coup de l'IA (pi = 1), ou de l'IA qui joue pour toi en mode auto (pi = 0). */
-function chAiNext(S, pi) {
-  if (CH !== S || CUR !== 'charge' || S.turn !== pi || S.over) return;
-  if (pi === 0 && !META.chAuto) { CHU.busy = 0; chRedraw(); return; }
-  const a = chAiPick(S, pi, pi === 1 ? S.p[1].ai : 2);
-  if (a) { chAiDo(S, pi, a); CHU.aiT = Date.now(); setTimeout(() => chAiNext(S, pi), 850); SFX.play('card'); chRedraw(); return; }
-  const r = S.r; chPass(S, pi); CHU.busy = 0;
-  if (S.r !== r || S.over) chRoundDone(S); else chFlow();
+/* Une manche commence : chacun prépare la sienne. */
+function chPlanStart() {
+  const M = CHM; if (!M) return;
+  const S = M.S;
+  S.fx = []; M.pl = [null, null]; M.dn = [0, 0]; M.q = null; M.cur = -1; M.stage = 'plan';
+  Object.assign(CHU, { busy: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0, tLast: 0, fdK: '' });
+  if (M.mode === 'ai') { M.pl[1] = chAiPlan(S, 1, S.p[1].ai || 2); M.dn[1] = 1; M.aiT0 = Date.now(); }
+  if (M.mode === 'local') { M.v = 0; CHU.pass = 1; }
+  if (M.mode === 'net' && typeof cnRound === 'function') cnRound(M);   // un plan adverse arrivé en avance, l'état envoyé par l'hôte
+  chPlanView();
+  if (chAutoOn()) chAutoGo();
 }
-/* Qui commence la manche, et pourquoi. */
-function chFirstMsg(S) {
-  const name = S.p[1].name;
-  if (S.r === 1 || S.tie) return `Manche ${S.r} : égalité, tirage au sort : ${S.first === 0 ? 'tu joues en premier' : name + ' joue en premier'}`;
-  return `Manche ${S.r} : ${S.first === 0 ? 'tu mènes, tu joues en premier' : name + ' mène et joue en premier'}`;
+/* La copie de travail du joueur qui prépare sa manche. */
+function chPlanView() {
+  const M = CHM;
+  M.vr = M.v;
+  CH = chView(M.S, M.v); CH.ph = 'plan'; CH.pl = [[], []]; CH.done = [M.dn[M.v], M.dn[1 - M.v]];
+  chRedraw();
 }
-function chRoundDone(S) {
-  CHU.aiT = Date.now(); setTimeout(chFlow, 1100);
+/* L'adversaire a-t-il fini de préparer sa manche ? (l'IA prend son temps : une carte toutes les 0,9 s) */
+function chFoeDone() {
+  const M = CHM; if (!M) return false;
+  const o = 1 - M.v; if (!M.dn[o]) return false;
+  return M.mode !== 'ai' || Date.now() >= M.aiT0 + 900 * (M.pl[o] || []).length + 700;
+}
+/* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
+function chFdTiles(s) {
+  const M = CHM, S = CH, out = {}; if (!M || !S) return out;
+  if (S.ph === 'rev') { (M.q || []).forEach(([pi, a]) => { if (a.k === 'play' && (pi === M.vr ? 0 : 1) === s) out[a.t] = 1; }); return out; }
+  if (S.ph !== 'plan' || s !== 1 || CHU.pass) return out;
+  const fp = M.pl[1 - M.v]; if (!fp) return out;
+  const n = M.mode === 'ai' ? Math.min(fp.length, Math.floor((Date.now() - M.aiT0) / 900)) : fp.length;
+  fp.slice(0, n).forEach(a => { if (a.k === 'play') out[a.t] = 1; });
+  return out;
+}
+const chFdKey = () => Object.keys(chFdTiles(1)).join(',') + (chFoeDone() ? '!' : '');
+/* Mode auto : l'IA prépare ta manche à ta place, coup par coup. */
+function chAutoGo() { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.aiT = Date.now(); const S = CH; setTimeout(() => chAutoNext(S), 700); chRedraw(); }
+function chAutoNext(S) {
+  if (CH !== S || CUR !== 'charge' || S.over || S.done[0] || S.ph !== 'plan') return;
+  if (!chAutoOn()) { CHU.busy = 0; chRedraw(); return; }
+  const a = chAiPick(S, 0, 2);
+  if (a && chRec(S, 0, a)) { CHU.aiT = Date.now(); setTimeout(() => chAutoNext(S), 850); SFX.play('card'); chRedraw(); return; }
+  CHU.busy = 0; chDone();
+}
+/* Ta manche est prête (chrono touché, temps écoulé ou mode auto). */
+function chDone() {
+  const M = CHM, S = CH; if (!M || !S || S.ph !== 'plan' || S.done[0]) return;
+  Object.assign(CHU, { sel: -1, mv: -1, pv: null, undo: [], tEnd: 0, busy: 0 });
+  S.done[0] = 1; M.pl[M.v] = S.pl[0].slice(); M.dn[M.v] = 1;
+  if (M.mode === 'net' && typeof cnPlan === 'function') cnPlan(M.S.r, M.pl[M.v]);
+  if (M.dn[0] && M.dn[1]) { chReveal(); return; }
+  if (M.mode === 'local') { M.v = 1 - M.v; CHU.pass = 1; chPlanView(); return; }
+  chRedraw();
+}
+/* Les deux camps ont fini : on révèle. */
+function chReveal() {
+  const M = CHM, S = M.S;
+  S.pl = [M.pl[0] || [], M.pl[1] || []]; S.ph = 'rev'; S.fx = []; S.last = null;
+  M.q = chQueue(S); M.vr = M.mode === 'local' ? 0 : M.v; M.stage = 'rev'; M.cur = -1;
+  Object.assign(CHU, { busy: 1, pass: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0 });
+  chDragKill(); if (!MODAL.hidden && MODAL.querySelector('.chzoom')) closeModal();
+  CH = chView(S, M.vr);
+  CHU.aiT = Date.now(); setTimeout(chRevStep, M.q.length ? 1000 : 400);
+  SFX.play('draw'); chRedraw();
+  const f = CH.first, who = M.mode === 'local' || f === 1 ? CH.p[f].name : '';
+  toast(!M.q.length ? 'Personne n’a joué cette manche' : who ? `Révélation : ${who} d’abord` : 'Révélation : tes cartes d’abord');
+}
+/* Un coup de la révélation ; après le dernier, la fin de manche. */
+function chRevStep() {
+  const M = CHM; if (!M || M.stage !== 'rev' || !M.q) return;
+  const S = M.S, st = M.q.shift();
+  if (st) {
+    S.fx = [];
+    const ok = chApply(S, st[0], st[1]);
+    M.cur = st[0] === M.vr ? 0 : 1;
+    CHU.aiT = Date.now(); setTimeout(chRevStep, ok ? 950 : 60);
+    CH = chView(S, M.vr); S.fx = [];
+    if (ok) SFX.play(st[1].k === 'play' ? 'card' : 'click');
+    chRedraw(); return;
+  }
+  M.q = null; M.cur = -1; S.fx = [];
+  chEndRound(S);
+  CH = chView(S, M.vr); S.fx = [];
+  if (M.mode === 'net' && typeof cnSync === 'function') cnSync();
+  M.stage = S.over ? 'end' : 'gap'; CHU.aiT = Date.now();
+  if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 1700); }
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH) { toast(chFirstMsg(CH)); chRoundSay(CH); } } }, 1800);
   SFX.play('buff'); chRedraw();
-  if (!S.over) toast(chFirstMsg(S));
+}
+/* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
+function chKick() {
+  const M = CHM; if (!M) { CHU.busy = 0; return; }
+  if (M.stage === 'rev') { if (M.q) chRevStep(); else CHU.busy = 0; }
+  else if (M.stage === 'gap') { chPlanStart(); if (CH) { toast(chFirstMsg(CH)); chRoundSay(CH); } }
+  else if (M.stage === 'end') chEndGame();
+  else if (M.stage === 'plan' && chAutoOn() && CH && !CH.done[0]) chAutoNext(CH);
+  else CHU.busy = 0;
+}
+/* Qui révèle ses cartes en premier, et pourquoi (vu du joueur qui regarde). */
+function chFirstMsg(S) {
+  const loc = CHM && CHM.mode === 'local', f = S.first, name = S.p[f].name, tie = S.r === 1 || S.tie;
+  if (loc) return `Manche ${S.r} : ${tie ? 'égalité, tirage au sort' : name + ' mène'} : ${name} révèle en premier`;
+  if (tie) return `Manche ${S.r} : égalité, tirage au sort : ${f === 0 ? 'tes cartes se révèlent en premier' : 'celles de ' + name + ' se révèlent en premier'}`;
+  return `Manche ${S.r} : ${f === 0 ? 'tu mènes, tes cartes se révèlent en premier' : name + ' mène, ses cartes se révèlent en premier'}`;
 }
 function chEndGame() {
-  const S = CH; if (!S || CUR !== 'charge') return;
-  const a = chScore(S, 0), b = chScore(S, 1);
-  SFX.play(a > b ? 'win' : 'lose');
+  const S = CH, M = CHM; if (!S || !M || CUR !== 'charge') return;
+  M.stage = 'done';
+  const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b;
+  SFX.play(win || M.mode === 'local' ? 'win' : 'lose');
   const r = chSettle(S);
-  CH = null;
+  if (M.mode === 'net' && typeof cnClose === 'function') cnClose();
+  CH = null; CHM = null;
   go('result', r);
 }
 /* ---------- Tout le jeu se joue en mode Charge (v161) ----------
-   startBattle (histoire, épreuves, patrouilles, duel contre l'IA) passe ici : mêmes adversaires, mêmes decks, mêmes récompenses.
-   Le duel en ligne garde encore l'ancien combat. */
+   startBattle (histoire, épreuves, patrouilles, duels contre l'IA, à deux ou en ligne) passe ici : mêmes adversaires, mêmes decks, mêmes récompenses. */
 const chFacOf = (chefId, deck) => {
   const f = Object.keys(FACTIONS).find(k => FACTIONS[k].chef === chefId);
   if (f) return f;
@@ -784,45 +950,52 @@ const chFacOf = (chefId, deck) => {
   return Object.keys(n).sort((x, y) => n[y] - n[x])[0] || 'neutre';
 };
 function chStart(cfg) {
-  const me = cfg.sides[0], op = cfg.sides[1], info = cfg.info;
-  CH = chNew([{ name: 'Toi', fac: info.fac, deck: (me.deck || info.deck).slice() }, { name: op.name, fac: chFacOf(op.chefId, op.deck), ai: op.ai === 1 ? 1 : 2, deck: op.deck.slice() }], cfg.terr || info.terr);
-  CH.cfg = { mode: cfg.mode, info };
-  if (cfg.first === 0) CH.first = CH.turn = 0;   // premier combat de l'histoire : tu commences
-  CHU = { sel: -1, mv: -1, busy: 0, undo: [] };
+  const info = cfg.info, mode = cfg.mode === 'local' || cfg.mode === 'net' ? cfg.mode : 'ai';
+  CH = null;
+  CHM = { mode, v: cfg.me || 0, vr: cfg.me || 0, cfg: { mode: cfg.mode, info }, pl: [null, null], dn: [0, 0], stage: 'plan' };
+  if (cfg.S) CHM.S = cfg.S;   // en ligne : la partie préparée par l'hôte
+  else {
+    const sd = cfg.sides.map((s, i) => ({ name: i === 0 && mode === 'ai' ? 'Toi' : s.name, fac: s.fac || (i === 0 ? info.fac : chFacOf(s.chefId, s.deck)), ai: mode === 'ai' && i === 1 ? (s.ai === 1 ? 1 : 2) : 0, deck: (s.deck || info.deck).slice() }));
+    CHM.S = chNew(sd, cfg.terr || info.terr);
+    if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
+  }
+  CHU = { sel: -1, mv: -1, busy: 0, undo: [], pass: 0 };
   go('charge');
   SFX.play('ult');
+  chPlanStart();
   if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); } else chIntro(CH);
-  chFlow();
 }
 /* Récompenses : on prête au calcul habituel (settle) un combat résumé, puis on remet B à zéro. */
 function chSettle(S) {
-  const a = chScore(S, 0), b = chScore(S, 1), win = a > b && !S.forfeit, st = Object.assign({ hero: 0, obj: 0, moves: 0, sup: 0, power: 0, kills: 0 }, S.st || {});
-  const foePct = Math.round(b / Math.max(1, a + b) * 100);   // patrouille : la part de l'adversaire compte comme les dégâts reçus par ton chef
-  B = { mode: S.cfg.mode, me: 0, winner: win ? 0 : 1, info: S.cfg.info, st: [st, st], why: '', vic: '', sim: null, round: S.r, done: 1, over: 1, seen: [S.mine || {}],
+  const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b, st = Object.assign({ hero: 0, obj: 0, moves: 0, sup: 0, power: 0, kills: 0 }, (S.sts || [])[0] || {});
+  const pa = Math.max(0, a), pb = Math.max(0, b), foePct = Math.round(pb / Math.max(1, pa + pb) * 100);   // patrouille : la part de l'adversaire compte comme les dégâts reçus par ton chef
+  B = { mode: S.cfg.mode, me: 0, winner: win ? 0 : 1, info: S.cfg.info, st: [st, st], why: '', vic: '', sim: null, round: S.r, done: 1, over: 1, seen: [(S.mn || [])[0] || {}],
     p: [{ board: [], lo: {}, lv: 0, chef: { hp0: 100, maxHp: 100, hp: 100 - foePct } }, { board: [], lo: {}, lv: 0, chef: { hp0: 100, maxHp: 100, hp: 100 } }] };
   let r;
   try { r = settle(); } finally { B = null; }
   r.title = S.forfeit ? 'Abandon' : win ? 'Victoire !' : a === b ? 'Égalité' : 'Défaite';
-  r.sub = (S.forfeit ? 'Tu as quitté la partie. ' : `Charge finale : ${a} à ${b}${a === b ? ' : une égalité ne suffit pas' : ''}. `) + (r.sub || '');
+  r.sub = (S.forfeit ? 'Tu as quitté la partie. ' : S.left ? 'Ton adversaire a quitté le duel. ' : `Charge finale : ${chNum(a)} à ${chNum(b)}${a === b ? ' : une égalité ne suffit pas' : ''}. `) + (r.sub || '');
   if (!win) r.tip = chTip(S);
+  if (S.cfg.info.kind === 'local') { r.title = a === b ? 'Égalité' : `Victoire de ${S.p[a > b ? 0 : 1].name}`; r.sub = `Charge finale : ${chNum(a)} à ${chNum(b)}. La revanche se lance depuis l’écran Duel.`; r.tip = ''; }
   return r;
 }
 function chTip(S) {
   const me = S.p[0], foe = S.p[1], heroes = me.b.filter(chHero).length;
   if (heroes <= 3) return 'Pose plus de héros : chaque case remplie charge tes accumulateurs à chaque fin de manche. Un héros posé tôt rapporte plusieurs fois.';
-  if (me.acc[0] === 0 || me.acc[1] === 0) return 'Un de tes accumulateurs est resté vide : les deux comptent. La case centrale de ta ligne du milieu atteint les deux dès la portée 2.';
+  if (me.acc[0] <= 0 || me.acc[1] <= 0) return 'Un de tes accumulateurs est resté vide : les deux comptent. La case centrale de ta ligne du milieu atteint les deux dès la portée 2.';
   if (foe.acc[0] + foe.acc[1] > (me.acc[0] + me.acc[1]) * 1.4) return 'Gêne l’adversaire : les sorts qui baissent la force, gèlent ou vident ses accumulateurs font perdre des points chaque manche.';
   return pick(['Les cases proches d’un accumulateur (bord doré) l’atteignent même avec une petite portée.',
     'Un héros Mobile peut changer de case une fois par manche : rapproche-le de l’accumulateur qui en a besoin.',
     'Garde de l’énergie pour la dernière manche : un gros héros posé là charge tout de suite, avant la fin.']);
 }
 const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden></i>
-  <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases.</p>
+  <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases. Un accumulateur que l’adversaire vide peut passer en négatif.</p>
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche. <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
   <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Tour :</b> chacun joue à son tour. Celui qui mène au score commence la manche ; en cas d’égalité (et à la première manche), c’est au hasard. Tu as ${CH_TURN_S} secondes pour jouer ton tour (le chrono, au milieu à droite) : touche-le pour finir ton tour plus tôt, sinon il se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu ⋮ (en haut à droite) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
+  <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre : ses cases prises apparaissent face cachée. Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche (le chrono, au milieu à droite) : touche-le quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu ⋮ (en haut à droite) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
+  <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène au score (au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Si la case d’une carte a été prise entre-temps, elle se pose sur une case voisine libre ; une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
@@ -832,7 +1005,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <h3 class="sub">Conseils</h3>
   <p>• Regarde les chiffres sur les cases avant de poser : c’est ce que le coup te rapporte, effets compris. Garde le doigt sur une case pour voir la partie après le coup.</p>
   <p>• La case centrale atteint les deux accumulateurs dès la portée 2 : places-y tes héros les plus forts.</p>
-  <p>• Celui qui joue en second voit tout : garde un sort pour répondre, surtout à la dernière manche.</p>
+  <p>• Celui qui mène révèle en premier : l’autre profite de la révélation, ses effets « en face » touchent les héros qui viennent d’arriver. Quand tu es mené, garde un sort qui gêne pour la fin.</p>
   <p>• Un coup raté ? ↶ Annuler le reprend tant que tu n’as pas touché le chrono (centre droit) pour finir ton tour.</p>
   <div class="row"><button class="btn primary" data-act="close">Compris</button></div>`;
 
@@ -844,8 +1017,8 @@ function chZoom(html, btns, note) {
 }
 function chZoomHand(hi) {
   const S = CH, id = S.p[0].hand[hi]; if (!id) return;
-  const ok = chMy(S) && chCard(id).cost <= S.p[0].nrg && chEmpty(S, 0).length;
-  chZoom(chCardHTML(id, { act: 'close' }), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
+  const ok = chMy(S) && chCost(S, 0, id) <= S.p[0].nrg && chEmpty(S, 0).length;
+  chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id) }), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
 }
 function chZoomUnit(s, i) {
   const S = CH, u = S.p[s].b[i]; if (!u) return;
@@ -880,12 +1053,12 @@ document.addEventListener('pointermove', e => {
   if (!D.g) {
     if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 10) return;
     const S = CH;
-    if (!chMy(S) || (D.k === 'card' && chCard(S.p[0].hand[D.hi]).cost > S.p[0].nrg)) { CHDRAG = null; if (D.k === 'card' && chMy(S)) toast('Pas assez d’énergie.'); return; }
+    if (!chMy(S) || (D.k === 'card' && chCost(S, 0, S.p[0].hand[D.hi]) > S.p[0].nrg)) { CHDRAG = null; if (D.k === 'card' && chMy(S)) toast('Pas assez d’énergie.'); return; }
     if (D.k === 'card') { CHU.sel = D.hi; CHU.mv = -1; } else { CHU.mv = D.from; CHU.sel = -1; }
     const r = D.el.getBoundingClientRect();
     chRedraw();
     D.g = document.createElement('div'); D.g.className = 'ch-ghost' + (D.k === 'mv' ? ' unit' : '');
-    D.g.innerHTML = D.k === 'card' ? chCardHTML(S.p[0].hand[D.hi]) : `<span class="ch-fig">${figure(heroArt(CARDS[S.p[0].b[D.from].id], 1))}</span>`;
+    D.g.innerHTML = D.k === 'card' ? chCardHTML(S.p[0].hand[D.hi], { cost: chCost(S, 0, S.p[0].hand[D.hi]), f: chHandF(S, 0, S.p[0].hand[D.hi]) }) : `<span class="ch-fig">${figure(heroArt(CARDS[S.p[0].b[D.from].id], 1))}</span>`;
     D.g.style.setProperty('--cs', Math.min(r.width, 110) / 15.6 + 'px');
     document.body.appendChild(D.g);
     SFX.play('click');
@@ -904,8 +1077,8 @@ function chDragEnd(e, cancel) {
   CHU.pv = null;
   if (i >= 0 && chMy(S) && !S.p[0].b[i]) {
     chSnap();
-    if (D.k === 'card') { if (chPlay(S, 0, D.hi, i)) SFX.play('card'); else CHU.undo.pop(); }
-    else if (chMove(S, 0, D.from, i)) SFX.play('click'); else CHU.undo.pop();
+    if (D.k === 'card') { if (chRec(S, 0, { k: 'play', hi: D.hi, t: i })) SFX.play('card'); else CHU.undo.pop(); }
+    else if (chRec(S, 0, { k: 'mv', f: D.from, t: i })) SFX.play('click'); else CHU.undo.pop();
   }
   CHU.sel = -1; CHU.mv = -1; chRedraw();
 }
@@ -922,18 +1095,23 @@ ACT.playcharge = () => ACT.playai();
 ACT.chrules = () => openModal(CH_RULES);
 ACT.chauto = () => {
   if (!MODAL.hidden) closeModal();
+  if (CHM && CHM.mode === 'local') return;
   META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click'); CHU.undo = []; CHU.pv = null;
-  if (META.chAuto && CH && CH.turn === 0 && !CH.over && !CHU.busy) chFlow(); else chRedraw();
+  if (META.chAuto && chMy(CH)) chAutoGo(); else chRedraw();
 };
+const chBack = () => { const k = CH && CH.cfg ? CH.cfg.info.kind : ''; return k === 'story' ? 'story' : k === 'trial' ? 'trials' : k === 'patrol' ? 'patrol' : 'duel'; };
 ACT.chquit = () => {
-  if (!CH || CH.over) { go(CH && CH.cfg ? (CH.cfg.info.kind === 'story' ? 'story' : CH.cfg.info.kind === 'trial' ? 'trials' : CH.cfg.info.kind === 'patrol' ? 'patrol' : 'duel') : 'duel'); return; }
-  openModal(`<h2 class="caption">Abandonner ?</h2><p>${CH.cfg ? 'La partie compte comme une défaite.' : 'La partie en cours sera perdue.'}</p><div class="row"><button class="btn primary" data-act="chquityes">Abandonner</button><button class="btn" data-act="close">Continuer</button></div>`, true);
+  if (!CH || CH.over) { go(chBack()); return; }
+  const loc = CHM && CHM.mode === 'local';
+  openModal(`<h2 class="caption">Abandonner ?</h2><p>${loc ? 'Le duel à deux s’arrête là, sans vainqueur.' : 'La partie compte comme une défaite.'}</p><div class="row"><button class="btn primary" data-act="chquityes">Abandonner</button><button class="btn" data-act="close">Continuer</button></div>`, true);
 };
 ACT.chquityes = () => {
   closeModal();
-  const S = CH; if (!S) { go('duel'); return; }
-  if (!S.cfg) { CH = null; go('duel'); return; }
-  S.over = 1; S.forfeit = 1; CHU.busy = 0;
+  const M = CHM, S = CH; if (!M || !S) { go('duel'); return; }
+  M.q = null; M.stage = 'end'; CHU.busy = 0;
+  if (M.mode === 'local') { CHM = null; CH = null; go('duel'); return; }
+  if (M.mode === 'net' && typeof cnBye === 'function') cnBye();
+  S.over = 1; S.forfeit = 1; S.win = 1;
   chEndGame();
 };
 ACT.chcard = el => { if (!CH || chNoClick()) return; chZoomHand(+el.dataset.hi); };
@@ -943,53 +1121,55 @@ ACT.chtile = el => {
   const S = CH; if (!S || chNoClick()) return;
   const s = +el.dataset.s, i = +el.dataset.i, u = S.p[s].b[i];
   if (chMy(S) && s === 0 && !u && CHU.sel >= 0) {
-    if (chCard(S.p[0].hand[CHU.sel]).cost > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
-    CHU.pv = null; chSnap(); if (!chPlay(S, 0, CHU.sel, i)) CHU.undo.pop(); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
+    if (chCost(S, 0, S.p[0].hand[CHU.sel]) > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
+    CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'play', hi: CHU.sel, t: i })) CHU.undo.pop(); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
   }
-  if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { CHU.pv = null; chSnap(); if (!chMove(S, 0, CHU.mv, i)) CHU.undo.pop(); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
+  if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'mv', f: CHU.mv, t: i })) CHU.undo.pop(); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
   if (u) { chZoomUnit(s, i); return; }
   if (CHU.sel >= 0 || CHU.mv >= 0) { CHU.sel = -1; CHU.mv = -1; CHU.pv = null; chRedraw(); }
 };
-ACT.chend = () => {
-  const S = CH; if (!chMy(S)) return;
-  CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.undo = []; SFX.play('click');
-  const r = S.r; chPass(S, 0);
-  if (S.r !== r || S.over) chRoundDone(S); else chFlow();
-};
+ACT.chend = () => { if (!chMy(CH)) return; SFX.play('click'); chDone(); };
+/* Duel à deux : l'écran « passe l'appareil » cache tout jusqu'à ce que le bon joueur le touche. */
+ACT.chgo = () => { CHU.pass = 0; CHU.tEnd = 0; SFX.play('click'); chRedraw(); };
 ACT.dumode = el => { DU.ch = el.dataset.f === 'ch' ? 1 : 0; SFX.play('click'); draw(); };
 
-/* ---------- Temps limité pour jouer son tour (CH_TURN_S secondes) ---------- */
-/* Le compte démarre quand ton tour commence ; il s'arrête pendant les règles et la question « Quitter ? », pas pendant l'agrandissement d'une carte.
-   À zéro, ton tour se termine comme si tu avais touché Fin du tour. Le mode auto n'a pas de limite. */
-function chTimeLeft() { return CHU.tEnd ? Math.max(0, (CHU.tEnd - Date.now()) / 1000) : CH_TURN_S; }
-/* Centre droit : le temps de ton tour ; le toucher termine le tour. Pendant le tour adverse : il attend ; en mode auto : l'arrêter. */
+/* ---------- Temps limité pour préparer sa manche (CH_TURN_S secondes) ---------- */
+/* Le compte démarre avec ta préparation ; il s'arrête pendant les règles, le menu et la question « Quitter ? », pas pendant l'agrandissement d'une carte.
+   À zéro, ta manche est prête comme si tu avais touché le chrono. Le mode auto n'a pas de limite. */
+function chTimeLeft() { return CHU.tEnd ? Math.max(0, (CHU.tEnd - Date.now()) / 1000) : chTurnS(CH); }
+const chAutoOn = () => !!META.chAuto && !!CHM && CHM.mode !== 'local';
+/* Centre droit : le temps qu'il te reste ; le toucher termine ta préparation. Ensuite il attend l'adversaire, puis la révélation ; en mode auto : l'arrêter. */
 function chTimeHTML(S) {
   if (S.over) return '';
-  if (S.turn === 0 && META.chAuto) return `<button class="ch-time auto" data-act="chauto" aria-label="Arrêter le mode auto"><b>A<small>Auto</small></b></button>`;
-  if (!chMy(S)) return `<span class="ch-time wait" aria-label="Tour de ${esc(S.p[1].name)}"><b><span class="ch-dots"><i></i><i></i><i></i></span><small>${S.turn === 1 ? 'Adversaire' : '…'}</small></b></span>`;
+  if (chAutoOn() && S.ph === 'plan' && !S.done[0]) return `<button class="ch-time auto" data-act="chauto" aria-label="Arrêter le mode auto"><b>A<small>Auto</small></b></button>`;
+  if (!chMy(S)) { const rv = S.ph === 'rev'; return `<span class="ch-time wait" aria-label="${rv ? 'Révélation' : 'En attente'}"><b><span class="ch-dots"><i></i><i></i><i></i></span><small>${rv ? 'Révèle' : S.done[0] ? 'Prêt' : '…'}</small></b></span>`; }
   const s = chTimeLeft();
-  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend" style="--p:${(s / CH_TURN_S).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour terminer ton tour"><b><span class="ch-n">${Math.ceil(s)}</span><small>Fin</small></b></button>`;
+  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend" style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour"><b><span class="ch-n">${Math.ceil(s)}</span><small>Fin</small></b></button>`;
 }
 setInterval(() => {
-  // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ton tour.
+  // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ta préparation.
+  if (CUR !== 'charge' && document.querySelector('.ch-say')) chSayKill();
   if (CHDRAG ? CUR !== 'charge' || !CH || !chMy(CH) : document.querySelector('.ch-ghost')) chDragKill();
-  // Chien de garde : si ce n'est pas ton tour et que rien ne bouge depuis 5 s, on relance le déroulé (l'IA ne reste jamais figée).
-  if (CUR === 'charge' && CH && !CH.over && !chMy(CH) && Date.now() - (CHU.aiT || 0) > 5000) { CHU.aiT = Date.now(); CHU.busy = 0; chFlow(); }
-  const S = CH;
-  if (!S || CUR !== 'charge' || !chMy(S) || META.chAuto) { CHU.tEnd = 0; CHU.tLast = 0; return; }
+  const M = CHM, S = CH;
+  if (CUR !== 'charge' || !M || !S) { CHU.tEnd = 0; CHU.tLast = 0; return; }
+  // Chien de garde : la révélation, le passage à la manche suivante et le mode auto ne restent jamais figés.
+  if (CHU.busy && Date.now() - (CHU.aiT || 0) > 6000) { CHU.aiT = Date.now(); chKick(); return; }
+  // L'IA pose ses cartes face cachée, une à une, pendant que tu prépares ta manche.
+  if (M.mode === 'ai' && S.ph === 'plan' && !CHDRAG) { const k = chFdKey(); if (k !== CHU.fdK) { CHU.fdK = k; chRedraw(); } }
+  if (!chMy(S) || chAutoOn()) { CHU.tEnd = 0; CHU.tLast = 0; return; }
   const now = Date.now();
-  if (!CHU.tEnd) CHU.tEnd = now + CH_TURN_S * 1000;
-  if (!MODAL.hidden && !MODAL.querySelector('.chzoom') && CHU.tLast) CHU.tEnd += now - CHU.tLast;   // règles ou « Quitter ? » ouverts : pause
+  if (!CHU.tEnd) CHU.tEnd = now + chTurnS(S) * 1000;
+  if (!MODAL.hidden && !MODAL.querySelector('.chzoom') && CHU.tLast) CHU.tEnd += now - CHU.tLast;   // règles, menu ou « Quitter ? » ouverts : pause
   CHU.tLast = now;
   const el = SCREEN.querySelector('.ch-time'), s = chTimeLeft();
-  if (el) { el.style.setProperty('--p', (s / CH_TURN_S).toFixed(3)); el.classList.toggle('hot', s <= 10); const b = el.querySelector('.ch-n'); if (b && b.textContent !== String(Math.ceil(s))) b.textContent = Math.ceil(s); }
+  if (el) { el.style.setProperty('--p', (s / chTurnS(S)).toFixed(3)); el.classList.toggle('hot', s <= 10); const b = el.querySelector('.ch-n'); if (b && b.textContent !== String(Math.ceil(s))) b.textContent = Math.ceil(s); }
   if (s > 0) return;
   chDragKill();
   if (!MODAL.hidden) closeModal();
   CHU.tEnd = 0; CHU.tLast = 0;
   toast('Temps écoulé : fin de ton tour');
   SFX.play('nope');
-  ACT.chend();
+  chDone();
 }, 200);
 
 /* ---------- Annuler : tant que tu n'as pas touché Fin du tour, tes coups se reprennent un par un ---------- */
@@ -1029,7 +1209,67 @@ ACT.chterr = () => {
 };
 /* Début de partie : le terrain, puis qui commence. */
 function chIntro(S) {
-  const T = chT(S);
-  if (T.n) { toast(`${T.n} : ${T.d}`); setTimeout(() => { if (CH === S && CUR === 'charge') toast(chFirstMsg(S)); }, 1800); }
-  else toast(chFirstMsg(S));
+  const T = chT(S), M = CHM, msg = () => { if (CHM === M && CUR === 'charge' && CH) toast(chFirstMsg(CH)); };
+  if (T.n) { toast(`${T.n} : ${T.d}`); setTimeout(msg, 1800); } else msg();
+  chStartSay(S, T.n ? 3400 : 1500);
+}
+
+/* ---------- Répliques des héros (v165) : en début de partie et de manche. Du texte seulement, sans effet sur le jeu.
+   s : début de partie · l : il mène · b : il est mené · z : dernière manche. ---------- */
+const CH_SAY = {
+  foudre: { s: ['On branche tout et on fonce !', 'Accroche-toi, ça va secouer.', 'Trop lent. Déjà.'], l: ['Tu as vu passer l’éclair ? Moi non plus.', 'Encore une manche à ce rythme et c’est plié.'], b: ['Recharge en cours… et ça va faire mal.', 'Je n’ai pas encore lâché toute la tension.'], z: ['Dernière décharge. Tout ce qui reste !', 'Pleine puissance, maintenant !'] },
+  acier: { s: ['On tient la ligne. Rien ne passe.', 'Boucliers levés, en avant.', 'Frappe si tu veux. On ne bougera pas.'], l: ['Pierre après pierre, le mur monte.', 'Patience. L’acier finit toujours par gagner.'], b: ['Un mur, ça se reconstruit.', 'Serrez les rangs !'], z: ['Dernier assaut. On ne recule plus !', 'Tout le poids d’un seul coup !'] },
+  psy: { s: ['Je sais déjà ce que tu vas jouer.', 'Ferme les yeux. Ce sera plus doux.', 'Ton plan ? Je l’ai lu dans tes pensées.'], l: ['Tu doutes. Je l’entends d’ici.', 'Chaque coup que tu joues, je l’avais prévu.'], b: ['Un rêve peut vite tourner au cauchemar… pour toi.', 'Laisse-moi juste entrer dans ta tête.'], z: ['Réveil brutal en vue.', 'Dernière illusion. La plus belle.'] },
+  brasier: { s: ['Ça va chauffer !', 'Tout finit par brûler.', 'Une étincelle suffit.'], l: ['Tu sens la chaleur monter ?', 'Il reste encore des choses à brûler.'], b: ['Les braises ne s’éteignent jamais vraiment.', 'Du feu couve sous la cendre. Attends un peu.'], z: ['On met le feu à tout !', 'Dernier brasier. Le plus grand.'] },
+  givre: { s: ['Reste calme. Le froid arrive.', 'Chaque seconde te gèle un peu plus.', 'Pas de précipitation. L’hiver est patient.'], l: ['Tu ralentis. C’est normal.', 'Encore un peu de froid, et tu ne bouges plus.'], b: ['La glace craque, mais elle tient.', 'L’hiver ne se presse jamais.'], z: ['Gel total. Maintenant.', 'Le grand froid tombe ce soir.'] },
+  neon: { s: ['Souris, on est en direct !', 'Tes systèmes ? Déjà piratés.', 'Ici, on joue selon mes règles.'], l: ['L’audience adore te voir perdre.', 'Tout se passe comme dans mon script.'], b: ['Petit bug. Je corrige.', 'Mise à jour en cours… préparez-vous.'], z: ['Grand final, plein écran !', 'Dernière prise. On ne coupe pas.'] },
+  meute: { s: ['La meute a faim.', 'Seul, tu n’as aucune chance.', 'Hurlez, mes frères !'], l: ['Ils fatiguent. Encerclez-les.', 'On sent leur peur d’ici.'], b: ['Une meute ne lâche jamais sa proie.', 'On se regroupe. On revient.'], z: ['Tous ensemble, à l’attaque !', 'Dernière chasse. La meilleure.'] },
+  celeste: { s: ['Que l’aube nous guide.', 'Nous protégerons chacun des nôtres.', 'La lumière ne recule pas.'], l: ['L’aube se lève sur nous.', 'Tenez bon, la victoire est proche.'], b: ['Même la nuit la plus longue finit un jour.', 'Relevez-vous. La lumière revient.'], z: ['Que tout s’illumine !', 'Une dernière prière, et en avant !'] },
+};
+const CH_SAY_TIE = ['Égalité. Plus pour longtemps.', 'Rien n’est encore joué.', 'À nous de faire la différence.'];
+let chLastSay = '';
+const chPickL = l => { let t = l[Math.floor(Math.random() * l.length)]; if (t === chLastSay && l.length > 1) t = l[(l.indexOf(t) + 1) % l.length]; return (chLastSay = t); };   // simple choix d'affichage : ne touche pas au tirage de la partie
+/* Qui parle : le héros le plus fort de ce camp sur le terrain, sinon le chef de sa faction. */
+/* Au début de partie, ton camp parle par le héros le plus fort de ta main (celle d'en face reste secrète : son chef parle). */
+function chSpeaker(S, s, board) {
+  const p = S.p[s]; let best = null, bf = -1;
+  if (board) { const P = chPerm(S); p.b.forEach((u, j) => { if (chHero(u) && !u.tok && CARDS[u.id]) { const f = chF(S, s, j, P); if (f > bf) { bf = f; best = u; } } }); }
+  else if (s === 0 && !(CHM && CHM.mode === 'local')) p.hand.forEach(id => { const d = chCard(id); if (d.hero && CARDS[id] && d.f > bf) { bf = d.f; best = { id }; } });
+  const c = best && CARDS[best.id], ch = CHEFS[(FACTIONS[p.fac] || {}).chef];
+  const f = c && CH_SAY[c.f] ? c.f : CH_SAY[p.fac] ? p.fac : 'foudre';
+  return { n: c ? c.name : ch ? ch.n : p.name, f };
+}
+function chSay(s, who, txt, delay) {
+  const M = CHM;
+  setTimeout(() => {
+    if (CHM !== M || CUR !== 'charge' || !CH) return;
+    const bar = SCREEN.querySelector(s === 0 ? '.ch-pl.me' : '.ch-pl.foe'); if (!bar) return;
+    const r = bar.getBoundingClientRect();
+    document.querySelectorAll('.ch-say.s' + s).forEach(x => x.remove());
+    const x = document.createElement('div');
+    x.className = 'ch-say s' + s; x.setAttribute('role', 'status');
+    x.style.setProperty('--tc', (FACTIONS[who.f] || {}).c || '#fff');
+    x.style.left = Math.max(6, r.left + 34) + 'px';
+    if (s === 0) x.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; else x.style.top = Math.round(r.bottom + 8) + 'px';
+    x.innerHTML = `<b>${esc(who.n)}</b>« ${esc(txt)} »`;
+    document.body.appendChild(x);
+    setTimeout(() => x.remove(), 3600);
+  }, delay || 0);
+}
+const chSayKill = () => document.querySelectorAll('.ch-say').forEach(x => x.remove());
+/* Début de partie : ton chef lance le duel, celui d'en face répond. */
+function chStartSay(S, d) {
+  if (!S) return;
+  const a = chSpeaker(S, 0), b = chSpeaker(S, 1);
+  chSay(0, a, chPickL(CH_SAY[a.f].s), d || 0);
+  chSay(1, b, chPickL(CH_SAY[b.f].s), (d || 0) + 1700);
+}
+/* Début de manche : un héros réagit au score ; à la dernière manche, les deux camps parlent. */
+function chRoundSay(S) {
+  if (!S || S.over || S.r < 2) return;
+  const a = chScore(S, 0), b = chScore(S, 1);
+  if (S.r === CH_ROUNDS) { [S.first, 1 - S.first].forEach((s, k) => { const w = chSpeaker(S, s, 1); chSay(s, w, chPickL(CH_SAY[w.f].z), 600 + k * 1700); }); return; }
+  if (a === b) { const s = Math.random() < 0.5 ? 0 : 1; chSay(s, chSpeaker(S, s, 1), chPickL(CH_SAY_TIE), 600); return; }
+  const lead = a > b ? 0 : 1, s = Math.random() < 0.5 ? lead : 1 - lead, w = chSpeaker(S, s, 1);
+  chSay(s, w, chPickL(CH_SAY[w.f][s === lead ? 'l' : 'b']), 600);
 }

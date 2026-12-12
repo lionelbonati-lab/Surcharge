@@ -14,7 +14,7 @@ function mySide(f, arena) {
 }
 function needDeck(f) { if (deckOk(f)) return true; toast(`Le deck ${FACTIONS[f].n} doit compter ${DECK_SIZE} cartes.`); return false; }
 function startBattle(cfg) {
-  if (cfg.mode !== 'net' && cfg.mode !== 'local' && typeof chStart === 'function') return chStart(cfg);   // v161 : tout le jeu se joue en mode Charge (sauf le duel en ligne)
+  if (typeof chStart === 'function') return chStart(cfg);   // v165 : tout le jeu se joue en mode Charge, duels à deux et en ligne compris
   if (cfg.mode !== 'net') cfg.sim = true;   // un seul mode de combat : le Simultané (le duel en ligne reste au tour par tour en attendant)
   newBattle(cfg);
   VIEW = cfg.mode === 'net' ? cfg.me : cfg.mode === 'local' ? B.turn : 0;
