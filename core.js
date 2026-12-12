@@ -321,15 +321,15 @@ const G = {
   hpmax(t, n) { if (!unitOk(t)) return; t.maxHp += n; t.hp += n; ev('txt', t.uid, '+' + n + ' PV max', 'buff'); },
   /* Un seul statut négatif à la fois (Tourment, Brûlure, Gelé, Brisé) : le nouveau remplace l'ancien. Le Sonné se cumule avec eux. */
   only(t, k) { for (const s of NEG) if (s !== k && t[s]) t[s] = 0; },
-  stun(t) { if (!unitOk(t)) return; t.stun = (B.sim ? t.acted : B.turn === t.own) ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
+  stun(t) { if (!unitOk(t)) return; t.stun = (B.sim ? t.acted !== 0 : B.turn === t.own) ? 2 : 1; ev('txt', t.uid, 'Sonné !', 'deb'); },
   tor(t, n) { if (!unitOk(t)) return; G.only(t, 'tor'); t.tor += n; ev('txt', t.uid, '+' + n + ' Tourment', 'deb'); },
   brn(t, n) { if (!unitOk(t) || n <= 0) return; G.only(t, 'brn'); t.brn += n; ev('txt', t.uid, '+' + n + ' Brûlure', 'deb'); },
-  frz(t, n) { if (!unitOk(t)) return; G.only(t, 'frz'); t.frz = Math.max(t.frz, n + ((B.sim ? t.acted : B.turn === t.own) ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
+  frz(t, n) { if (!unitOk(t)) return; G.only(t, 'frz'); t.frz = Math.max(t.frz, n + ((B.sim ? t.acted !== 0 : B.turn === t.own) ? 1 : 0)); ev('txt', t.uid, 'Gelé !', 'deb'); },
   /* Voisins directs d'un héros sur son terrain. */
   near(t) { if (!unitOk(t)) return []; const b = B.p[t.own].board.filter(alive); if (B.grid) return b.filter(o => o !== t && gdist(o, t) === 1); const j = b.indexOf(t); return [b[j - 1], b[j + 1]].filter(Boolean); },
   /* Dégâts à éclats : la cible, puis ses voisins à f fois la force. */
   zone(t, n, ty, f) { if (!unitOk(t)) return; const nb = G.near(t); G.hurt(t, n, ty); nb.forEach(x => G.hurt(x, Math.round(n * f), ty)); },
-  weak(t, n) { if (!unitOk(t)) return; G.only(t, 'weak'); t.weak = Math.max(t.weak, n); t.vuln = 0; ev('txt', t.uid, 'Brisé', 'deb'); },
+  weak(t, n) { if (!unitOk(t)) return; G.only(t, 'weak'); t.weak = Math.max(t.weak, n + (B.sim && t.acted !== 0 ? 1 : 0));   /* Simultané : comme le Gel, « n tours » comptent à partir de la manche suivante si le héros a déjà agi */ t.vuln = 0; ev('txt', t.uid, 'Brisé', 'deb'); },
   vuln(t, n) { G.weak(t, n); },   // ancien Fissuré : devenu Brisé
   up(t, n) { if (!unitOk(t)) return; t.up = Math.max(t.up, n); ev('txt', t.uid, 'Survolté !', 'buff'); },
   kw(t, k) { if (!unitOk(t)) return; t[k] = 1; if (k === 'c') t.sick = 0; ev('txt', t.uid, KW[k][0], 'buff'); },
@@ -472,7 +472,7 @@ function playCard(i, hi, tuid, cell) {
   sweep();
   return true;
 }
-const canAct = u => alive(u) && u.mv.length > 0 && !u.sick && !u.stun && u.att < (u.d ? 2 : 1);
+const canAct = u => alive(u) && u.mv.length > 0 && !u.sick && !u.stun && u.att < (u.d ? 2 : 1) + (u.xa || 0);   // xa : attaques en plus (Adrénaline en Simultané)
 const needsTarget = m => (m.all ? false : m.k === 's' ? m.tg !== 'self' && m.tg !== 'none' : !m.aoe || !!(B && B.grid));   // grille : une zone se centre sur une cible
 const mcost = (u, m) => m.c;                                                                 // l'Énergie ne sert qu'à jouer des cartes : Gelé ne renchérit plus les attaques
 /* Pouvoirs des héros : coups multiples selon le palier, attaque de tout le terrain (all : 1 les héros, 2 avec le chef),
@@ -614,7 +614,7 @@ function moveWhyNot(i, u, m) {
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (u.sick) return 'Vient d’arriver : il attaquera au prochain tour';
   if (u.stun) return 'Sonné : il passe son tour';
-  if (u.att >= (u.d ? 2 : 1)) return 'A déjà attaqué ce tour';
+  if (u.att >= (u.d ? 2 : 1) + (u.xa || 0)) return 'A déjà attaqué ce tour';
   if (m.cd && u.cd > 0) return `Pouvoir en recharge : encore ${u.cd} tour${u.cd > 1 ? 's' : ''}`;
   if (m.pw && u.mute) return 'Amnésie : son pouvoir est effacé';
   if (mcost(u, m) > B.p[i].energy) return 'Pas assez d’Énergie';
@@ -758,7 +758,7 @@ function startTurn(i) {
   if (s.emax < E_CAP) s.emax++;
   if (B.grid && s.emax < Math.min(E_CAP, GT.e0)) s.emax = Math.min(E_CAP, GT.e0);   // grille : on démarre avec plus d'Énergie
   s.energy = Math.min(E_HARD, s.emax + (s.bonus > 0 ? 1 : 0)); if (s.bonus > 0) s.bonus--; s.chef.used = 0;
-  s.board.forEach(u => { u.sick = 0; u.att = 0; u.walked = 0; u.tk = 0; u.pt = 0; if (u.cd > 0) u.cd--; });   // cd : recharge du pouvoir ; pt : compteur « une fois par tour » des pouvoirs
+  s.board.forEach(u => { u.sick = 0; u.att = 0; u.xa = 0; u.walked = 0; u.tk = 0; u.pt = 0; if (u.cd > 0) u.cd--; });   // cd : recharge du pouvoir ; pt : compteur « une fois par tour » des pouvoirs
   ev('turn', i);
   G.draw(i, 1);
   hooks(i, 'turn');
@@ -777,6 +777,8 @@ function endTurn(i) {
   return true;
 }
 /* Fin de tour d'un camp : Énergie restante vers la Surcharge, effets de fin de tour, statuts qui s'usent. */
+/* Décompte des statuts d'un héros (Survolté à l'arrivée : le tour de pose ne compte pas). */
+const tickSt = u => { for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0 && !(k === 'up' && u.sick)) u[k]--; };
 function endPhase(i) {
   const s = B.p[i];
   if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
@@ -789,7 +791,7 @@ function endPhase(i) {
     if (u.brn > 0 && u.hp > 0) { u.hp -= u.brn; ev('dmg', u.uid, u.brn); u.brn = Math.floor(u.brn * 2 / 3); }
     if (u.rg && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(u.rg, u.maxHp - u.hp); u.hp += h; ev('heal', u.uid, h); }   // équipement : soin
     if (u.art && u.hp > 0) { u.ar += u.art; ev('txt', u.uid, 'Armure +' + u.art, 'blk'); }   // équipement : Armure
-    for (const k of ['stun', 'weak', 'vuln', 'up', 'frz']) if (u[k] > 0 && !(k === 'up' && u.sick)) u[k]--;   // Survolté à l'arrivée : le tour de pose ne compte pas
+    if (!B.sim) tickSt(u);   // Simultané : décompté dans simEnd, une fois les deux camps passés
   }
   sweep();
 }
@@ -842,7 +844,7 @@ function aiTarget(tag, list, n, i) {
   if (tag === 'stun') return best(units.filter(u => !u.stun), tval);
   if (tag === 'frz') return best(units.filter(u => !u.frz && !u.stun), tval);
   if (tag === 'brn') return best(units, u => tval(u) - u.brn);
-  if (tag === 'again') return best(units.filter(u => u.att > 0 && !u.stun), tval);
+  if (tag === 'again') return best(units.filter(u => (B.sim ? !u.sick && u.mv.length > 0 : u.att > 0) && !u.stun), tval);
   if (tag === 'tor') return best(units, u => tval(u) - u.tor);
   if (tag === 'weak') return best(units.filter(u => !u.weak), tval) || best(units, tval);
   return best(units, tval);

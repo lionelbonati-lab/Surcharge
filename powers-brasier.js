@@ -286,11 +286,11 @@ heroPower('magma', {
   on: {
     dtake: x => (x.pc > 0 ? (pwT(x) >= 3 ? 0.5 : 0.7) : 1),
     struck: (G, x, u, m) => { if (x.pc > 0 && m.k === 'm' && alive(u)) G.brn(u, G.sc(x, 6)); },
-    start: (G, u) => { if (u.pc) { u.pc = 0; ev('txt', u.uid, 'La lave refond', 'buff'); } },
+    start: (G, u) => { if (u.pc > 1) u.pc--; else if (u.pc) { u.pc = 0; ev('txt', u.uid, 'La lave refond', 'buff'); } },   // Simultané : le basalte tient toute la manche suivante
   },
   act: {
     k: 's', tg: 'none', c: 2, ok: (G, u) => !u.pc, no: 'Déjà en basalte',
-    fx: (G, u) => { const T = pwT(u); u.pc = 1; ev('txt', u.uid, 'Basalte !', 'blk'); if (T >= 1) G.ar(u, G.sc(u, 10)); if (T >= 2) mates(u).forEach(o => G.ar(o, G.sc(u, 8))); },
+    fx: (G, u) => { const T = pwT(u); u.pc = B.sim ? 2 : 1; ev('txt', u.uid, 'Basalte !', 'blk'); if (T >= 1) G.ar(u, G.sc(u, 10)); if (T >= 2) mates(u).forEach(o => G.ar(o, G.sc(u, 8))); },
     aiv: (G, u) => { const T = pwT(u), f = G.foes(u.own).length; return f ? 3 + f * 3 + (u.hp < u.maxHp * 0.6 ? 6 : 0) + (T >= 1 ? 5 : 0) + (T >= 2 ? mates(u).length * 4 : 0) : -5; },
   },
 });

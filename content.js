@@ -3,7 +3,7 @@
    Ce fichier s'ajoute aux données de base ; une future extension peut suivre le même modèle. */
 
 /* ---------- Effets supplémentaires ---------- */
-G.again = t => { if (!unitOk(t)) return; t.att = 0; ev('txt', t.uid, 'Encore !', 'buff'); };
+G.again = t => { if (!unitOk(t)) return; if (B.sim) t.xa = (t.xa || 0) + 1; else t.att = 0; ev('txt', t.uid, 'Encore !', 'buff'); };   // Simultané : une attaque de plus cette manche, qu'il ait déjà frappé ou non
 
 /* ---------- Attaques Brasier (b) et Givre (g) ---------- */
 const ECL = 'Éclats : ses voisins subissent la moitié des dégâts.';
@@ -77,7 +77,7 @@ hero('colosse', 'Colosse de Foire', 'neutre', 'R', 5, 66, 12, 5, 'G', 'acier', {
 obj('bombefrag', 'Bombe à Fragmentation', 'neutre', 'R', 4, 'burst', k => `Inflige ${k(14)} dégâts à un héros adverse, et la moitié à ses voisins.`, (G, k, t) => G.zone(t, k(14), 'neutre', 0.5), { target: 'foeUnit', ai: 'dmg', an: 14 });
 obj('ondechoc', 'Onde de Choc', 'neutre', 'R', 3, 'wave', k => `Inflige ${k(8)} dégâts à tous les héros adverses.`, (G, k, t, i) => G.foes(i).forEach(f => G.hurt(f, k(8), 'neutre')), { aiok: (G, i) => G.foes(i).length >= 2 });
 obj('generateur', 'Générateur de Bouclier', 'neutre', 'E', 3, 'hex', () => 'Vos héros gagnent Champ de force.', (G, k, t, i) => G.allies(i).forEach(u => G.kw(u, 's')), { aiok: (G, i) => G.allies(i).filter(u => !u.s).length >= 2 });
-obj('adrenaline', 'Adrénaline', 'neutre', 'C', 1, 'up', () => 'Un héros allié qui a déjà attaqué ce tour peut attaquer à nouveau.', (G, k, t) => G.again(t), { target: 'allyUnit', tf: t => t.att > 0 && !t.stun, ai: 'again' });
+obj('adrenaline', 'Adrénaline', 'neutre', 'C', 1, 'up', () => 'Un héros allié attaque une fois de plus ce tour.', (G, k, t) => G.again(t), { target: 'allyUnit', tf: t => (B.sim ? !t.sick && t.mv.length > 0 : t.att > 0) && !t.stun, ai: 'again' });
 
 /* ---------- Saisons : une carte de plus par mois pour chacune des deux nouvelles factions ---------- */
 const SEASON_ADD = {

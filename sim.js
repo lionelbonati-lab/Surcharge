@@ -45,6 +45,7 @@ function planCard(i, hi, c, t, cell) {
     s.board.push(u); gPlace(i, u, cell);
     cmd.cell = { x: u.x, y: u.y }; cmd.pu = u.uid;
   } else if (t && c.ai === 'dmg' && c.an) planHit(t, planDmg(t, kOf(s.lv)(c.an), TYPES[c.f] ? c.f : 'neutre'));   // objet qui frappe une cible : il part avant les attaques des héros
+  else if (t && c.ai === 'again') t.xa = (t.xa || 0) + 1;   // Adrénaline : la seconde attaque se prévoit tout de suite
   B.plan.cmds.push(cmd);
   return true;
 }
@@ -279,7 +280,7 @@ function* simSteps(plans) {
   for (const x of dep) {
     if (B.over) return;
     simExec(x, map);
-    const u = find(map[x.i][x.pu]); if (u) u.acted = 1;
+    const u = find(map[x.i][x.pu]); if (u) u.acted = grp.has(x.i + ':' + x.pu) ? 0 : 1;   // Célérité : il agira encore cette manche
     yield x;
   }
   const f = B.round % 2 ? B.first : 1 - B.first;
@@ -297,7 +298,17 @@ function* simSteps(plans) {
     left.sort((a, b) => v(b) - v(a) || rnd(a[0].i + a[0].u) - rnd(b[0].i + b[0].u));
     const g = left.shift(), u = unit(g);
     if (u) ev('txt', u.uid, 'Vitesse ' + spdOf(u), 'buff');
-    for (const x of g) { if (B.over) break; simExec(x, map); }
+    const a0 = u ? u.att : 0; let k = 0;
+    for (const x of g) { if (B.over) break; if (simExec(x, map) && x.k === 'mv') k++; }
+    // « Encore ! » (Coursier, Chacal, Fenrir…) : un K.O. lui rend une attaque, qui part aussitôt sur la meilleure cible
+    for (let n = 0; u && !B.over && alive(u) && u.att < a0 + k && n < 3; n++) {
+      B.turn = u.own; B.loose = 1;
+      let p = null, bs = 0.01;
+      for (const id of u.mv) { const m = MOVES[id]; if (moveWhyNot(u.own, u, m)) continue; for (const t of needsTarget(m) ? moveTargets(u.own, u, m) : [null]) { const sc = aiMoveScore(u.own, u, m, t, false); if (sc > bs) { bs = sc; p = { m: id, t: t ? t.uid : null }; } } }
+      const ok = p && useMove(u.own, u.uid, p.m, p.t);
+      B.loose = 0;
+      if (!ok) break;   // l'attaque rejouée referme l'écart (att++) : la boucle ne reprend que si elle fait un nouveau K.O.
+    }
     if (u) u.acted = 1;
     yield g;
   }
@@ -305,6 +316,8 @@ function* simSteps(plans) {
 function simEnd() {
   const f = B.round % 2 ? B.first : 1 - B.first;
   for (const i of [f, 1 - f]) { if (B.over) break; B.turn = i; endPhase(i); }
+  // Statuts (Sonné, Gel, Brisé, Survolté) : décomptés une fois les deux camps passés, sinon leur durée changerait d'une manche à l'autre
+  if (!B.over) for (const s of B.p) for (const u of s.board) tickSt(u);
   B.turn = B.me;
   if (!B.over) { B.round++; if (B.vic || B.ms) vicRound(); }
 }

@@ -623,13 +623,14 @@ heroPower('airain', {
     inv: u => (u.pc || 0) > 0,
     start: (G, u) => {
       if (!u.pc) return;
+      if (u.pc > 1) { u.pc--; return; }   // Simultané : posée en cours de manche, la statue tient toute la manche suivante
       u.pc = 0; ev('txt', u.uid, 'Reprend chair', 'buff');
       if (pwT(u) >= 3) G.foes(u.own).forEach(f => G.hurt(f, G.sc(u, 12), 'acier'));
     },
   },
   act: {
     k: 's', tg: 'none', c: 2, ok: (G, u) => !u.pc, no: 'Déjà en statue',
-    fx: (G, u) => { const T = pwT(u); u.pc = 1; ev('txt', u.uid, 'Statue d’airain !', 'blk'); if (T >= 1) others(G, u).forEach(m => G.ar(m, G.sc(u, 6))); if (T >= 2) G.heal(u, G.sc(u, 15)); },
+    fx: (G, u) => { const T = pwT(u); u.pc = B.sim ? 2 : 1; ev('txt', u.uid, 'Statue d’airain !', 'blk'); if (T >= 1) others(G, u).forEach(m => G.ar(m, G.sc(u, 6))); if (T >= 2) G.heal(u, G.sc(u, 15)); },
     aiv: (G, u) => { const f = G.foes(u.own).length; return f ? 4 + f * 3 + (u.hp < u.maxHp * 0.5 ? 10 : 0) + (pwT(u) >= 3 ? f * 4 : 0) : -5; },
   },
 });
