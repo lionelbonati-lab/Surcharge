@@ -94,6 +94,20 @@ const ILLUS_HEAD = {
 const ILLUS_ITEM = {
 };
 
+/* Cartes objets (sorts) illustrées : illus/sort-<id>.jpg (400 px de large, environ 5:4), en fond de la fenêtre de la carte.
+   Sans image, la carte garde la grande icône de l'objet. */
+const ILLUS_SORT = [
+  'arc', 'bobine', 'orage', 'chaineeclair', 'survolt', 'giboulee', 'surtension', 'potdevin',
+  'contrebande', 'virus', 'piratage', 'leurre', 'plastron', 'rivets', 'blindage', 'aimantation',
+  'migraine', 'emprise', 'amnesie', 'poissonavril', 'labyrinthe', 'cauchemareveille', 'troumemoire', 'fumigene',
+  'cocktail', 'essence', 'firestorm', 'feubrousse', 'lanceflammes', 'napalm', 'pluiecendres', 'grenade',
+  'grele', 'congel', 'igloo', 'banquise', 'verglas', 'eredeglace', 'blizzard', 'morsurefroid',
+  'pistage', 'appelmeute', 'hurlelune', 'odeursang', 'eaubenite', 'sanctuaire', 'aube', 'gracedivine',
+  'serum', 'remontant', 'kitsurvie', 'adrenaline', 'gants', 'lunette', 'gilet', 'katana',
+  'blaster', 'bouclierplasma', 'generateur', 'champneutre', 'grappin', 'reacteur', 'omega', 'frappeorbitale',
+  'bombefrag', 'ondechoc',
+];
+
 /* Personnages non-héros : chefs de faction et méchants (illus/chef-<clé>.png, fond transparent). Clé : celle de CHEFS. */
 const ILLUS_CHEF = {
   fulgur: 'chef-fulgur.png', rempart: 'chef-rempart.png', onirys: 'chef-onirys.png', reine: 'chef-reine.png',

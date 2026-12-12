@@ -259,12 +259,21 @@ const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal'
 const tyChip = ty => `<span class="tchip" style="--tc:${TYPES[ty].c}">${icon(TYPES[ty].i)}${TYPES[ty].n}</span>`;
 const rarChip = r => `<span class="tchip" style="--tc:${RAR[r].c}">${RAR[r].n}</span>`;
 const RSTARS = { C: '★', R: '★★', E: '★★★', L: '★★★★', M: '★★★★★', X: '✦✦✦✦✦✦' };
+/* Type d'un objet, pour sa couleur : celui de sa faction (Survoltés → Foudre…), neutre pour les factions sans type (Meute, Aube, Mercenaires). */
+const objTy = c => (TYPES[c.f] ? c.f : 'neutre');
+/* Rôle d'un héros en icône (à droite du titre de son pouvoir) : Cogneur poing, Tireur cible, Soutien croix de soin, Gardien rempart. */
+const ROLE_ICO = { C: 'fist', T: 'target', S: 'plus', G: 'wall' };
+const roleIco = r => `<i class="c-role" title="${ROLES[r].n}">${icon(ROLE_ICO[r])}</i>`;
 function cardHTML(id, o) {
   o = o || {};
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
-  const col = hero ? TYPES[c.ty].c : FACTIONS[c.f].c;
+  const col = TYPES[hero ? c.ty : objTy(c)].c;   // la couleur de la carte donne son type (objet : celui de sa faction, neutre sinon)
   const kws = c.kw ? c.kw.split('').map(k => `<b>${KW[k][0]}</b>`).join(', ') : '';
-  const pwh = hero && c.pwn ? `<b class="c-pwn"><span>${esc(c.pwn)}</span>${c.pmv ? `<small>recharge ${MOVES[c.pmv].cd}</small>` : ''}</b>` : '';   // héros à pouvoir : le nom du pouvoir en titre (et sa recharge s’il est actif), le texte dessous
+  // Ligne de titre du cadre du texte : héros, le nom du pouvoir (et sa recharge s’il est actif), son rôle en icône à droite ;
+  // objet, « Objet » ou « Réservé · faction », son icône à droite.
+  const pwh = hero ? (c.pwn ? `<b class="c-pwn${c.pwn.length + (c.pmv ? 3 : 0) > 16 ? ' lg' : ''}"><span>${esc(c.pwn)}</span>${c.pmv ? `<small title="Recharge : ${MOVES[c.pmv].cd} tours">${icon('hourglass')}${MOVES[c.pmv].cd}</small>` : ''}${roleIco(c.role)}</b>` : '')
+    : `<b class="c-pwn"><span>${c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span><i class="c-role">${icon(c.icon)}</i></b>`;
+  const sart = !hero && typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id);   // objet illustré (illus/sort-<id>.jpg)
   const txt = pwh + ([kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : ''));
   const st = hero ? heroStats(c, lv) : null;
   const tag = o.act ? 'button' : 'div';
@@ -273,8 +282,8 @@ function cardHTML(id, o) {
   return `<${tag} class="card f-${c.f} rar-${c.rar}${fin ? ' fin' + fin : ''}${fin === 1 || fin === 3 ? ' pop' : ''}${hero && txt.replace(/<[^>]+>/g, '').length > 75 ? ' tl' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>
     ${hero && typeof facLogo === 'function' ? facLogo(c.f, 'c-fac') : ''}
-    <span class="c-name${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}">${esc(c.name)}</span>
-    <span class="c-artw"><span class="c-art"${hero && typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? ` style="background:url('illus/${ILLUS_FOND[c.rar]}') 50% calc(var(--py, .5) * 100%) / cover"` : ''}>${hero ? figure(typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? Object.assign({}, art, { nob: 1 }) : art) : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || fin >= 2 ? '<i class="holo"></i>' : ''}${fin >= 2 ? '<i class="finfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : ''}${fin ? `<span class="c-fin" title="Finition rare">✦ ${finName(id, fin)}</span>` : ''}<span class="c-type">${hero ? TYPES[c.ty].n + ' · ' + ROLES[c.role].n : c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span></span>${fin === 1 || fin === 3 ? `<span class="c-pop ${(() => { const pk = illusPick(art); return pk && !pk.cut ? 'img' : 'vec'; })()}" aria-hidden="true"><span class="c-popin">${figure(Object.assign({}, art, { nob: 1 }))}</span></span>` : ''}</span>
+    <span class="c-name${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}">${esc(c.name)}</span>${fin === 1 || fin === 3 ? `<span class="c-name c-nameup${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}" aria-hidden="true">${esc(c.name)}</span>` : ''}
+    <span class="c-artw"><span class="c-art"${hero && typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? ` style="background:url('illus/${ILLUS_FOND[c.rar]}') 50% calc(var(--py, .5) * 100%) / cover"` : sart ? ` style="background:url('illus/sort-${id}.jpg') 50% 50% / cover"` : ''}>${hero ? figure(typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? Object.assign({}, art, { nob: 1 }) : art) : sart ? '' : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || fin >= 2 ? '<i class="holo"></i>' : ''}${fin >= 2 ? '<i class="finfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : ''}${fin ? `<span class="c-fin" title="Finition rare">✦ ${finName(id, fin)}</span>` : ''}</span>${fin === 1 || fin === 3 ? `<span class="c-pop ${(() => { const pk = illusPick(art); return pk && !pk.cut ? 'img' : 'vec'; })()}" aria-hidden="true"><span class="c-popin">${figure(Object.assign({}, art, { nob: 1 }))}</span></span>` : ''}</span>
     ${hero ? `<span class="c-stats n${(c.role === 'S' ? 3 : 4) + (typeof baseSpd === 'function' ? 1 : 0)}"><b class="c-pv" title="PV">${icon('heart')}${st.pv}</b>${c.role === 'S' ? '' : `<b class="c-atq" title="ATQ">${icon(atkIco(c))}${st.atq}</b>`}<b class="c-def" title="DÉF : défense physique">${icon('shield')}${st.def}</b><b class="c-dsp" title="DSP : défense spéciale">${icon('hex')}${st.dsp}</b>${typeof baseSpd === 'function' ? `<b class="c-spd" title="Vitesse">${icon('speed')}${baseSpd(id)}</b>` : ''}</span>` : ''}
     <span class="c-text${(n => n > 118 ? ' long xl xxl' : n > 90 ? ' long xl' : n > 56 ? ' long' : '')(txt.replace(/<[^>]+>/g, '').length)}"><span>${txt}</span></span>
     ${o.badge ? `<span class="c-badge">${o.badge}</span>` : ''}

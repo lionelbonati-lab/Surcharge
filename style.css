@@ -1302,8 +1302,6 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 3.4em); }
 /* Figures dessinées en un bloc (drone, mécha, iceberg…) : la copie Hors-cadre prend la taille de la figure du cadre. */
 .c-pop .fig.figsvg:not(.fig2):not(.figimg):not(.figcut) { height: 10.6em; width: auto; top: 3.6em; }
-/* Héros détouré ou dessiné : il dépasse en entier, en haut et sur les côtés ; seul le bas reste dans le cadre (stats et bulle). */
-.c-pop.vec .c-popin { clip-path: inset(-40em -40em .3em -40em); }
 .card.pop .c-type, .card.pop .c-fin { z-index: 6; }
 /* La copie Hors-cadre et les héros sur fond de rareté en image n’ont ni rayons ni halo : figure({ nob: 1 }) les retire dans le SVG lui-même (art2.js). */
 
@@ -2018,14 +2016,6 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * var(--kz, 1)); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: calc(var(--py, .5) * 100%); margin-top: calc((.3645 - 1.5 * var(--py, .5) - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
 .card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * 1.04 * var(--kz, 1)); --up: .12; }
 .card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(var(--py, .5) * 100% + 3.6em * (1 - var(--py, .5))); }
-/* Hors-cadre détouré : le héros ne sort que par le haut (tête, arme levée). Sur les côtés, bras et ailes passent derrière
-   le cadre comme dans une carte normale : plus rien n'est tranché au bord de la carte. La copie .c-pop s'étend jusqu'aux
-   bords de la carte et loin au-dessus (--T), sa zone .c-popin garde exactement la place d'avant ; le masque montre
-   la case (sauf ses 0,3em du bas) et, au-dessus de la case, une bande en fondu vers les bords de la carte. */
-.card .c-pop.vec:has(> .c-popin > .figcut[style*="--hy"]) { --T: 9em; --S: 1.16em; left: calc(.2em - var(--S)); right: calc(.2em - var(--S)); top: calc(-3.4em - var(--T));
-  -webkit-mask: linear-gradient(#000, #000) var(--S) calc(var(--T) + 3.6em) / calc(100% - 2 * var(--S)) calc(100% - var(--T) - 3.9em) no-repeat, linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent) 0 0 / 100% calc(var(--T) + 3.6em) no-repeat;
-  mask: linear-gradient(#000, #000) var(--S) calc(var(--T) + 3.6em) / calc(100% - 2 * var(--S)) calc(100% - var(--T) - 3.9em) no-repeat, linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent) 0 0 / 100% calc(var(--T) + 3.6em) no-repeat; }
-.card .c-pop.vec .c-popin:has(> .figcut[style*="--hy"]) { inset: var(--T) var(--S) 0 var(--S); clip-path: none; }
 /* Collection : en-tête collé en haut (titre, onglets de faction, filtres), rangées qui défilent de côté sur téléphone. */
 .colhead { position: sticky; top: 0; z-index: 30; margin: -14px -16px 0; padding: 10px 16px 6px; display: flex; flex-direction: column; gap: 7px;
   background: #16131f; border-bottom: 3px solid #000; box-shadow: 0 6px 12px rgba(0, 0, 0, .5); }
@@ -2048,3 +2038,41 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Textes les plus longs (plus de 118 signes) : plus petits, pour tenir dans le cadre du bas de la carte. */
 .c-text.xxl > span { font-size: .8em; line-height: 1.04; }
 .c-text.xxl .c-pwn { margin-bottom: .12em; }
+
+/* ===== v132 : cartes sans bandeau « Type · Rôle », Hors-cadre jusqu'au bord, objets illustrés ===== */
+/* Bandeau du nom : même hauteur pour tous les noms (courts, longs, très longs : 3,145em de carte), pour que la fenêtre
+   de l'illustration commence au même endroit sur toutes les cartes (le Hors-cadre s'aligne dessus). */
+.card .c-name { min-height: 0; height: 1.85em; }
+.card .c-name.long { height: calc(3.145em / 1.42); }
+.card .c-name.xlong { height: calc(3.145em / 1.2); }
+/* La couleur de la carte donne le type : plus de bandeau ; le rôle est une icône à droite du titre du pouvoir.
+   La finition rare (« ✦ Hors-cadre »…) descend à la place du bandeau, juste au-dessus des stats. */
+.c-fin { bottom: 2.3em; }
+.c-text .c-pwn span { flex: 1 1 auto; }
+.c-text .c-pwn .c-role { flex: none; align-self: center; display: grid; place-items: center; width: 1.3em; height: 1.3em; margin: -.15em 0 -.1em .05em; border-radius: 50%; color: #fff; background: var(--ink); opacity: 1; }
+.c-text .c-pwn .c-role .ico { width: .78em; height: .78em; }
+/* Logo de faction sans couleur (une couleur se confondrait avec un type) : écusson d'encre, symbole blanc. */
+.card .c-fac { --fc: #fff !important; }
+.card .c-fac > circle:first-of-type { fill: #2b2735; }
+/* Hors-cadre : le héros sort de sa fenêtre de tous côtés, jusqu'au bord intérieur de la carte (haut, côtés, bas). La copie
+   .c-pop couvre toute la carte (la fenêtre commence 3,694em sous le haut, à ,649em des côtés et finit 6,598em au-dessus du bas),
+   coupée net au bord, coins arrondis compris ; sa zone .c-popin garde exactement sa place d'avant (les formules de cadrage
+   de la tête restent justes). En bas, le héros passe derrière le cadre du texte, un peu transparent ; le nom reste lisible
+   (copie du nom, sans fond, au-dessus du héros). */
+.card .c-pop.vec { left: -.649em; right: -.649em; top: -3.694em; bottom: -6.598em; clip-path: inset(0 round .62em); }
+.card .c-pop.vec .c-popin { inset: calc(3.694em - 3.4em) calc(.649em + .2em) calc(6.598em + .2em) calc(.649em + .2em); clip-path: none; }
+.card.pop .c-text { position: relative; z-index: 5; background: rgba(255, 255, 255, .8); }
+.card .c-nameup { position: absolute; z-index: 5; top: 0; left: 0; right: 0; background: none !important; border-bottom-color: transparent; pointer-events: none;
+  -webkit-text-stroke: .16em #fff; paint-order: stroke fill; }
+.card.pop .c-name:not(.c-nameup) { color: transparent; }
+/* Objets : l'illustration (illus/sort-<id>.jpg) remplit la fenêtre ; sans image, la grande icône est centrée. */
+.card.obj .c-art .ico { margin-bottom: 0; }
+.card.obj .c-art[style*="sort-"] { box-shadow: inset 0 0 0 .12em rgba(255, 255, 255, .35); }
+.card.obj .c-text .c-pwn { font-size: 1em; text-align: left; }
+.card.obj .c-text .c-pwn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-text .c-pwn .c-role { width: 1.2em; height: 1.2em; margin: -.12em 0 -.12em .05em; }
+.card.obj .c-text .c-pwn { font-size: .94em; letter-spacing: 0; }
+/* Recharge d'un pouvoir actif : un sablier et le nombre de tours (le mot « recharge » prenait la place du titre). */
+.c-text .c-pwn small { display: inline-flex; align-items: center; gap: .05em; font-size: .8em; letter-spacing: 0; opacity: .75; }
+.c-text .c-pwn small .ico { width: .85em; height: .85em; }
+.c-text .c-pwn.lg span { font-size: .84em; }
