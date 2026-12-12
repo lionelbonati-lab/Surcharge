@@ -53,6 +53,10 @@ const ILLUS_CUT = {
   kamikaze: 'kamikaze-detoure.png', 'kamikaze-variante': 'kamikaze-variante-detoure.png', colosse: 'colosse-detoure.png', 'colosse-variante': 'colosse-variante-detoure.png', feudejoie: 'feudejoie-detoure.png', 'feudejoie-variante': 'feudejoie-variante-detoure.png',
   // planche n° 12
   ombre: 'ombre-detoure.png', 'ombre-variante': 'ombre-variante-detoure.png', templier: 'templier-detoure.png', 'templier-variante': 'templier-variante-detoure.png', chasseurprime: 'chasseurprime-detoure.png', 'chasseurprime-variante': 'chasseurprime-variante-detoure.png',
+  // planche n° 13
+  spectre: 'spectre-detoure.png', 'spectre-variante': 'spectre-variante-detoure.png', voleuse: 'voleuse-detoure.png', 'voleuse-variante': 'voleuse-variante-detoure.png', golem: 'golem-detoure.png', 'golem-variante': 'golem-variante-detoure.png',
+  // planche n° 14
+  dameblanche: 'dameblanche-detoure.png', 'dameblanche-variante': 'dameblanche-variante-detoure.png', brumeuse: 'brumeuse-detoure.png', 'brumeuse-variante': 'brumeuse-variante-detoure.png', reineglace: 'reineglace-detoure.png', 'reineglace-variante': 'reineglace-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
@@ -89,6 +93,8 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  dameblanche: [0.510, 0.167, 1.75], 'dameblanche-variante': [0.512, 0.162, 1.75], brumeuse: [0.517, 0.188, 1.75], 'brumeuse-variante': [0.517, 0.178, 1.75], reineglace: [0.494, 0.180, 1.75], 'reineglace-variante': [0.494, 0.174, 1.75],
+  spectre: [0.487, 0.135, 1.65], 'spectre-variante': [0.481, 0.150, 1.65], voleuse: [0.527, 0.180, 1.75], 'voleuse-variante': [0.512, 0.176, 1.75], golem: [0.506, 0.194, 1.35], 'golem-variante': [0.500, 0.196, 1.35],
   kamikaze: [0.506, 0.160, 1.75], 'kamikaze-variante': [0.506, 0.153, 1.75], colosse: [0.531, 0.135, 1.55], 'colosse-variante': [0.535, 0.132, 1.55], feudejoie: [0.531, 0.262, 1.75], 'feudejoie-variante': [0.531, 0.256, 1.75],
   ombre: [0.510, 0.176, 1.75], 'ombre-variante': [0.510, 0.180, 1.75], templier: [0.490, 0.146, 1.55], 'templier-variante': [0.490, 0.152, 1.55], chasseurprime: [0.510, 0.172, 1.75], 'chasseurprime-variante': [0.510, 0.172, 1.75],
   pyromane: [0.510, 0.132, 1.75], 'pyromane-variante': [0.510, 0.132, 1.75], chacal: [0.735, 0.370, 1.35], 'chacal-variante': [0.735, 0.370, 1.35], chimere: [0.730, 0.375, 1.30], 'chimere-variante': [0.730, 0.375, 1.30],
