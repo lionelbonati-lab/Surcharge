@@ -14,6 +14,7 @@ hero('tacticien', 'Le Tacticien', 'neutre', 'E', 4, 40, 7, 9, 'S', 'psy', { c: '
 
 /* ---------- Ceux qui volent ou annulent les passifs ---------- */
 const hasAura = t => !t.mute && !!(CARDS[t.id].aura || t.xa);
+hero('ouvrefaille', 'Ouvre-Faille', 'neutre', 'E', 4, 36, 8, 9, 'T', 'psy', { c: '#2a1f4a', hair: '#e9e4ff', skin: '#c98f6b', emblem: 'spiral', ec: '#63d8c1' }, 'Portail : le héros le plus cher de votre main entre en jeu, sans payer son coût.');
 hero('brouilleur', 'Brouilleur', 'neutre', 'R', 2, 30, 7, 8, 'T', 'neon', { k: 'drone', c: '#8d99ae', c2: '#ff4fa3', eye: '#6ef3ff' }, 'Entrée : annule le talent et le passif d’un héros adverse.', { target: 'foeUnit', ai: 'stun', enter: (G, u, t) => G.mute(t) });
 hero('voleuse', 'Voleuse d’Âmes', 'neutre', 'E', 4, 40, 10, 10, 'T', 'psy', { c: '#16131f', hood: '#3a0d2e', skin: '#c3cfc7', eye: '#ff4fd8', maskc: '#ff4fd8', emblem: 'spiral', ec: '#ff4fd8' }, 'Entrée : vole le passif d’un héros adverse : il le perd, elle le gagne.', { target: 'foeUnit', tf: hasAura, ai: 'stun', enter: (G, u, t) => G.absorb(u, t) });
 hero('cameleon', 'Caméléon', 'neon', 'R', 3, 34, 8, 8, 'C', 'psy', { k: 'beast', c: '#19b99a', c2: '#ff4fa3', eye: '#ffd21f' }, 'Entrée : copie le passif d’un autre héros, allié ou adverse.', { target: 'unit', tf: hasAura, ai: 'stun', enter: (G, u, t) => G.absorb(u, t, 1) });
@@ -68,7 +69,7 @@ const FBONUS = {
   psy: { n: 'Prescience', d: 'Tu commences avec une carte de plus en main.', start: (G, i) => G.draw(i, 1) },
   neon: { n: 'Pot-de-vin', d: '+1 Énergie à ton premier tour.', turn: (G, i) => { if (B.round === 1) G.energy(i, 1); } },   // marche aussi pour le second joueur (son bonus était déjà au plafond)
   brasier: { n: 'Rage', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2) },
-  givre: { n: 'Permafrost', d: 'Ton chef commence avec +15 PV.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(15); c.hp += k(15); } },
+  givre: { n: 'Permafrost', d: 'La jauge de dégâts de ton chef est plus grande (+15) : les coups la remplissent moins vite.', start: (G, i, k) => { const c = G.chef(i); c.maxHp += k(15); c.hp += k(15); } },
   meute: { n: 'Instinct de meute', d: 'Tes héros arrivent avec +1 ATQ.', enter: (G, i, k, u) => G.stat(u, 1) },
   celeste: { n: 'Grâce', d: 'Ton chef se soigne de 3 PV à chaque début de tour.', turn: (G, i, k) => G.heal(G.chef(i), k(3)) },
 };
@@ -82,7 +83,7 @@ const ART_MUL = { C: 0.7, R: 1, E: 1.35, L: 1.75, M: 2.25, X: 2.8 }, ART_PRICE =
 const artN = (b, r) => Math.round(b * (ART_MUL[r] || 1));
 const artNth = n => (n === 1 ? '1er' : n + 'ᵉ');
 const ARTS = {
-  couronne: { n: 'Couronne du Commandeur', icon: 'crown', rar: 'R', d: r => `Ton chef commence avec +${artN(20, r)} PV.`,
+  couronne: { n: 'Couronne du Commandeur', icon: 'crown', rar: 'R', d: r => `La jauge de dégâts de ton chef est plus grande (+${artN(20, r)}) : les coups la remplissent moins vite.`,
     start: (G, i, k, u, r) => { const c = G.chef(i), n = k(artN(20, r)); c.maxHp += n; c.hp += n; } },
   egide: { n: 'Égide', icon: 'shield', rar: 'R', d: r => `Ton chef commence avec ${artN(15, r)} Armure.`, start: (G, i, k, u, r) => { G.chef(i).ar += k(artN(15, r)); } },
   amulette: { n: 'Amulette de Vie', icon: 'heart', rar: 'R', d: r => `Ton chef se soigne de ${artN(4, r)} PV à chaque début de tour.`, turn: (G, i, k, u, r) => G.heal(G.chef(i), k(artN(4, r))) },

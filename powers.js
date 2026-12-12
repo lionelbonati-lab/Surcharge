@@ -636,3 +636,44 @@ heroPower('airain', {
     aiv: (G, u) => { const f = G.foes(u.own).length; return f ? 4 + f * 3 + (u.hp < u.maxHp * 0.5 ? 10 : 0) + (pwT(u) >= 3 ? f * 4 : 0) : -5; },
   },
 });
+
+/* ---------- L'Ouvre-Faille (neutre) : fait entrer un héros de la main ----------
+   Le héros le plus cher de la main (à coût égal, le plus fort) entre en jeu sans payer son coût, comme s'il était joué :
+   case libre choisie au mieux, entrée avec la cible que l'IA choisirait. Sert surtout à poser les héros à 7 et 8. */
+const failleId = i => { const s = B.p[i]; return s.hand.filter(id => CARDS[id].type === 'hero').sort((a, b) => CARDS[b].cost - CARDS[a].cost || CARDS[b].atq - CARDS[a].atq)[0] || null; };
+function faillePlay(i) {
+  const s = B.p[i], id = failleId(i), hi = id ? s.hand.indexOf(id) : -1;
+  if (hi < 0 || !canSum(i, id)) return null;
+  const c = CARDS[id], n = costOf(i, id), ts = c.target ? cardTargets(i, id) : [];
+  const t = ts.length ? aiTarget(c.ai || 'dmg', ts, 10, i) : null;
+  const e0 = s.energy, tu = B.turn, lo = B.loose, before = new Set(s.board);
+  s.energy += n; B.turn = i; B.loose = 1;   // le coût est offert : l'Énergie revient telle qu'elle était
+  let ok = false;
+  try { ok = playCard(i, hi, t ? t.uid : '', null); } finally { s.energy = e0; B.turn = tu; B.loose = lo; }
+  return ok ? s.board.find(x => !before.has(x) && x.id === id && alive(x)) || null : null;   // pas un Drone invoqué par son entrée
+}
+heroPower('ouvrefaille', {
+  pp: 'young locksmith woman turning a glowing key in mid-air, a swirling portal tearing open beside her as an armored ally steps out of it',
+  n: 'Portail',
+  bio: 'Serrurière du vieux quartier, Inès a pris l’Onde en crochetant la porte d’un laboratoire. Depuis, aucune serrure ne lui résiste, pas même celle de l’espace : elle tourne sa clé dans le vide, une faille s’ouvre, et un allié en sort.',
+  txt: (k, t) => `Portail : le héros le plus cher de votre main entre en jeu sur une case libre, sans payer son coût.${t >= 1 ? ` Il arrive avec ${k(8)} Armure.` : ''}${t >= 2 ? ' Piochez 1 carte.' : ''}${t >= 3 ? ' Il arrive Survolté.' : ''}`,
+  up: ['Le héros arrive avec de l’Armure', 'Piochez 1 carte', 'Le héros arrive Survolté'],
+  act: {
+    k: 's', tg: 'none', c: 3, ok: (G, u) => !!failleId(u.own) && canSum(u.own, ''), no: 'Aucun héros en main, ou terrain plein',
+    fx: (G, u) => {
+      const T = pwT(u);
+      ev('txt', u.uid, 'Portail !', 'sup');
+      const v = faillePlay(u.own);
+      if (!v) { ev('txt', u.uid, 'La faille se referme', 'deb'); return; }
+      if (T >= 1) G.ar(v, G.sc(u, 8));
+      if (T >= 2) G.draw(u.own, 1);
+      if (T >= 3) G.up(v, 2);   // Survolté jusqu'à la fin de la manche suivante
+    },
+    aiv: (G, u) => {
+      const i = u.own, id = failleId(i);
+      if (!id || !canSum(i, '')) return -50;
+      const c = CARDS[id], n = costOf(i, id), s = B.p[i];
+      return 6 + n * 3.5 + (n > s.energy ? 10 : 0) + (n >= 7 ? 14 : 0) - effA(u) * 0.5;   // un héros qu'on ne pourrait pas payer vaut beaucoup plus
+    },
+  },
+});

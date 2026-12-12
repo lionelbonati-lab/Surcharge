@@ -38,8 +38,8 @@ function planOn(real, i, ai) {
   return c;
 }
 function planCard(i, hi, c, t, cell) {
-  const s = B.p[i], cmd = { k: 'card', i, id: c.id, c: c.cost, t: t ? t.uid : '', cell: cell && cellOk(cell.x, cell.y) ? { x: cell.x, y: cell.y } : null };
-  s.energy -= c.cost; s.hand.splice(hi, 1);
+  const s = B.p[i], cmd = { k: 'card', i, id: c.id, c: costOf(i, c.id), t: t ? t.uid : '', cell: cell && cellOk(cell.x, cell.y) ? { x: cell.x, y: cell.y } : null };
+  s.energy -= cmd.c; s.hand.splice(hi, 1);
   if (c.type === 'hero') {   // le héros prend sa case tout de suite ; il n'agira qu'à la manche suivante, sauf avec Célérité
     const u = mkUnit(c.id, loOf(i, c.id), i);
     u.sick = u.c ? 0 : 1; u.pl = 1;
@@ -226,7 +226,7 @@ function simStart() {
 /* Ne rien jouer aux deux premières manches fait perdre le combat. */
 function simIdle(plans) {
   if (B.round > 2 || B.over) return;
-  plans.forEach((c, i) => { if (!c.length && B.p[i].hand.some(id => CARDS[id].cost <= B.p[i].energy)) B.sim.idle[i]++; });   // rien de jouable (1 Énergie au premier tour) : pas compté
+  plans.forEach((c, i) => { if (!c.length && B.p[i].hand.some(id => costOf(i, id) <= B.p[i].energy)) B.sim.idle[i]++; });   // rien de jouable (1 Énergie au premier tour) : pas compté
   if (B.round === 2) {
     const a = B.sim.idle[0] >= 2, b = B.sim.idle[1] >= 2;
     if (a || b) { B.over = 1; B.winner = a && b ? 1 - B.me : a ? 1 : 0; ev('txt', 'c' + (a ? 0 : 1), 'Abandon : aucune action', 'deb'); ev('over', B.winner); }
@@ -331,7 +331,7 @@ function simEnd() {
   // Statuts (Sonné, Gel, Brisé, Survolté) : décomptés une fois les deux camps passés, sinon leur durée changerait d'une manche à l'autre
   if (!B.over) for (const s of B.p) for (const u of s.board) tickSt(u);
   B.turn = B.me;
-  if (!B.over) { B.round++; if (B.vic || B.ms) vicRound(); }
+  if (!B.over) { B.round++; vicRound(); }   // dernière manche passée, otage, mission
 }
 /* Combat complet entre deux IA, sans écran : sert aux simulations d'équilibrage. */
 function simAuto(maxR) {

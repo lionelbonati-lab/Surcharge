@@ -1,20 +1,20 @@
 'use strict';
 /* ============ Conditions de victoire du Duel contre l'IA ============
-   B.vic : '' classique · 'hos' Otage · 'pts' aux points · 'mis' mission secrète.
-   Dans tous les modes, mettre le chef adverse K.O. reste une victoire. */
-const PTS_N = 5;      // Aux points : le combat s'arrête à la fin de cette manche
-const HOS_K = { tour: 1, sim: 0.6 };   // PV de l'otage, en part des PV max de son chef (le Simultané le protège mieux : mesuré sur 400 combats)
+   B.vic : '' classique · 'hos' Otage · 'mis' mission secrète (l'ancien « Aux points » est devenu la règle de tous les combats : voir terrain.js).
+   Dans tous les modes, mettre le chef adverse K.O. reste une victoire, et la dernière manche passée, les dégâts au chef décident. */
+const HOS_K = { tour: 1, sim: 0.6 };
+/* Ancienne échelle des PV du chef (avant la jauge de dégâts) : l'otage et les missions s'y mesurent toujours. */
+const HP_OLD = 0.45, oldHp = c => c.maxHp * HP_OLD / GT.chef;   // PV de l'otage, en part des PV max de son chef (le Simultané le protège mieux : mesuré sur 400 combats)
 const VIC = {
-  '': { n: 'Chef K.O.', d: '' },
+  '': { n: 'Dégâts au chef', d: '' },
   hos: { n: 'Otage', d: 'Chaque camp protège un civil au dernier rang. Le tien tombe : défaite. Celui d’en face tombe : victoire. Seules les attaques des héros le touchent, et seulement quand aucun héros ne le couvre.' },
-  pts: { n: 'Aux points', d: `Le combat s’arrête à la fin de la manche ${PTS_N} : le chef qui garde la plus grande part de ses PV gagne.` },
   mis: { n: 'Mission', d: 'Chaque camp reçoit une mission secrète. La réussir fait gagner tout de suite. Tu ne connais pas celle de l’adversaire.' },
 };
 /* Le civil à protéger : un pion de jeton (jamais dans les decks ni la collection). */
 hero('otage', 'Civil', 'neutre', 'T', 0, 30, 1, 1, 'S', 'neutre', { w: 46, c: '#3f6fb5', hair: '#5a3a22', skin: '#f0c8a0', mouth: 1 }, 'Otage : s’il tombe, son camp perd le combat.');
 
 function mkHostage(i, k) {
-  const hp = Math.round(B.p[i].chef.maxHp * (k || HOS_K.tour));
+  const hp = Math.round(oldHp(B.p[i].chef) * (k || HOS_K.tour));
   const ch = B.p[i].chef;   // DÉF et DSP : celles de son chef (valeur moyenne)
   return { uid: 'h' + i, id: 'otage', hos: 1, own: i, lv: 1, hp, maxHp: hp, ar: 0, atq: 1, def: ch.def || 1, dsp: ch.dsp || 1, mv: [], att: 0, sick: 1, stun: 0, tor: 0, weak: 0, vuln: 0, up: 0, brn: 0, frz: 0, x: 1 + R(2), y: GH - 1 };
 }
@@ -51,7 +51,7 @@ function misNew(i, id, sim) {
   const s = B.p[i], o = B.p[1 - i];
   if (id === undefined) { const ids = Object.keys(MIS).filter(k => !MIS[k].ok || MIS[k].ok(s, o)); id = ids[R(ids.length)]; }
   const M = MIS[id];
-  return { id: id || '', g: M ? (sim && M.gs) || M.g || Math.round(M.k * o.chef.maxHp) : 0, tot: {}, best: {}, cur: {}, r: 0 };
+  return { id: id || '', g: M ? (sim && M.gs) || M.g || Math.round(M.k * oldHp(o.chef)) : 0, tot: {}, best: {}, cur: {}, r: 0 };
 }
 const misVal = m => (m && MIS[m.id] ? Math.min(m.g, MIS[m.id].v(m) || 0) : 0);
 const misTxt = m => (m && MIS[m.id] ? MIS[m.id].t(m.g) : '');
@@ -75,20 +75,13 @@ function misCheck(i) {
 function vicRound() {
   if (!B || B.over) return !!(B && B.over);
   if (B.ms) for (const i of [0, 1]) { const m = B.ms[i]; m.best.board = Math.max(m.best.board || 0, G.allies(i).length); misCheck(i); if (B.over) return true; }
-  if (B.vic === 'pts' && B.round > PTS_N) ptsEnd();
+  if (B.rmax && B.round > B.rmax) dmgEnd();   // la dernière manche est passée : les dégâts au chef décident
   return !!B.over;
 }
-const ptsPct = i => Math.round(Math.max(0, B.p[i].chef.hp) / B.p[i].chef.maxHp * 100);
 const ptsArmy = i => B.p[i].board.filter(alive).reduce((n, u) => n + u.hp, 0);
-function ptsEnd() {
-  const a = ptsPct(0), b = ptsPct(1), ha = ptsArmy(0), hb = ptsArmy(1);
-  const w = a !== b ? (a > b ? 0 : 1) : ha !== hb ? (ha > hb ? 0 : 1) : B.st[0].kills !== B.st[1].kills ? (B.st[0].kills > B.st[1].kills ? 0 : 1) : 1 - B.first;
-  B.over = 1; B.winner = w; B.why = 'pts';
-  ev('txt', 'c' + w, 'Victoire aux points !', 'sup'); ev('over', w);
-}
 /* Mise en place, appelée par newBattle. */
 function vicSetup(cfg) {
-  B.vic = VIC[cfg.vic] ? cfg.vic : '';
+  B.vic = VIC[cfg.vic] ? cfg.vic : '';   // un ancien « pts » devient la règle normale
   if (B.vic === 'hos') B.p.forEach((s, i) => { s.hos = mkHostage(i, cfg.sim ? HOS_K.sim : HOS_K.tour); });
   if (B.vic === 'mis' || cfg.misAll) B.ms = [0, 1].map(i => misNew(i, cfg.misAll ? '' : undefined, !!cfg.sim));
 }
@@ -97,7 +90,6 @@ function vicSetup(cfg) {
 /* Pastille dans la barre adverse : manche en cours (aux points) ou avancement de ma mission. */
 function vicChip() {
   if (!B || !B.vic) return '';
-  if (B.vic === 'pts') return `<button class="vchip${B.round >= PTS_N ? ' last' : ''}" data-act="vicinfo" aria-label="Manche ${Math.min(B.round, PTS_N)} sur ${PTS_N}">${icon('hourglass')}${Math.min(B.round, PTS_N)}<small>/${PTS_N}</small></button>`;
   if (B.vic === 'mis' && B.ms) { const m = B.ms[VIEW]; return `<button class="vchip mis" data-act="vicinfo" aria-label="Mission : ${esc(misTxt(m))}">${icon('target')}${misVal(m)}<small>/${m.g}</small></button>`; }
   if (B.vic === 'hos') return `<button class="vchip hos" data-act="vicinfo" aria-label="Règles de l’otage">${icon('plus')}SOS</button>`;
   return '';
@@ -105,14 +97,12 @@ function vicChip() {
 function vicInfo() {
   if (!B || !B.vic) return;
   if (B.vic === 'mis') { const m = B.ms[VIEW]; return openModal(`${mhead('Ta mission secrète')}<p class="misbig">${icon('target')} <b>${esc(MIS[m.id].n)}</b><br>${esc(misTxt(m))}</p><p>Avancement : <b>${misVal(m)} / ${m.g}</b>.</p><p class="muted">L’adversaire a aussi une mission, que tu découvriras à la fin. Mettre son chef K.O. fait toujours gagner.</p>`); }
-  if (B.vic === 'pts') return openModal(`${mhead('Victoire aux points')}<p>${VIC.pts.d}</p><p>Manche <b>${Math.min(B.round, PTS_N)} / ${PTS_N}</b>. Pour l’instant : ton chef garde <b>${ptsPct(VIEW)} %</b> de ses PV, le chef adverse <b>${ptsPct(1 - VIEW)} %</b>.</p><p class="muted">En cas d’égalité, on compare les PV des héros sur le terrain, puis les K.O.</p>`);
   openModal(`${mhead('Otage')}<p>${VIC.hos.d}</p><p class="muted">Un héros placé devant lui (même colonne, rang plus avancé) le couvre. Le chef K.O. fait toujours gagner.</p>`);
 }
 /* Annonce de début de combat (bannière), puis une fois pour toutes une explication du mode. */
 function vicIntro() {
   if (!B || !B.vic) return null;
   if (B.vic === 'mis') return ['vic', 'Mission secrète', MIS[B.ms[VIEW].id].n];
-  if (B.vic === 'pts') return ['vic', 'Aux points', `${PTS_N} manches : garde ton chef en forme`];
   return ['vic', 'Otage', 'Protège ton civil, abats le leur'];
 }
 /* Ligne d'explication de l'écran de fin. */
@@ -120,7 +110,6 @@ function vicSub(me, win) {
   if (!B || !B.vic) return '';
   const o = 1 - me, lines = [];
   if (B.why === 'hos') lines.push(win ? 'L’otage adverse est tombé : victoire !' : 'Ton otage est tombé : le combat est perdu.');
-  if (B.why === 'pts') lines.push(`Fin des ${PTS_N} manches. Ton chef garde ${ptsPct(me)} % de ses PV, le chef adverse ${ptsPct(o)} %${ptsPct(me) === ptsPct(o) ? ' : égalité, départagée par les héros restés debout' : ''}.`);
   if (B.why === 'mis') lines.push(win ? `Mission accomplie : ${misTxt(B.ms[me])}` : `L’adversaire a accompli sa mission secrète : ${misTxt(B.ms[o])}`);
   if (B.ms) { if (B.why !== 'mis' || !win) lines.push(`Ta mission, ${misVal(B.ms[me])}/${B.ms[me].g} : ${misTxt(B.ms[me])}`); if (B.why !== 'mis' || win) lines.push(`Mission adverse, ${misVal(B.ms[o])}/${B.ms[o].g} : ${misTxt(B.ms[o])}`); }
   return lines.join(' ');
@@ -133,7 +122,7 @@ function vicTip() {
   if (!B.vic || META.tips[k] || META.auto || document.querySelector('.tipbox')) return;
   const el = document.createElement('div');
   el.className = 'tipbox'; el.setAttribute('role', 'status');
-  el.innerHTML = `<b>${esc(VIC[B.vic].n)}</b>${esc(VIC[B.vic].d)}${B.vic === 'mis' ? ' Touche la pastille en haut pour revoir ta mission.' : B.vic === 'pts' ? ' La pastille en haut compte les manches.' : ' Ton civil est au dernier rang, avec « SOS ».'}<button class="btn small">Compris</button>`;
+  el.innerHTML = `<b>${esc(VIC[B.vic].n)}</b>${esc(VIC[B.vic].d)}${B.vic === 'mis' ? ' Touche la pastille en haut pour revoir ta mission.' : ' Ton civil est au dernier rang, avec « SOS ».'}<button class="btn small">Compris</button>`;
   el.querySelector('button').onclick = () => { META.tips[k] = 1; save(); el.remove(); };
   document.body.appendChild(el);
 }

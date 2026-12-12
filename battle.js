@@ -28,6 +28,7 @@ async function kickoff() {
   await splash(B.info.title, B.info.color);
   LOG = [];
   BUSY = false;
+  { const t = terrIntro(); if (t) { SFX.play('draw'); banner(t[0], '#ffd21f', t[1]); await sleep(1900 / SPD()); } }   // terrain : nom, durée, règle
   if (B.vic) { const e = vicIntro(); SFX.play('draw'); banner(e[1], '#63d8c1', e[2]); await sleep(1500 / SPD()); if (B.vic === 'mis') toast('Ta mission : ' + misTxt(B.ms[VIEW])); vicTip(); }   // Otage, aux points, mission : annonce
   if (B.sim) return simRound();   // Simultané : la première manche commence
   if (B.mode === 'local') { PASSING = true; draw(); return; }
@@ -48,7 +49,7 @@ ACT.fight = el => {
     ${talkHTML(ch.art, ch.n, s.say)}
     <div class="sheet">
     <div class="sh-info">
-      <p>Héros de niveau <b>${s.lv}</b> · chef à <b>${kOf(s.lv)(s.hp)} PV</b> · pouvoir : ${p.n}.</p>
+      <p>Héros de niveau <b>${s.lv}</b> · jauge du chef : <b>${Math.round(kOf(s.lv)(s.hp) * GT.chef)}</b> · pouvoir : ${p.n}.</p>
       <div class="row"><span class="lbl">Ses héros</span>${types.map(tyChip).join('')}</div>
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n} · niv. ${deckLv(f)}</button>`).join('')}</div>
       <p class="muted">Récompense : ${META.done[s.id] ? Math.round(s.rw.sh / 4) + ' Volts (déjà battu)' : `${s.rw.sh} Volts et ${s.rw.b} booster${s.rw.b > 1 ? 's' : ''}`}.</p>
@@ -70,7 +71,7 @@ ACT.playai = () => {
   if (!needDeck(f)) return;
   const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : 'Duel !', color: FACTIONS[of].c },
+    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', terr: DU.terr || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : 'Duel !', color: FACTIONS[of].c },
     sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv, null, false, aiItOf(lv, DU.lvl)) }],
   });
 };
@@ -247,19 +248,21 @@ function gearBadge(i) {
 ACT.cgear = el => { const i = +el.dataset.i; if (B && B.p[i]) openModal(lootHTML(gearOf(i), i === VIEW ? 'Ton équipement de chef' : 'Équipement de ' + esc(B.p[i].name), null, 1), true); };
 function stripHTML(i, mine, tg) {
   const s = B.p[i], ch = CHEFS[s.chefId], p = powerOf(i), c = s.chef, hp = Math.max(0, c.hp);
+  /* Jauge de dégâts : le chef n'a plus de PV, sa jauge se remplit avec les dégâts reçus (elle peut déborder). */
+  const tk = B.rmax ? chefTaken(i) : 0, jz = B.rmax ? `<span class="hpbar dmgbar${tk > c.maxHp ? ' over' : ''}" title="Dégâts reçus : ${tk} (${chefDmg(i)} % de la jauge)"><i style="width:${Math.min(100, tk / c.maxHp * 100)}%"></i><span>${icon('burst')}${tk}<small> · ${chefDmg(i)} %</small></span></span>` : '';
   const S = surgeOf(i), full = s.sg >= SURGE_MAX, go = mine && full && canPlay() && !B.sim && !surgeWhyNot(i);   // Simultané : la Surcharge part toute seule, la jauge ne sert qu'à l'information
   const gauge = `<button class="sgb${full ? ' full' : ''}${go ? ' go' : ''}${mine && SEL && SEL.kind === 'surge' ? ' sel' : ''}" data-act="surge" data-i="${i}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'}" aria-label="Surcharge : ${S.n}, ${s.sg} %"><i style="width:${s.sg}%"></i><span>${icon(S.icon)}${full ? (mine && !B.sim ? 'SURCHARGE !' : 'Surcharge prête') : 'Surcharge ' + s.sg + ' %'}</span></button>`;
   // Toucher le chef montre ce qui reste dans le deck ; en grille, le compte du deck est une pastille sur son portrait.
   const left = `<span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}${B.grid ? `<i class="dkn" title="Cartes dans le deck">${s.deck.length}</i>` : ''}</span>
     <div class="pbars"><div class="bname">${esc(s.name)}${s.name !== ch.n ? ` <small>${ch.n}</small>` : ''}</div>
-    <div class="hprow"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div>${gauge}</div>`;
+    <div class="hprow">${jz || `<span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>`}${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}</div>${gauge}</div>`;
   // En grille, le cadre du camp qui joue s'allume à la couleur de sa faction.
   const tgt = (tg.has('c' + i) ? ' tgt' : '') + (B.grid && B.turn === i && !B.over ? ' act' : ''), fc = FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#ffd21f';
   // Grille : la barre adverse tient sur une ligne fine (portrait, PV avec un filet de Surcharge, main, énergie, menu).
   if (!mine && B.grid) return `<div class="bstrip foe slim${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">
     <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}${B.plan && B.sim ? simAimHTML('c' + i) : ''}</span>
-    <span class="slimhp" title="${esc(s.name)} · Surcharge ${s.sg} %"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span><i class="sgline${full ? ' full' : ''}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'};width:${s.sg}%"></i></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}
-    ${vicChip()}<span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
+    <span class="slimhp" title="${esc(s.name)} · Surcharge ${s.sg} %">${jz || `<span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span>`}<i class="sgline${full ? ' full' : ''}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'};width:${s.sg}%"></i></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}
+    ${terrChip()}${vicChip()}<span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
   if (!mine) return `<div class="bstrip foe${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     <span class="pile">Main<b>${s.hand.length}</b></span>${B.grid ? '' : `<span class="pile">Deck<b>${s.deck.length}</b></span>`}<span class="energy mini">${s.energy}</span>
@@ -297,7 +300,7 @@ function midHTML() {
 }
 function handHTML(i) {
   const s = B.p[i], ok = canPlay();
-  return `<div class="hand">${s.hand.map((id, hi) => cardHTML(id, { act: 'hand', lv: CARDS[id].type === 'hero' ? loOf(i, id).lv : s.lv, cls: (ok && !whyNot(i, hi) ? '' : 'off') + (SEL && SEL.kind === 'card' && SEL.hi === hi ? ' sel' : ''), attr: ` data-hi="${hi}"` })).join('')}</div>`;
+  return `<div class="hand">${s.hand.map((id, hi) => cardHTML(id, { act: 'hand', cost: costOf(i, id), lv: CARDS[id].type === 'hero' ? loOf(i, id).lv : s.lv, cls: (ok && !whyNot(i, hi) ? '' : 'off') + (SEL && SEL.kind === 'card' && SEL.hi === hi ? ' sel' : ''), attr: ` data-hi="${hi}"` })).join('')}</div>`;
 }
 function moveBtn(u, id, mine) {
   const m = MOVES[id], T = TYPES[m.t], why = mine ? moveWhyNot(u.own, u, m) : '';
@@ -414,7 +417,7 @@ SCR.battle = el => {
   const m = VIEW, o = 1 - m, tg = targetSet();
   AUR = auraView();
   const moving = B.grid && SEL && (SEL.kind === 'walk' || SEL.kind === 'tk2');   // le plateau hexagonal ne se montre qu'en déplacement
-  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}${moving ? ' moving' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
+  el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}${moving ? ' moving' : ''}" style="background-image:url('${skyline(terr() ? terr().bg : B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
     <div class="brow foe${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(o, tg)}</div>
     <div class="bmid${B.plan ? ' sim' + (simLeft() <= 5 ? ' hurry' : '') : ''}"${B.plan ? ` style="--p:${simPct()}%"` : ''}>${midHTML()}${B.plan ? simBarHTML() : ''}</div>
@@ -1162,11 +1165,11 @@ function showEv(e) {
     if (el) { try { el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6) translateY(30px)' }], { duration: 380, fill: 'forwards' }); } catch (x) { el.style.visibility = 'hidden'; } }
     return 400;
   }
-  if (k === 'simr') { SFX.play('draw'); banner(`Manche ${e[1]}`, '#ffd21f', `${simTime(e[1])} s pour placer tes cartes`); return 700; }
+  if (k === 'simr') { SFX.play('draw'); banner(B.rmax && e[1] >= B.rmax ? 'Dernière manche !' : `Manche ${e[1]}${B.rmax ? ' / ' + B.rmax : ''}`, B.rmax && e[1] >= B.rmax ? '#e8392f' : '#ffd21f', B.rmax && e[1] >= B.rmax ? `Dégâts au chef : ${chefDmg(1 - VIEW)} % contre ${chefDmg(VIEW)} %` : `${simTime(e[1])} s pour placer tes cartes`); return 700; }
   if (k === 'simgo') { SFX.play('ult'); banner('Action !', '#e8392f', e[2] ? 'Les plus rapides frappent d’abord' : 'L’adversaire n’a rien prévu'); return 800; }
   if (k === 'turn') {
     SFX.play('draw');
-    if (B.grid) { const me = e[1] === VIEW || B.mode === 'local'; banner(`Tour ${B.round}`, me ? '#ffd21f' : '#8a3ffc', B.mode === 'local' ? B.p[e[1]].name : me ? 'À toi !' : 'Adversaire'); return 520; }
+    if (B.grid) { const me = e[1] === VIEW || B.mode === 'local'; banner(B.rmax && B.round >= B.rmax ? 'Dernière manche !' : `Tour ${B.round}${B.rmax ? ' / ' + B.rmax : ''}`, me ? '#ffd21f' : '#8a3ffc', B.mode === 'local' ? B.p[e[1]].name : me ? 'À toi !' : 'Adversaire'); return 520; }
     if (B.mode !== 'local') { if (e[1] === VIEW) banner('À toi !', '#ffd21f'); else if (B.round > 1 || e[1] !== B.first) banner('Tour adverse', '#8a3ffc'); }
     return 320;
   }
@@ -1352,7 +1355,8 @@ function settle() {
   else if (info.kind === 'patrol') patrolSettle(r, win, info);
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
-  if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
+  if (B.why === 'dmg') r.sub = terrSub(me) + (r.sub ? ' ' + r.sub : '');   // fin des manches : le score d'abord
+  if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why && B.why !== 'dmg' ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
   if (B.sim && B.sim.idle && B.sim.idle[me] >= 2) r.sub = 'Aucune action pendant les deux premières manches : le combat est perdu. Prépare au moins une action avant la fin du chrono.';
   META.sh += r.sh; META.bo += r.bo;
   if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) (r.loot = r.loot || []).push(['it', x]); }
@@ -1585,7 +1589,7 @@ async function netOpen(code, host) {
 }
 /* Version des règles du duel en ligne : à monter avec ?v= quand les stats, les objets ou les dégâts changent.
    Deux joueurs de versions différentes ne calculeraient pas les mêmes coups : le duel s'arrête avec un message. */
-const NET_V = 125;
+const NET_V = 154;   // 154 : terrains et durée du combat
 function netVer() {
   const room = NET.room;
   if (NET.timer) clearInterval(NET.timer);

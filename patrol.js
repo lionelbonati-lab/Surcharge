@@ -5,6 +5,7 @@
    La Patrouille du jour : même graine pour tout le monde, un essai par jour, classement en ligne. */
 
 const PAT = { ACTS: 3, ROWS: 6, HP: 80, LV: 12, ALERT: 10 };
+const PAT_LOSS = 0.5;   // part de la jauge de dégâts remplie (en %) qui se retire des PV de patrouille après une victoire
 const PAT_ACTS = [
   { n: 'Les Docks', c: '#2196e8', intro: 'Les grues grincent, la pègre décharge sa marchandise.' },
   { n: 'Le Carré d’Or', c: '#ff4fa3', intro: 'Sous les néons, chaque ruelle cache un piège.' },
@@ -172,7 +173,7 @@ function patrolSettle(r, win, info) {
   run.fight = null;
   run.turns += B.round;
   if (!win) { patEnd(run, false, r); return; }
-  run.hp = clamp(B.p[0].chef.hp, 1, run.maxHp);
+  run.hp = clamp(run.hp - Math.round(chefDmg(0) / 100 * run.maxHp * PAT_LOSS), 1, run.maxHp);   // jauge de dégâts remplie : autant de PV de patrouille perdus (en partie)
   const patch = patHeal(run, run.maxHp * PAT_DIF.win);
   run.row = info.pr; run.col = info.pc; run.floors++; run.map[info.pr][info.pc].done = 1;
   const t = info.pt, fer = t === 'b' ? 70 : t === 'e' ? 40 : 16 + prn(run, 10);
@@ -436,8 +437,8 @@ Object.assign(ACT, {
     if (n.t === 'f' || n.t === 'e' || n.t === 'b') {
       const E = patEnemy(run, n.t, r, c), ch = CHEFS[E.chef];
       openModal(`${mhead(NODE[n.t].n + ' · ' + PAT_ACTS[run.act].n)}${talkHTML(ch.art, ch.n, E.say)}
-        <p>Ennemis de niveau <b>${E.lv}</b> · chef à <b>${kOf(E.lv)(E.hp)} PV</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}. Tes héros sont au niveau ${heroLv(run, '')} (plus leur entraînement).</p>
-        <p class="muted">Ton chef entre avec ${run.hp} PV sur ${run.maxHp}. Une défaite termine la patrouille.</p>
+        <p>Ennemis de niveau <b>${E.lv}</b> · jauge du chef : <b>${Math.round(kOf(E.lv)(E.hp) * GT.chef)}</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}. Tes héros sont au niveau ${heroLv(run, '')} (plus leur entraînement).</p>
+        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}. Une victoire en coûte selon la jauge de dégâts de ton chef ; une défaite termine la patrouille.</p>
         <button class="btn primary big" data-act="patfight" data-r="${r}" data-c="${c}">Au combat !</button>`, true);
       return;
     }

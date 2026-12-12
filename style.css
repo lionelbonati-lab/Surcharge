@@ -2141,3 +2141,22 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .battle.grid .brow.foe.gr.hx { align-content: start; }
 /* Ton nom, écrit en encre sombre sur le fond sombre et à moitié caché par la main, n'apparaissait que comme une trace : on le masque (l'adversaire n'a pas de nom non plus). */
 .battle .bstrip.me .bname { visibility: hidden; }
+/* ---------- Terrains (v154) : pastille de manche, fiche du terrain, choix dans le Duel, coût réduit ---------- */
+.vchip.terr { background: #fff6c9; }
+.vchip.terr.last { background: #e8392f; color: #fff; }
+.terrbig { font-size: 1.08em; line-height: 1.35; background: #fff; border: 2px solid #16131f; border-radius: 10px; padding: 10px 12px; box-shadow: 3px 3px 0 #000; }
+.terrbig .ico { width: 18px; height: 18px; vertical-align: -3px; color: #e8392f; }
+.terrlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-height: 62vh; overflow-y: auto; padding: 2px 4px 6px 2px; }
+.terrbtn { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border: 2px solid #16131f; border-radius: 10px; background: #fff; color: #16131f; box-shadow: 2px 2px 0 #000; cursor: pointer; font: inherit; }
+.terrbtn .ico { grid-row: 1 / 3; width: 26px; height: 26px; color: #e8392f; }
+.terrbtn b { font-size: 14px; line-height: 1.15; }
+.terrbtn small { font-size: 12px; line-height: 1.25; opacity: .8; }
+.terrbtn.on { background: #ffd21f; }
+.c-cost.cheap { background: #63d8c1; color: #16131f; }
+/* Jauge de dégâts du chef (à la place de ses PV) : elle se remplit avec les coups reçus, et brille quand elle déborde. */
+.battle .hpbar.dmgbar { background: #2a2433; }
+.battle .hpbar.dmgbar i, .battle .bstrip .slimhp .hpbar.dmgbar i { background: linear-gradient(90deg, #ffb300, #ff5a36 60%, #e8392f); }
+.battle .hpbar.dmgbar.over { box-shadow: 0 0 0 2px #ffd21f, 0 0 10px 2px #ff5a36; }
+.battle .hpbar.dmgbar > span { gap: 2px; display: flex; justify-content: center; align-items: center; }
+.battle .hpbar.dmgbar .ico { width: 11px; height: 11px; }
+.battle .hpbar.dmgbar small { font-size: .85em; opacity: .85; font-weight: 700; }
