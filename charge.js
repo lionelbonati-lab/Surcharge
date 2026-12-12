@@ -220,6 +220,7 @@ function chNew(sides) {
     S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0 });
   });
   S.p.forEach(p => chDraw(S, p, CH_HAND0));   // main de départ : 3 cartes au hasard
+  S.first = S.turn = chRi(S, 2);   // première manche : au hasard (0 à 0)
   return S;
 }
 function chDraw(S, p, n, kind) {
@@ -469,7 +470,9 @@ function chEndRound(S) {
   [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
   S.r++;
   if (S.r > CH_ROUNDS) { S.over = 1; S.r = CH_ROUNDS; return; }
-  S.first = 1 - S.first; S.turn = S.first; S.done = [0, 0];
+  // Celui qui mène au score commence la manche ; égalité : au hasard.
+  const lead = chScore(S, 0) - chScore(S, 1);
+  S.first = lead > 0 ? 0 : lead < 0 ? 1 : chRi(S, 2); S.turn = S.first; S.done = [0, 0]; S.tie = lead === 0 ? 1 : 0;
   S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax; p.nx = 0; p.played = 0; chDraw(S, p, 1); });
 }
 function chPass(S, pi) { S.done[pi] = 1; if (S.done[0] && S.done[1]) { chEndRound(S); return true; } S.turn = 1 - pi; return false; }
@@ -633,9 +636,15 @@ function chAiNext(S, pi) {
   const r = S.r; chPass(S, pi); CHU.busy = 0;
   if (S.r !== r || S.over) chRoundDone(S); else chFlow();
 }
+/* Qui commence la manche, et pourquoi. */
+function chFirstMsg(S) {
+  const name = S.p[1].name;
+  if (S.r === 1 || S.tie) return `Manche ${S.r} : égalité, tirage au sort : ${S.first === 0 ? 'tu joues en premier' : name + ' joue en premier'}`;
+  return `Manche ${S.r} : ${S.first === 0 ? 'tu mènes, tu joues en premier' : name + ' mène et joue en premier'}`;
+}
 function chRoundDone(S) {
   SFX.play('buff'); chRedraw();
-  if (!S.over) toast(`Manche ${S.r} : ${S.first === 0 ? 'tu joues en premier' : S.p[1].name + ' joue en premier'}`);
+  if (!S.over) toast(chFirstMsg(S));
   setTimeout(chFlow, 1100);
 }
 function chEndGame() {
@@ -652,7 +661,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Tour :</b> chacun joue à son tour ; celui qui commence change à chaque manche. Tu as ${CH_TURN_S} secondes pour jouer ton tour : ensuite, il se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le bouton Auto fait jouer l’IA à ta place.</p>
+  <p><b>Tour :</b> chacun joue à son tour. Celui qui mène au score commence la manche ; en cas d’égalité (et à la première manche), c’est au hasard. Tu as ${CH_TURN_S} secondes pour jouer ton tour : ensuite, il se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le bouton Auto fait jouer l’IA à ta place.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
@@ -737,7 +746,8 @@ ACT.playcharge = () => {
   CHU = { sel: -1, mv: -1, busy: 0 };
   go('charge');
   if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); }
-  else chFlow();
+  else toast(chFirstMsg(CH));
+  chFlow();
 };
 ACT.chrules = () => openModal(CH_RULES);
 ACT.chauto = () => {
