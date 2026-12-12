@@ -33,6 +33,10 @@ const ILLUS_CUT = {
   morphee: 'morphee-detoure.png', 'morphee-variante': 'morphee-variante-detoure.png', receleur: 'receleur-detoure.png', 'receleur-variante': 'receleur-variante-detoure.png',
   // planche n° 2
   recrue: 'recrue-detoure.png', 'recrue-variante': 'recrue-variante-detoure.png', mammouth: 'mammouth-detoure.png', 'mammouth-variante': 'mammouth-variante-detoure.png', glitch: 'glitch-detoure.png', 'glitch-variante': 'glitch-variante-detoure.png',
+  // planche n° 3
+  louveteau: 'louveteau-detoure.png', 'louveteau-variante': 'louveteau-variante-detoure.png', loupgris: 'loupgris-detoure.png', 'loupgris-variante': 'loupgris-variante-detoure.png', ours: 'ours-detoure.png', 'ours-variante': 'ours-variante-detoure.png',
+  // planche n° 4
+  sentinellegel: 'sentinellegel-detoure.png', 'sentinellegel-variante': 'sentinellegel-variante-detoure.png', coureuse: 'coureuse-detoure.png', 'coureuse-variante': 'coureuse-variante-detoure.png', lamegivre: 'lamegivre-detoure.png', 'lamegivre-variante': 'lamegivre-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
@@ -69,6 +73,8 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  louveteau: [0.640, 0.450, 1.50], 'louveteau-variante': [0.650, 0.440, 1.50], loupgris: [0.660, 0.400, 1.35], 'loupgris-variante': [0.660, 0.390, 1.35], ours: [0.620, 0.400, 1.30], 'ours-variante': [0.620, 0.390, 1.30],
+  sentinellegel: [0.482, 0.160, 1.75], 'sentinellegel-variante': [0.480, 0.158, 1.75], coureuse: [0.505, 0.170, 1.75], 'coureuse-variante': [0.505, 0.163, 1.75], lamegivre: [0.558, 0.190, 1.75], 'lamegivre-variante': [0.558, 0.188, 1.75],
   recrue: [0.560, 0.165, 1.72], 'recrue-variante': [0.560, 0.148, 1.72], mammouth: [0.600, 0.300, 1.40], 'mammouth-variante': [0.590, 0.296, 1.40], glitch: [0.420, 0.155, 1.75], 'glitch-variante': [0.415, 0.135, 1.75],
   morphee: [0.498, 0.145, 1.80], 'morphee-variante': [0.503, 0.146, 1.80], receleur: [0.494, 0.165, 1.75], 'receleur-variante': [0.494, 0.165, 1.75],
   airain: [0.495, 0.080, 1.76], 'airain-variante': [0.494, 0.071, 1.74], allumette: [0.493, 0.169, 1.53], apex: [0.730, 0.235, 1.90],

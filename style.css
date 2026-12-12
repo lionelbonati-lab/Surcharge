@@ -1296,8 +1296,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 .c-art .fig.figimg, .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 118%; height: auto; top: -1.2em; margin: 0; object-fit: initial; }
 .c-art .fig2:not(.figimg) { height: 20em; margin-top: -1em; }
 /* Hors-cadre : encore plus grand, il passe devant le cadre et dépasse un peu de la carte (haut et côtés). */
-.card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 126%; }
-.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 21.5em; }
+.card.pop .c-art .fig.figimg, .c-pop .fig.figimg { width: 118%; }
+.card.pop .c-art .fig2:not(.figimg), .c-pop .fig2:not(.figimg) { height: 20em; }
 .card.pop .c-art .fig2:not(.figimg) { top: -3.4em; }
 .c-pop .fig.fig2:not(.figimg) { top: calc(3.6em - 3.4em); }
 /* Figures dessinées en un bloc (drone, mécha, iceberg…) : la copie Hors-cadre prend la taille de la figure du cadre. */
@@ -1309,7 +1309,7 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 
 /* Héros détourés en corps entier : cadrés de la tête aux cuisses dans la case. */
 .c-art .fig.fig2.figcut { width: 165%; top: .2em; }
-.card.pop .c-art .fig.fig2.figcut, .c-pop .fig.fig2.figcut { width: 172%; }
+.card.pop .c-art .fig.fig2.figcut, .c-pop .fig.fig2.figcut { width: 165%; }
 .card.pop .c-art .fig.fig2.figcut { top: -2.4em; }
 
 /* Équipement des héros */
@@ -2011,10 +2011,10 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Héros détourés : la tête (illus.js, ILLUS_HEAD) est posée sur le centre des rayons du fond de rareté,
    au milieu de la largeur et à 24,3 % de la hauteur du fond. Le fond est en « cover » sur la largeur, calé à --py de sa hauteur :
    ce centre est à --py de la hauteur de la case plus (0,3645 − 1,5 × --py) de sa largeur (les marges en % comptent sur la largeur).
-   Hors-cadre : un peu plus grand et plus haut, pour que le héros sorte du cadre ; la copie du dessus (.c-pop)
+   Hors-cadre : même taille, un peu plus haut, pour que le héros sorte du cadre ; la copie du dessus (.c-pop)
    commence 3,6em plus haut que la case, d'où son point de départ décalé. */
 .card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * var(--kz, 1)); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: calc(var(--py, .5) * 100%); margin-top: calc((.3645 - 1.5 * var(--py, .5) - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
-.card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * 1.04 * var(--kz, 1)); --up: .12; }
+.card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --up: .12; }   /* même taille qu’en cadre : seule la hauteur change */
 .card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(var(--py, .5) * 100% + 3.6em * (1 - var(--py, .5))); }
 /* Collection : en-tête collé en haut (titre, onglets de faction, filtres), rangées qui défilent de côté sur téléphone. */
 .colhead { position: sticky; top: 0; z-index: 30; margin: -14px -16px 0; padding: 10px 16px 6px; display: flex; flex-direction: column; gap: 7px;
