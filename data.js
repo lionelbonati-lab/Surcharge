@@ -355,7 +355,7 @@ const STORY = [
 ];
 const CHEF_HP = 80;
 
-/* ---------- Quêtes : Éclats (XP d'entraînement), boosters, niveaux de pouvoir des chefs ---------- */
+/* ---------- Quêtes : Volts (XP d'entraînement), boosters, niveaux de pouvoir des chefs ---------- */
 const QUESTS = [
   { id: 'w1', n: 'Baptême du feu', d: 'Remporte 1 combat.', k: 'wins', g: 1, sh: 30 },
   { id: 'w5', n: 'Tour de chauffe', d: 'Remporte 5 combats.', k: 'wins', g: 5, sh: 60, b: 1 },

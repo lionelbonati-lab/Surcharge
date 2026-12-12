@@ -33,7 +33,7 @@ function itemDrop() {
 
 /* ---------- Sauvegarde : passage aux exemplaires, nettoyage (appelé par repair()) ---------- */
 /* Ancienne sauvegarde : META.it = { objet: niveau 1 à 5 } et META.arts = { type: 1 }. Chaque objet devient 1 exemplaire
-   (et les Éclats dépensés en améliorations sont rendus), chaque artéfact 1 exemplaire à sa rareté d'avant.
+   (et les Volts dépensés en améliorations sont rendus), chaque artéfact 1 exemplaire à sa rareté d'avant.
    Les anciennes listes sont vidées ensuite : la conversion et le remboursement n'ont lieu qu'une fois. */
 function gearFix() {
   let ch = 0;
@@ -54,7 +54,7 @@ function gearFix() {
     META.it = {};
     if (back > 0) {
       META.sh = (META.sh || 0) + back; META.gnote = (META.gnote || 0) + back;
-      setTimeout(() => { try { toast(`Atelier : les niveaux d’objets disparaissent, ${back} Éclats te sont rendus.`); } catch (e) {} }, 1500);
+      setTimeout(() => { try { toast(`Atelier : les niveaux d’objets disparaissent, ${back} Volts te sont rendus.`); } catch (e) {} }, 1500);
     }
     ch = 1;
   }
@@ -142,7 +142,7 @@ function itPickHTML(id, sl) {
   };
   const shop = sl ? Object.keys(ITEMS).filter(x => ITEMS[x].sl === sl && ITEM_PRICE[ITEMS[x].rar]) : [];
   const none = !sl ? 'Tu n’as encore aucun objet. Gagne des combats ou passe à l’Atelier.'
-    : `Tu n’as aucun objet ${IT_SL[sl].n} (${IT_SL[sl].d}).${shop.length ? ` À l’Atelier : ${shop.map(x => `${ITEMS[x].n} (${ITEM_PRICE[ITEMS[x].rar]} Éclats)`).join(', ')}.` : ''}`;
+    : `Tu n’as aucun objet ${IT_SL[sl].n} (${IT_SL[sl].d}).${shop.length ? ` À l’Atelier : ${shop.map(x => `${ITEMS[x].n} (${ITEM_PRICE[ITEMS[x].rar]} Volts)`).join(', ')}.` : ''}`;
   return `${mhead(`Équiper ${esc(CARDS[id].name)}${sl ? ` · ${IT_SL[sl].n}` : ''}`)}
     ${tabs}
     ${list.length ? `<div class="it-list">${list.map(row).join('')}</div>` : `<p class="muted">${none}</p>`}
@@ -165,7 +165,7 @@ function itRowHTML(x) {
 }
 let GEAR_SL = '';   // filtre de l'Atelier par type ('' : tous les types), le temps de la session
 SCR.gear = el => {
-  const note = META.gnote ? `<p class="note">Les niveaux d’amélioration des objets ont disparu : la puissance d’un objet vient maintenant de sa rareté. Les ${META.gnote} Éclats que tu avais dépensés en améliorations t’ont été rendus.</p>` : '';
+  const note = META.gnote ? `<p class="note">Les niveaux d’amélioration des objets ont disparu : la puissance d’un objet vient maintenant de sa rareté. Les ${META.gnote} Volts que tu avais dépensés en améliorations t’ont été rendus.</p>` : '';
   if (META.gnote) { delete META.gnote; save(); }
   const f = hasKey(IT_SL, GEAR_SL) ? GEAR_SL : '', all = Object.keys(ITEMS);
   const cnt = s => { const l = all.filter(x => ITEMS[x].sl === s); return `${l.filter(x => itN(x) > 0).length}/${l.length}`; };
@@ -177,7 +177,7 @@ SCR.gear = el => {
   el.innerHTML = `<div class="page">
     <h2 class="caption">Atelier · ${invKinds()} / ${all.length} objets</h2>
     ${note}
-    <p class="narr">Chaque héros a ${ITEM_SLOTS} emplacements, un par type : ${IT_SL_ORD.map(s => IT_SL[s].n).join(', ').replace(/, ([^,]*)$/, ' et $1')}. Il ne porte qu’un objet de chaque type : en équiper un autre du même type remplace le premier. Équipe-les depuis la fiche du héros. Les objets vont aussi par familles, du Commun au Céleste. Tu peux acheter les Communs et les Rares. Pour les autres, assemble ${CRAFT_N} exemplaires d’un objet : tu obtiens l’objet de la rareté suivante de sa famille, qui n’est pas toujours du même type. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes héros. Des objets Communs et Rares se gagnent aussi en combat. Tu as ${META.sh} Éclats.</p>
+    <p class="narr">Chaque héros a ${ITEM_SLOTS} emplacements, un par type : ${IT_SL_ORD.map(s => IT_SL[s].n).join(', ').replace(/, ([^,]*)$/, ' et $1')}. Il ne porte qu’un objet de chaque type : en équiper un autre du même type remplace le premier. Équipe-les depuis la fiche du héros. Les objets vont aussi par familles, du Commun au Céleste. Tu peux acheter les Communs et les Rares. Pour les autres, assemble ${CRAFT_N} exemplaires d’un objet : tu obtiens l’objet de la rareté suivante de sa famille, qui n’est pas toujours du même type. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes héros. Des objets Communs et Rares se gagnent aussi en combat. Tu as ${META.sh} Volts.</p>
     ${tabs}
     ${f ? `<p class="narr gs-fnote">${slIc(f)} ${IT_SL[f].n} : ${IT_SL[f].d}. Chaque famille ne montre que ses objets de ce type.</p>` : ''}
     ${fams}
@@ -205,7 +205,7 @@ SCR.armory = el => {
   const src = a => { const s = STORY.find(x => x.rw && x.rw.art === a); return s ? `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) : un exemplaire Rare offert.` : ''; };
   el.innerHTML = `<div class="page">
     <h2 class="caption">Armurerie</h2>
-    <p class="narr">Un artéfact se porte par le chef d’une faction et agit à chaque combat de cette faction. Il en existe ${Object.keys(ARTS).length}, chacun en ${RAR_ORD.length} raretés : plus il est rare, plus son effet est fort. Tu peux acheter les Communs et les Rares. Assemble ${CRAFT_N} exemplaires identiques (même artéfact, même rareté) pour obtenir 1 exemplaire de la rareté suivante. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes chefs. Tu as ${META.sh} Éclats.</p>
+    <p class="narr">Un artéfact se porte par le chef d’une faction et agit à chaque combat de cette faction. Il en existe ${Object.keys(ARTS).length}, chacun en ${RAR_ORD.length} raretés : plus il est rare, plus son effet est fort. Tu peux acheter les Communs et les Rares. Assemble ${CRAFT_N} exemplaires identiques (même artéfact, même rareté) pour obtenir 1 exemplaire de la rareté suivante. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes chefs. Tu as ${META.sh} Volts.</p>
     <h3 class="sub">Tes chefs</h3>
     <div class="it-list">${fs.map(f => { const c = artOf(f), o = c && artObj(c);
       return `<div class="it-row${o ? ' ir' + o.r : ''}">${o ? artIc(o.a, o.r) : ''}<div class="it-main"><div><b>${chefN(f)}</b> <span class="muted">· ${FACTIONS[f].n}</span></div><span>${o ? `<b>${o.n}</b> ${rarStars(o.r)} · ${o.d}` : 'Aucun artéfact.'}</span></div>${o ? `<button class="btn small alt" data-act="artoff" data-f="${f}">Retirer</button>` : ''}</div>`; }).join('')}</div>
@@ -255,7 +255,7 @@ Object.assign(ACT, {
   itbuy: el => {
     const x = el.dataset.it, p = isItem(x) && ITEM_PRICE[ITEMS[x].rar];
     if (!p) return;
-    if (META.sh < p) { toast(`Il te faut ${p} Éclats.`); return; }
+    if (META.sh < p) { toast(`Il te faut ${p} Volts.`); return; }
     META.sh -= p; itAdd(x); save(); draw();
     if (itN(x) === 1) showLoot([['it', x]], 'Acheté !'); else { SFX.play('buff'); toast(`${ITEMS[x].n} acheté : tu en as ${itN(x)}.`); }
   },
@@ -269,7 +269,7 @@ Object.assign(ACT, {
   artbuy: el => {
     const c = artCode(el.dataset.id), [a, r] = c ? c.split(':') : [], p = r && ART_PRICE[r];
     if (!p) return;
-    if (META.sh < p) { toast(`Il te faut ${p} Éclats.`); return; }
+    if (META.sh < p) { toast(`Il te faut ${p} Volts.`); return; }
     META.sh -= p; artGive(a, r); save(); draw();
     if (arN(c) === 1) showLoot([['art', c]], 'Acheté !'); else { SFX.play('buff'); toast(`${artName(c)} acheté : tu en as ${arN(c)}.`); }
   },

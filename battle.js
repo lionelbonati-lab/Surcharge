@@ -51,7 +51,7 @@ ACT.fight = el => {
       <p>Héros de niveau <b>${s.lv}</b> · chef à <b>${kOf(s.lv)(s.hp)} PV</b> · pouvoir : ${p.n}.</p>
       <div class="row"><span class="lbl">Ses héros</span>${types.map(tyChip).join('')}</div>
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n} · niv. ${deckLv(f)}</button>`).join('')}</div>
-      <p class="muted">Récompense : ${META.done[s.id] ? Math.round(s.rw.sh / 4) + ' Éclats (déjà battu)' : `${s.rw.sh} Éclats et ${s.rw.b} booster${s.rw.b > 1 ? 's' : ''}`}.</p>
+      <p class="muted">Récompense : ${META.done[s.id] ? Math.round(s.rw.sh / 4) + ' Volts (déjà battu)' : `${s.rw.sh} Volts et ${s.rw.b} booster${s.rw.b > 1 ? 's' : ''}`}.</p>
       <button class="btn primary big" data-act="gostory" data-id="${s.id}">Combattre !</button></div></div>`, true);
 };
 ACT.prefac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.fight(el); };

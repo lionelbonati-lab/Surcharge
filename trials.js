@@ -55,7 +55,7 @@ ACT.trialfight = el => {
     <div class="sh-info">
       <p>Cycle <b>${t.c + 1}</b> · ${F.boss ? '<b>Boss</b>' : 'combat ' + (t.i + 1) + ' / ' + TRIAL_N} · héros de niveau <b>${F.lv}</b> · chef à <b>${kOf(F.lv)(F.hp)} PV</b>${F.art ? ` · artéfact : ${artName(F.art)}` : ''}.</p>
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(x => `<button class="pill${META.fac === x ? ' on' : ''}" data-act="trialfac" data-f="${x}" data-id="${f}" style="--tc:${FACTIONS[x].c}">${FACTIONS[x].n} · niv. ${deckLv(x)}</button>`).join('')}</div>
-      <p class="muted">Récompense : ${F.sh} Éclats${F.b ? ` et ${F.b} booster${F.b > 1 ? 's' : ''}` : ''}.</p>
+      <p class="muted">Récompense : ${F.sh} Volts${F.b ? ` et ${F.b} booster${F.b > 1 ? 's' : ''}` : ''}.</p>
       <button class="btn primary big" data-act="trialgo" data-id="${f}">Combattre !</button></div>`, true);
 };
 ACT.trialfac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.trialfight(el); };
