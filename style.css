@@ -1972,5 +1972,11 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: var(--k); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: 50%; margin-top: calc((-.3855 - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
 .card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * 1.04); --up: .12; }
 .card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(50% + 1.8em); }
-/* Hors-cadre détouré : le héros sort par le haut ; sur les côtés il dépasse à peine de la carte (pas sur la voisine). */
-.card .c-pop.vec .c-popin:has(> .figcut[style*="--hy"]) { clip-path: inset(-40em -1.2em .3em -1.2em); }
+/* Hors-cadre détouré : le héros ne sort que par le haut (tête, arme levée). Sur les côtés, bras et ailes passent derrière
+   le cadre comme dans une carte normale : plus rien n'est tranché au bord de la carte. La copie .c-pop s'étend jusqu'aux
+   bords de la carte et loin au-dessus (--T), sa zone .c-popin garde exactement la place d'avant ; le masque montre
+   la case (sauf ses 0,3em du bas) et, au-dessus de la case, une bande en fondu vers les bords de la carte. */
+.card .c-pop.vec:has(> .c-popin > .figcut[style*="--hy"]) { --T: 9em; --S: 1.16em; left: calc(.2em - var(--S)); right: calc(.2em - var(--S)); top: calc(-3.4em - var(--T));
+  -webkit-mask: linear-gradient(#000, #000) var(--S) calc(var(--T) + 3.6em) / calc(100% - 2 * var(--S)) calc(100% - var(--T) - 3.9em) no-repeat, linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent) 0 0 / 100% calc(var(--T) + 3.6em) no-repeat;
+  mask: linear-gradient(#000, #000) var(--S) calc(var(--T) + 3.6em) / calc(100% - 2 * var(--S)) calc(100% - var(--T) - 3.9em) no-repeat, linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent) 0 0 / 100% calc(var(--T) + 3.6em) no-repeat; }
+.card .c-pop.vec .c-popin:has(> .figcut[style*="--hy"]) { inset: var(--T) var(--S) 0 var(--S); clip-path: none; }
