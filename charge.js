@@ -205,6 +205,27 @@ function chText(d) {
   return all ? all.replace(/^[a-zé]/, x => x.toUpperCase()) + '.' : '';
 }
 
+/* ---------- Terrains : chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps ----------
+   pow(S, pi, i, u) : force en plus · rng : portée en plus · tile(i) : cases marquées · nrg : énergie en plus par manche ·
+   hand : cartes de départ en plus · draw : pioche en plus · mob : héros Mobiles · shd : héros avec Bouclier ·
+   last2 : charge doublée à la dernière manche · fin : force gagnée (ou perdue) par chaque héros après chaque charge. */
+const CH_TERR = {
+  toits: { n: 'Toits de Néo-Lutèce', i: 'target', bg: 1, d: 'Tous les héros ont +1 portée.', rng: 1 },
+  ruelle: { n: 'Ruelle des Néons', i: 'fist', bg: 2, d: 'Les héros de la rangée du milieu ont +2 force.', tile: i => CHT[i].y === 1, pow: (S, pi, i) => (CHT[i].y === 1 ? 2 : 0) },
+  pont: { n: 'Pont suspendu', i: 'burst', bg: 5, d: 'Les héros collés à un accumulateur ont +2 force.', tile: i => Math.min(CHD[i][0], CHD[i][1]) === 1, pow: (S, pi, i) => (Math.min(CHD[i][0], CHD[i][1]) === 1 ? 2 : 0) },
+  labo: { n: 'Laboratoire secret', i: 'crown', bg: 8, d: 'Les héros à 5 énergie ou plus ont +3 force.', pow: (S, pi, i, u) => (chCard(u.id).cost >= 5 ? 3 : 0) },
+  metro: { n: 'Métro abandonné', i: 'wall', bg: 3, d: 'Les héros à 1 ou 2 énergie ont +2 force.', pow: (S, pi, i, u) => (chCard(u.id).cost <= 2 ? 2 : 0) },
+  centrale: { n: 'Centrale électrique', i: 'bolt', bg: 12, d: '+1 énergie à chaque manche, pour les deux camps.', nrg: 1 },
+  marche: { n: 'Marché couvert', i: 'coin', bg: 7, d: 'Chaque camp commence avec 2 cartes de plus en main.', hand: 2 },
+  antenne: { n: 'Grande Antenne', i: 'wave', bg: 9, d: 'Chaque camp pioche 2 cartes par manche au lieu d’une.', draw: 1 },
+  gare: { n: 'Gare de triage', i: 'speed', bg: 7, d: 'Tous les héros sont Mobiles : chacun peut changer de case une fois par manche.', mob: 1 },
+  bunker: { n: 'Bunker', i: 'shield', bg: 11, d: 'Les héros arrivent avec un Bouclier.', shd: 1 },
+  tempete: { n: 'Tempête magnétique', i: 'volt', bg: 9, d: `Dernière manche : la charge compte double.`, last2: 1 },
+  raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'Après chaque charge, chaque héros perd 1 force.', fin: -1 },
+  jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'Après chaque charge, chaque héros gagne 1 force.', fin: 1 },
+};
+const chT = S => (S && CH_TERR[S.terr]) || {};
+
 /* ---------- État d'une partie ---------- */
 let CH = null, CHU = { sel: -1, mv: -1, info: null, busy: 0 };
 const chRnd = S => ((S.seed = (S.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
@@ -212,14 +233,16 @@ const chRi = (S, n) => Math.floor(chRnd(S) * n);
 const chClone = S => { const C = JSON.parse(JSON.stringify(S)); C.fx = []; C.sim = 1; return C; };
 const chHero = u => !!u && !u.sp;
 const chScore = (S, pi) => S.p[pi].acc[0] + S.p[pi].acc[1];
-function chNew(sides) {
-  const S = { r: 1, first: 0, turn: 0, done: [0, 0], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
+function chNew(sides, terr) {
+  const S = { terr: '', r: 1, first: 0, turn: 0, done: [0, 0], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
   sides.forEach(sd => {
     const deck = sd.deck.filter(id => CARDS[id]);
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0 });
   });
-  S.p.forEach(p => chDraw(S, p, CH_HAND0));   // main de départ : 3 cartes au hasard
+  const tk = Object.keys(CH_TERR); S.terr = CH_TERR[terr] ? terr : tk[chRi(S, tk.length)];
+  const T = chT(S);
+  S.p.forEach(p => { chDraw(S, p, CH_HAND0 + (T.hand || 0)); p.nrg += T.nrg || 0; });   // main de départ : 3 cartes au hasard
   S.first = S.turn = chRi(S, 2);   // première manche : au hasard (0 à 0)
   return S;
 }
@@ -235,6 +258,7 @@ function chUnit(S, id, o) {
   const d = chCard(id), tok = o && o.tok;
   const u = { id, f: o && o.f != null ? o.f : d.f, f0: d.f, r: d.r, rb: 0, fx: tok ? [] : d.fx.map(e => Object.assign({}, e)), kw: Object.assign({}, tok ? {} : d.kw, o && o.kw), frz: 0, brn: 0, mv: 0, uid: ++S.uid };
   if (tok) u.tok = 1;
+  const T = chT(S); if (T.mob) u.kw.mob = 1; if (T.shd) u.kw.shd = 1;
   u.shd = u.kw.shd ? 1 : 0;
   return u;
 }
@@ -250,6 +274,8 @@ function chPerm(S) {
     if (e.a === 'pow') { const k = e.m === 'adj' ? CHN[i].filter(j => chHero(S.p[pi].b[j])).length : e.m === 'dead' ? S.kills : 1; chPermT(S, pi, i, e).forEach(([s, j]) => { if (s !== pi && m[s][j].prot) return; m[s][j].pow += e.n * k; }); }
     else if (e.a === 'rng') chPermT(S, pi, i, e).forEach(([s, j]) => (m[s][j].rng += e.n));
   });
+  const T = chT(S);
+  if (T.pow || T.rng) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.pow) m[pi][i].pow += T.pow(S, pi, i, u); if (T.rng) m[pi][i].rng += T.rng; }));
   return m;
 }
 function chPermT(S, pi, i, e) {
@@ -466,15 +492,17 @@ function chEndRound(S) {
   run('fin');
   [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f = Math.max(0, u.f - u.brn); chFx(S, pi, i, 'brn', chMinus(u.brn)); } }));
   const P = chPerm(S);
-  [0, 1].forEach(pi => { const g = chRate(S, pi, P, true); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
+  const T = chT(S), k2 = T.last2 && S.r === CH_ROUNDS ? 2 : 1;
+  [0, 1].forEach(pi => { const g = chRate(S, pi, P, true).map(v => v * k2); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
   run('post');
+  if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
   [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
   S.r++;
   if (S.r > CH_ROUNDS) { S.over = 1; S.r = CH_ROUNDS; return; }
   // Celui qui mène au score commence la manche ; égalité : au hasard.
   const lead = chScore(S, 0) - chScore(S, 1);
   S.first = lead > 0 ? 0 : lead < 0 ? 1 : chRi(S, 2); S.turn = S.first; S.done = [0, 0]; S.tie = lead === 0 ? 1 : 0;
-  S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax; p.nx = 0; p.played = 0; chDraw(S, p, 1); });
+  S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax + (T.nrg || 0); p.nx = 0; p.played = 0; chDraw(S, p, 1 + (T.draw || 0)); });
 }
 function chPass(S, pi) { S.done[pi] = 1; if (S.done[0] && S.done[1]) { chEndRound(S); return true; } S.turn = 1 - pi; return false; }
 
@@ -593,6 +621,7 @@ function chTileHTML(S, s, i, P, hint, pv) {
     inner += `<span class="ch-fig">${figure(heroArt(CARDS[old.id], 1, s === 0 ? undefined : 0))}</span><i class="ch-x">✖</i>`;
   }
   else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
+  if (!u) { const T = chT(S); if (T.tile && T.tile(i)) { cls += ' tb'; inner += `<i class="ch-tb">${icon(T.i)}</i>`; } }   // cases favorisées par le terrain
   return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : ''}">${inner}</button>`;
 }
 /* ---------- Aperçu d'un coup : on le joue sur une copie de la partie, puis on compare ---------- */
@@ -660,24 +689,25 @@ SCR.charge = el => {
   const S = CH;
   if (!S) { el.innerHTML = '<div class="page"><p>Aucune partie en cours.</p><button class="btn primary" data-act="go" data-to="duel">Retour</button></div>'; return; }
   const me = S.p[0], foe = S.p[1], my = chMy(S), pv = my && CHU.pv && CHU.pv.S0 === S ? CHU.pv : null, V = pv ? pv.T : S, undo = my && !META.chAuto && CHU.undo && CHU.undo.length;
-  el.innerHTML = `<div class="chg">
-    <div class="ch-top"><button class="btn small" data-act="chquit" aria-label="Quitter">◀</button>
-      <span class="ch-round">Manche <b>${S.r}</b>/${CH_ROUNDS}</span>
-      <span class="ch-score"><b class="me">${chScore(S, 0)}</b><small>toi</small><i>–</i><small>${esc(foe.name)}</small><b class="foe">${chScore(S, 1)}</b></span>
-      <button class="btn small autob${META.chAuto ? ' on' : ''}" data-act="chauto" aria-pressed="${META.chAuto ? 'true' : 'false'}" title="Mode auto : l’IA joue pour toi">Auto</button>
-      <button class="btn small" data-act="chrules" aria-label="Règles">?</button></div>
+  const T = chT(S), sky = T.bg && typeof skyline === 'function' ? skyline(T.bg) : '', logo = f => (typeof facLogo === 'function' ? facLogo(f, 'ch-logo') : '');
+  const nc = foe.hand.length;
+  el.innerHTML = `<div class="chg"${sky ? ` style="--sky:url('${sky}')"` : ''}>
     <div class="ch-main">
       <div class="ch-field">
-        <div class="ch-side">${typeof facLogo === 'function' ? facLogo(foe.fac, 'ch-logo') : ''}<span>${esc(foe.name)} · ${foe.hand.length} carte${foe.hand.length > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</span></div>
+        <div class="ch-pl foe${!S.over && S.turn === 1 ? ' turn' : ''}">${logo(foe.fac)}<span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}${S.done[1] && !S.over ? ' · a fini' : ''}</small></span>
+          <b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chScore(S, 1)}</b><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">⋮</button></div>
         ${chBoardHTML(V, 1, pv)}
-        <div class="ch-mid${pv ? ' pv' : ''}"><span>${pv ? chPvText(pv) : chStatus(S)}</span></div>
+        <div class="ch-cen">
+          <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
+          ${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : ''}
+          ${chTimeHTML(S)}
+        </div>
         ${chBoardHTML(V, 0, pv)}
+        <div class="ch-pl me${!S.over && S.turn === 0 ? ' turn' : ''}">${logo(me.fac)}<span class="ch-nrg" title="Ton énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-who"><b>Toi</b><small>${me.deck.length} dans le deck</small></span>
+          ${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}<b class="ch-sc me" title="Ton score">${chScore(S, 0)}</b></div>
+        <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
-      <div class="ch-panel">
-        <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span>${chMy(S) && !META.chAuto ? chTimeHTML() : ''}<span class="ch-deck">${me.deck.length} dans le deck${undo ? '' : '<br><small>Glisse une carte sur une case, ou touche-la pour l’agrandir</small>'}</span>${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}
-          <button class="btn primary" data-act="chend"${my ? '' : ' disabled'}>${S.done[1] ? 'Fin de la manche' : 'Fin du tour'}</button></div>
-        <div class="ch-hand">${chHandHTML(S)}</div>
-      </div>
+      <div class="ch-panel"><div class="ch-hand">${chHandHTML(S)}</div></div>
     </div>
   </div>`;
 };
@@ -755,13 +785,13 @@ const chFacOf = (chefId, deck) => {
 };
 function chStart(cfg) {
   const me = cfg.sides[0], op = cfg.sides[1], info = cfg.info;
-  CH = chNew([{ name: 'Toi', fac: info.fac, deck: (me.deck || info.deck).slice() }, { name: op.name, fac: chFacOf(op.chefId, op.deck), ai: op.ai === 1 ? 1 : 2, deck: op.deck.slice() }]);
+  CH = chNew([{ name: 'Toi', fac: info.fac, deck: (me.deck || info.deck).slice() }, { name: op.name, fac: chFacOf(op.chefId, op.deck), ai: op.ai === 1 ? 1 : 2, deck: op.deck.slice() }], cfg.terr || info.terr);
   CH.cfg = { mode: cfg.mode, info };
   if (cfg.first === 0) CH.first = CH.turn = 0;   // premier combat de l'histoire : tu commences
   CHU = { sel: -1, mv: -1, busy: 0, undo: [] };
   go('charge');
   SFX.play('ult');
-  if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); } else toast(chFirstMsg(CH));
+  if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); } else chIntro(CH);
   chFlow();
 }
 /* Récompenses : on prête au calcul habituel (settle) un combat résumé, puis on remet B à zéro. */
@@ -792,12 +822,18 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Tour :</b> chacun joue à son tour. Celui qui mène au score commence la manche ; en cas d’égalité (et à la première manche), c’est au hasard. Tu as ${CH_TURN_S} secondes pour jouer ton tour : ensuite, il se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le bouton Auto fait jouer l’IA à ta place.</p>
+  <p><b>Tour :</b> chacun joue à son tour. Celui qui mène au score commence la manche ; en cas d’égalité (et à la première manche), c’est au hasard. Tu as ${CH_TURN_S} secondes pour jouer ton tour (le chrono, au milieu à droite) : touche-le pour finir ton tour plus tôt, sinon il se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu ⋮ (en haut à droite) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
   <p><b>États :</b> Gelé : il ne charge pas à la prochaine fin de manche. Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
+  <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (au milieu, à gauche) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
+  <h3 class="sub">Conseils</h3>
+  <p>• Regarde les chiffres sur les cases avant de poser : c’est ce que le coup te rapporte, effets compris. Garde le doigt sur une case pour voir la partie après le coup.</p>
+  <p>• La case centrale atteint les deux accumulateurs dès la portée 2 : places-y tes héros les plus forts.</p>
+  <p>• Celui qui joue en second voit tout : garde un sort pour répondre, surtout à la dernière manche.</p>
+  <p>• Un coup raté ? ↶ Annuler le reprend tant que tu n’as pas touché le chrono (centre droit) pour finir ton tour.</p>
   <div class="row"><button class="btn primary" data-act="close">Compris</button></div>`;
 
 /* ---------- Agrandir une carte ---------- */
@@ -885,6 +921,7 @@ document.addEventListener('touchmove', e => {
 ACT.playcharge = () => ACT.playai();
 ACT.chrules = () => openModal(CH_RULES);
 ACT.chauto = () => {
+  if (!MODAL.hidden) closeModal();
   META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click'); CHU.undo = []; CHU.pv = null;
   if (META.chAuto && CH && CH.turn === 0 && !CH.over && !CHU.busy) chFlow(); else chRedraw();
 };
@@ -925,9 +962,13 @@ ACT.dumode = el => { DU.ch = el.dataset.f === 'ch' ? 1 : 0; SFX.play('click'); d
 /* Le compte démarre quand ton tour commence ; il s'arrête pendant les règles et la question « Quitter ? », pas pendant l'agrandissement d'une carte.
    À zéro, ton tour se termine comme si tu avais touché Fin du tour. Le mode auto n'a pas de limite. */
 function chTimeLeft() { return CHU.tEnd ? Math.max(0, (CHU.tEnd - Date.now()) / 1000) : CH_TURN_S; }
-function chTimeHTML() {
+/* Centre droit : le temps de ton tour ; le toucher termine le tour. Pendant le tour adverse : il attend ; en mode auto : l'arrêter. */
+function chTimeHTML(S) {
+  if (S.over) return '';
+  if (S.turn === 0 && META.chAuto) return `<button class="ch-time auto" data-act="chauto" aria-label="Arrêter le mode auto"><b>A<small>Auto</small></b></button>`;
+  if (!chMy(S)) return `<span class="ch-time wait" aria-label="Tour de ${esc(S.p[1].name)}"><b><span class="ch-dots"><i></i><i></i><i></i></span><small>${S.turn === 1 ? 'Adversaire' : '…'}</small></b></span>`;
   const s = chTimeLeft();
-  return `<span class="ch-time${s <= 10 ? ' hot' : ''}" style="--p:${(s / CH_TURN_S).toFixed(3)}" title="Temps pour jouer ce tour" role="timer" aria-label="Temps restant"><b>${Math.ceil(s)}</b></span>`;
+  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend" style="--p:${(s / CH_TURN_S).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour terminer ton tour"><b><span class="ch-n">${Math.ceil(s)}</span><small>Fin</small></b></button>`;
 }
 setInterval(() => {
   // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ton tour.
@@ -941,7 +982,7 @@ setInterval(() => {
   if (!MODAL.hidden && !MODAL.querySelector('.chzoom') && CHU.tLast) CHU.tEnd += now - CHU.tLast;   // règles ou « Quitter ? » ouverts : pause
   CHU.tLast = now;
   const el = SCREEN.querySelector('.ch-time'), s = chTimeLeft();
-  if (el) { el.style.setProperty('--p', (s / CH_TURN_S).toFixed(3)); el.classList.toggle('hot', s <= 10); const b = el.firstElementChild; if (b && b.textContent !== String(Math.ceil(s))) b.textContent = Math.ceil(s); }
+  if (el) { el.style.setProperty('--p', (s / CH_TURN_S).toFixed(3)); el.classList.toggle('hot', s <= 10); const b = el.querySelector('.ch-n'); if (b && b.textContent !== String(Math.ceil(s))) b.textContent = Math.ceil(s); }
   if (s > 0) return;
   chDragKill();
   if (!MODAL.hidden) closeModal();
@@ -965,3 +1006,30 @@ document.addEventListener('pointerover', e => {
   const t = e.target.closest('.ch-b.s0 .ch-t');
   chSetPv(t && (t.classList.contains('pick') || t.classList.contains('pvt')) ? +t.dataset.i : -1);
 });
+
+/* ---------- Menu ⋮ : mode auto, conseils et règles, terrain, abandon ---------- */
+ACT.chmenu = () => {
+  if (!CH) return;
+  const T = chT(CH);
+  SFX.play('click');
+  openModal(`<h2 class="caption">Menu</h2><div class="ch-menul">
+    <button class="btn" data-act="chauto">${META.chAuto ? 'Arrêter le mode auto' : 'Mode auto : l’IA joue pour toi'}</button>
+    <button class="btn" data-act="chrules">Conseils et règles</button>
+    ${T.n ? `<button class="btn" data-act="chterr">${icon(T.i)} Terrain : ${esc(T.n)}</button>` : ''}
+    <button class="btn danger" data-act="chquit">Abandonner la partie</button>
+    <button class="btn primary" data-act="close">Reprendre</button></div>`, true);
+};
+ACT.chterr = () => {
+  const S = CH; if (!S) return;
+  const T = chT(S);
+  SFX.play('click');
+  openModal(`<h2 class="caption">${icon(T.i || 'star')} ${esc(T.n || 'Terrain')}</h2><p class="ch-terrd">${esc(T.d || '')}</p>
+    <p>Manche <b>${S.r}</b> sur ${CH_ROUNDS}. Le terrain change à chaque partie, et sa règle vaut pour les deux camps.</p>
+    <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
+};
+/* Début de partie : le terrain, puis qui commence. */
+function chIntro(S) {
+  const T = chT(S);
+  if (T.n) { toast(`${T.n} : ${T.d}`); setTimeout(() => { if (CH === S && CUR === 'charge') toast(chFirstMsg(S)); }, 1800); }
+  else toast(chFirstMsg(S));
+}
