@@ -1261,33 +1261,31 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
 /* Héros détouré (illus/<id>-detoure.png) : posé sur le fond de rareté dessiné par la carte. */
 .c-art .fig.figcut { position: absolute; left: 50%; transform: translateX(-50%); width: 112%; height: auto; top: -.4em; margin: 0; object-fit: initial; }
 .card.pop .c-art .fig.figcut { top: var(--pt); }
-/* Carte « pleine image » au format d'origine (15 × 21,5) : le cadre garde le nom, l'illustration en grand et les stats posées dessus.
-   Le texte sort de la carte et se pose dessous, dans une bulle de BD dont la pointe remonte vers la carte. */
-.card { margin-bottom: 7em; }
-.c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .75em; }
+/* Carte au format d'origine (15 × 21,5), comme une carte à collectionner classique : le nom en haut, l'illustration dans une
+   fenêtre (stats posées sur son bas), et le texte du pouvoir dans un cadre en bas de la carte (avant v131 : une bulle de BD
+   sous la carte). La fenêtre est plus courte qu'avant : le fond de rareté et la tête du héros remontent ensemble (--py,
+   position du centre des rayons) et le héros est un peu plus petit (--kz) pour qu'on le voie jusqu'à la taille. */
+.card { --py: .14; --kz: .86; }
+.c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .4em; }
 .c-artw > .c-art { height: 100%; }
 .c-art .fig2 { height: 17.5em; margin-top: -.6em; }
-.card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: .95em; margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
+.card.hero .c-stats { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: calc(6.8em / 1.5); margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; }
 .card.hero .c-type { bottom: 2.3em; border-radius: .45em .45em 0 0; }
 .c-fin { bottom: 4.05em; }
-.card .c-text, .card.hero .c-text, .card .c-text.long { position: absolute; z-index: 3; left: -.1em; right: -.1em; top: calc(100% + 1.6em); height: 5em; padding: .25em .5em; font-size: 1em !important; line-height: 1;
-  background: #fff; border: .2em solid var(--ink); border-radius: .4em; }
-/* Pointe de la bulle : un triangle cerné d'encre, vers le haut. */
-.card .c-text::before, .card .c-text::after { content: ''; position: absolute; left: 24%; width: 0; height: 0; border-style: solid; }
-.card .c-text::before { top: -1.35em; border-width: 0 .55em 1.35em .9em; border-color: transparent transparent var(--ink) transparent; transform: skewX(-18deg); }
-.card .c-text::after { top: -.98em; left: calc(24% + .3em); border-width: 0 .32em 1.05em .55em; border-color: transparent transparent #fff transparent; transform: skewX(-18deg); }
-.c-text > span { font-size: 1.12em; line-height: 1.05; }
-.c-text.long > span { font-size: 1em; }
+.card .c-text, .card.hero .c-text, .card .c-text.long { flex: none; height: 5.4em; margin: 0 .65em .8em; padding: .25em .5em; display: flex; flex-direction: column; justify-content: center; align-items: stretch;
+  text-align: left; font-size: 1em !important; line-height: 1; background: #fff; border: .16em solid var(--ink); border-radius: .4em; overflow: hidden; }
+.card.obj .c-text { text-align: center; }
+.c-text > span { display: block; font-size: 1.12em; line-height: 1.08; }
+.c-text.long > span { font-size: 1em; line-height: 1.03; }
 .c-text.xl > span { font-size: .9em; }
+/* Titre du pouvoir, comme le nom d'une attaque : en lettres de titre, la recharge à droite. */
+.c-text .c-pwn { display: flex; align-items: baseline; justify-content: space-between; gap: .4em; margin: 0 0 .22em; padding-bottom: .12em; border-bottom: .1em solid rgba(22, 19, 31, .2);
+  font-family: var(--font-display); font-weight: 400; font-size: 1.18em; letter-spacing: .02em; line-height: 1; }
+.c-text .c-pwn span { min-width: 0; }
+.c-text .c-pwn small { flex: none; font-family: inherit; font-size: .62em; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
 .card::after { z-index: 4; }
 .card.off .c-text { filter: grayscale(.6); opacity: .85; }
-/* En main : la bulle n'apparaît qu'au survol ou à la sélection, au-dessus de la carte, pointe vers le bas. */
 .hand .card { margin-bottom: 0; }
-.hand .card .c-text { display: none; }
-.hand .card.sel .c-text { display: flex; top: auto; bottom: calc(100% + 1.4em); }
-@media (hover: hover) { .hand .card:hover .c-text { display: flex; top: auto; bottom: calc(100% + 1.4em); } }
-.hand .card .c-text::before { top: auto; bottom: -1.35em; border-width: 1.35em .55em 0 .9em; border-color: var(--ink) transparent transparent transparent; }
-.hand .card .c-text::after { top: auto; bottom: -.98em; border-width: 1.05em .32em 0 .55em; border-color: #fff transparent transparent transparent; }
 .reveal .card { margin-bottom: 0; }
 /* Lueur des héros éveillés : autour de la carte seulement (un filtre toucherait aussi la bulle de texte). */
 @keyframes evocard2 { 0%, 100% { box-shadow: 0 0 .3em .08em var(--sc), .35em .35em 0 rgba(0, 0, 0, .6); } 50% { box-shadow: 0 0 1.1em .3em var(--sc), .35em .35em 0 rgba(0, 0, 0, .6); } }
@@ -1940,11 +1938,11 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .cards.pull .caption { font-size: .95rem; text-align: center; white-space: normal; line-height: 1.1; }
 .cards.pull .caption.dupcap { font-size: .85rem; }
 .pulls.many .cards.pull .card { margin-bottom: 0; }
-.pulls.many .cards.pull .card .c-text { display: none; }
+
 @media (max-width: 640px) {
   .cards.pull { --cs: min(9.5px, calc((100vw - 64px) / 45)); gap: 8px; padding: 6px 0 8px; }   /* 3 cartes de 15em et 2 écarts */
   .cards.pull .card { margin-bottom: 0; }
-  .cards.pull .card .c-text { display: none; }
+
   .cards.pull .caption, .cards.pull .caption.dupcap { font-size: .72rem; }
 }
 /* Vitesse sur la carte (combat simultané : le plus rapide agit en premier). */
@@ -2013,13 +2011,13 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .c-name.long { padding-left: 2.4em; }
 .c-name.xlong { padding-left: 2.85em; }
 /* Héros détourés : la tête (illus.js, ILLUS_HEAD) est posée sur le centre des rayons du fond de rareté,
-   au milieu de la largeur et à 24,3 % de la hauteur du fond. Le fond est en « cover » sur la largeur :
-   ce centre est à 50 % de la hauteur de la case moins 0,3855 de sa largeur (les marges en % comptent sur la largeur).
+   au milieu de la largeur et à 24,3 % de la hauteur du fond. Le fond est en « cover » sur la largeur, calé à --py de sa hauteur :
+   ce centre est à --py de la hauteur de la case plus (0,3645 − 1,5 × --py) de sa largeur (les marges en % comptent sur la largeur).
    Hors-cadre : un peu plus grand et plus haut, pour que le héros sorte du cadre ; la copie du dessus (.c-pop)
-   commence 3,6em plus haut que la case, d'où son milieu décalé de 1,8em. */
-.card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: var(--k); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: 50%; margin-top: calc((-.3855 - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
-.card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * 1.04); --up: .12; }
-.card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(50% + 1.8em); }
+   commence 3,6em plus haut que la case, d'où son point de départ décalé. */
+.card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * var(--kz, 1)); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: calc(var(--py, .5) * 100%); margin-top: calc((.3645 - 1.5 * var(--py, .5) - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
+.card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * 1.04 * var(--kz, 1)); --up: .12; }
+.card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(var(--py, .5) * 100% + 3.6em * (1 - var(--py, .5))); }
 /* Hors-cadre détouré : le héros ne sort que par le haut (tête, arme levée). Sur les côtés, bras et ailes passent derrière
    le cadre comme dans une carte normale : plus rien n'est tranché au bord de la carte. La copie .c-pop s'étend jusqu'aux
    bords de la carte et loin au-dessus (--T), sa zone .c-popin garde exactement la place d'avant ; le masque montre
@@ -2047,3 +2045,6 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 @media (min-width: 760px) { .colrow { flex-wrap: wrap; overflow: visible; } }
 /* Pendant la visée d'une case (survol ou glisser), la fiche express s'efface : sur téléphone, elle couvre le camp adverse et sa cible. */
 .aiming .hinfo { opacity: .1; pointer-events: none; transition: opacity .12s; }
+/* Textes les plus longs (plus de 118 signes) : plus petits, pour tenir dans le cadre du bas de la carte. */
+.c-text.xxl > span { font-size: .8em; line-height: 1.04; }
+.c-text.xxl .c-pwn { margin-bottom: .12em; }
