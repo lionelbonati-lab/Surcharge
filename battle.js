@@ -158,15 +158,45 @@ function statusText(u) {
   if (u.sick && !u.stun && !u.c && u.mv.length) out.push('Arrive tout juste : attaque au prochain tour');
   return out.join(' · ');
 }
+/* Pastille du pouvoir sur le portrait, du côté opposé à l'ATQ : étoile pour un pouvoir actif (allumée quand il est prêt,
+   sinon les manches de recharge), onde pour un pouvoir passif ou continu. Grisée sous Amnésie. */
+const PAS_ICO = 'echo';
+function pwBadge(u, c) {
+  if (!c.pwn || u.hos) return '';
+  const m = c.pmv && MOVES[c.pmv], side = atkK(c) === 'd' && u.mv.length ? 'l' : 'r';
+  if (!m) return `<i class="u-pw pas ${side}${u.mute ? ' off' : ''}" title="Pouvoir passif : ${esc(c.pwn)}${u.mute ? ' (effacé)' : ''}">${icon(PAS_ICO)}</i>`;
+  const cd = u.cd > 0 && !u.mute ? u.cd : 0;
+  return `<i class="u-pw act ${side}${u.mute ? ' off' : cd ? ' cd' : ' rdy'}" title="Pouvoir actif : ${esc(c.pwn)}${u.mute ? ' (effacé)' : cd ? ` (recharge : ${cd})` : ' (prêt)'}">${icon('star')}${cd ? `<b>${cd}</b>` : ''}</i>`;
+}
+/* Auras visibles sur le plateau, recalculées à chaque affichage : halo sur la case du héros qui la porte (vert : bonus pour son camp,
+   rouge : malus pour l'adversaire, or : les deux, pâle : personne n'en profite encore), teinte sous les héros qui la reçoivent
+   (verte ou rouge) et cases voisines marquées pour une aura de voisinage. */
+let AUR = { src: {}, got: {}, nb: new Set() };
+function auraView() {
+  const v = { src: {}, got: {}, nb: new Set() };
+  if (!B || !B.grid) return v;
+  const units = B.p[0].board.concat(B.p[1].board).filter(x => alive(x) && !x.isChef);
+  for (const u of units) for (const l of auraLinks(u)) {
+    v.got[u.uid] = (v.got[u.uid] || 0) | (l.v > 0 ? 1 : 2);   // 1 : bonus reçu, 2 : malus reçu
+    v.src[l.src.uid] = (v.src[l.src.uid] || 0) | (l.src.own === u.own ? 1 : 2);   // 1 : aide son camp, 2 : gêne l'adversaire
+  }
+  for (const m of units) {
+    if (!aurasOf(m).length) continue;
+    if (!(m.uid in v.src)) v.src[m.uid] = 0;
+    if (aurasOf(m).some(auraNb)) for (let y = 0; y < GH; y++) for (let x = 0; x < rowW(y); x++) if (adj({ x, y }, m)) v.nb.add(m.own + ':' + x + ':' + y);
+  }
+  return v;
+}
+const auCls = s => ` au-src au-${['0', 'b', 'm', 'x'][s]}`;
 function unitHTML(u, tg, mine, ok) {
   const c = CARDS[u.id], T = TYPES[c.ty], prev = tg.get(u.uid);
-  const cls = ['unit', mine ? 'mine' : 'foe', u.hos ? 'hos' : '', u.pl ? 'pl' : '', mine && ok && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', !u.hos && (u.sick || u.stun) ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
+  const cls = ['unit', mine ? 'mine' : 'foe', u.hos ? 'hos' : '', u.pl ? 'pl' : '', mine && ok && !B.plan && canAct(u) ? 'can' : '', tg.has(u.uid) ? 'tgt' : '', SEL && SEL.uid === u.uid ? 'sel' : '', !u.hos && (u.sick || u.stun) ? 'idle' : '', u.brn ? 'burn' : '', u.frz ? 'frozen' : '', u.mute ? 'muted' : '', u.weak ? 'weakd' : '', u.stun ? 'stund' : '', u.tor ? 'tord' : '', u.up ? 'upd' : '', u.vuln ? 'vulnd' : ''].filter(Boolean).join(' ');
   const bc = (v, b) => (v > b ? ' bup' : v < b ? ' bdn' : '');
   return `<button class="${cls} f-${c.f} rar-${c.rar} ro-${c.role}${evoOf(u.lv) ? " evo" + evoOf(u.lv) : ""}" data-act="unit" data-uid="${u.uid}" data-cid="${u.id}" style="--tc:${T.c}">
     <span class="u-port"><span class="u-frame"></span>
       <span class="u-fig idle-${heroSig(c).idle}">${figure(heroArt(c, u.lv, u.own === VIEW || B.mode === 'local' ? undefined : 0))}${fxHTML(u)}</span>${stFx(u)}
       <span class="u-lv">${u.lv}</span><span class="u-ty">${icon(T.i)}</span>${B.sim && !u.hos ? simMark(u) : ''}${u.hos ? '<i class="u-sos">SOS</i>' : ''}
-      ${u.mv.length || u.hos ? `<b class="${atkK(c) === 'd' ? 'u-t' : 'u-a'}${bc(effA(u), u.atq)}" title="ATQ">${icon(atkIco(c))}${effA(u)}</b>` : ''}
+      ${u.mv.length || u.hos ? `<b class="${atkK(c) === 'd' ? 'u-t' : 'u-a'}${bc(effA(u), u.atq)}" title="ATQ${effA(u) !== u.atq ? ' (base ' + u.atq + ', aura ' + (effA(u) > u.atq ? '+' + (effA(u) - u.atq) : '−' + (u.atq - effA(u))) + ')' : ''}">${icon(atkIco(c))}${effA(u)}</b>` : ''}${pwBadge(u, c)}
     </span>
     <span class="hpbar${u.hp / u.maxHp <= .3 ? " low" : ""}"><i style="width:${clamp(u.hp / u.maxHp * 100, 0, 100)}%"></i><span>${Math.max(0, u.hp)}${u.ar ? ' +' + u.ar : ''}</span></span>${B.plan ? simPlanMark(u) : ''}
     <span class="u-name">${esc(c.name)}</span>
@@ -192,9 +222,12 @@ function gridHTML(i, tg) {
   for (const y of ys) for (let x = 0; x < rowW(y); x++) {   // chaque case couvre 2 demi-colonnes : la rangée décalée des hexagones tombe entre deux cases
     const u = b.find(o => o.x === x && o.y === y) || hosAt(i, x, y), sel = SEL && SEL.cell && mine && SEL.cell.x === x && SEL.cell.y === y;
     const ga = `grid-area:${ys.indexOf(y) + 1}/${dc({ x, y }) + 1}/span 1/span 2`;
-    if (u && hexG()) h += `<span class="hexc" style="${ga}"></span>`;   // plateau : la tuile reste visible sous le héros
+    // Auras : halo sur la case de celui qui la porte, teinte sous ceux qui la reçoivent, cases voisines d'une aura de voisinage
+    const nb = AUR.nb.has(i + ':' + x + ':' + y) ? ' au-nb' : '', got = u && AUR.got[u.uid];
+    const au = u && u.uid in AUR.src ? auCls(AUR.src[u.uid]) : got ? ` au-got${got & 1 ? ' au-up' : ''}${got & 2 ? ' au-dn' : ''}` : nb;
+    if (u && hexG()) h += `<span class="hexc${au}" style="${ga}"></span>`;   // plateau : la tuile reste visible sous le héros
     h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
-      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
+      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}${nb}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
   }
   return h;
 }
@@ -214,8 +247,8 @@ function gearBadge(i) {
 ACT.cgear = el => { const i = +el.dataset.i; if (B && B.p[i]) openModal(lootHTML(gearOf(i), i === VIEW ? 'Ton équipement de chef' : 'Équipement de ' + esc(B.p[i].name), null, 1), true); };
 function stripHTML(i, mine, tg) {
   const s = B.p[i], ch = CHEFS[s.chefId], p = powerOf(i), c = s.chef, hp = Math.max(0, c.hp);
-  const S = surgeOf(i), full = s.sg >= SURGE_MAX, go = mine && full && canPlay() && !surgeWhyNot(i);
-  const gauge = `<button class="sgb${full ? ' full' : ''}${go ? ' go' : ''}${mine && SEL && SEL.kind === 'surge' ? ' sel' : ''}" data-act="surge" data-i="${i}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'}" aria-label="Surcharge : ${S.n}, ${s.sg} %"><i style="width:${s.sg}%"></i><span>${icon(S.icon)}${full ? (mine ? 'SURCHARGE !' : 'Surcharge prête') : 'Surcharge ' + s.sg + ' %'}</span></button>`;
+  const S = surgeOf(i), full = s.sg >= SURGE_MAX, go = mine && full && canPlay() && !B.sim && !surgeWhyNot(i);   // Simultané : la Surcharge part toute seule, la jauge ne sert qu'à l'information
+  const gauge = `<button class="sgb${full ? ' full' : ''}${go ? ' go' : ''}${mine && SEL && SEL.kind === 'surge' ? ' sel' : ''}" data-act="surge" data-i="${i}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'}" aria-label="Surcharge : ${S.n}, ${s.sg} %"><i style="width:${s.sg}%"></i><span>${icon(S.icon)}${full ? (mine && !B.sim ? 'SURCHARGE !' : 'Surcharge prête') : 'Surcharge ' + s.sg + ' %'}</span></button>`;
   // Toucher le chef montre ce qui reste dans le deck ; en grille, le compte du deck est une pastille sur son portrait.
   const left = `<span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}${B.grid ? `<i class="dkn" title="Cartes dans le deck">${s.deck.length}</i>` : ''}</span>
     <div class="pbars"><div class="bname">${esc(s.name)}${s.name !== ch.n ? ` <small>${ch.n}</small>` : ''}</div>
@@ -234,7 +267,7 @@ function stripHTML(i, mine, tg) {
   const ok = canPlay(), why = powerWhyNot(i);
   return `<div class="bstrip me${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">${left}
     ${B.grid ? '' : `<span class="pile dk">Deck<b>${s.deck.length}</b></span>`}
-    <button class="btn small pw${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="Pouvoir : ${p.n}">${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
+    <button class="btn small pw${B.sim ? ' auto' : ''}${SEL && SEL.kind === 'power' ? ' sel' : ''}${!ok || why ? ' off' : ''}" data-act="power" aria-label="${B.sim ? 'Pouvoir automatique' : 'Pouvoir'} : ${p.n}"${B.sim ? ' title="Automatique : ton chef le lance quand il vaut le coup"' : ''}>${icon(p.icon)}<span>${p.n}</span><i>${pwCost(i)}</i></button>
     ${B.grid && ok ? `<button class="energy endb${s.energy ? '' : ' zero'}${hasAction(i) ? '' : ' done'}" data-act="endturn" aria-label="${B.plan ? 'Prêt : lancer la manche' : 'Fin du tour'}" title="${B.plan ? 'Appuie quand ta manche est prête' : 'Appuie pour finir ton tour'}">${s.energy}<small>/${s.emax}</small><i>${B.plan ? 'PRÊT' : 'FIN'}</i></button>` : `<span class="energy${s.energy ? '' : ' zero'}">${s.energy}<small>/${s.emax}</small></span>`}</div>`;   // grille : la pastille d'énergie sert aussi à finir le tour
 }
 function midHTML() {
@@ -243,7 +276,7 @@ function midHTML() {
   if (NET.on && NET.note) hint = NET.note;
   else if (NET.on && NET.away) hint = 'Ton adversaire ne répond plus. Tu peux réclamer la victoire depuis le menu ☰.';
   else if (!canPlay()) hint = B.over || mineTurn ? '' : `${esc(B.p[B.turn].name)} joue…`;
-  else if (!SEL) hint = 'Joue une carte, ou touche un héros pour attaquer.';
+  else if (!SEL) hint = B.sim ? 'Place tes cartes : tes héros attaquent tout seuls.' : 'Joue une carte, ou touche un héros pour attaquer.';
   else if (SEL.kind === 'card' && gNeedCell(B.p[VIEW].hand[SEL.hi])) hint = `<b>${esc(CARDS[B.p[VIEW].hand[SEL.hi]].name)}</b> : choisis sa case sur ton terrain.`;
   else if (SEL.kind === 'walk') hint = hasBond(find(SEL.uid) || { id: 'drone' }) ? 'Bond : choisis n’importe quelle case libre.' : 'Déplacement : choisis une case libre à côté.';
   else if (selThrown()) { const c = CARDS[B.p[VIEW].hand[SEL.hi]], r = throwR(c); hint = `<b>${esc(c.name)}</b> : lance-le sur une case en face. Il touche les héros à ${r} case${r > 1 ? 's' : ''} ou moins de l’impact${FALL[B.p[VIEW].hand[SEL.hi]] ? ', moins fort en s’éloignant du centre' : ''}.`; }
@@ -253,7 +286,7 @@ function midHTML() {
   else if (SEL.kind === 'power') hint = `<b>${powerOf(VIEW).n}</b> : choisis une cible.`;
   else if (SEL.kind === 'surge') { const S = surgeOf(VIEW); hint = `<b>${S.n}</b> : ${S.text(kOf(B.p[VIEW].lv))} Touche encore la jauge pour la déclencher.`; }
   else if (SEL.kind === 'move') hint = `<b>${MOVES[SEL.mid].n}</b> : choisis une cible.`;
-  else { const u = find(SEL.uid); hint = u && !u.mv.length ? 'Soutien : son pouvoir agit tout seul.' : u && u.own === VIEW ? 'Choisis une attaque.' : 'Voici ses attaques.'; }
+  else { const u = find(SEL.uid); hint = u && !u.mv.length ? 'Soutien : son pouvoir agit tout seul.' : u && u.own === VIEW ? (B.sim ? 'Attaque automatique : il choisit seul sa cible, à sa Vitesse.' : 'Choisis une attaque.') : B.sim ? 'Héros adverse : voici sa fiche.' : 'Voici ses attaques.'; }
   const ok = canPlay();
   // Grille : plus de bande au centre. Seule une consigne flotte sur la ligne centrale quand il y a quelque chose à choisir.
   // Grille : pendant ton tour, le bouton Fin du tour trône au centre du plateau ; sinon une consigne y flotte.
@@ -296,10 +329,55 @@ function movePanelHTML() {
 /* Grille : la main reste affichée en bas ; le panneau d'attaques monte par-dessus
    mon terrain jusqu'à la ligne centrale. Pendant qu'on choisit une case ou une cible, tout se replie. */
 let HANDOPEN = false;   // (ancien repli de la main, plus utilisé)
+/* Fiche express d'un héros : la carte de héros choisie dans la main (pour la poser), ou un héros touché sur le plateau (Simultané).
+   Stats, pouvoir au niveau du héros avec ses paliers, actif ou passif, recharge, auras reçues ou données.
+   Elle flotte au-dessus du terrain adverse (sur le côté d'un écran large) : les cases où poser restent libres et cliquables. */
+function hinfoHTML() {
+  if (!B || !SEL || PASSING || B.over) return '';
+  let u, c;
+  if (SEL.kind === 'card') {
+    const id = B.p[VIEW].hand[SEL.hi]; c = CARDS[id];
+    if (!c || c.type !== 'hero') return '';
+    const lo = loOf(VIEW, id), st = heroStats(c, lo.lv);
+    u = { id, lv: lo.lv, own: VIEW, hp: st.pv, maxHp: st.pv, atq: st.atq, def: st.def, dsp: st.dsp, mv: lo.mv.slice(0, 4), ar: 0, up: 0, cd: 0 };   // le héros tel qu'il arrivera (équipement compris), sans le poser
+    for (const k of c.kw) u[k] = 1;
+    if (lo.it && lo.it.length && typeof applyItems === 'function') applyItems(u, lo.it, lo.lv);
+  } else if (SEL.kind === 'unit' && B.sim) {
+    u = find(SEL.uid); if (!u || u.isChef || u.hos) return ''; c = CARDS[u.id];
+  } else return '';
+  const on = !!u.uid, mine = u.own === VIEW, lv = u.lv, T = ptier(lv), m = c.pmv && MOVES[c.pmv], rd = B.sim ? 'manche' : 'tour';
+  const sv = (ico, lbl, v, b, ttl) => `<span class="hi-s${v > b ? ' up' : v < b ? ' dn' : ''}" title="${ttl}">${icon(ico)}<em>${lbl}</em><b>${v}</b></span>`;
+  const stats = `<span class="hi-s" title="Points de vie">${icon('heart')}<em>PV</em><b>${on ? `${Math.max(0, u.hp)}<small>/${u.maxHp}</small>` : u.maxHp}${u.ar ? `<small> +${u.ar}</small>` : ''}</b></span>`
+    + (c.role !== 'S' ? sv(atkIco(c), 'ATQ', on ? effA(u) : u.atq, u.atq, 'Attaque') : '')
+    + sv('shield', 'DÉF', on ? effDef(u) : u.def, u.def, 'Défense physique') + sv('hex', 'DSP', on ? effDsp(u) : u.dsp, u.dsp, 'Défense spéciale')
+    + (B.sim ? sv('speed', 'VIT', spdOf(u), clamp(baseSpd(u.id) + (u.spd || 0), 1, 12), 'Vitesse : les plus rapides frappent d’abord') : '');
+  const kw = c.kw ? c.kw.split('').map(k => KW[k][0]).join(', ') + '. ' : '';
+  const kind = m ? `<span class="hi-k act">${icon('star')}Actif · recharge ${m.cd} ${rd}${m.cd > 1 ? 's' : ''}</span>` : `<span class="hi-k pas">${icon(PAS_ICO)}Passif${c.aura ? ' · aura' : ''}</span>`;
+  const state = !on || !c.pwn ? '' : u.mute ? '<b class="hi-st off">Effacé</b>' : m ? (u.cd > 0 ? `<b class="hi-st cd">${icon('hourglass')}${u.cd}</b>` : '<b class="hi-st rdy">Prêt</b>') : '';
+  const pw = c.pwn ? `<div class="hi-pw"><div class="hi-pwh">${icon('star')}<b>${esc(c.pwn)}</b>${kind}${state}</div><p>${esc(kw + cardText(c, lv))}</p>
+    <ul class="hi-tiers">${PW_LV.map((L, j) => `<li class="${T > j ? 'got' : ''}">${icon(T > j ? 'star' : 'lock')}<b>Niv. ${L}</b> ${esc(c.pwu[j])}</li>`).join('')}</ul></div>`
+    : `<div class="hi-pw"><p>${esc(kw + (cardText(c, lv) || 'Pas de pouvoir.'))}</p></div>`;
+  const bm = u.mv.length && MOVES[basicMove(c)];
+  const atk = c.role === 'S' ? '<p class="hi-l">Soutien : n’attaque pas et ne riposte pas.</p>'
+    : bm ? `<p class="hi-l">${icon(KIND[bm.k][1])}Attaque : <b>${esc(bm.n)}</b> · ${KIND[bm.k][0]} · ${CAT[mcat(bm)][0].toLowerCase()}${B.sim && mine ? ' · <b>automatique</b>, à sa Vitesse' : ''}</p>` : '';
+  // Auras : celles qu'il reçoit (et de qui), et celle qu'il porte
+  const KL = { atq: 'ATQ', def: 'DÉF', dsp: 'DSP' }, links = on ? auraLinks(u) : [];
+  let au = links.length ? `<p class="hi-l hi-au">${icon(PAS_ICO)}Reçoit : ${links.map(l => `<span class="${l.v > 0 ? 'up' : 'dn'}">${l.v > 0 ? '+' + l.v : '−' + -l.v} ${KL[l.k]}</span> ${l.src === u ? '(son aura)' : 'de ' + esc(CARDS[l.src.id].name) + (l.src.own !== u.own ? ' (adverse)' : '')}`).join(' · ')}</p>` : '';
+  if (c.aura && (!on || aurasOf(u).length)) {
+    const n = on ? B.p[0].board.concat(B.p[1].board).filter(x => alive(x) && x !== u && auraLinks(x).some(l => l.src === u)).length : 0;
+    au += `<p class="hi-l hi-au">${icon(PAS_ICO)}${auraNb(u.id) ? (n ? `Son aura de voisinage agit sur ${n} héros collé${n > 1 ? 's' : ''} à lui.` : 'Aura de voisinage : pose des alliés sur les cases à côté de lui.') : on ? `Son aura agit sur ${n} autre${n > 1 ? 's' : ''} héros.` : 'Son aura agit tant qu’il est en jeu.'}</p>`;
+  }
+  const st = on ? statusText(u) : '';
+  return `<div class="hinfo${mine ? '' : ' foe'}" role="dialog" aria-label="Fiche : ${esc(c.name)}" style="--tc:${TYPES[c.ty].c}">
+    <div class="hi-head">${tyChip(c.ty)}<b>${esc(c.name)}</b><span class="hi-lv">niv. ${lv} · ${ROLES[c.role].n}</span><button class="hi-x" data-act="${SEL.kind === 'card' ? 'handtog' : 'unsel'}" aria-label="Fermer la fiche">✕</button></div>
+    <div class="hi-stats">${stats}</div>${pw}${atk}${au}${st ? `<p class="hi-l hi-sts">${esc(st)}</p>` : ''}
+  </div>`;
+}
 function gridHandHTML(m) {
   const s = B.p[m], card = SEL && SEL.kind === 'card' ? CARDS[s.hand[SEL.hi]] : null;
-  const panel = SEL && SEL.kind === 'unit' && find(SEL.uid), open = HANDOPEN && !SEL;
-  // La main reste toujours visible, cartes entières ; seul le panneau d'attaques d'un héros prend sa place.
+  const panel = SEL && SEL.kind === 'unit' && !B.sim && find(SEL.uid), open = HANDOPEN && !SEL;
+  // La main reste toujours visible, cartes entières ; seul le panneau d'attaques d'un héros prend sa place (duel en ligne :
+  // en Simultané, le héros touché se lit dans la fiche express, hinfoHTML, et la main reste là pour continuer à poser).
   return `<div class="handwrap gh${panel ? ' mp' : ' peek shown'}">
     ${panel ? movePanelHTML() : handHTML(m)}
     
@@ -334,14 +412,15 @@ SCR.battle = el => {
   if (SEL && SEL.uid && !find(SEL.uid)) SEL = null;
   if (SEL && SEL.kind === 'card' && !B.p[VIEW].hand[SEL.hi]) SEL = null;
   const m = VIEW, o = 1 - m, tg = targetSet();
+  AUR = auraView();
   const moving = B.grid && SEL && (SEL.kind === 'walk' || SEL.kind === 'tk2');   // le plateau hexagonal ne se montre qu'en déplacement
   el.innerHTML = `<div class="battle${B.grid ? ' grid' : ''}${moving ? ' moving' : ''}" style="background-image:url('${skyline(B.info.act || 2)}')">
     ${stripHTML(o, false, tg)}
     <div class="brow foe${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(o, tg)}</div>
     <div class="bmid${B.plan ? ' sim' + (simLeft() <= 5 ? ' hurry' : '') : ''}"${B.plan ? ` style="--p:${simPct()}%"` : ''}>${midHTML()}${B.plan ? simBarHTML() : ''}</div>
     <div class="brow me${B.grid ? ' gr' + (hexG() ? ' hx' : '') : ''}">${rowHTML(m, tg)}</div>
-    ${B.grid ? gridHandHTML(m) : `<div class="handwrap${SEL && SEL.uid ? ' mp' : ''}">${SEL && SEL.uid ? movePanelHTML() : handHTML(m)}</div>`}
-    ${stripHTML(m, true, tg)}
+    ${B.grid ? gridHandHTML(m) : `<div class="handwrap${SEL && SEL.uid && !B.sim ? ' mp' : ''}">${SEL && SEL.uid && !B.sim ? movePanelHTML() : handHTML(m)}</div>`}
+    ${stripHTML(m, true, tg)}${hinfoHTML()}
   </div>`;
   layoutHand();
 };
@@ -655,6 +734,18 @@ function distFx(style, src, t, col, big) {
   later(300, () => sparks(t, col, 9, 60));
   return 300;
 }
+/* Un pouvoir se déclenche : le héros s'éclaire un instant et l'icône de son pouvoir (étoile : actif, onde : passif) surgit au-dessus de lui.
+   Rien de posé sur l'illustration : l'icône monte dans la couche d'effets puis s'efface. */
+function pwFx(uid, active) {
+  const el = SCREEN.querySelector(`.unit[data-uid="${uid}"]`);
+  if (!el || el.classList.contains('ko')) return 0;
+  bump(uid, 'pwflash');
+  if (CALM) return active ? 0 : 120;
+  const p = at(uid), d = fxDiv('pwpop' + (active ? '' : ' pas'), p.x, p.y - p.h * .42);
+  d.innerHTML = icon(active ? 'star' : PAS_ICO);
+  anim(d, [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%, -80%) scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translate(-50%, -95%) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%, -125%) scale(.9)', opacity: 0 }], 820 / SPD());
+  return active ? 0 : 260;
+}
 function enterFx(uid) {
   const sg = sigOf(uid), el = SCREEN.querySelector(`[data-uid="${uid}"]`);
   if (!el) return 130;
@@ -789,7 +880,8 @@ function showEv(e) {
     if (e[3] === 'sup') { burstAt(e[1], pick(ONO)); impact(e[1]); }
     return e[3] === 'sup' ? 200 : 100;
   }
-  if (k === 'mv') return moveFx(e);
+  if (k === 'mv') { if (MOVES[e[2]] && MOVES[e[2]].pw) pwFx(e[1], 1); return moveFx(e); }   // pouvoir actif : le héros s'éclaire, son étoile surgit
+  if (k === 'pw') return pwFx(e[1], 0);   // pouvoir passif qui se déclenche (pwFire)
   if (k === 'zc') {   // objet lancé : l'onde part de la case d'impact
     WAVE = { d: {} }; const col = '#ffb300';
     (e[2] || []).forEach(([x, d]) => { WAVE.d[x] = d; later(d * WAVE_STEP, () => { ring(x, col, !d); sparks(x, col, d ? 6 : 10, d ? 45 : 65); }); });
@@ -819,7 +911,7 @@ function showEv(e) {
     if (el) { try { el.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6) translateY(30px)' }], { duration: 380, fill: 'forwards' }); } catch (x) { el.style.visibility = 'hidden'; } }
     return 400;
   }
-  if (k === 'simr') { SFX.play('draw'); banner(`Manche ${e[1]}`, '#ffd21f', `${simTime(e[1])} s pour préparer tes actions`); return 700; }
+  if (k === 'simr') { SFX.play('draw'); banner(`Manche ${e[1]}`, '#ffd21f', `${simTime(e[1])} s pour placer tes cartes`); return 700; }
   if (k === 'simgo') { SFX.play('ult'); banner('Action !', '#e8392f', e[2] ? 'Les plus rapides frappent d’abord' : 'L’adversaire n’a rien prévu'); return 800; }
   if (k === 'turn') {
     SFX.play('draw');
@@ -873,7 +965,7 @@ async function flush(evs) {
     if (e[0] === 'mv') zone = !!(MOVES[e[2]] && (MOVES[e[2]].aoe || MOVES[e[2]].all)) && !(B.grid && zshape(MOVES[e[2]]) === 'C');   // la chaîne d'éclairs se joue cible après cible, pas d'un coup
     else if (e[0] === 'ult' || e[0] === 'pow') zone = true;
     else if (e[0] === 'play') zone = !!(CARDS[e[2]] && CARDS[e[2]].type !== 'hero' && !CARDS[e[2]].target);
-    else if (!ZK[e[0]] && e[0] !== 'zc') zone = false;
+    else if (!ZK[e[0]] && e[0] !== 'zc' && e[0] !== 'pw') zone = false;   // un pouvoir qui se déclenche au milieu d'une zone ne la coupe pas
     if (zone && ZK[e[0]]) {
       let k = j;
       while (k < evs.length && ZK[evs[k][0]]) k++;
@@ -922,16 +1014,17 @@ async function after() {
   draw();
   autoNext();
 }
-/* Conseils des premiers combats : un seul à la fois, chacun montré une fois. */
+/* Conseils des premiers combats (toujours en Simultané) : un seul à la fois, chacun montré une fois.
+   Le joueur pose ses cartes ; ses héros attaquent seuls, son chef lance son pouvoir et la Surcharge part quand ils valent le coup. */
 const TIPS = [
-  { id: 'hand', t: 'Jouer une carte', d: 'Touche une carte de ta main pour la jouer. Elle coûte de l’Énergie : le chiffre en haut à gauche de la carte.', ok: () => B.p[VIEW].hand.some((id, hi) => !whyNot(VIEW, hi)) },
-  { id: 'atk', t: 'Attaquer', d: 'Touche un de tes héros sur le terrain pour choisir une de ses attaques, puis touche la cible.', ok: () => B.p[VIEW].board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(VIEW, u, MOVES[m]))) },
-  { id: 'face', t: 'Au contact', d: 'En mêlée, ton héros ne touche qu’un héros exposé de sa colonne ou d’une colonne voisine (ou une Garde à portée), et le défenseur riposte. La distance vise qui elle veut, sans riposte.', ok: () => B.p[VIEW].board.length > 0 && B.p[1 - VIEW].board.length > 1 },
-  { id: 'pow', t: 'Pouvoir du chef', d: 'Le bouton de ton chef lance son pouvoir : 2 Énergie, une fois par tour.', ok: () => !powerWhyNot(VIEW) },
-  { id: 'surge', t: 'Surcharge d’équipe', d: 'La jauge sous ton chef se remplit quand tes héros attaquent, mettent un adversaire K.O. ou tombent, et avec l’Énergie que tu ne dépenses pas. Pleine, touche-la deux fois : ton équipe libère son super-pouvoir, gratuitement.', ok: () => B.p[VIEW].sg >= 30 },
+  { id: 'hand', t: 'Placer une carte', d: 'Touche une carte de ta main, puis sa case (un héros) ou sa cible (un objet). Elle coûte de l’Énergie : le chiffre en haut à gauche de la carte.', ok: () => B.p[VIEW].hand.some((id, hi) => !whyNot(VIEW, hi)) },
+  { id: 'autoatk', t: 'Attaques automatiques', d: 'Tes héros attaquent tout seuls, du plus rapide au plus lent : ils achèvent les blessés, visent les faiblesses de type et de défense, soignent les alliés touchés. À toi de bien les placer. Touche un héros pour lire sa fiche.', ok: () => B.p[VIEW].board.some(u => u.mv.length) },
+  { id: 'face', t: 'Au contact', d: 'En mêlée, un héros ne touche qu’un héros exposé de sa colonne ou d’une colonne voisine (ou une Garde à portée), et le défenseur riposte. Place tes cogneurs devant, tes tireurs et tes soutiens derrière.', ok: () => B.p[VIEW].board.length > 0 && B.p[1 - VIEW].board.length > 1 },
+  { id: 'powauto', t: 'Pouvoir du chef', d: 'Ton chef lance son pouvoir tout seul quand il vaut le coup, avec l’Énergie qui reste après tes cartes (2 Énergie, une fois par manche). Touche son bouton pour le lire.', ok: () => B.round >= 2 },
+  { id: 'surgeauto', t: 'Surcharge d’équipe', d: 'La jauge sous ton chef se remplit quand tes héros attaquent, mettent un adversaire K.O. ou tombent, et avec l’Énergie que tu ne dépenses pas. Pleine, elle part toute seule quand elle vaut le coup.', ok: () => B.p[VIEW].sg >= 30 },
   { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
-  { id: 'def', t: 'Physique ou spéciale', d: 'Chaque attaque est physique ou spéciale : regarde sa pastille. La DÉF de la cible freine les attaques physiques, sa DSP les spéciales. Touche un héros adverse pour voir ses deux défenses, puis frappe là où il est le plus faible.', ok: () => B.round >= 2 && B.p[VIEW].board.some(u => u.mv.length) && B.p[1 - VIEW].board.length > 0 },
-  { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus rien à jouer, le tour passe tout seul. « Auto » fait jouer l’IA pour toi.', ok: () => B.round >= 3 },
+  { id: 'defauto', t: 'Physique ou spéciale', d: 'Chaque attaque est physique ou spéciale. La DÉF d’un héros freine les attaques physiques, sa DSP les spéciales : tes héros en tiennent compte pour choisir leur cible. Touche un héros pour voir ses deux défenses.', ok: () => B.round >= 2 && B.p[VIEW].board.some(u => u.mv.length) && B.p[1 - VIEW].board.length > 0 },
+  { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus de carte à poser, la manche part toute seule. « Auto » place aussi tes cartes à ta place.', ok: () => B.round >= 3 },
 ];
 function tipNext() {
   const old = document.querySelector('.tipbox');
@@ -961,11 +1054,11 @@ function autoNext() {
   tipNext();
   const ok = () => canPlay() && CUR === 'battle' && !SEL && MODAL.hidden;
   if (META.auto) {
-    AUTO_T = setTimeout(() => { if (ok() && META.auto) doAct(() => { if (!aiAct(VIEW)) endTurn(VIEW); return true; }); else autoNext(); }, 450 / SPD());
+    AUTO_T = setTimeout(() => { if (ok() && META.auto) doAct(() => { if (!aiAct(VIEW, B.plan ? 'cards' : undefined)) endTurn(VIEW); return true; }); else autoNext(); }, 450 / SPD());   // Simultané : l'IA pose les cartes, les héros se battront seuls à la validation
     return;
   }
   if (META.aet !== false && !hasAction(VIEW)) {
-    AUTO_T = setTimeout(() => { if (ok() && !META.auto && !hasAction(VIEW)) { toast(B.plan ? 'Plus rien à prévoir : place à l’action !' : 'Plus rien à jouer : fin du tour.'); doAct(() => endTurn(VIEW)); } }, 1100);
+    AUTO_T = setTimeout(() => { if (ok() && !META.auto && !hasAction(VIEW)) { toast(B.plan ? 'Plus de carte à poser : tes héros passent à l’action !' : 'Plus rien à jouer : fin du tour.'); doAct(() => endTurn(VIEW)); } }, 1100);
   }
 }
 async function aiLoop() {
@@ -1028,6 +1121,10 @@ function defeatTip(me) {
   if (gap >= 3) return `Les héros adverses avaient ${gap} niveaux de plus que les tiens. Fais-les progresser depuis la Collection, ou gagne de l’expérience dans des combats plus faciles.`;
   const t = Object.keys(on).filter(x => x !== 'neutre' && on[x] >= 2 && share(x) >= 0.4).sort((a, b) => share(b) * on[b] - share(a) * on[a])[0];   // un type adverse bien présent qui bat une bonne part de ton deck
   if (t) return `Ses héros ${TYPES[t].n} sont forts contre tes héros ${typeNames(hit(t))}. Les types ${typeNames(weakTo(t))} battent les ${TYPES[t].n} : glisse-en dans ton deck.`;
+  if (B.sim) return pick(['Tes héros attaquent tout seuls : c’est leur place qui fait la différence. Les cogneurs devant, au contact ; les tireurs et les soutiens derrière eux.',   // Simultané : le joueur ne fait que placer ses cartes
+    'Un héros rapide frappe avant les autres : il peut mettre K.O. une cible avant qu’elle n’agisse. Regarde la Vitesse sur chaque héros.',
+    'Les coups au corps à corps ne touchent que les cases voisines : garde tes héros fragiles en retrait, derrière un héros solide.',
+    'Regarde les types : un héros attaqué par un type qui le bat prend 50 % de dégâts en plus.']);
   return pick(['Quand ta jauge de Surcharge est pleine, garde-la pour le tour qui peut tout renverser.',
     `Le pouvoir de ton chef coûte ${POWER_COST} Énergie : c’est le bon usage de l’Énergie qui te reste en fin de tour.`,
     'Les coups au corps à corps ne touchent que les cases voisines : garde tes héros fragiles en retrait, derrière un héros solide.',
@@ -1061,7 +1158,7 @@ Object.assign(ACT, {
   ready: () => { PASSING = false; VIEW = B.turn; SFX.play('click'); draw(); autoNext(); },
   unsel: () => { SEL = null; draw(); autoNext(); },
   handtog: () => { if (SEL) SEL = null; else HANDOPEN = !HANDOPEN; SFX.play('click'); draw(); },
-  auto: () => { META.auto = !META.auto; save(); SFX.play('click'); toast(META.auto ? 'Mode auto : l’IA joue pour toi.' : 'Mode auto coupé : à toi de jouer.'); SEL = null; draw(); autoNext(); },
+  auto: () => { META.auto = !META.auto; save(); SFX.play('click'); toast(META.auto ? (B && B.sim ? 'Mode auto : l’IA place aussi tes cartes.' : 'Mode auto : l’IA joue pour toi.') : (B && B.sim ? 'Mode auto coupé : à toi de placer tes cartes.' : 'Mode auto coupé : à toi de jouer.')); SEL = null; draw(); autoNext(); },
   baet: () => { META.aet = META.aet === false; save(); ACT.bmenu(); autoNext(); },
   hand: el => {
     if (!canPlay()) return;
@@ -1112,14 +1209,14 @@ Object.assign(ACT, {
   },
   tk: () => {
     const u = SEL && find(SEL.uid);
-    if (!u || !canPlay()) return;
+    if (!u || !canPlay() || B.sim) return;   // Simultané : les héros se déplacent tout seuls
     const why = tkWhyNot(VIEW, u);
     if (why) { toast(why); return; }
     SEL = { kind: 'tk', uid: u.uid }; SFX.play('click'); draw();
   },
   walk: () => {
     const u = SEL && find(SEL.uid);
-    if (!u || !canPlay()) return;
+    if (!u || !canPlay() || B.sim) return;
     const why = walkWhyNot(VIEW, u);
     if (why) { toast(why); return; }
     SEL = { kind: 'walk', uid: u.uid }; SFX.play('click'); draw();
@@ -1129,6 +1226,7 @@ Object.assign(ACT, {
     const u = find(SEL.uid), m = MOVES[el.dataset.id];
     if (!u || !m) return;
     if (u.own !== VIEW || !canPlay()) { toast(u.own !== VIEW ? 'C’est un héros adverse.' : 'Ce n’est pas ton tour.'); return; }
+    if (B.sim) { const w = moveWhyNot(VIEW, u, m); toast(`${m.n} : ${w || 'disponible'}. Ton héros choisit seul son attaque et sa cible, et agit à sa Vitesse.`); return; }   // Simultané : attaques automatiques
     const why = moveWhyNot(VIEW, u, m);
     if (why) { toast(why); nope(el); return; }
     if (!needsTarget(m)) return doAct(() => useMove(VIEW, u.uid, m.id, null));
@@ -1136,6 +1234,7 @@ Object.assign(ACT, {
     SFX.play('click'); draw();
   },
   power: el => {
+    if (B && B.sim) { const p = powerOf(VIEW), s = B.p[VIEW]; toast(`${p.n} (${pwCost(VIEW)} Énergie) : ${p.text(s.plv, kOf(s.lv))} Ton chef le lance tout seul quand il vaut le coup, avec l’Énergie qui reste après tes cartes.`); return; }   // Simultané : pouvoir automatique
     if (!canPlay()) return;
     const why = powerWhyNot(VIEW), p = powerOf(VIEW);
     if (why) { toast(why); nope(el); return; }
@@ -1147,14 +1246,14 @@ Object.assign(ACT, {
   surge: el => {
     if (!B) return;
     const i = +el.dataset.i, S = surgeOf(i), s = B.p[i], txt = S.text(kOf(s.lv));
-    if (i !== VIEW || !canPlay()) { toast(`${i === VIEW ? 'Ta' : 'Sa'} Surcharge, ${S.n} (${s.sg} %) : ${txt}`); return; }
+    if (i !== VIEW || !canPlay() || B.sim) { toast(`${i === VIEW ? 'Ta' : 'Sa'} Surcharge, ${S.n} (${s.sg} %) : ${txt}${B.sim ? ' Elle part toute seule, pleine, quand elle vaut le coup.' : ''}`); return; }   // Simultané : Surcharge automatique
     const why = surgeWhyNot(i);
     if (why) { toast(s.sg < SURGE_MAX ? `${S.n} : ${txt} ${why}` : why); nope(el); return; }
     if (SEL && SEL.kind === 'surge') return doAct(() => useSurge(VIEW));
     SEL = { kind: 'surge' }; SFX.play('click'); draw();
   },
   endturn: () => doAct(() => endTurn(VIEW)),
-  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bspeed"><b>Vitesse des combats : ${(SPEEDS[META.spd | 0] || SPEEDS[0])[0]}</b>${(SPEEDS[META.spd | 0] || SPEEDS[0])[2]} Touche pour changer.</button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>L’IA joue pour toi.</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>Le tour se termine seul quand plus rien n’est jouable.</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
+  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bspeed"><b>Vitesse des combats : ${(SPEEDS[META.spd | 0] || SPEEDS[0])[0]}</b>${(SPEEDS[META.spd | 0] || SPEEDS[0])[2]} Touche pour changer.</button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>${B && B.sim ? 'L’IA place aussi tes cartes (tes héros attaquent toujours seuls).' : 'L’IA joue pour toi.'}</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>${B && B.sim ? 'La manche part seule quand tu n’as plus de carte à poser.' : 'Le tour se termine seul quand plus rien n’est jouable.'}</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
   claimwin: () => {
     closeModal();
     if (!B || B.over || CUR !== 'battle' || B.mode !== 'net' || !netAway()) return;

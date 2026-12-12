@@ -1780,6 +1780,82 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .unit.foe .u-pt { height: 22px; font-size: 13px; padding: 0 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 2px 2px 0 #000; }
 .spdchip { display: inline-flex; align-items: center; gap: 3px; }
 .spdchip .ico { width: 12px; height: 12px; }
+/* Simultané : le joueur pose ses cartes, ses héros attaquent seuls ; le pouvoir du chef et la Surcharge partent aussi tout seuls. */
+.btn.pw.auto { position: relative; cursor: help; }
+.btn.pw.auto::after { content: 'AUTO'; position: absolute; right: -6px; top: -8px; padding: 1px 3px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--yellow); color: var(--ink); font: 900 8px/1 var(--font-display, sans-serif); letter-spacing: .04em; text-shadow: none; pointer-events: none; }
+/* Pouvoir sur le portrait, du côté opposé à l'ATQ : étoile (actif : allumée quand il est prêt, sinon les manches de recharge), onde (passif). */
+.u-pw { position: absolute; bottom: 50%; z-index: 4; display: flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 2px; border: 2px solid var(--ink); border-radius: 8px; color: var(--ink); font: 900 10px/1 var(--font-display, sans-serif); font-style: normal; box-shadow: 1px 2px 0 var(--ink); pointer-events: none; }
+.u-pw.r { right: -6px; } .u-pw.l { left: -6px; }
+.unit.ro-G .u-pw { bottom: 56%; }
+.u-pw .ico { width: 9px; height: 9px; }
+.u-pw b { margin-left: 1px; font-weight: 400; }
+.u-pw.act.rdy { background: var(--yellow); animation: pwrdy 1.6s ease-in-out infinite; }
+.u-pw.act.cd { background: #8d8799; color: #fff; }
+.u-pw.pas { background: #c9b6ff; }
+.u-pw.off { filter: grayscale(1); opacity: .6; animation: none; }
+@keyframes pwrdy { 50% { box-shadow: 1px 2px 0 var(--ink), 0 0 8px 3px rgba(255, 210, 31, .9); } }
+/* Pouvoir qui se déclenche : le cadre s'éclaire, l'icône du pouvoir monte au-dessus du héros (couche d'effets). */
+.unit.pwflash .u-frame { animation: pwframe .65s ease-out; }
+.unit.pwflash .u-port .u-fig::after { animation: pwglow .65s ease-out; }
+@keyframes pwframe { 0%, 30% { filter: brightness(1.9) saturate(1.4); } 100% { filter: none; } }
+@keyframes pwglow { 0% { background: rgba(255, 236, 140, .7); } 100% { background: transparent; } }
+.pwpop { position: fixed; z-index: 3; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--ink); border-radius: 50%; background: var(--yellow); color: var(--ink); box-shadow: 2px 3px 0 var(--ink), 0 0 14px 4px rgba(255, 210, 31, .8); }
+.pwpop.pas { background: #c9b6ff; box-shadow: 2px 3px 0 var(--ink), 0 0 14px 4px rgba(170, 140, 255, .8); }
+.pwpop .ico { width: 17px; height: 17px; }
+/* Auras sur le plateau : halo doux sur la case du héros qui la porte (vert : bonus pour son camp, rouge : malus pour l'adversaire,
+   or : les deux, pâle : personne n'en profite encore), teinte sous ceux qui la reçoivent, cases voisines d'une aura de voisinage. */
+.battle.grid:not(.moving) .brow.gr.hx > .hexc.au-src, .battle.grid:not(.moving) .brow.gr.hx > .hexc.au-got, .battle.grid:not(.moving) .brow.gr.hx > .hexc.au-nb,
+.battle.grid:not(.moving) .brow.gr.hx > .slot.au-nb:not(.pick):not(.picked) { visibility: visible; }
+.battle.grid .brow.gr.hx > .hexc.au-src { --au: 255, 210, 31; background: radial-gradient(circle at 50% 50%, rgba(var(--au), .3) 30%, rgba(var(--au), .8) 62%, rgba(var(--au), 1)); animation: auglow 2.6s ease-in-out infinite; }
+.battle.grid .brow.gr.hx > .hexc.au-src.au-b { --au: 109, 240, 154; }
+.battle.grid .brow.gr.hx > .hexc.au-src.au-m { --au: 255, 79, 122; }
+.battle.grid .brow.gr.hx > .hexc.au-src.au-0 { --au: 255, 255, 255; opacity: .55; animation: none; }
+@keyframes auglow { 50% { opacity: .6; } }
+.battle.grid .brow.gr.hx > .hexc.au-got { background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(255, 210, 31, .75) 72%); }
+.battle.grid .brow.gr.hx > .hexc.au-got.au-up { background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(109, 240, 154, .75) 72%); }
+.battle.grid .brow.gr.hx > .hexc.au-got.au-dn { background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(255, 79, 122, .75) 72%); }
+.battle.grid .brow.gr.hx > .hexc.au-got.au-up.au-dn { background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(255, 210, 31, .75) 72%); }
+.battle.grid .brow.gr.hx > .hexc.au-nb, .battle.grid .brow.gr.hx > .slot.au-nb:not(.pick):not(.picked) { background: radial-gradient(circle at 50% 50%, rgba(109, 240, 154, .12) 35%, rgba(109, 240, 154, .45)); }
+.battle.grid .brow.gr.hx > .slot.pick.au-nb { background: radial-gradient(circle at 50% 50%, rgba(109, 240, 154, .85) 0 16%, rgba(109, 240, 154, .3) 38%, rgba(255, 210, 31, .5) 72%); }
+/* Fiche express d'un héros (carte choisie dans la main, ou héros touché en Simultané) : au-dessus du terrain adverse,
+   sur le côté d'un écran large. Les cases où poser restent dégagées. */
+.hinfo { position: absolute; z-index: 40; left: 12px; right: 12px; top: 74px; max-height: 40%; overflow-y: auto; padding: 9px 10px 8px; border: 3px solid var(--ink); border-radius: 12px; background: linear-gradient(var(--tc, var(--yellow)) 0 5px, #fffbea 5px); color: var(--ink); box-shadow: 3px 4px 0 var(--ink); font-size: .78rem; line-height: 1.3; text-align: left; animation: hipop .18s ease-out; }
+@keyframes hipop { from { opacity: 0; } }
+.hi-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hi-head > b { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; letter-spacing: .04em; line-height: 1; }
+.hi-head .tchip { font-size: .7rem; padding: 0 5px; }
+.hi-lv { font-size: .7rem; font-weight: 700; opacity: .75; }
+.hi-x { margin-left: auto; width: 26px; height: 26px; flex: none; border: 2px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); font-weight: 900; line-height: 1; cursor: pointer; }
+.hi-stats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.hi-s { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 4px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; white-space: nowrap; }
+.hi-s .ico { width: 11px; height: 11px; }
+.hi-s em { font-style: normal; font-size: .6rem; font-weight: 700; opacity: .7; }
+.hi-s b { font-weight: 900; font-size: .85rem; }
+.hi-s small { font-weight: 700; font-size: .65rem; opacity: .7; }
+.hi-s.up { background: #dcffe9; } .hi-s.up b { color: #0f7a40; }
+.hi-s.dn { background: #ffe0e8; } .hi-s.dn b { color: #c4123f; }
+.hi-pw { margin-top: 6px; padding: 5px 7px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; }
+.hi-pwh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.hi-pwh > .ico { width: 13px; height: 13px; color: #b88a00; }
+.hi-pwh > b { font-size: .86rem; }
+.hi-k, .hi-st { display: inline-flex; align-items: center; gap: 2px; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 7px; font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.hi-k .ico, .hi-st .ico { width: 10px; height: 10px; }
+.hi-k.act { background: var(--yellow); } .hi-k.pas { background: #dccfff; }
+.hi-st.rdy { background: #6df09a; } .hi-st.cd { background: #8d8799; color: #fff; } .hi-st.off { background: #ccc; }
+.hi-pw p { margin: 4px 0 3px; }
+.hi-tiers { margin: 0; padding: 0; list-style: none; }
+.hi-tiers li { display: flex; align-items: baseline; gap: 4px; font-size: .7rem; opacity: .5; }
+.hi-tiers li.got { opacity: 1; }
+.hi-tiers li b { white-space: nowrap; }
+.hi-tiers .ico { width: 10px; height: 10px; flex: none; align-self: center; }
+.hi-tiers li.got .ico { color: #b88a00; }
+.hi-l { margin: 5px 0 0; font-size: .74rem; }
+.hi-l .ico { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; }
+.hi-au .up { color: #0f7a40; font-weight: 900; } .hi-au .dn { color: #c4123f; font-weight: 900; }
+.hi-sts { color: #b3261e; font-weight: 700; }
+@media (min-aspect-ratio: 6/5) {
+  .hinfo { left: 10px; right: auto; top: 70px; width: min(300px, 31vw); max-height: calc(100% - 200px); }
+}
 /* Conditions de victoire : otage, aux points, mission */
 .unit.hos .u-a, .unit.hos .u-t, .unit.hos .u-lv, .unit.hos .u-ty { display: none; }
 .unit.hos .u-frame { border-color: #fff; box-shadow: 0 0 0 2px #e8392f, 0 0 12px rgba(232, 57, 47, .55); }
@@ -1888,3 +1964,13 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Noms longs : décalés pour ne pas passer sous la pastille de coût (seuils dans cardHTML). */
 .c-name.long { padding-left: 2.4em; }
 .c-name.xlong { padding-left: 2.85em; }
+/* Héros détourés : la tête (illus.js, ILLUS_HEAD) est posée sur le centre des rayons du fond de rareté,
+   au milieu de la largeur et à 24,3 % de la hauteur du fond. Le fond est en « cover » sur la largeur :
+   ce centre est à 50 % de la hauteur de la case moins 0,3855 de sa largeur (les marges en % comptent sur la largeur).
+   Hors-cadre : un peu plus grand et plus haut, pour que le héros sorte du cadre ; la copie du dessus (.c-pop)
+   commence 3,6em plus haut que la case, d'où son milieu décalé de 1,8em. */
+.card .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: var(--k); --up: 0; transform: none; width: calc(var(--kk) * 100%); left: calc((.5 - var(--hx) * var(--kk)) * 100%); top: 50%; margin-top: calc((-.3855 - var(--up) - 1.5 * var(--hy) * var(--kk)) * 100%); }
+.card.pop .c-art .fig.fig2.figcut[style*="--hy"], .card .c-pop .fig.fig2.figcut[style*="--hy"] { --kk: calc(var(--k) * 1.04); --up: .12; }
+.card .c-pop .fig.fig2.figcut[style*="--hy"] { top: calc(50% + 1.8em); }
+/* Hors-cadre détouré : le héros sort par le haut ; sur les côtés il dépasse à peine de la carte (pas sur la voisine). */
+.card .c-pop.vec .c-popin:has(> .figcut[style*="--hy"]) { clip-path: inset(-40em -1.2em .3em -1.2em); }

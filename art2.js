@@ -32,8 +32,10 @@ function illusPick(a) {
 }
 function figure(a, cls) {
   const pk = illusPick(a);
+  // Image détourée : position de la tête et échelle (ILLUS_HEAD), pour la caler sur le centre des rayons de la carte.
+  const hd = pk && pk.cut && typeof ILLUS_HEAD !== 'undefined' ? ILLUS_HEAD[pk.src.replace(/-detoure\.png$/, '')] : null;
   if (pk && (pk.cut || pk.own))
-    return `<img class="fig fig2 figimg${pk.cut ? ' figcut' : ''}${pk.own ? ' altimg' : ''} r${a.rar || "C"}${!pk.own && a.alt != null && a.alt >= 0 ? ' alt alt-' + a.alt : ''}${cls ? ' ' + cls : ''}" src="illus/${pk.src}" alt="" draggable="false" decoding="async">`;
+    return `<img class="fig fig2 figimg${pk.cut ? ' figcut' : ''}${pk.own ? ' altimg' : ''} r${a.rar || "C"}${!pk.own && a.alt != null && a.alt >= 0 ? ' alt alt-' + a.alt : ''}${cls ? ' ' + cls : ''}"${hd ? ` style="--hx:${hd[0]};--hy:${hd[1]};--k:${hd[2]}"` : ''} src="illus/${pk.src}" alt="" draggable="false" decoding="async">`;
   // Variante dessinée pour ce héros (illus/<id>-variante.jpg) : elle remplace le filtre de couleurs.
   if (a.alt != null && a.alt >= 0 && a.id && !a.vector && typeof ILLUS_ALT !== 'undefined' && ILLUS_ALT[a.id])
     return `<img class="fig fig2 figimg altimg r${a.rar || "C"}${cls ? ' ' + cls : ''}" src="illus/${ILLUS_ALT[a.id]}" alt="" draggable="false" decoding="async">`;

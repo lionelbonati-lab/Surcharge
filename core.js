@@ -14,6 +14,9 @@ const HAND_MAX = 8, BOARD_MAX = 4, E_CAP = 8, E_HARD = 10, DECK_SIZE = 20, SUDDE
 
 let B = null;   // combat en cours
 let LOG = [];   // événements visuels produits depuis le dernier affichage
+/* Pouvoir passif qui se déclenche (arrivée, K.O., riposte, fin de tour…) : un repère 'pw' précède ses effets, pour que l'écran montre
+   le héros qui agit (éclair et icône du pouvoir). Seulement si le pouvoir a vraiment produit quelque chose. */
+function pwFire(u, f) { const n = LOG.length; f(); if (u && u.uid && LOG.length > n) LOG.splice(n, 0, ['pw', u.uid]); }
 const ev = (...a) => { LOG.push(a); };
 
 /* ---------- Cartes, niveaux, attaques ---------- */
@@ -216,6 +219,22 @@ const effT = effA;   // ancien nom (TIR) : c'est la même ATQ
 /* DÉF et DSP en jeu, construites comme l'ATQ (auras 'def' / 'dsp' pour vos héros, 'fdef' / 'fdsp' pour les héros adverses). Le chef n'a pas d'aura. */
 const effDef = u => (u.isChef ? Math.max(1, u.def || 1) : Math.max(1, (u.def || 0) + auraSum(u, 'def')));
 const effDsp = u => (u.isChef ? Math.max(1, u.dsp || 1) : Math.max(1, (u.dsp || 0) + auraSum(u, 'dsp')));
+/* Pour l'écran : les auras que reçoit un héros, avec le héros qui la porte ([{ src, id, k, v }], k : 'atq' / 'def' / 'dsp'), comptées comme dans auraSum. */
+function auraLinks(u) {
+  const out = [];
+  if (!B || !u || u.isChef) return out;
+  for (const s of [0, 1]) {
+    const best = {}, src = {};
+    for (const m of B.p[s].board) for (const id of aurasOf(m)) if (m.lv > (best[id] || 0)) { best[id] = m.lv; src[id] = m; }
+    for (const id in best) for (const k of ['atq', 'def', 'dsp']) {
+      const au = CARDS[id].aura, kk = s === u.own ? k : 'f' + k, v = typeof au === 'function' ? au(kk, best[id], u, src[id]) : au[kk];
+      if (v) out.push({ src: src[id], id, k, v: Math.round(v * lvm(best[id])) });
+    }
+  }
+  return out;
+}
+/* Aura de voisinage : elle compte les héros collés à celui qui la porte (adj dans sa formule). */
+const auraNb = id => typeof CARDS[id].aura === 'function' && /\badj\(/.test(String(CARDS[id].aura));
 /* Catégorie d'une attaque : 'p' physique (le corps, une arme, un objet, un projectile), 's' spéciale (électricité, feu, laser, psy, son, froid, énergie…).
    Une attaque sans cat en reçoit une par défaut : mêlée → physique, sinon spéciale. */
 const mcat = m => (m && (m.cat === 'p' || m.cat === 's') ? m.cat : m && m.k === 'm' ? 'p' : 's');
@@ -386,9 +405,9 @@ function sweep() {
       ev('die', u.uid);
       B.st[1 - u.own].kills++; charge(u.own, SG.lost); charge(1 - u.own, SG.ko); if (B.ms) misKO(1 - u.own, u);
       const c = CARDS[u.id];
-      if (c.death && !u.mute) c.death(G, u);
-      for (const m of G.allies(u.own)) { const mc = CARDS[m.id]; if (mc.mate && !m.mute) mc.mate(G, m); }
-      for (const m of G.all()) { const mc = CARDS[m.id]; if (mc.anyDeath && !m.mute) mc.anyDeath(G, m, u); }   // tout K.O., ami ou ennemi (Ferrailleur)
+      if (c.death && !u.mute) pwFire(u, () => c.death(G, u));
+      for (const m of G.allies(u.own)) { const mc = CARDS[m.id]; if (mc.mate && !m.mute) pwFire(m, () => mc.mate(G, m)); }
+      for (const m of G.all()) { const mc = CARDS[m.id]; if (mc.anyDeath && !m.mute) pwFire(m, () => mc.anyDeath(G, m, u)); }   // tout K.O., ami ou ennemi (Ferrailleur)
     }
   }
   const hd = s => !!s.hos && s.hos.hp <= 0 && !s.hos.gone;   // Otage : il tombe, son camp perd
@@ -442,11 +461,11 @@ function playCard(i, hi, tuid, cell) {
     const u = mkUnit(id, loOf(i, id), i);
     s.board.push(u); gPlace(i, u, cell); ev('sum', u.uid); B.st[i].hero++;
     hooks(i, 'enter', u);
-    if (c.enter && (!c.target || t)) c.enter(G, u, t);
+    if (c.enter && (!c.target || t)) pwFire(u, () => c.enter(G, u, t));
     for (const o of G.all()) {   // pouvoirs qui réagissent à une arrivée : d'un allié (le Coach), d'un ennemi (Sentinelle)
       if (o === u || o.mute || !alive(u)) continue;
       const oc = CARDS[o.id];
-      if (o.own === i && oc.allyEnter) oc.allyEnter(G, o, u); else if (o.own !== i && oc.foeEnter) oc.foeEnter(G, o, u);
+      if (o.own === i && oc.allyEnter) pwFire(o, () => oc.allyEnter(G, o, u)); else if (o.own !== i && oc.foeEnter) pwFire(o, () => oc.foeEnter(G, o, u));
     }
   } else { B.st[i].obj++; if (B.grid && thrown(c)) B.zc = { i, r: throwR(c), fall: !!FALL[id], ...(cell && cellOk(cell.x, cell.y) ? cell : bestImpact(i, throwR(c))) }; if (B.zc) ev('zc', i, B.p[1 - i].board.filter(x => alive(x) && inZc(i, x)).map(x => [x.uid, gdist(x, B.zc)]));   // onde de l'objet lancé
     try { c.play(G, kOf(s.lv), t, i); } finally { B.zc = null; } }
@@ -614,7 +633,7 @@ function useMove(i, uid, mid, tuid) {
   if (B.plan) return planMove(i, u, m, t);
   B.p[i].energy -= mcost(u, m); u.att++; B.st[i].moves++; charge(i, SG.mv);
   if (m.cd) u.cd = m.cd + 1;   // recharge : décomptée au début de chacun de vos tours
-  G.allies(i).forEach(x => { const xc = CARDS[x.id]; if (xc && xc.allyMv && !x.mute) xc.allyMv(G, x, u, m); });   // pouvoirs qui réagissent aux attaques de l'équipe
+  G.allies(i).forEach(x => { const xc = CARDS[x.id]; if (xc && xc.allyMv && !x.mute) pwFire(x, () => xc.allyMv(G, x, u, m)); });   // pouvoirs qui réagissent aux attaques de l'équipe
   if (isCharge(m)) chargeTo(u, t);
   const zl = hitList(i, u, m, t);
   B.fc = B.grid && FALL[mid] && t && !t.isChef ? { x: t.x, y: t.y } : null;   // explosion : épicentre pour l'atténuation
@@ -635,11 +654,11 @@ function useMove(i, uid, mid, tuid) {
       if (B.grid && !x.isChef && !x.hos && alive(x) && !m.aoe && !m.all) { if (m.k === 'm' && CARDS[u.id].role === 'G') shove(x, 1); else if (m.k === 'd' && m.t === 'psy') shove(x, -1); }   // grille : les gardiens repoussent, le Psy attire
       if (m.k === 'm' && !x.isChef && !x.hos && alive(x) && x.mv.length && !x.stun && !x.frz && alive(u) && !noRip(u, m)) { ev('txt', u.uid, 'Riposte !', 'deb'); G.dmg(u, Math.max(1, Math.round(effA(x) * (x.g ? RIPOSTE.g : RIPOSTE.p) * (flank(u, m, x) ? 0.5 : 1) * defMul(x, u, 'p')))); }   // riposte du défenseur (moitié de flanc) : physique, contre la DÉF de l'attaquant
       const xc = !x.isChef && !x.hos && CARDS[x.id];
-      if (xc && xc.struck && !x.mute && !B.over) xc.struck(G, x, u, m);   // pouvoir du héros attaqué (décharge, résistance…)
+      if (xc && xc.struck && !x.mute && !B.over) pwFire(x, () => xc.struck(G, x, u, m));   // pouvoir du héros attaqué (décharge, résistance…)
     }
     if (m.post && !B.over) m.post(G, u, t);   // effet du pouvoir après tous les coups
     const c = CARDS[u.id];
-    if (c.hit && !u.mute && alive(u)) c.hit(G, u, t);
+    if (c.hit && !u.mute && alive(u)) pwFire(u, () => c.hit(G, u, t));
   }
   B.fc = null;
   sweep();
@@ -660,6 +679,7 @@ function powerWhyNot(i) {
 function hasAction(i) {
   const s = B.p[i];
   if (s.hand.some((id, hi) => !whyNot(i, hi))) return true;
+  if (B.plan) return false;   // Simultané : le joueur ne fait que poser ses cartes, ses héros se battent seuls à la validation
   if (s.board.some(u => u.mv.some(m => MOVES[m] && !moveWhyNot(i, u, MOVES[m])))) return true;
   if (B.grid && s.board.some(u => !gExposed(u) && canAct(u) && !walkWhyNot(i, u))) return true;   // un cogneur bloqué peut encore avancer
   const p = powerOf(i);
@@ -742,7 +762,7 @@ function startTurn(i) {
   ev('turn', i);
   G.draw(i, 1);
   hooks(i, 'turn');
-  s.board.filter(alive).forEach(u => { const c = CARDS[u.id]; if (c.start && !u.mute) c.start(G, u); });   // pouvoirs de début de tour (Statue d’airain qui reprend chair)
+  s.board.filter(alive).forEach(u => { const c = CARDS[u.id]; if (c.start && !u.mute) pwFire(u, () => c.start(G, u)); });   // pouvoirs de début de tour (Statue d’airain qui reprend chair)
   if (B.round >= SUDDEN) { const n = kOf(s.lv)(6 * (B.round - SUDDEN + 1)); ev('txt', 'c' + i, 'Mort subite !', 'deb'); s.chef.hp -= n; ev('dmg', 'c' + i, n); }
   sweep();
 }
@@ -760,7 +780,7 @@ function endTurn(i) {
 function endPhase(i) {
   const s = B.p[i];
   if (s.energy > 0) charge(i, s.energy * SG.e);   // l'Énergie non dépensée nourrit la Surcharge
-  for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) c.end(G, u); }
+  for (const u of s.board.slice()) { const c = CARDS[u.id]; if (alive(u) && c.end && !u.mute && !B.over) pwFire(u, () => c.end(G, u)); }
   if (B.grid) gridEnd(i);
   if (B.grid && B.round >= GT.sd && !B.over) { const d = Math.round(s.chef.maxHp * 0.08 * (B.round - GT.sd + 1)); ev('txt', s.chef.uid, 'Surtension !', 'deb'); G.dmg(s.chef, d); }   // grille : à partir du tour 6, la Surtension ronge les chefs de plus en plus fort
   sweep();
@@ -897,12 +917,13 @@ function aiMoveScore(i, u, m, t, rush) {
 function aiMovePlan(i) {
   const s = B.p[i], mine = G.allies(i).filter(canAct);
   if (!mine.length) return null;
-  const chef = G.chef(1 - i), guard = G.foes(i).some(x => x.g), smart = s.ai !== 1;
-  // Peut-on achever le chef adverse ce tour-ci ?
+  const chef = G.chef(1 - i), smart = s.ai !== 1;
+  // Peut-on achever le chef adverse ce tour-ci ? Seuls comptent les héros qui peuvent vraiment le viser (terrain adverse vide, ou Brèche) :
+  // sinon toute l'équipe renonçait à ses K.O. pour taper un chef qu'elle ne pouvait pas finir.
   let face = 0;
   for (const u of mine) {
     let b = 0;
-    for (const id of u.mv) { const m = MOVES[id]; if (m.k === 's' || m.aoe || m.all || mcost(u, m) > s.energy || (m.k === 'm' && guard)) continue; b = Math.max(b, moveDmg(u, m, chef) * mhits(u, m)); }
+    for (const id of u.mv) { const m = MOVES[id]; if (m.k === 's' || m.aoe || m.all || moveWhyNot(i, u, m) || !moveTargets(i, u, m).includes(chef)) continue; b = Math.max(b, moveDmg(u, m, chef) * mhits(u, m)); }
     face += b * ((u.d ? 2 : 1) - u.att);
   }
   const rush = smart && face >= chef.hp + chef.ar;
@@ -943,15 +964,18 @@ function aiTkPlan(i) {
   const cells = freeCells(1 - i).filter(c => c.y === 0 && brutes.some(b => nearCol(b, c)));
   return cells.length ? { u: caster.uid, t: t.uid, x: cells[0].x, y: cells[0].y } : null;
 }
-function aiAct(i) {
+/* only : 'cards' pour ne poser que les cartes (Mode auto du joueur), 'fight' pour tout le reste sans jouer de carte
+   (Simultané : les héros du joueur se battent seuls une fois ses cartes posées). */
+function aiAct(i, only) {
   if (B.over || B.turn !== i) return false;
   const s = B.p[i];
   const order = s.hand.map((h, hi) => hi).sort((a, b) => {
     const x = CARDS[s.hand[a]], y = CARDS[s.hand[b]];
     return (y.type === 'hero' ? 10 : 0) + y.cost - (x.type === 'hero' ? 10 : 0) - x.cost;
   });
-  if (misIs(i, 'pouvoir')) { const p0 = aiPowerPlan(i); if (p0 && usePower(i, p0.t)) return true; }   // mission « Commandement » : le pouvoir avant les cartes
-  for (const hi of order) { const pl = aiCardPlan(i, hi); if (pl && playCard(i, hi, pl.t)) return true; }
+  if (only !== 'cards' && misIs(i, 'pouvoir')) { const p0 = aiPowerPlan(i); if (p0 && usePower(i, p0.t)) return true; }   // mission « Commandement » : le pouvoir avant les cartes
+  if (only !== 'fight') for (const hi of order) { const pl = aiCardPlan(i, hi); if (pl && playCard(i, hi, pl.t)) return true; }
+  if (only === 'cards') return false;
   // La Surcharge part dès qu'elle vaut le coup (ou si le combat touche à sa fin).
   if (!surgeWhyNot(i) && (surgeOf(i).v(G, i) >= 10 || B.round >= SUDDEN - 1 || misIs(i, 'surcharge')) && useSurge(i)) return true;
   // Le pouvoir passe avant les attaques s'il vaut ses 2 Énergie, sinon il ramasse l'Énergie restante.

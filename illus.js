@@ -41,11 +41,41 @@ const ILLUS_CUT = {
   sentinelle: 'sentinelle-detoure.png', enclume: 'enclume-detoure.png', apprentie: 'apprentie-detoure.png',
   oracle: 'oracle-detoure.png', marchand: 'marchand-detoure.png', cauchemar: 'cauchemar-detoure.png',
   miroir: 'miroir-detoure.png', insomnie: 'insomnie-detoure.png', medecin: 'medecin-detoure.png', robomedic: 'robomedic-detoure.png',
+  // Foudre et Acier complétés, puis Psy, Mercenaires et Incendiaires des decks de départ
+  fusible: 'fusible-detoure.png', tempestaire: 'tempestaire-detoure.png', etincelante: 'etincelante-detoure.png',
+  armurier: 'armurier-detoure.png', riveteuse: 'riveteuse-detoure.png', ferrailleur: 'ferrailleur-detoure.png',
+  soudeuse: 'soudeuse-detoure.png', blindor: 'blindor-detoure.png',
+  exorciste: 'exorciste-detoure.png', mentaliste: 'mentaliste-detoure.png', hypno: 'hypno-detoure.png', somnambule: 'somnambule-detoure.png',
+  chasseuse: 'chasseuse-detoure.png', brouilleur: 'brouilleur-detoure.png',
+  allumette: 'allumette-detoure.png', cracheuse: 'cracheuse-detoure.png', brasero: 'brasero-detoure.png',
+  boxeur: 'boxeur-detoure.png', flambeur: 'flambeur-detoure.png', artificiere: 'artificiere-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
 const ILLUS_FOND = {
   X: 'fond-celeste.jpg', M: 'fond-mythique.jpg', L: 'fond-legendaire.jpg', E: 'fond-epique.jpg', R: 'fond-rare.jpg', C: 'fond-commun.jpg',
+};
+
+/* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
+   La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
+const ILLUS_HEAD = {
+  airain: [0.495, 0.080, 1.76], 'airain-variante': [0.494, 0.071, 1.74], allumette: [0.493, 0.169, 1.53], apex: [0.730, 0.235, 1.90],
+  apprentie: [0.511, 0.123, 1.53], arcvolt: [0.520, 0.129, 1.53], armurier: [0.514, 0.176, 1.85], artificiere: [0.524, 0.250, 1.76],
+  atlas: [0.493, 0.076, 1.65], 'atlas-variante': [0.492, 0.075, 1.74], aurore: [0.518, 0.101, 1.53], bastion: [0.529, 0.241, 1.65],
+  blindor: [0.500, 0.140, 1.64], bonhomme: [0.500, 0.100, 1.69], bouclier: [0.502, 0.092, 1.69], boxeur: [0.568, 0.210, 1.65],
+  brasero: [0.503, 0.096, 1.69], brouilleur: [0.500, 0.446, 1.20], cauchemar: [0.577, 0.185, 1.80], chasseuse: [0.460, 0.140, 1.53],
+  coach: [0.532, 0.120, 1.76], commandant: [0.480, 0.230, 1.85], coursier: [0.584, 0.166, 1.65], cracheuse: [0.604, 0.227, 1.53],
+  dynamo: [0.524, 0.114, 1.64], enclume: [0.589, 0.132, 1.85], eternite: [0.490, 0.091, 1.60], 'eternite-variante': [0.490, 0.090, 1.53],
+  etincelante: [0.500, 0.138, 1.65], etincelle: [0.518, 0.117, 1.60], exorciste: [0.514, 0.142, 1.85], farceuse: [0.509, 0.101, 1.53],
+  ferrailleur: [0.508, 0.117, 1.61], firmament: [0.525, 0.102, 1.65], 'firmament-variante': [0.524, 0.100, 1.61], flambeur: [0.529, 0.122, 1.74],
+  flash: [0.527, 0.222, 1.65], forgeron: [0.574, 0.139, 1.53], forteresse: [0.500, 0.095, 1.65], foudroyeur: [0.510, 0.128, 1.60],
+  fusible: [0.493, 0.126, 1.55], generatrice: [0.470, 0.148, 1.85], hypno: [0.528, 0.118, 1.69], insomnie: [0.515, 0.118, 1.53],
+  magnetar: [0.521, 0.123, 1.85], marchand: [0.526, 0.112, 1.58], medecin: [0.530, 0.137, 1.85], medic: [0.532, 0.085, 1.53],
+  mentaliste: [0.510, 0.140, 1.76], mercenaire: [0.550, 0.215, 1.53], miroir: [0.493, 0.144, 1.85], ohm: [0.600, 0.190, 1.53],
+  oracle: [0.522, 0.122, 1.68], origine: [0.503, 0.116, 1.53], 'origine-variante': [0.503, 0.116, 1.53], paratonnerre: [0.528, 0.169, 1.85],
+  recordwoman: [0.600, 0.190, 1.61], riveteuse: [0.450, 0.120, 1.53], robomedic: [0.500, 0.260, 1.50], sentinelle: [0.499, 0.102, 1.68],
+  somnambule: [0.492, 0.127, 1.53], soudeuse: [0.476, 0.126, 1.65], tempestaire: [0.532, 0.122, 1.53], tempete: [0.580, 0.185, 1.53],
+  titan: [0.542, 0.179, 1.85], tonnerre: [0.499, 0.203, 1.83], voltige: [0.590, 0.190, 1.54], zenith: [0.499, 0.132, 1.74],
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */

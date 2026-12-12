@@ -243,7 +243,7 @@ heroPower('sniper', {
   act: {
     k: 'd', cat: 'p', c: 2, p: 12, leap: 1,
     fx: (G, u, x) => { if (pwT(u) >= 2 && !x.isChef && !alive(x)) { u.cd = 0; ev('txt', u.uid, 'Rechargé !', 'buff'); } },
-    aiv: (G, u, t) => (t && !t.isChef && (t.hp <= t.maxHp / 2 || (pwT(u) >= 1 && CARDS[t.id].role === 'S')) ? 3 : 0),
+    aiv: (G, u, t) => (t && !t.isChef && !t.s && (t.hp <= t.maxHp / 2 || (pwT(u) >= 1 && CARDS[t.id].role === 'S')) ? 3 : 0),   // un Champ de force bloque le tir : l'attaque simple suffit à le faire sauter, le pouvoir reste chargé
   },
 });
 heroPower('demolisseur', {

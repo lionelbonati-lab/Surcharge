@@ -1,6 +1,7 @@
 'use strict';
 /* ============ Mode Simultané ============
    Chaque manche, les deux camps reçoivent leur Énergie et piochent, puis préparent leurs actions en secret, avec un temps imparti.
+   Le joueur ne fait que poser ses cartes : à la validation, ses héros, son chef et sa Surcharge agissent seuls (simAutoFight).
    Quand les deux sont prêts (ou que le temps est écoulé), tout se résout :
    1. les héros posés arrivent, du plus rapide au plus lent ;
    2. Surcharge, pouvoir du chef et objets agissent, un camp après l'autre ;
@@ -43,27 +44,35 @@ function planCard(i, hi, c, t, cell) {
     u.sick = u.c ? 0 : 1; u.pl = 1;
     s.board.push(u); gPlace(i, u, cell);
     cmd.cell = { x: u.x, y: u.y }; cmd.pu = u.uid;
-  }
+  } else if (t && c.ai === 'dmg' && c.an) planHit(t, planDmg(t, kOf(s.lv)(c.an), TYPES[c.f] ? c.f : 'neutre'));   // objet qui frappe une cible : il part avant les attaques des héros
   B.plan.cmds.push(cmd);
   return true;
 }
-/* Dégâts prévus d'une attaque : affichés sur la cible ; pour l'IA, la copie les encaisse (elle ne s'acharne pas sur un héros déjà condamné). */
-function planHit(x, d) {
+/* Dégâts fixes prévus d'un objet ou d'un pouvoir de chef (comme G.hurt : type et Brisé). */
+const planDmg = (t, n, ty) => (t.isChef ? n : Math.max(1, Math.round(n * typeMult(ty, utype(t)) * (t.weak ? BRISE_IN : 1))));
+/* Dégâts prévus : affichés sur la cible ; pour l'IA (et les héros du joueur au moment de la validation), la copie les encaisse :
+   on ne s'acharne pas sur un héros déjà condamné. Un Champ de force arrête le premier coup (n : nombre de coups). */
+function planHit(x, d, n) {
   x.ph = (x.ph || 0) + d;
-  if (!B.plan.ai && !META.auto) return;
+  if (B.plan.ai) planTake(x, d, n);
+}
+function planTake(x, d, n) {
+  if (!x.isChef && x.s) { x.s = 0; d -= d / (n || 1); }
   const a = Math.min(x.ar || 0, d); x.ar -= a; x.hp -= d - a;
   if (x.hp <= 0 && !x.isChef) { x.gone = 1; B.p[x.own].board = B.p[x.own].board.filter(z => z !== x); }
 }
 function planMove(i, u, m, t) {
   const c = mcost(u, m);
   B.p[i].energy -= c; u.att++; if (m.cd) u.cd = m.cd + 1;
-  if (t && m.k !== 's') (m.aoe ? zoneOf(i, m, t) : [t]).forEach(x => planHit(x, moveDmg(u, m, x) * mhits(u, m)));
+  if (t && m.k !== 's') (m.aoe ? zoneOf(i, m, t) : [t]).forEach(x => planHit(x, moveDmg(u, m, x) * mhits(u, m), mhits(u, m)));
   B.plan.cmds.push({ k: 'mv', i, u: u.uid, m: m.id, t: t ? t.uid : '', c });
   return true;
 }
+const PW_TY = { decharge: 'foudre', blizzard: 'givre' };   // type des pouvoirs de chef qui frappent une cible
 function planPower(i, t) {
-  const s = B.p[i], c = pwCost(i);
+  const s = B.p[i], c = pwCost(i), p = powerOf(i);
   s.energy -= c; s.chef.used = 1;
+  if (t && p.ai === 'dmg' && p.an) planHit(t, planDmg(t, kOf(s.lv)(p.an(s.plv)), PW_TY[CHEFS[s.chefId].pw] || 'neutre'));   // le pouvoir part avant les attaques des héros
   B.plan.cmds.push({ k: 'pow', i, t: t ? t.uid : '', c });
   return true;
 }
@@ -95,6 +104,19 @@ function aiPlanFor(real, i) {
   const keep = B, lg = LOG;
   B = planOn(real, i, true); LOG = [];
   try { for (let k = 0; k < 40 && aiAct(i); k++); return B.plan.cmds; } finally { B = keep; LOG = lg; }
+}
+/* Le joueur ne fait que poser ses cartes : à la validation, ses héros se battent seuls. Sur la copie du plan, après ses placements,
+   la logique de l'IA (mode malin, sans hasard) prévoit Surcharge, pouvoir du chef, déplacements et attaques, sans jouer de carte.
+   Les dégâts déjà prévus par ses objets sont d'abord encaissés : on ne frappe pas un héros que l'objet va mettre K.O. */
+function simAutoFight(i) {
+  if (!B || !B.plan || B.over) return 0;
+  const lg = LOG, ai = B.plan.ai, n0 = B.plan.cmds.length;
+  B.plan.ai = 1; LOG = [];
+  try {
+    for (const x of B.p[1 - i].board.slice().concat([B.p[1 - i].chef])) if (x.ph > 0) planTake(x, x.ph);
+    for (let k = 0; k < 40 && aiAct(i, 'fight'); k++);
+  } finally { B.plan.ai = ai; LOG = lg; }
+  return B.plan.cmds.length - n0;
 }
 
 /* ---------- Manche : début, résolution, fin ---------- */
@@ -244,13 +266,15 @@ async function simCommit() {
   if (!B || !B.plan || SIMU.busy || !SIMU.real) return;
   SIMU.busy = 1;
   clearInterval(SIMU.iv); clearTimeout(AUTO_T); tipClear();
+  const cards = B.plan.cmds.filter(x => x.k === 'card');
+  try { simAutoFight(VIEW); } catch (er) { console.error(er); }   // les héros du joueur se battent seuls (une erreur ne bloque pas la manche)
   const mine = B.plan.cmds.slice();
   B = SIMU.real; SIMU.real = null; SEL = null; B.turn = VIEW; BUSY = true;
   try {
     const plans = [];
     plans[VIEW] = mine; plans[1 - VIEW] = aiPlanFor(B, 1 - VIEW);
     LOG = [];
-    simIdle(plans);
+    simIdle([VIEW ? plans[0] : cards, VIEW ? cards : plans[1]]);   // inactif : aucune carte posée (les attaques automatiques ne comptent pas)
     if (!B.over) LOG.push(['simgo', mine.length, plans[1 - VIEW].length]);
     draw();
     await flush();
@@ -275,24 +299,21 @@ function simTip() {
   if (META.tips.sim || META.auto || document.querySelector('.tipbox')) return;
   const el = document.createElement('div');
   el.className = 'tipbox'; el.setAttribute('role', 'status');
-  el.innerHTML = `<b>Mode Simultané</b>Prépare tes actions avant la fin du chrono : poser des héros, attaquer, pouvoir, objets. Touche « Prêt » quand tu as fini. Tout se joue ensuite en même temps que l’adversaire : les héros arrivent, puis objets et pouvoirs, puis les héros attaquent du plus rapide au plus lent (${icon('bolt')} sur chaque héros). Si ta cible est déjà K.O., l’action et son Énergie sont perdues.<br><button class="btn small" type="button">Compris</button>`;
+  el.innerHTML = `<b>Mode Simultané</b>Avant la fin du chrono, place tes cartes : tes héros sur leur case, tes objets sur leur cible. Touche « Prêt » quand tu as fini. Tes héros attaquent ensuite tout seuls, comme le ferait un bon stratège : ils achèvent les blessés, visent les faiblesses, soignent qui en a besoin. Ton chef lance son pouvoir et ta Surcharge part quand ils valent le coup. Tout se joue en même temps que l’adversaire : les héros arrivent, puis objets et pouvoirs, puis les héros attaquent du plus rapide au plus lent (${icon('speed')} sur chaque héros).<br><button class="btn small" type="button">Compris</button>`;
   el.querySelector('button').onclick = () => { META.tips.sim = 1; save(); el.remove(); };
   document.body.appendChild(el);
 }
-/* Repères du plan sur un héros : numéro de ses actions, dégâts prévus sur une cible. */
+/* Vitesse d'un héros, sur son portrait. */
 function simMark(u) {
   if (!B || !B.sim) return '';
   let h = `<span class="u-spd" title="Vitesse">${icon('speed')}${spdOf(u)}</span>`;
   return h;
 }
+/* Repère du plan : seulement la cible d'un objet posé (les attaques, automatiques, n'ont plus de repère pendant la planification). */
 function simPlanMark(u) {
   if (!B || !B.plan) return '';
-  let h = '';
-  const n = [];
-  B.plan.cmds.forEach((x, k) => { if (x.u === u.uid || x.pu === u.uid) n.push(k + 1); });
-  const tg = B.plan.cmds.some(x => x.t === u.uid);
-  if (n.length || tg) h += `<span class="u-plan">${n.length ? `<span class="u-pn" title="Ordre dans ton plan">${n.join(' ')}</span>` : ''}${tg ? `<span class="u-pt" title="Visé par ton plan">${icon('target')}${u.ph ? '−' + Math.round(u.ph) : ''}</span>` : ''}</span>`;
-  return h;
+  const tg = B.plan.cmds.some(x => x.k === 'card' && x.t === u.uid && CARDS[x.id].type !== 'hero');
+  return tg ? `<span class="u-plan"><span class="u-pt" title="Visé par ton objet">${icon('target')}${u.ph ? '−' + Math.round(u.ph) : ''}</span></span>` : '';
 }
 const PLAN_LBL = x => {
   if (x.k === 'card') return CARDS[x.id].name;
@@ -305,14 +326,14 @@ const PLAN_LBL = x => {
 function simBarHTML() {
   if (!B || !B.plan || SEL) return '';   // pendant un choix de case ou de cible, la consigne prend le centre ; la ligne garde le temps
   const left = simLeft(), n = B.plan.cmds.length;
-  return `<span class="simpill${left <= 5 ? ' hurry' : ''}" role="timer" aria-label="Temps restant pour préparer la manche"><b class="simclock">${left}<small>s</small></b><button class="simundo${n ? '' : ' off'}" data-act="simundo" aria-label="Annuler la dernière action prévue" title="${n ? esc('Annuler : ' + PLAN_LBL(B.plan.cmds[n - 1])) : 'Rien à annuler'}">↶${n ? `<i>${n}</i>` : ''}</button></span>`;
+  return `<span class="simpill${left <= 5 ? ' hurry' : ''}" role="timer" aria-label="Temps restant pour placer tes cartes"><b class="simclock">${left}<small>s</small></b><button class="simundo${n ? '' : ' off'}" data-act="simundo" aria-label="Reprendre la dernière carte posée" title="${n ? esc('Reprendre : ' + PLAN_LBL(B.plan.cmds[n - 1])) : 'Aucune carte à reprendre'}">↶${n ? `<i>${n}</i>` : ''}</button></span>`;
 }
 Object.assign(ACT, {
   simundo: () => {
     if (!B || !B.plan || BUSY || !B.plan.cmds.length || !SIMU.real) return;
     const last = B.plan.cmds[B.plan.cmds.length - 1];
     B = planReplay(SIMU.real, VIEW, B.plan.cmds.slice(0, -1));
-    SEL = null; SFX.play('click'); toast('Annulé : ' + PLAN_LBL(last)); draw(); autoNext();
+    SEL = null; SFX.play('click'); toast('Carte reprise : ' + PLAN_LBL(last)); draw(); autoNext();
   },
   dusim: el => { DU.sim = el.dataset.f === '1'; draw(); },
 });
