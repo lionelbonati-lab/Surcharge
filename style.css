@@ -2101,7 +2101,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 /* Pastilles au bord de la tuile, jamais sur le visage : niveau et type aux coins du bas, vitesse à la pointe du bas. */
 .battle.grid .unit .u-port .u-lv { top: auto; bottom: 18%; left: -4px; }
 .battle.grid .unit .u-port .u-ty { top: auto; bottom: 18%; right: -4px; }
-.battle.grid .unit .u-spd { top: auto; bottom: -6px; }
+.battle.grid .unit .u-spd { top: 15%; bottom: auto; left: -7px; transform: none; }   /* coin haut gauche : le bas de la tuile reste aux repères du plan */
 .battle.grid .unit .hpbar, .battle.grid .unit.ro-G .hpbar { bottom: 13%; left: 20%; right: 20%; }
 .battle.grid .u-a, .battle.grid .u-t, .battle.grid .u-pw, .battle.grid .unit.ro-G .u-a, .battle.grid .unit.ro-G .u-t, .battle.grid .unit.ro-G .u-pw { bottom: 46%; }
 
@@ -2130,3 +2130,13 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .battle.grid .brow.gr.hx > .aur.au-b { --au: 109, 240, 154; }
 .battle.grid .brow.gr.hx > .aur.au-m { --au: 255, 79, 122; }
 .battle.grid .brow.gr.hx > .aur.au-0 { --au: 255, 255, 255; opacity: .5; }
+
+/* v148 — Audit du combat. */
+/* Héros posé pendant le plan : pointillé jaune sur le pourtour de la tuile, plus de rectangle. */
+.battle.grid .unit.pl .u-port { outline: 0; }
+.battle.grid .unit.pl .u-port::after { content: ''; position: absolute; inset: -3px; z-index: 3; pointer-events: none; background: var(--yellow);
+  -webkit-mask: var(--hexdash) 0 0 / 100% 100% no-repeat; mask: var(--hexdash) 0 0 / 100% 100% no-repeat; }
+/* Un peu d'air au milieu : les rangées s'éloignent de la ligne centrale (chrono, repères du plan) ; le plateau garde au moins 8 % de marge. */
+.battle.grid .brow.gr.hx { --hw: min(25cqw, 100cqh / 3.25 / .75 / 1.1547); }
+.battle.grid .brow.foe.gr.hx { align-content: start; }
+.battle.grid .brow.me.gr.hx { align-content: end; }
