@@ -1980,3 +1980,20 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
   -webkit-mask: linear-gradient(#000, #000) var(--S) calc(var(--T) + 3.6em) / calc(100% - 2 * var(--S)) calc(100% - var(--T) - 3.9em) no-repeat, linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent) 0 0 / 100% calc(var(--T) + 3.6em) no-repeat;
   mask: linear-gradient(#000, #000) var(--S) calc(var(--T) + 3.6em) / calc(100% - 2 * var(--S)) calc(100% - var(--T) - 3.9em) no-repeat, linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 1.2em), transparent) 0 0 / 100% calc(var(--T) + 3.6em) no-repeat; }
 .card .c-pop.vec .c-popin:has(> .figcut[style*="--hy"]) { inset: var(--T) var(--S) 0 var(--S); clip-path: none; }
+/* Collection : en-tête collé en haut (titre, onglets de faction, filtres), rangées qui défilent de côté sur téléphone. */
+.colhead { position: sticky; top: 0; z-index: 30; margin: -14px -16px 0; padding: 10px 16px 6px; display: flex; flex-direction: column; gap: 7px;
+  background: #16131f; border-bottom: 3px solid #000; box-shadow: 0 6px 12px rgba(0, 0, 0, .5); }
+.colhead .caption { margin: 0; }
+.colrow { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 2px 4px 5px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.colrow::-webkit-scrollbar { display: none; }
+.colrow > * { flex: none; white-space: nowrap; }
+.coltabs .pill { font-size: 14px; }
+.coltabs .pill .ico { width: 1em; height: 1em; }
+.colfil select, .colfil .colq { font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 2px 8px; box-shadow: 2px 2px 0 #000; cursor: pointer; }
+.colfil select.on { background: var(--yellow); }
+.colfil .colq { width: 8.5em; cursor: text; user-select: text; -webkit-user-select: text; }
+.colfil .cfreset { font-size: 13px; }
+.colfil .cfreset:disabled { opacity: .45; box-shadow: none; }
+.colhead .muted, .colcount { color: #f6efdc; }
+.colcount { font-size: 13px; padding-left: 2px; }
+@media (min-width: 760px) { .colrow { flex-wrap: wrap; overflow: visible; } }

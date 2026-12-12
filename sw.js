@@ -1,5 +1,5 @@
 /* Surcharge : cache hors ligne. Change VERSION à chaque mise à jour du jeu. */
-const VERSION = 'surcharge-v128';
+const VERSION = 'surcharge-v129';
 const FILES = ['./', 'index.html', 'style.css?v=126', 'gear.css?v=126', 'art.js?v=126', 'art2.js?v=126', 'illus.js?v=126', 'data.js?v=126', 'core.js?v=126', 'content.js?v=126', 'content2.js?v=126', 'content3.js?v=126', 'content4.js?v=126', 'content5.js?v=126', 'content6.js?v=126', 'powers.js?v=126', 'powers-psy.js?v=126', 'powers-neon.js?v=126', 'powers-brasier.js?v=126', 'powers-givre.js?v=126', 'items.js?v=126', 'items2.js?v=126', 'aigear.js?v=126', 'ui.js?v=126', 'gear.js?v=126', 'itemart.js?v=126', 'itemart2.js?v=126', 'faclogo.js?v=126', 'battle.js?v=126', 'vic.js?v=126', 'sim.js?v=126', 'trials.js?v=126', 'patrol.js?v=126',
   'firebase-config.js?v=126', 'net-firebase.js?v=126', 'manifest.webmanifest', 'icon.svg'];
 

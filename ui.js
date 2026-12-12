@@ -572,21 +572,72 @@ SCR.decks = el => {
   </div>`;
 };
 ACT.deckfac = el => { if (!unlocked(el.dataset.f)) return; META.fac = el.dataset.f; save(); SFX.play('buff'); drawHud(); draw(); };
-SCR.collection = el => {
-  const tabs = facs().concat(['neutre']);
-  if (!tabs.includes(TAB)) TAB = META.fac;
-  const list = Object.values(CARDS).filter(c => c.f === TAB && c.rar !== 'T' && released(c)).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
-  const lockedF = PLAYABLE.filter(f => !unlocked(f));
-  el.innerHTML = `<div class="page">
-    <div class="row"><h2 class="caption">Collection</h2><span class="hud-fill"></span><span class="muted">${colSize()} cartes obtenues</span></div>
-    <div class="row tabs">${tabs.map(f => `<button class="pill${TAB === f ? ' on' : ''}" data-act="tab" data-f="${f}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n}</button>`).join('')}${lockedF.map(f => `<span class="pill lock">${icon('lock')}${FACTIONS[f].n}</span>`).join('')}</div>
-    <p class="narr">${FACTIONS[TAB].d} Touche un héros pour voir ses attaques, l’entraîner ou changer son équipement.</p>
-    <div class="cards">${list.map(c => {
-      const n = owned(c.id), h = META.hl[c.id];
-      return cardHTML(c.id, { act: 'sheet', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' && h ? `Niv. ${h.lv}${h.nw ? ' ★' : ''}${h.hs ? ` · ${h.hs} éclats` : ''}` : '') : 'Non obtenue' });
-    }).join('')}</div>
-  </div>`;
+/* Collection : toutes les cartes du jeu (onglet « Toutes » ou une faction, même pas encore débloquée).
+   Le titre, les onglets et les filtres restent collés en haut de l'écran ; changer un filtre ne redessine que la grille. */
+let CF = { k: '', own: '', r: '', ty: '', role: '', cost: '', q: '', sort: 'cost' };
+const CF_DEF = { k: '', own: '', r: '', ty: '', role: '', cost: '', q: '', sort: 'cost' };
+const cfFold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function cfSelects() {
+  return {
+    k: ['Héros et objets', ['hero', 'Héros'], ['obj', 'Objets']],
+    own: ['Obtenues ou non', ['y', 'Obtenues'], ['n', 'Manquantes']],
+    r: ['Toutes raretés', ...RAR_ORD.map(r => [r, RAR[r].n])],
+    ty: ['Tous les types', ...Object.keys(TYPES).map(t => [t, TYPES[t].n])],
+    role: ['Tous les rôles', ...Object.keys(ROLES).map(r => [r, ROLES[r].n])],
+    cost: ['Tous les coûts', ...[0, 1, 2, 3, 4, 5, 6].map(n => [String(n), n + ' Énergie']), ['7', '7+ Énergie']],
+    sort: [null, ['cost', 'Tri : coût'], ['name', 'Tri : nom'], ['rar', 'Tri : rareté'], ['lv', 'Tri : niveau']],
+  };
+}
+/* Cartes de l'onglet qui passent les filtres. Le type d'un objet est celui de sa faction (comme dans l'écran Deck). */
+function colList() {
+  const q = cfFold(CF.q.trim()), rk = r => RAR_ORD.indexOf(r), lv = c => c.type === 'hero' && owned(c.id) ? hlv(c.id) : 0;
+  const nm = (a, b) => a.name.localeCompare(b.name), by = {
+    cost: (a, b) => a.cost - b.cost || nm(a, b), name: nm,
+    rar: (a, b) => rk(b.rar) - rk(a.rar) || a.cost - b.cost || nm(a, b),
+    lv: (a, b) => lv(b) - lv(a) || a.cost - b.cost || nm(a, b),
+  };
+  return Object.values(CARDS).filter(c => c.rar !== 'T' && released(c) && (TAB === 'all' || c.f === TAB)
+    && (!CF.k || c.type === CF.k) && (!CF.own || (CF.own === 'y') === !!owned(c.id)) && (!CF.r || c.rar === CF.r)
+    && (!CF.ty || (c.type === 'hero' ? c.ty : c.f) === CF.ty) && (!CF.role || (c.type === 'hero' && c.role === CF.role))
+    && (!CF.cost || (CF.cost === '7' ? c.cost >= 7 : c.cost === +CF.cost)) && (!q || cfFold(c.name).includes(q)))
+    .sort(by[CF.sort] || by.cost);
+}
+const colCard = c => {
+  const n = owned(c.id), h = META.hl[c.id];
+  return cardHTML(c.id, { act: 'sheet', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' && h ? `Niv. ${h.lv}${h.nw ? ' ★' : ''}${h.hs ? ` · ${h.hs} éclats` : ''}` : '') : 'Non obtenue' });
 };
+const cfActive = () => Object.keys(CF_DEF).some(k => k !== 'sort' && CF[k] !== CF_DEF[k]);
+SCR.collection = el => {
+  const tabs = ['all'].concat(PLAYABLE, ['neutre']);
+  if (!tabs.includes(TAB)) TAB = 'all';
+  const total = Object.values(CARDS).filter(c => c.rar !== 'T' && released(c)).length, sel = cfSelects();
+  el.innerHTML = `<div class="page">
+    <div class="colhead">
+      <div class="row"><h2 class="caption">Collection</h2><span class="hud-fill"></span><span class="muted">${colSize()} / ${total} cartes obtenues</span></div>
+      <div class="colrow coltabs">${tabs.map(f => `<button class="pill${TAB === f ? ' on' : ''}" data-act="ctab" data-f="${f}" style="--tc:${f === 'all' ? 'var(--yellow)' : FACTIONS[f].c}">${f !== 'all' && !unlocked(f) && f !== 'neutre' ? icon('lock') : ''}${f === 'all' ? 'Toutes' : FACTIONS[f].n}</button>`).join('')}</div>
+      <div class="colrow colfil"><input class="colq" type="search" placeholder="Nom…" value="${esc(CF.q)}" aria-label="Chercher une carte par son nom">${Object.entries(sel).map(([k, o]) => `<select data-cf="${k}" aria-label="${o[0] || 'Tri'}">${o.map((x, i) => x === null ? '' : i === 0 && typeof x === 'string' ? `<option value="">${x}</option>` : `<option value="${x[0]}"${CF[k] === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`).join('')}<button class="pill cfreset" data-act="cfreset">Effacer</button></div>
+      <div class="colcount muted"></div>
+    </div>
+    <p class="narr">${TAB === 'all' ? 'Toutes les cartes du jeu, de toutes les factions.' : FACTIONS[TAB].d} Touche un héros pour voir ses attaques, l’entraîner ou changer son équipement.</p>
+    <div class="cards colgrid"></div>
+  </div>`;
+  const refresh = () => {
+    const L = colList(), n = L.filter(c => owned(c.id)).length;
+    el.querySelector('.colgrid').innerHTML = L.map(colCard).join('').replace(/<img /g, '<img loading="lazy" ') || '<p class="narr">Aucune carte ne correspond à ces filtres.</p>';
+    const act = Object.keys(sel).filter(k => k !== 'sort' && CF[k]).map(k => (sel[k].find(x => Array.isArray(x) && x[0] === CF[k]) || [, ''])[1]).concat(CF.q.trim() ? ['« ' + CF.q.trim() + ' »'] : []);   // filtres actifs, rappelés sous la rangée qui défile
+    el.querySelector('.colcount').textContent = `${L.length} carte${L.length > 1 ? 's' : ''} affichée${L.length > 1 ? 's' : ''} · ${n} obtenue${n > 1 ? 's' : ''}${act.length ? ' · filtres : ' + act.join(', ') : ''}`;
+    el.querySelectorAll('.colfil select').forEach(s => s.classList.toggle('on', s.dataset.cf !== 'sort' && !!s.value));
+    el.querySelector('.cfreset').disabled = !cfActive();
+  };
+  el.querySelectorAll('.colfil select').forEach(s => s.addEventListener('change', () => { CF[s.dataset.cf] = s.value; SCREEN.scrollTop = 0; refresh(); }));
+  const qi = el.querySelector('.colq');
+  qi.addEventListener('input', () => { CF.q = qi.value; SCREEN.scrollTop = 0; refresh(); });
+  refresh();
+  const row = el.querySelector('.coltabs'), on = row.querySelector('.on');   // l'onglet choisi reste visible dans la rangée qui défile
+  if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+};
+ACT.ctab = el => { TAB = el.dataset.f; SCREEN.scrollTop = 0; draw(); };
+ACT.cfreset = () => { CF = Object.assign({}, CF_DEF, { sort: CF.sort }); SCREEN.scrollTop = 0; draw(); };
 let DF = { k: '', r: '', ty: '' };
 const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.ty || (c.type === 'hero' ? c.ty : c.f) === DF.ty); };
 /* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
