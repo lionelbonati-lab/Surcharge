@@ -270,9 +270,9 @@ function cardHTML(id, o) {
   const col = TYPES[hero ? c.ty : objTy(c)].c;   // la couleur de la carte donne son type (objet : celui de sa faction, neutre sinon)
   const kws = c.kw ? c.kw.split('').map(k => `<b>${KW[k][0]}</b>`).join(', ') : '';
   // Ligne de titre du cadre du texte : héros, le nom du pouvoir (et sa recharge s’il est actif), son rôle en icône à droite ;
-  // objet, « Objet » ou « Réservé · faction », son icône à droite.
+  // objet : pas de titre, seulement son effet (un objet réservé porte le logo de sa faction, comme un héros).
   const pwh = hero ? (c.pwn ? `<b class="c-pwn${c.pwn.length + (c.pmv ? 3 : 0) > 16 ? ' lg' : ''}"><span>${esc(c.pwn)}</span>${c.pmv ? `<small title="Recharge : ${MOVES[c.pmv].cd} tours">${icon('hourglass')}${MOVES[c.pmv].cd}</small>` : ''}${roleIco(c.role)}</b>` : '')
-    : `<b class="c-pwn"><span>${c.ex ? 'Réservé · ' + FACTIONS[c.f].n.replace(/^(Les?|La) /, '') : 'Objet'}</span><i class="c-role">${icon(c.icon)}</i></b>`;
+    : '';
   const sart = !hero && typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id);   // objet illustré (illus/sort-<id>.jpg)
   const txt = pwh + ([kws, esc(cardText(c, lv))].filter(Boolean).join('. ') || (hero ? '<i>Pas de talent : tout est dans ses attaques.</i>' : ''));
   const st = hero ? heroStats(c, lv) : null;
@@ -281,7 +281,7 @@ function cardHTML(id, o) {
   if (hero && o.fin !== undefined) art.alt = fin >= 2 ? altIdx(id) : -1;
   return `<${tag} class="card f-${c.f} rar-${c.rar}${fin ? ' fin' + fin : ''}${fin === 1 || fin === 3 ? ' pop' : ''}${hero && txt.replace(/<[^>]+>/g, '').length > 75 ? ' tl' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>
-    ${hero && typeof facLogo === 'function' ? facLogo(c.f, 'c-fac') : ''}
+    ${(hero || c.ex) && typeof facLogo === 'function' ? facLogo(c.f, 'c-fac') : ''}
     <span class="c-name${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}">${esc(c.name)}</span>${fin === 1 || fin === 3 ? `<span class="c-name c-nameup${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}" aria-hidden="true">${esc(c.name)}</span>` : ''}
     <span class="c-artw"><span class="c-art"${hero && typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? ` style="background:url('illus/${ILLUS_FOND[c.rar]}') 50% calc(var(--py, .5) * 100%) / cover"` : sart ? ` style="background:url('illus/sort-${id}.jpg') 50% 50% / cover"` : ''}>${hero ? figure(typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? Object.assign({}, art, { nob: 1 }) : art) : sart ? '' : icon(c.icon)}${hero && evoOf(lv) ? `<i class="evofx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>` : ""}${c.rar === 'L' || c.rar === 'E' || fin >= 2 ? '<i class="holo"></i>' : ''}${fin >= 2 ? '<i class="finfx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>' : ''}${fin ? `<span class="c-fin" title="Finition rare">✦ ${finName(id, fin)}</span>` : ''}</span>${fin === 1 || fin === 3 ? `<span class="c-pop ${(() => { const pk = illusPick(art); return pk && !pk.cut ? 'img' : 'vec'; })()}" aria-hidden="true"><span class="c-popin">${figure(Object.assign({}, art, { nob: 1 }))}</span></span>` : ''}</span>
     ${hero ? `<span class="c-stats n${(c.role === 'S' ? 3 : 4) + (typeof baseSpd === 'function' ? 1 : 0)}"><b class="c-pv" title="PV">${icon('heart')}${st.pv}</b>${c.role === 'S' ? '' : `<b class="c-atq" title="ATQ">${icon(atkIco(c))}${st.atq}</b>`}<b class="c-def" title="DÉF : défense physique">${icon('shield')}${st.def}</b><b class="c-dsp" title="DSP : défense spéciale">${icon('hex')}${st.dsp}</b>${typeof baseSpd === 'function' ? `<b class="c-spd" title="Vitesse">${icon('speed')}${baseSpd(id)}</b>` : ''}</span>` : ''}
@@ -581,72 +581,39 @@ SCR.decks = el => {
   </div>`;
 };
 ACT.deckfac = el => { if (!unlocked(el.dataset.f)) return; META.fac = el.dataset.f; save(); SFX.play('buff'); drawHud(); draw(); };
-/* Collection : toutes les cartes du jeu (onglet « Toutes » ou une faction, même pas encore débloquée).
-   Le titre, les onglets et les filtres restent collés en haut de l'écran ; changer un filtre ne redessine que la grille. */
-let CF = { k: '', own: '', r: '', ty: '', role: '', cost: '', q: '', sort: 'cost' };
-const CF_DEF = { k: '', own: '', r: '', ty: '', role: '', cost: '', q: '', sort: 'cost' };
-const cfFold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-function cfSelects() {
-  return {
-    k: ['Héros et objets', ['hero', 'Héros'], ['obj', 'Objets']],
-    own: ['Obtenues ou non', ['y', 'Obtenues'], ['n', 'Manquantes']],
-    r: ['Toutes raretés', ...RAR_ORD.map(r => [r, RAR[r].n])],
-    ty: ['Tous les types', ...Object.keys(TYPES).map(t => [t, TYPES[t].n])],
-    role: ['Tous les rôles', ...Object.keys(ROLES).map(r => [r, ROLES[r].n])],
-    cost: ['Tous les coûts', ...[0, 1, 2, 3, 4, 5, 6].map(n => [String(n), n + ' Énergie']), ['7', '7+ Énergie']],
-    sort: [null, ['cost', 'Tri : coût'], ['name', 'Tri : nom'], ['rar', 'Tri : rareté'], ['lv', 'Tri : niveau']],
-  };
-}
-/* Cartes de l'onglet qui passent les filtres. Le type d'un objet est celui de sa faction (comme dans l'écran Deck). */
+/* Collection (v133) : toutes les cartes du jeu, triées par coût. Deux filtres seulement, collés en haut de l'écran :
+   la faction (liste ; un objet réservé est rangé dans sa faction) et la rareté (losanges de couleur, comme sur les cartes :
+   un appui choisit la rareté, un second appui sur le même losange retire le filtre). */
+let CF = { r: '' };
 function colList() {
-  const q = cfFold(CF.q.trim()), rk = r => RAR_ORD.indexOf(r), lv = c => c.type === 'hero' && owned(c.id) ? hlv(c.id) : 0;
-  const nm = (a, b) => a.name.localeCompare(b.name), by = {
-    cost: (a, b) => a.cost - b.cost || nm(a, b), name: nm,
-    rar: (a, b) => rk(b.rar) - rk(a.rar) || a.cost - b.cost || nm(a, b),
-    lv: (a, b) => lv(b) - lv(a) || a.cost - b.cost || nm(a, b),
-  };
-  return Object.values(CARDS).filter(c => c.rar !== 'T' && released(c) && (TAB === 'all' || c.f === TAB)
-    && (!CF.k || c.type === CF.k) && (!CF.own || (CF.own === 'y') === !!owned(c.id)) && (!CF.r || c.rar === CF.r)
-    && (!CF.ty || (c.type === 'hero' ? c.ty : c.f) === CF.ty) && (!CF.role || (c.type === 'hero' && c.role === CF.role))
-    && (!CF.cost || (CF.cost === '7' ? c.cost >= 7 : c.cost === +CF.cost)) && (!q || cfFold(c.name).includes(q)))
-    .sort(by[CF.sort] || by.cost);
+  const nm = (a, b) => a.name.localeCompare(b.name);
+  return Object.values(CARDS).filter(c => c.rar !== 'T' && released(c) && (TAB === 'all' || c.f === TAB) && (!CF.r || c.rar === CF.r))
+    .sort((a, b) => a.cost - b.cost || nm(a, b));
 }
 const colCard = c => {
   const n = owned(c.id), h = META.hl[c.id];
   return cardHTML(c.id, { act: 'sheet', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' && h ? `Niv. ${h.lv}${h.nw ? ' ★' : ''}${h.hs ? ` · ${h.hs} éclats` : ''}` : '') : 'Non obtenue' });
 };
-const cfActive = () => Object.keys(CF_DEF).some(k => k !== 'sort' && CF[k] !== CF_DEF[k]);
 SCR.collection = el => {
-  const tabs = ['all'].concat(PLAYABLE, ['neutre']);
-  if (!tabs.includes(TAB)) TAB = 'all';
-  const total = Object.values(CARDS).filter(c => c.rar !== 'T' && released(c)).length, sel = cfSelects();
+  const all = Object.values(CARDS).filter(c => c.rar !== 'T' && released(c));
+  const facs = Object.keys(FACTIONS).filter(f => all.some(c => c.f === f)), rars = RAR_ORD.filter(r => all.some(c => c.rar === r));
+  if (TAB !== 'all' && !facs.includes(TAB)) TAB = 'all';
   el.innerHTML = `<div class="page">
     <div class="colhead">
-      <div class="row"><h2 class="caption">Collection</h2><span class="hud-fill"></span><span class="muted">${colSize()} / ${total} cartes obtenues</span></div>
-      <div class="colrow coltabs">${tabs.map(f => `<button class="pill${TAB === f ? ' on' : ''}" data-act="ctab" data-f="${f}" style="--tc:${f === 'all' ? 'var(--yellow)' : FACTIONS[f].c}">${f !== 'all' && !unlocked(f) && f !== 'neutre' ? icon('lock') : ''}${f === 'all' ? 'Toutes' : FACTIONS[f].n}</button>`).join('')}</div>
-      <div class="colrow colfil"><input class="colq" type="search" placeholder="Nom…" value="${esc(CF.q)}" aria-label="Chercher une carte par son nom">${Object.entries(sel).map(([k, o]) => `<select data-cf="${k}" aria-label="${o[0] || 'Tri'}">${o.map((x, i) => x === null ? '' : i === 0 && typeof x === 'string' ? `<option value="">${x}</option>` : `<option value="${x[0]}"${CF[k] === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`).join('')}<button class="pill cfreset" data-act="cfreset">Effacer</button></div>
+      <div class="row"><h2 class="caption">Collection</h2><span class="hud-fill"></span><span class="muted">${colSize()} / ${all.length} cartes obtenues</span></div>
+      <div class="row colfil"><select class="colfac" aria-label="Faction"><option value="all">Toutes les factions</option>${facs.map(f => `<option value="${f}"${TAB === f ? ' selected' : ''}>${esc(FACTIONS[f].n)}${f !== 'neutre' && PLAYABLE.includes(f) && !unlocked(f) ? ' 🔒' : ''}</option>`).join('')}</select>
+        <span class="colrar" role="group" aria-label="Rareté">${rars.map(r => `<button class="rard${CF.r === r ? ' on' : ''}" data-act="crar" data-r="${r}" style="--rc:${RAR[r].c}" title="${RAR[r].n}" aria-label="${RAR[r].n}" aria-pressed="${CF.r === r}"></button>`).join('')}</span></div>
       <div class="colcount muted"></div>
     </div>
     <p class="narr">${TAB === 'all' ? 'Toutes les cartes du jeu, de toutes les factions.' : FACTIONS[TAB].d} Touche un héros pour voir ses attaques, l’entraîner ou changer son équipement.</p>
     <div class="cards colgrid"></div>
   </div>`;
-  const refresh = () => {
-    const L = colList(), n = L.filter(c => owned(c.id)).length;
-    el.querySelector('.colgrid').innerHTML = L.map(colCard).join('').replace(/<img /g, '<img loading="lazy" ') || '<p class="narr">Aucune carte ne correspond à ces filtres.</p>';
-    const act = Object.keys(sel).filter(k => k !== 'sort' && CF[k]).map(k => (sel[k].find(x => Array.isArray(x) && x[0] === CF[k]) || [, ''])[1]).concat(CF.q.trim() ? ['« ' + CF.q.trim() + ' »'] : []);   // filtres actifs, rappelés sous la rangée qui défile
-    el.querySelector('.colcount').textContent = `${L.length} carte${L.length > 1 ? 's' : ''} affichée${L.length > 1 ? 's' : ''} · ${n} obtenue${n > 1 ? 's' : ''}${act.length ? ' · filtres : ' + act.join(', ') : ''}`;
-    el.querySelectorAll('.colfil select').forEach(s => s.classList.toggle('on', s.dataset.cf !== 'sort' && !!s.value));
-    el.querySelector('.cfreset').disabled = !cfActive();
-  };
-  el.querySelectorAll('.colfil select').forEach(s => s.addEventListener('change', () => { CF[s.dataset.cf] = s.value; SCREEN.scrollTop = 0; refresh(); }));
-  const qi = el.querySelector('.colq');
-  qi.addEventListener('input', () => { CF.q = qi.value; SCREEN.scrollTop = 0; refresh(); });
-  refresh();
-  const row = el.querySelector('.coltabs'), on = row.querySelector('.on');   // l'onglet choisi reste visible dans la rangée qui défile
-  if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  const L = colList(), n = L.filter(c => owned(c.id)).length;
+  el.querySelector('.colgrid').innerHTML = L.map(colCard).join('').replace(/<img /g, '<img loading="lazy" ') || '<p class="narr">Aucune carte de cette rareté ici.</p>';
+  el.querySelector('.colcount').textContent = `${L.length} carte${L.length > 1 ? 's' : ''} affichée${L.length > 1 ? 's' : ''} · ${n} obtenue${n > 1 ? 's' : ''}${CF.r ? ' · ' + RAR[CF.r].n : ''}`;
+  el.querySelector('.colfac').addEventListener('change', e => { TAB = e.target.value; SCREEN.scrollTop = 0; draw(); });
 };
-ACT.ctab = el => { TAB = el.dataset.f; SCREEN.scrollTop = 0; draw(); };
-ACT.cfreset = () => { CF = Object.assign({}, CF_DEF, { sort: CF.sort }); SCREEN.scrollTop = 0; draw(); };
+ACT.crar = el => { CF.r = CF.r === el.dataset.r ? '' : el.dataset.r; SCREEN.scrollTop = 0; draw(); };
 let DF = { k: '', r: '', ty: '' };
 const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.ty || (c.type === 'hero' ? c.ty : c.f) === DF.ty); };
 /* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
