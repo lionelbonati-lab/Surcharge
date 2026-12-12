@@ -4,7 +4,7 @@
    se charge de la force des héros qui l'atteignent (distance en cases ≤ portée). Tes points, c'est la charge
    de tes deux accumulateurs. 6 manches, énergie = numéro de la manche. Les cartes agissent par leurs effets.
    Un sort se pose sur une case vide : il agit depuis cette case, puis s'efface à la fin de la manche. */
-const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 8, CH_NMAX = 6;
+const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 8, CH_NMAX = 6, CH_TURN_S = 30;   // CH_TURN_S : secondes pour jouer ton tour
 
 /* ---------- Le terrain : 11 cases par camp ---------- */
 const CHT = [];
@@ -530,7 +530,7 @@ const chIco = u => [u.shd ? ['shd', icon('shield')] : 0, u.frz > 0 ? ['frz', ico
 function chCardHTML(id, o) {
   o = o || {};
   const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt;
-  let h = cardHTML(id, { lv: 1, fin: 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '' });
+  let h = cardHTML(id, { lv: 1, fin: o.fin || 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '' });
   h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost">${d.cost}</span>`);
   if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
   const n = String(txt).replace(/<[^>]+>/g, '').length;
@@ -597,7 +597,7 @@ SCR.charge = el => {
         ${chBoardHTML(S, 0)}
       </div>
       <div class="ch-panel">
-        <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-deck">${me.deck.length} dans le deck<br><small>Glisse une carte sur une case, ou touche-la pour l’agrandir</small></span>
+        <div class="ch-bar"><span class="ch-nrg" title="Énergie">${icon('bolt')}<b>${me.nrg}</b></span>${chMy(S) && !META.chAuto ? chTimeHTML() : ''}<span class="ch-deck">${me.deck.length} dans le deck<br><small>Glisse une carte sur une case, ou touche-la pour l’agrandir</small></span>
           <button class="btn primary" data-act="chend"${my ? '' : ' disabled'}>${S.done[1] ? 'Fin de la manche' : 'Fin du tour'}</button></div>
         <div class="ch-hand">${chHandHTML(S)}</div>
       </div>
@@ -646,13 +646,13 @@ function chEndGame() {
     <p class="muted">Mode d’essai : il ne rapporte pas encore de récompense.</p>
     <div class="row"><button class="btn primary" data-act="playcharge">Rejouer</button><button class="btn" data-act="go" data-to="duel">Retour</button></div>`, true);
 }
-const CH_RULES = `<h2 class="caption">Mode Charge</h2>
+const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden></i>
   <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases.</p>
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche. <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
   <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Tour :</b> chacun joue à son tour ; celui qui commence change à chaque manche. Pas d’attaque : on se gêne avec les effets. Le bouton Auto fait jouer l’IA à ta place.</p>
+  <p><b>Tour :</b> chacun joue à son tour ; celui qui commence change à chaque manche. Tu as ${CH_TURN_S} secondes pour jouer ton tour : ensuite, il se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le bouton Auto fait jouer l’IA à ta place.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
@@ -770,3 +770,29 @@ ACT.chend = () => {
   if (S.r !== r || S.over) chRoundDone(S); else chFlow();
 };
 ACT.dumode = el => { DU.ch = el.dataset.f === 'ch' ? 1 : 0; SFX.play('click'); draw(); };
+
+/* ---------- Temps limité pour jouer son tour (CH_TURN_S secondes) ---------- */
+/* Le compte démarre quand ton tour commence ; il s'arrête pendant les règles et la question « Quitter ? », pas pendant l'agrandissement d'une carte.
+   À zéro, ton tour se termine comme si tu avais touché Fin du tour. Le mode auto n'a pas de limite. */
+function chTimeLeft() { return CHU.tEnd ? Math.max(0, (CHU.tEnd - Date.now()) / 1000) : CH_TURN_S; }
+function chTimeHTML() {
+  const s = chTimeLeft();
+  return `<span class="ch-time${s <= 10 ? ' hot' : ''}" style="--p:${(s / CH_TURN_S).toFixed(3)}" title="Temps pour jouer ce tour" role="timer" aria-label="Temps restant"><b>${Math.ceil(s)}</b></span>`;
+}
+setInterval(() => {
+  const S = CH;
+  if (!S || CUR !== 'charge' || !chMy(S) || META.chAuto) { CHU.tEnd = 0; CHU.tLast = 0; return; }
+  const now = Date.now();
+  if (!CHU.tEnd) CHU.tEnd = now + CH_TURN_S * 1000;
+  if (!MODAL.hidden && !MODAL.querySelector('.chzoom') && CHU.tLast) CHU.tEnd += now - CHU.tLast;   // règles ou « Quitter ? » ouverts : pause
+  CHU.tLast = now;
+  const el = SCREEN.querySelector('.ch-time'), s = chTimeLeft();
+  if (el) { el.style.setProperty('--p', (s / CH_TURN_S).toFixed(3)); el.classList.toggle('hot', s <= 10); const b = el.firstElementChild; if (b && b.textContent !== String(Math.ceil(s))) b.textContent = Math.ceil(s); }
+  if (s > 0) return;
+  if (CHDRAG) { if (CHDRAG.g) CHDRAG.g.remove(); CHDRAG = null; }
+  if (!MODAL.hidden) closeModal();
+  CHU.tEnd = 0; CHU.tLast = 0;
+  toast('Temps écoulé : fin de ton tour');
+  SFX.play('nope');
+  ACT.chend();
+}, 200);

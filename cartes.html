@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surcharge — Collection Charge</title>
+<meta name="claude:search" content="Galerie des cartes du jeu de cartes de super-héros Surcharge, dans leur version du mode Charge : coût, force, portée et texte d’effet sur chaque carte. On filtre par faction, type, rareté et coût, on cherche par nom, et on passe chaque héros d’une finition à l’autre : normale, variante, hors-cadre, variante hors-cadre. Habillage bande dessinée, fond sombre à points, cartes illustrées en grille, comme un classeur de collection ou un catalogue de cartes à collectionner.">
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=159">
+<style>
+html, body { height: auto; min-height: 100%; }
+body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -webkit-user-select: auto; }
+#app, #hud, #splash { display: none !important; }
+.cv { max-width: 1240px; margin: 0 auto; padding: 0 14px 60px; }
+.cv-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; padding: 18px 0 10px; }
+.cv-head h1 { font: clamp(34px, 7vw, 52px)/1.05 Bangers, cursive; letter-spacing: .03em; color: #ffd21f; text-shadow: 3px 3px 0 #16131f, 5px 5px 0 rgba(0, 0, 0, .5); }
+.cv-head p { font-size: 15px; opacity: .85; max-width: 46em; }
+.cv-count { margin-left: auto; font: 600 15px 'Barlow Condensed', sans-serif; opacity: .9; text-align: right; }
+.cv-count b { font: 26px Bangers, cursive; color: #ffd21f; }
+.cv-bar { display: grid; gap: 8px; padding: 10px 0; background: rgba(22, 19, 31, .94); backdrop-filter: blur(6px); border-bottom: 2px solid rgba(255, 210, 31, .35); }
+.cv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cv-row > span { font: 600 13px 'Barlow Condensed', sans-serif; opacity: .75; min-width: 4.6em; }
+.cv-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.cv-b { min-height: 36px; padding: 4px 11px; border: 2px solid #16131f; border-radius: 10px; background: #2a2540; color: #f4f1e8; font: 600 15px 'Barlow Condensed', sans-serif; display: inline-flex; align-items: center; gap: 5px; box-shadow: 2px 2px 0 #000; }
+.cv-b[aria-pressed="true"] { background: #ffd21f; color: #16131f; }
+.cv-b .c-fac, .cv-b svg { width: 20px; height: 20px; }
+.cv-b i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid #000; }
+.cv-fin .cv-b { font: 17px Bangers, cursive; letter-spacing: .03em; }
+.cv-fin .cv-b[aria-pressed="true"] { background: #ff4fa3; color: #fff; }
+.cv-q { flex: 1 1 200px; min-height: 40px; padding: 6px 12px; border: 2px solid #16131f; border-radius: 10px; background: #f4f1e8; color: #16131f; font: 600 16px 'Barlow Condensed', sans-serif; }
+.cv-s { min-height: 40px; border: 2px solid #16131f; border-radius: 10px; background: #2a2540; color: #f4f1e8; font: 600 15px 'Barlow Condensed', sans-serif; padding: 4px 8px; }
+.cv-more { font: 600 14px 'Barlow Condensed', sans-serif; display: inline-flex; gap: 6px; align-items: center; }
+.cv-more input { width: 20px; height: 20px; accent-color: #ffd21f; }
+.cv-grid { --cs: clamp(8.6px, calc((100vw - 48px) / 2 / 15.4), 11px); display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--cs) * 15), 1fr)); gap: calc(var(--cs) * 4.4) 12px; justify-items: center; padding-top: calc(var(--cs) * 4.6); }
+.cv-grid .card { cursor: zoom-in; }
+.cv-grid .card > * { pointer-events: none; }
+.cv-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; opacity: .8; }
+.cv-note { margin-top: 30px; font-size: 13px; opacity: .65; }
+/* Agrandissement : les quatre finitions d'un héros, côte à côte. */
+.cv-z { position: fixed; inset: 0; z-index: 50; background: rgba(10, 8, 16, .96); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 10px 10px 24px; }
+.cv-z[hidden] { display: none; }
+.cv-ztop { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 1100px; }
+.cv-ztop h2 { font: clamp(26px, 5vw, 40px)/1.05 Bangers, cursive; color: #ffd21f; flex: 1; min-width: 0; }
+.cv-zinfo { width: 100%; max-width: 1100px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 14px; opacity: .9; margin: 2px 0 6px; }
+.cv-zinfo b { color: #ffd21f; }
+.cv-strip { --cs: min(15px, calc((100vw - 60px) / 15.4), calc((100dvh - 230px) / 26)); display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; width: 100%; max-width: 1100px; padding: calc(var(--cs) * 4.4) 8px 10px; }
+.cv-strip > figure { margin: 0 auto; flex: none; scroll-snap-align: center; display: grid; justify-items: center; gap: 8px; }
+.cv-strip figcaption { font: 20px Bangers, cursive; letter-spacing: .04em; color: #f4f1e8; }
+.cv-strip figcaption small { font: 600 13px 'Barlow Condensed', sans-serif; opacity: .7; display: block; text-align: center; }
+.cv-strip .card { cursor: default; }
+@media (min-width: 1000px) { .cv-strip { --cs: min(13px, calc((100dvh - 230px) / 26)); justify-content: center; } }
+@media (min-width: 900px) and (min-height: 760px) { .cv-bar { position: sticky; top: 0; z-index: 20; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="cv">
+  <header class="cv-head">
+    <div><h1>Collection Charge</h1><p>Les cartes de Surcharge dans leur version du mode Charge : coût, force, portée et effet. Touche une carte pour voir ses quatre finitions.</p></div>
+    <div class="cv-count" id="count"></div>
+  </header>
+  <div class="cv-bar">
+    <div class="cv-row cv-fin"><span>Finition</span><div class="cv-seg" id="fin"></div></div>
+    <div class="cv-row"><input class="cv-q" id="q" type="search" placeholder="Chercher une carte ou un effet…" aria-label="Chercher">
+      <select class="cv-s" id="sort" aria-label="Trier"><option value="cost">Tri : coût</option><option value="f">Tri : force</option><option value="rar">Tri : rareté</option><option value="name">Tri : nom</option></select>
+      <label class="cv-more"><input type="checkbox" id="drawn"> Variante dessinée</label></div>
+    <div class="cv-row"><span>Type</span><div class="cv-seg" id="type"></div></div>
+    <div class="cv-row"><span>Faction</span><div class="cv-seg" id="fac"></div></div>
+    <div class="cv-row"><span>Rareté</span><div class="cv-seg" id="rar"></div><span style="min-width:0;margin-left:8px">Coût</span><div class="cv-seg" id="cost"></div></div>
+  </div>
+  <main class="cv-grid" id="grid"></main>
+  <p class="cv-note">Variante : chaque héros a la sienne. Quand elle n’est pas encore dessinée, c’est l’illustration normale recolorée avec sa palette. Hors-cadre : le héros sort du cadre.</p>
+</div>
+<div class="cv-z" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Carte agrandie">
+  <div class="cv-ztop"><button class="cv-b" id="zprev" aria-label="Carte précédente">◀</button><h2 id="ztitle"></h2><button class="cv-b" id="znext" aria-label="Carte suivante">▶</button><button class="cv-b" id="zclose">Fermer</button></div>
+  <div class="cv-zinfo" id="zinfo"></div>
+  <div class="cv-strip" id="zstrip"></div>
+</div>
+<div id="app" hidden><header id="hud" hidden></header><main id="screen"></main><div id="splash" hidden></div><div id="modal" hidden></div></div>
+<div id="fx" aria-hidden="true" hidden></div>
+<script src="art.js?v=159"></script>
+<script src="art2.js?v=159"></script>
+<script src="illus.js?v=159"></script>
+<script src="data.js?v=159"></script>
+<script src="faclogo.js?v=159"></script>
+<script src="core.js?v=159"></script>
+<script src="content.js?v=159"></script>
+<script src="content2.js?v=159"></script>
+<script src="content3.js?v=159"></script>
+<script src="content4.js?v=159"></script>
+<script src="content5.js?v=159"></script>
+<script src="content6.js?v=159"></script>
+<script src="powers.js?v=159"></script>
+<script src="powers-psy.js?v=159"></script>
+<script src="powers-neon.js?v=159"></script>
+<script src="powers-brasier.js?v=159"></script>
+<script src="powers-givre.js?v=159"></script>
+<script src="items.js?v=159"></script>
+<script src="items2.js?v=159"></script>
+<script src="ui.js?v=159"></script>
+<script src="itemart.js?v=159"></script>
+<script src="itemart2.js?v=159"></script>
+<script src="charge.js?v=159"></script>
+<script>
+{
+  save = () => {}; if (typeof cloudSoon === 'function') cloudSoon = () => {};
+  const $id = x => document.getElementById(x);
+  const FINS = [['Normale', 0], ['Variante', 2], ['Hors-cadre', 1], ['Variante hors-cadre', 3]];
+  const TYPES_F = [['Tout', ''], ['Héros', 'hero'], ['Sorts', 'spell'], ['Invoqués', 'T']];
+  const FACS = [...PLAYABLE, 'neutre'];
+  const ALL = Object.values(CARDS).filter(c => CHX[c.id] || chCard(c.id)).map(c => ({ c, d: chCard(c.id) }));
+  const drawn = c => c.type === 'hero' && (ILLUS_ALT[c.id] || ILLUS_CUT[c.id + '-variante']);
+  const F = { fin: 0, type: '', fac: '', rar: '', cost: '', q: '', sort: 'cost', drawn: false };
+  try { Object.assign(F, JSON.parse(localStorage.getItem('surcharge-cartes') || '{}')); } catch (e) {}
+  const keep = () => { try { localStorage.setItem('surcharge-cartes', JSON.stringify({ fin: F.fin, sort: F.sort })); } catch (e) {} };
+  const seg = (el, items, key) => {
+    $id(el).innerHTML = items.map(([label, v]) => `<button class="cv-b" data-k="${key}" data-v="${v}" aria-pressed="${String(F[key]) === String(v)}">${label}</button>`).join('');
+  };
+  const facBtn = f => [`${typeof facLogo === 'function' ? facLogo(f, 'c-fac') : ''}${esc(FACTIONS[f].n.replace(/^(Les|Le|La) /, ''))}`, f];
+  function bars() {
+    seg('fin', FINS, 'fin');
+    seg('type', TYPES_F, 'type');
+    seg('fac', [['Toutes', ''], ...FACS.map(facBtn)], 'fac');
+    seg('rar', [['Toutes', ''], ...RAR_ORD.map(r => [`<i style="background:${RAR[r].c}"></i>${RAR[r].n}`, r])], 'rar');
+    seg('cost', [['Tous', ''], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n === 6 ? '6+' : String(n), n])], 'cost');
+  }
+  const plain = s => String(s || '').replace(/<[^>]+>/g, '').toLowerCase();
+  function list() {
+    const q = F.q.trim().toLowerCase();
+    return ALL.filter(({ c, d }) => {
+      if (F.type === 'T' ? c.rar !== 'T' : c.rar === 'T') return false;
+      if (F.type === 'hero' && c.type !== 'hero') return false;
+      if (F.type === 'spell' && c.type === 'hero') return false;
+      if (F.fac && c.f !== F.fac) return false;
+      if (F.rar && c.rar !== F.rar) return false;
+      if (F.cost !== '' && (+F.cost === 6 ? d.cost < 6 : d.cost !== +F.cost)) return false;
+      if (F.drawn && !drawn(c)) return false;
+      if (q && !(c.name.toLowerCase().includes(q) || plain(d.txt).includes(q) || FACTIONS[c.f].n.toLowerCase().includes(q))) return false;
+      return true;
+    }).sort((a, b) => F.sort === 'name' ? a.c.name.localeCompare(b.c.name, 'fr')
+      : F.sort === 'f' ? (b.d.f || 0) - (a.d.f || 0) || a.d.cost - b.d.cost
+      : F.sort === 'rar' ? RAR_ORD.indexOf(b.c.rar) - RAR_ORD.indexOf(a.c.rar) || a.d.cost - b.d.cost
+      : a.d.cost - b.d.cost || (a.c.type === 'hero' ? 0 : 1) - (b.c.type === 'hero' ? 0 : 1) || a.c.name.localeCompare(b.c.name, 'fr'));
+  }
+  let SHOWN = [];
+  function render() {
+    SHOWN = list();
+    const heroes = ALL.filter(x => x.c.type === 'hero' && x.c.rar !== 'T'), nd = heroes.filter(x => drawn(x.c)).length;
+    $id('count').innerHTML = `<b>${SHOWN.length}</b> carte${SHOWN.length > 1 ? 's' : ''} affichée${SHOWN.length > 1 ? 's' : ''}<br>${heroes.length} héros, ${ALL.filter(x => x.c.type !== 'hero' && x.c.rar !== 'T').length} sorts · ${nd} variantes dessinées`;
+    $id('grid').innerHTML = SHOWN.map(({ c }, k) => chCardHTML(c.id, { fin: c.type === 'hero' ? F.fin : 0, attr: ` data-k="${k}" aria-label="Agrandir ${esc(c.name)}"`, act: 'cvzoom' })).join('').replace(/<img /g, '<img loading="lazy" ')
+      || '<p class="cv-empty">Aucune carte ne correspond à ces filtres.</p>';
+  }
+  let ZK = -1;
+  function zoom(k) {
+    if (k < 0 || k >= SHOWN.length) return;
+    ZK = k;
+    const { c, d } = SHOWN[k], hero = c.type === 'hero';
+    $id('ztitle').textContent = c.name;
+    const info = [`<span>${esc(FACTIONS[c.f].n)}</span>`, `<span>${RAR[c.rar].n}</span>`, `<span>Coût <b>${d.cost}</b></span>`];
+    if (hero) info.push(`<span>Force <b>${d.f}</b></span>`, `<span>Portée <b>${d.r}</b></span>`, `<span>Variante : ${drawn(c) ? 'dessinée' : 'palette ' + ALT_PAL[altIdx(c.id)]}</span>`);
+    else info.push('<span>Sort : se pose sur une case vide et s’efface à la fin de la manche</span>');
+    $id('zinfo').innerHTML = info.join('');
+    $id('zstrip').innerHTML = (hero ? FINS : [['Carte', 0]]).map(([label, fin]) => `<figure>${chCardHTML(c.id, { fin })}<figcaption>${label}${hero && fin >= 2 && !drawn(c) ? '<small>illustration recolorée</small>' : ''}</figcaption></figure>`).join('');
+    $id('zoom').hidden = false; document.body.style.overflow = 'hidden';
+    const cur = $id('zstrip').children[hero ? FINS.findIndex(f => f[1] === F.fin) : 0];
+    if (cur) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
+    $id('zclose').focus({ preventScroll: true });
+  }
+  function unzoom() { $id('zoom').hidden = true; document.body.style.overflow = ''; const el = $id('grid').querySelector(`[data-k="${ZK}"]`); if (el) el.focus({ preventScroll: true }); ZK = -1; }
+  ACT.cvzoom = el => zoom(+el.dataset.k);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.cv-b[data-k]');
+    if (!b) return;
+    const k = b.dataset.k, v = b.dataset.v;
+    F[k] = k === 'fin' ? +v : (String(F[k]) === v && k !== 'type' ? '' : v);
+    keep(); bars(); render();
+  });
+  $id('q').value = F.q; $id('sort').value = F.sort; $id('drawn').checked = F.drawn;
+  $id('q').addEventListener('input', e => { F.q = e.target.value; render(); });
+  $id('sort').addEventListener('change', e => { F.sort = e.target.value; keep(); render(); });
+  $id('drawn').addEventListener('change', e => { F.drawn = e.target.checked; render(); });
+  $id('zclose').addEventListener('click', unzoom);
+  $id('zprev').addEventListener('click', () => zoom(ZK - 1));
+  $id('znext').addEventListener('click', () => zoom(ZK + 1));
+  $id('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') unzoom(); });
+  document.addEventListener('keydown', e => {
+    if ($id('zoom').hidden) return;
+    if (e.key === 'Escape') unzoom();
+    else if (e.key === 'ArrowLeft') zoom(ZK - 1);
+    else if (e.key === 'ArrowRight') zoom(ZK + 1);
+  });
+  bars(); render();
+}
+</script>
+</body>
+</html>

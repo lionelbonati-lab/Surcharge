@@ -2256,3 +2256,9 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
   .ch-panel { width: 410px; max-width: 410px; padding-top: 20px; }
   .ch-hand { flex-wrap: wrap; overflow: visible; }
 }
+/* Mode Charge : temps du tour (anneau qui se vide). */
+.ch-time { --p: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(#ffd21f calc(var(--p) * 1turn), rgba(255, 255, 255, .14) 0); }
+.ch-time b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #16131f; font: 1.15rem Bangers, cursive; color: #ffd21f; }
+.ch-time.hot { background: conic-gradient(#ff4a3a calc(var(--p) * 1turn), rgba(255, 255, 255, .14) 0); animation: chhot .5s infinite alternate; }
+.ch-time.hot b { color: #ff8a7a; }
+@keyframes chhot { to { transform: scale(1.1); } }
