@@ -171,7 +171,7 @@ function telekinesis(i, uid, tuid, x, y) {
   if (B.plan) B.plan.cmds.push({ k: 'tk', i, u: uid, t: tuid, x, y, c: TK_COST });
   B.p[i].energy -= TK_COST; u.tk = 1;
   ev('txt', u.uid, 'Télékinésie !', 'buff');
-  t.x = x; t.y = y; ev('txt', t.uid, 'Déplacé !', 'deb');
+  t.x = x; t.y = y; ev('go', t.uid, x, y); ev('txt', t.uid, 'Déplacé !', 'deb');
   return true;
 }
 function walkWhyNot(i, u) {
@@ -188,7 +188,7 @@ function walk(i, uid, x, y) {
   const u = find(uid);
   if (!u || u.isChef || walkWhyNot(i, u) || !walkCells(u).some(c => c.x === x && c.y === y)) return false;
   if (B.plan) B.plan.cmds.push({ k: 'walk', i, u: uid, x, y, c: 0 });
-  const bond = hasBond(u) && gdist(u, { x, y }) > 1; u.x = x; u.y = y; u.walked = 1;
+  const bond = hasBond(u) && gdist(u, { x, y }) > 1; u.x = x; u.y = y; u.walked = 1; ev('go', u.uid, x, y);   // go : à l'écran, le héros glisse vers sa nouvelle case
   ev('txt', u.uid, bond ? 'Bond !' : 'Déplacement', 'buff');
   return true;
 }
@@ -196,7 +196,7 @@ function walk(i, uid, x, y) {
 function shove(t, dy) {
   if (!B.grid || !t || t.isChef || !alive(t)) return;
   if (!cellFree(t.own, t.x, t.y + dy)) return;
-  t.y += dy; ev('txt', t.uid, dy > 0 ? 'Repoussé !' : 'Attiré !', 'deb');
+  t.y += dy; ev('go', t.uid, t.x, t.y); ev('txt', t.uid, dy > 0 ? 'Repoussé !' : 'Attiré !', 'deb');
 }
 const unitOk = t => t && !t.isChef && !t.hos && alive(t);   // l'otage ne subit que des dégâts
 /* ---------- Passifs (auras), bonus de faction, artéfacts ---------- */
@@ -569,7 +569,7 @@ const reachD = (u, t) => depthOf(u) + depthOf(t) + 1;
 function chargeTo(u, t) {
   if (!B.grid || !t || t.isChef || (u.y === 0 && nearCol(u, t))) return;
   const c = freeCells(u.own).filter(c => c.y === 0).sort((a, b) => ldiff(a, t) - ldiff(b, t))[0];
-  if (c && (u.y !== 0 || ldiff(c, t) < ldiff(u, t))) { u.x = c.x; u.y = c.y; u.walked = 1; ev('txt', u.uid, 'Charge !', 'buff'); }
+  if (c && (u.y !== 0 || ldiff(c, t) < ldiff(u, t))) { u.x = c.x; u.y = c.y; u.walked = 1; ev('go', u.uid, c.x, c.y); ev('txt', u.uid, 'Charge !', 'buff'); }
 }
 function moveDmg(u, m, t) {
   let d = m.p * effA(u) / 10 * defMul(u, t, mcat(m));   // une seule stat d’attaque, en mêlée comme à distance ; la DÉF ou la DSP de la cible d'abord
@@ -939,15 +939,36 @@ function aiMovePlan(i) {
   }
   return bp;
 }
-/* Grille : un cogneur qui ne peut pas frapper (bloqué, ou personne à portée) avance d'une case vers une position utile. */
+/* Un héros qui sait se déplacer (Célérité, Bond des Néon) change de case avant d'agir, si c'est utile. Chaque case possible est notée
+   avec la logique des attaques (aiMoveScore) : son meilleur coup depuis cette case (contact en mêlée, Perchoir des tireurs, flanc),
+   celui des alliés de mêlée qu'il gênerait ou libérerait, moins le pire coup de mêlée adverse qu'il s'attirerait.
+   Il ne bouge que pour un vrai gain (au moins 10 points et +50 %) : jamais au hasard. Les bonus du simple fait de bouger (Élan, Éclat)
+   ne comptent pas dans ce choix, sinon un Néon sauterait d'une case à l'autre à chaque manche rien que pour eux (batterie IA : Néon à 73 %) ;
+   une fois déplacé, il en profite normalement. */
 function aiWalkPlan(i) {
   if (!B.grid) return null;
-  const op = G.foes(i);
+  const op = G.foes(i), mel = G.allies(i).filter(a => canAct(a) && a.mv.some(id => MOVES[id] && MOVES[id].k === 'm' && !leaps(a, MOVES[id])));
+  const bestOf = u => { let b = 0; for (const id of u.mv) { const m = MOVES[id]; if (!m || moveWhyNot(i, u, m)) continue; for (const t of needsTarget(m) ? moveTargets(i, u, m) : [null]) b = Math.max(b, aiMoveScore(i, u, m, t, false)); } return b; };
+  const threat = u => {
+    if (!gExposed(u)) return 0;
+    let w = 0;
+    for (const e of op) if (!e.stun && !e.frz && gExposed(e) && nearCol(e, u)) for (const id of e.mv) { const m = MOVES[id]; if (m && m.k === 'm' && !leaps(e, m)) w = Math.max(w, moveDmg(e, m, u) * mhits(e, m)); }
+    return Math.min(w, u.hp + u.ar);
+  };
   for (const u of G.allies(i)) {
-    if (walkWhyNot(i, u) || !canAct(u) || !u.mv.some(id => MOVES[id] && MOVES[id].k === 'm')) continue;
-    const reach = (x, y) => (B.p[i].board.some(o => o !== u && alive(o) && o.y < y && sameCol(o, { x, y })) ? -5 : 0) + (op.some(t => gExposed(t) && nearCol(t, { x, y })) ? 3 : 0) - y * 0.5;
-    const now = reach(u.x, u.y), c = best(walkCells(u), c => reach(c.x, c.y));
-    if (c && reach(c.x, c.y) > now + 0.4) return { u: u.uid, x: c.x, y: c.y };
+    if (!canAct(u) || walkWhyNot(i, u)) continue;
+    const x0 = u.x, y0 = u.y, base = new Map();
+    // les alliés de mêlée des colonnes touchées (l'ancienne et la nouvelle) : les seuls que ce déplacement peut gêner ou libérer
+    const team = () => mel.filter(a => a !== u && (sameCol(a, { x: x0, y: y0 }) || sameCol(a, u))).reduce((n, a) => { if (!base.has(a)) { const p = [u.x, u.y]; u.x = x0; u.y = y0; base.set(a, bestOf(a)); u.x = p[0]; u.y = p[1]; } return n + bestOf(a) - base.get(a); }, 0);
+    const now = bestOf(u) - threat(u) * 0.5;
+    let bc = null, bv = now + Math.max(10, Math.abs(now) * 0.5);
+    for (const c of walkCells(u)) {
+      u.x = c.x; u.y = c.y;   // u.walked reste tel quel : la case est jugée sans Élan ni Éclat
+      const v = bestOf(u) - threat(u) * 0.5 + team();
+      if (v > bv) { bv = v; bc = c; }
+    }
+    u.x = x0; u.y = y0;
+    if (bc) return { u: u.uid, x: bc.x, y: bc.y };
   }
   return null;
 }

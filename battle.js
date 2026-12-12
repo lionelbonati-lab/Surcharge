@@ -226,8 +226,9 @@ function gridHTML(i, tg) {
     const nb = AUR.nb.has(i + ':' + x + ':' + y) ? ' au-nb' : '', got = u && AUR.got[u.uid];
     const au = u && u.uid in AUR.src ? auCls(AUR.src[u.uid]) : got ? ` au-got${got & 1 ? ' au-up' : ''}${got & 2 ? ' au-dn' : ''}` : nb;
     if (u && hexG()) h += `<span class="hexc${au}" style="${ga}"></span>`;   // plateau : la tuile reste visible sous le héros
+    const gm = !u && B.plan && B.sim ? simGoMark(i, x, y) : '';   // Simultané : case où un héros se rendra (prévision)
     h += u ? unitHTML(u, tg, mine, ok).replace('style="--tc:', `style="${ga};--tc:`)
-      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}${nb}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}"></span>`;
+      : `<span class="slot${pc.some(c => c.x === x && c.y === y) ? ' pick' : ''}${sel ? ' picked' : ''}${nb}${gm ? ' sgo' : ''}" style="${ga}" data-act="cell" data-i="${i}" data-x="${x}" data-y="${y}">${gm}</span>`;
   }
   return h;
 }
@@ -257,7 +258,7 @@ function stripHTML(i, mine, tg) {
   const tgt = (tg.has('c' + i) ? ' tgt' : '') + (B.grid && B.turn === i && !B.over ? ' act' : ''), fc = FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#ffd21f';
   // Grille : la barre adverse tient sur une ligne fine (portrait, PV avec un filet de Surcharge, main, énergie, menu).
   if (!mine && B.grid) return `<div class="bstrip foe slim${tgt}" data-act="chef" data-i="${i}" style="--fc:${fc}">
-    <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}</span>
+    <span class="pfw" data-act="deck" data-i="${i}"><span class="pface" data-uid="c${i}" style="--hc:${ch.f ? FACTIONS[ch.f].c : '#b9b2a3'}">${figure(ch.art)}</span>${gearBadge(i)}${B.plan && B.sim ? simAimHTML('c' + i) : ''}</span>
     <span class="slimhp" title="${esc(s.name)} · Surcharge ${s.sg} %"><span class="hpbar"><i style="width:${hp / c.maxHp * 100}%"></i><span>${hp} / ${c.maxHp}</span></span><i class="sgline${full ? ' full' : ''}" style="--sc:${FACTIONS[s.sf] ? FACTIONS[s.sf].c : '#63d8c1'};width:${s.sg}%"></i></span>${c.ar ? `<span class="blk">${icon('wall')}${c.ar}</span>` : ''}
     ${vicChip()}<span class="slimn">${icon('cards')}${s.hand.length}</span><span class="energy mini">${s.energy}</span>
     <button class="hud-btn" data-act="bmenu" aria-label="Menu">☰</button></div>`;
@@ -370,7 +371,7 @@ function hinfoHTML() {
   const st = on ? statusText(u) : '';
   return `<div class="hinfo${mine ? '' : ' foe'}" role="dialog" aria-label="Fiche : ${esc(c.name)}" style="--tc:${TYPES[c.ty].c}">
     <div class="hi-head">${tyChip(c.ty)}<b>${esc(c.name)}</b><span class="hi-lv">niv. ${lv} · ${ROLES[c.role].n}</span><button class="hi-x" data-act="${SEL.kind === 'card' ? 'handtog' : 'unsel'}" aria-label="Fermer la fiche">✕</button></div>
-    <div class="hi-stats">${stats}</div>${pw}${atk}${au}${st ? `<p class="hi-l hi-sts">${esc(st)}</p>` : ''}
+    <div class="hi-stats">${stats}</div>${pw}${atk}${on && mine && B.plan && B.sim ? simPrevLine(u) : ''}${au}${st ? `<p class="hi-l hi-sts">${esc(st)}</p>` : ''}
   </div>`;
 }
 function gridHandHTML(m) {
@@ -422,7 +423,7 @@ SCR.battle = el => {
     ${B.grid ? gridHandHTML(m) : `<div class="handwrap${SEL && SEL.uid && !B.sim ? ' mp' : ''}">${SEL && SEL.uid && !B.sim ? movePanelHTML() : handHTML(m)}</div>`}
     ${stripHTML(m, true, tg)}${hinfoHTML()}
   </div>`;
-  layoutHand();
+  layoutHand(); aimSync();
 };
 
 /* ---------- Effets ---------- */
@@ -605,53 +606,352 @@ function zapArc(from, to, col, big) {
   later(90, () => { sparks(to, col, 9, 55); ring(to, col); });
   SFX.play('zap');
 }
+/* ---------- Animation de chaque attaque ----------
+   Table de correspondance : chaque attaque a sa famille d'animation, d'après son nom et son effet. Une entrée : [approche, trajet, impact, couleur].
+   Approche (ce que fait l'attaquant) : lunge (il bondit au contact), rush (il fonce de loin), jab / upper / slap (son poing ou sa main part),
+   swing:objet (il abat son arme), throw:objet:n (il lance n objets), shoot (il tire : recul et éclair au départ), cast (il lance un sort),
+   sky (ça tombe du ciel), stomp (il frappe le sol), self (sur lui-même).
+   Trajet (ce qui file vers la cible) : bolt (éclair), skybolt (foudre qui tombe), beam (rayon), bullet (balle), arrow (flèche), orb, orbs,
+   ember (flammèche), fire (boule de feu), stream (jet de flammes), shards (éclats), lance (lance de glace ou de lumière), rings (ondes),
+   drain (de la cible vers l'attaquant), data (octets), snow (neige), meteor, anvil (enclume), blocks (blocs de glace), rocket (fusée), flash.
+   Impact : slash, xslash, claw (griffes), bite (morsure), pow, flurry (rafale de coups), burst, zap, zapx, fire, boom, ice, freeze, psy, psyx,
+   dark, stars (sonné), glitch, gold (lumière), quake (le sol se fend), sonic (onde de choc) ;
+   statuts : up, armor, shield, heal, taunt, shout, summon, storm, statue, moon, forge, zzz, firewall, fuse.
+   Attaques de base : par identifiant. Pouvoirs actifs : par héros (leur identifiant dépend de l'ordre de chargement).
+   Une attaque absente de la table (nouvelle carte de saison) prend une animation d'après sa sorte et son type (fxDefault).
+   Les bêtes griffent ou mordent au lieu de cogner (BEAST_FX). Couleur : celle du type, sauf exception. */
+const FX_MV = {
+  // Foudre
+  f0: ['jab', '', 'zap'], f1: ['shoot', 'bolt', 'zap'], f2: ['cast', 'bolt', 'stars'], f3: ['jab', '', 'zapx'], f4: ['shoot', 'bolt', 'zap'],
+  f5: ['cast', 'bolt', 'up'], f6: ['rush', '', 'flurry'], f7: ['shoot', 'bolt', 'zap'], f8: ['cast', 'skybolt', 'boom'],
+  // Acier
+  a0: ['swing:massue', '', 'pow'], a1: ['throw:boulon:3', '', ''], a2: ['cast', '', 'armor'], a3: ['rush', '', 'pow'], a4: ['throw:rivet:2', '', ''],
+  a5: ['self', '', 'taunt'], a6: ['swing:marteau', '', 'quake'], a7: ['throw:boulon:6', '', ''], a8: ['stomp', '', 'quake'],
+  // Psy
+  p0: ['slap', '', 'psy'], p1: ['cast', 'rings', 'psy'], p2: ['cast', 'orb', 'dark', '#7a3fc4'], p3: ['slap', '', 'psyx'], p4: ['cast', 'beam', 'psy'],
+  p5: ['cast', 'rings', 'stars'], p6: ['cast', 'drain', 'psy'], p7: ['cast', 'rings', 'psy'], p8: ['cast', 'rings', 'psyx'],
+  // Néon
+  n0: ['swing:matraque', '', 'pow'], n1: ['shoot', 'beam', 'burst'], n2: ['cast', 'data', 'glitch'], n3: ['swing:lame', '', 'slash'], n4: ['shoot', 'beam', 'burst'],
+  n5: ['self', '', 'summon'], n6: ['lunge', '', 'zap'], n7: ['cast', 'flash', 'burst', '#ffffff'], n8: ['cast', 'rocket', 'boom'],
+  // Neutre
+  z0: ['jab', '', 'pow'], z1: ['throw:pave:1', '', ''], z2: ['self', '', 'shout', '#ffffff'], z3: ['upper', '', 'pow'], z4: ['shoot', 'bullet', 'burst', '#ffd21f'],
+  z5: ['cast', '', 'heal', '#6df09a'], z6: ['lunge', '', 'xslash'], z7: ['shoot', 'bullet', 'burst', '#ffd21f'], z8: ['rush', '', 'boom'],
+  // Brasier
+  b0: ['jab', '', 'fire'], b1: ['cast', 'ember', 'fire'], b2: ['cast', 'ember', 'fire'], b3: ['swing:tison', '', 'fire'], b4: ['cast', 'fire', 'boom'],
+  b5: ['cast', '', 'firewall'], b6: ['cast', 'fire', 'fire'], b7: ['lunge', '', 'boom'], b8: ['sky', 'meteor', 'fire'],
+  // Givre
+  g0: ['jab', '', 'ice'], g1: ['throw:glace:3', '', ''], g2: ['cast', 'shards', 'freeze'], g3: ['jab', '', 'ice'], g4: ['throw:glace:2', '', ''],
+  g5: ['cast', '', 'shield'], g6: ['cast', 'snow', 'ice'], g7: ['sky', 'blocks', 'ice'], g8: ['cast', 'lance', 'freeze'],
+};
+const FX_PW = {
+  etincelle: ['shoot', 'bolt', 'zap'],                  // Court-circuit : tir électrique
+  dynamo: ['cast', 'orbs', 'zap'],                      // Accumulateur : il libère ses charges
+  foudroyeur: ['shoot', 'bolt', 'stars'],               // Haute Tension : la cible est sonnée
+  zenith: ['cast', 'beam', 'gold', '#ffcf3a'],          // Plein midi : rayon de soleil
+  apex: ['rush', '', 'sonic', '#ffffff'],               // Mur du son : il passe, l'onde de choc suit
+  flash: ['rush', '', 'flurry', '#ff3b3b'],             // Tornade rouge : rafale de coups
+  tempestaire: ['cast', '', 'storm'],                   // Orage : nuée et éclairs
+  tonnerre: ['cast', 'skybolt', 'zap'],                 // Jugement : la foudre tombe du ciel
+  forgeron: ['cast', '', 'forge', '#ff9a3d'],           // Trempe : étincelles de forge sur l'arme de l'allié
+  riveteuse: ['throw:rivet:3', '', '', '#c9893a'],      // Perce-blindage : rivets
+  enclume: ['sky', 'anvil', 'quake'],                   // Chute d'enclume
+  bastion: ['rush', '', 'pow'],                         // Bélier : il fonce
+  airain: ['self', '', 'statue', '#c98b3a'],            // Statue d'airain
+  exorciste: ['cast', 'rings', 'gold', '#fff3b0'],      // Exorcisme : ondes de lumière
+  mentaliste: ['cast', 'rings', 'psyx'],                // Effondrement
+  cupidon: ['shoot', 'arrow', 'dark', '#ff4fa3'],       // Flèche noire
+  morphee: ['cast', '', 'zzz', '#b9a3ff'],              // Sommeil profond
+  psyche: ['cast', 'drain', 'psyx'],                    // Prise d'âme : l'âme est tirée vers lui
+  faucon: ['rush', '', 'zap'],                          // Piqué : le faucon fond sur sa proie
+  lycan: ['self', '', 'moon', '#dfe6ff'],               // Pleine lune
+  behemoth: ['stomp', '', 'quake'],                     // Piétinement
+  fenrir: ['rush', '', 'bite'],                         // Dévoreur : il bondit et mord
+  coureuse: ['rush', '', 'pow'],                        // Rodéo néon : elle fonce
+  cameleon: ['cast', 'drain', 'up', '#7dff9a'],         // Mimétisme : il copie la force de l'autre
+  hacktiviste: ['cast', 'data', 'glitch'],              // Fuite de données
+  pyro: ['throw:cocktail:1', '', 'fire', '#ff7a1a'],    // Cocktail néon : la bouteille vole et s'embrase
+  sniper: ['shoot', 'bullet', 'burst', '#ffd21f'],      // Dans le mille
+  demolisseur: ['swing:boule', '', 'quake'],            // Boule de démolition
+  baronr: ['swing:canne', '', 'pow', '#b5653a'],        // Canne rouillée
+  binaire: ['cast', 'data', 'boom'],                    // Bombe logique : les octets explosent
+  templier: ['cast', '', 'armor', '#ffd86b'],           // Consécration : armure dorée sur l'équipe
+  archange: ['sky', 'lance', 'gold', '#ffe680'],        // Lance céleste
+  jugement: ['cast', 'beam', 'gold', '#ffe680'],        // Verdict : rayon de lumière
+  boxeur: ['upper', '', 'fire'],                        // Uppercut ardent
+  cracheuse: ['cast', 'stream', 'fire'],                // Jet de flammes
+  petard: ['self', '', 'fuse', '#ff8a3d'],              // Mèche courte : la mèche brûle, tout explose
+  flambeur: ['jab', '', 'fire'],                        // Quitte ou double
+  fondeuse: ['lunge', '', 'fire', '#ff7a1a'],           // Coulée de fonte
+  artificiere: ['cast', 'rocket', 'boom'],              // Bouquet final : feu d'artifice
+  magma: ['self', '', 'statue', '#ff6a2a'],             // Basalte : la lave durcit
+  volcanis: ['sky', 'meteor', 'fire'],                  // Éruption : pluie de lave
+  bucheron: ['swing:hache', '', 'ice'],                 // Fendre la glace : coup de hache
+  patineuse: ['rush', '', 'ice'],                       // Glissade
+  coeurgivre: ['cast', 'orb', 'freeze', '#9fe8ff'],     // Baiser glacé
+  yeti: ['sky', 'blocks', 'ice'],                       // Avalanche
+  hiverneur: ['cast', 'snow', 'ice'],                   // Blizzard
+  zeroabs: ['cast', 'snow', 'freeze'],                  // Froid absolu
+  brouilleur: ['cast', 'data', 'glitch'],               // Brouillage
+  spectre: ['cast', 'orb', 'dark', '#b9a3ff'],          // Possession : l'esprit file vers sa proie
+  voleuse: ['cast', 'drain', 'dark'],                   // Main leste : elle lui vole sa force
+  chasseuse: ['shoot', 'bullet', 'burst', '#ffd21f'],   // Contrat : tir de précision
+  colosse: ['jab', '', 'pow'],                          // Bras de fer
+  eternite: ['cast', '', 'shield', '#bfefff'],          // Bulle éternelle : champ de force sur l'équipe
+};
+/* Bêtes : coups de base à griffes (ou à crocs), sans poing ni arme ; '' garde l'animation de l'attaque. */
+const BEAST_FX = { poisson: 'bite', chacal: 'bite', hyene: 'bite', louveteau: 'bite', mammouth: 'stomp', golem: '' };
+const FX_TY = { foudre: ['bolt', 'zap'], brasier: ['fire', 'fire'], givre: ['shards', 'ice'], psy: ['rings', 'psy'], neon: ['beam', 'burst'], acier: ['shards', 'pow'], neutre: ['bullet', 'burst'] };
+function fxDefault(m) {
+  const ty = FX_TY[m.t] || FX_TY.neutre;
+  if (m.k === 'm') return ['lunge', '', ty[1] === 'burst' ? 'pow' : ty[1]];
+  if (m.k === 'd') return [m.leap ? 'sky' : 'shoot', ty[0], ty[1]];
+  return m.tg === 'self' || m.tg === 'none' ? ['self', '', 'up'] : /ally/.test(m.tg || '') ? ['cast', '', 'up'] : ['cast', ty[0], 'stars'];
+}
+let FX_OWN = null;
+function mfxOf(m, src) {
+  if (!FX_OWN) { FX_OWN = {}; for (const id in CARDS) if (CARDS[id].pmv) FX_OWN[CARDS[id].pmv] = id; }
+  let f = (m.pw ? FX_PW[FX_OWN[m.id]] : FX_MV[m.id]) || fxDefault(m);
+  const el = src && SCREEN.querySelector(`.unit[data-uid="${src}"]`), c = el && CARDS[el.dataset.cid];
+  if (c && c.art && c.art.k === 'beast' && m.k === 'm' && !m.pw && /^(jab|upper|slap|swing)/.test(f[0])) {
+    const b = c.id in BEAST_FX ? BEAST_FX[c.id] : 'claw';
+    if (b === 'stomp') f = ['stomp', '', 'quake', f[3]];
+    else if (b) f = ['lunge', '', b, f[3]];
+  }
+  return { a: f[0], p: f[1], i: f[2], c: f[3] || '' };
+}
 function moveFx(e) {
-  const m = MOVES[e[2]], col = TYPES[m.t].c, src = e[1], own = sideOf(src), t = e[3], big = m.c >= 3;
+  const m = MOVES[e[2]], src = e[1], own = sideOf(src), t = e[3], big = m.c >= 3, F = mfxOf(m, src), col = F.c || TYPES[m.t].c;
   floatAt(src, m.n + ' !', 'txt mvn' + (big ? ' ult' : ''));
   SFX.play(m.k === 'm' ? 'hit' : m.k === 'd' ? 'zap' : 'buff');
   if (big) flashScreen(col, 320);
-  if (m.k === 's') {
-    const to = t || src;
-    bump(src, 'lunge');
-    if (t && t !== src) proj(src, t, col, 230);
-    later(t && t !== src ? 230 : 0, () => { ring(to, col); sparks(to, col, 8, 40); });
-    return 380;
-  }
   CHAIN = null; WAVE = null;
-  if (m.aoe && B.grid && Array.isArray(e[5]) && Array.isArray(e[4]) && t) {
-    // Zone ronde : le tir part vers l'épicentre, puis l'onde s'étend case par case ; les dégâts suivent l'onde.
-    bump(src, 'lunge');
-    if (m.k === 'd') proj(src, t, col, 230);
-    WAVE = { d: {}, col, at: 230 };
-    e[4].forEach((x, j) => { WAVE.d[x] = e[5][j]; later(230 + e[5][j] * WAVE_STEP, () => { ring(x, col, !e[5][j]); sparks(x, col, e[5][j] ? 6 : 10, e[5][j] ? 45 : 65); }); });
-    later(230, () => { if (!e[5].some(Boolean)) return; shake(); });
-    return 230;
+  if (m.k === 's') return fxStatus(F, m, src, t, col, own);
+  const list = Array.isArray(e[4]) ? e[4] : null;
+  if (m.aoe && B.grid && Array.isArray(e[5]) && list && t) {
+    // Zone ronde : l'attaque part vers l'épicentre, puis l'onde s'étend case par case ; les dégâts suivent l'onde.
+    const go = fxGo(F, m, src, t, col, big);
+    WAVE = { d: {}, col, at: go };
+    list.forEach((x, j) => { WAVE.d[x] = e[5][j]; later(go + e[5][j] * WAVE_STEP, () => { fxImpact(F.i, x, col, e[5][j] ? 1 : 0); if (!CALM) ring(x, col, !e[5][j]); }); });
+    later(go, () => { if (e[5].some(Boolean)) shake(); });
+    return go;
   }
-  if (m.aoe && B.grid && zshape(m) === 'C' && Array.isArray(e[4]) && e[4].length) {
+  if (m.aoe && B.grid && zshape(m) === 'C' && list && list.length) {
     // Chaîne : l'éclair frappe la première cible ; showEv le fait sauter vers la suivante à chaque dégât.
-    bump(src, 'lunge'); recoil(src, e[4][0], col);
+    bump(src, 'lunge'); recoil(src, list[0], col);
     // L'éclair part du héros voisin déjà touché (parcours en largeur de chainFrom), pas forcément du précédent de la liste.
-    const L = e[4], pos = uid => find(uid);
+    const L = list, pos = uid => find(uid);
     CHAIN = { list: L, i: 0, col, from: L.map((x, j) => j && (L.slice(0, j).find(p => pos(p) && pos(x) && gdist(pos(p), pos(x)) === 1) || L[j - 1])) };
-    zapArc(src, e[4][0], col, true);
+    zapArc(src, list[0], col, true);
     return 200;
   }
-  if (m.aoe) {
-    bump(src, 'lunge');
-    const tg = Array.isArray(e[4]) ? e[4].slice() : $$(own === VIEW ? '.brow.foe .unit' : '.brow.me .unit', SCREEN).map(x => x.dataset.uid);
-    if (m.aoe === 2 && !Array.isArray(e[4])) tg.push('c' + (1 - own));
-    sweepRow(1 - own, col);
-    tg.forEach((x, j) => { if (m.k === 'd') proj(src, x, col, 230 + j * 45); later(230 + j * 45, () => sparks(x, col, 7, 50)); });
-    if (m.aoe === 2) later(300, shake);
-    return 470;
+  if (m.aoe || m.all || !t) {
+    // Tous les ennemis (ou une zone hors grille) : l'attaquant agit une fois, chaque cible reçoit son trajet et son impact, en léger décalé.
+    const tg = list ? list.slice() : $$(own === VIEW ? '.brow.foe .unit' : '.brow.me .unit', SCREEN).filter(x => !x.classList.contains('ko')).map(x => x.dataset.uid);
+    if (!list && (m.aoe === 2 || allOf({ lv: 1 }, m) === 2)) tg.push('c' + (1 - own));
+    if (!tg.length) return 200;
+    if (CALM) { tg.forEach(x => ring(x, col)); return 260; }
+    if (F.i === 'sonic' || F.a === 'stomp' || F.p === 'snow' || F.i === 'firewall') sweepRow(1 - own, col);
+    const go = fxGo(F, m, src, tg[0], col, big, tg), word = !m.aoe && t ? fxWord(m, src, big) : '';
+    if (word) later(go, () => burstAt(t, word));
+    tg.forEach((x, j) => later(go + j * 45, () => fxImpact(F.i, x, col, 1)));
+    if (m.aoe === 2 || F.i === 'quake' || F.i === 'boom') later(go + 60, shake);
+    return go + 120;
   }
-  const sg = sigOf(src);
-  const pr = t && !CALM ? propOf(m) : null;   // accessoire réel (matraque, boulons…) quand l'attaque en a un
-  const hit = pr ? propFx(pr, src, t, col) : m.k === 'm' ? meleeFx(sg ? sg.m : 'xslash', src, t, col) : distFx(sg ? sg.d : 'shards', src, t, col, big);
-  if (m.k === 'm' && mhits(find(src) || { lv: 1 }, m) > 1) later(hit + 120, () => slash(t, '#ffffff', true));   // hits peut dépendre du palier
-  if (!pr && sg && (big || (m.k === 'm' && sg.m === 'pow'))) later(hit, () => burstAt(t, sg.word));   // l'accessoire a déjà son mot
+  const hit = fxGo(F, m, src, t, col, big), word = fxWord(m, src, big);
+  if (word) later(hit, () => burstAt(t, word));
+  if (!CALM) {
+    later(hit, () => fxImpact(F.i, t, col, 0));
+    if (m.k === 'm' && mhits(find(src) || { lv: 1 }, m) > 1 && F.i !== 'flurry') later(hit + 120, () => slash(t, '#ffffff', true));   // hits peut dépendre du palier
+  }
   if (m.spl) later(hit + 20, () => { ring(t, col, true); shake(); });
   return Math.max(big ? 430 : 350, hit + 140);
+}
+/* Les bulles restent celles d'avant : le mot de l'objet (BONK !, PAF !…) ou le cri du héros pour un gros coup ; aucune bulle en plus. */
+function fxWord(m, src, big) {
+  const pr = CALM ? null : propOf(m), sg = sigOf(src);
+  return pr ? pr.w : sg && (big || (m.k === 'm' && sg.m === 'pow')) ? sg.word : '';
+}
+/* L'accessoire d'une attaque (poing, main, arme, objets lancés) : celui de la table. Sa bulle est jouée à part (fxWord). */
+function fxProp(F, m) {
+  const [a, s, n] = F.a.split(':'), w = propOf(m) || {};
+  if (a === 'jab' || a === 'upper') return { s: 'gant', k: 'jab', up: a === 'upper' ? 1 : 0, w: '' };
+  if (a === 'slap') return { s: 'main', k: 'jab', w: '' };
+  if (a === 'swing') return { s, k: 'swing', w: '', big: w.big || (s === 'boule' ? 1 : 0) };
+  if (a === 'throw') return { s, k: 'throw', c: +n || 1, w: '', small: +n >= 5 ? 1 : 0, big: w.big };
+  return null;
+}
+/* Approche et trajet jusqu'à la cible t ; renvoie le moment de l'impact (ms, à vitesse normale). tg : toutes les cibles d'une attaque de zone (effets allégés). */
+function fxGo(F, m, src, t, col, big, tg) {
+  if (CALM) { ring(t, col); return 160; }
+  const pr = fxProp(F, m), many = tg && tg.length > 1;
+  if (pr && pr.k === 'throw') {
+    if (!many) return propFx(pr, src, t, col);
+    recoil(src, t, col);
+    tg.forEach((x, j) => later(j * 45, () => propFx(Object.assign({}, pr, { c: 1, small: 1, w: '' }), src, x, col)));
+    return 380;
+  }
+  if (pr && !many) return propFx(pr, src, t, col);
+  const a = F.a.split(':')[0];
+  let w = 0;
+  if (a === 'lunge' || ((a === 'jab' || a === 'upper' || a === 'slap' || a === 'swing') && many)) { if (many) bump(src, 'lunge'); else lungeTo(src, t); w = 150; }
+  else if (a === 'rush') { if (many) { bump(src, 'lunge'); w = 120; } else w = rushTo(src, t, col); }
+  else if (a === 'stomp') { bump(src, 'lunge'); w = 170; }
+  else if (a === 'shoot') recoil(src, t, col);
+  else if (a === 'cast' || a === 'sky') bump(src, 'cast');
+  else if (a === 'self') bump(src, 'pwflash');
+  if (!F.p) return w;
+  let arr = 0;
+  (many ? tg : [t]).forEach((x, j) => { const d = fxTravel(F.p, src, x, col, big && !many, j * 45, many, a === 'sky'); if (!j) arr = d; });
+  return Math.max(w, arr);
+}
+/* Le trajet : ce qui file de l'attaquant à la cible. Renvoie son temps d'arrivée. */
+function fxTravel(p, src, t, col, big, dl, lite, sky) {
+  const a = at(src), b = at(t), go = (ms, f) => later((dl || 0) + ms, f);
+  if (p === 'bolt' || p === 'skybolt') {
+    const ax = p === 'skybolt' ? b.x + 30 : a.x, ay = p === 'skybolt' ? -20 : a.y, n = 7, pts = [];
+    for (let j = 0; j <= n; j++) { const f = j / n, jit = j && j < n ? (Math.random() - .5) * 46 : 0; pts.push(`${ax + (b.x - ax) * f + jit},${ay + (b.y - ay) * f + jit * .4}`); }
+    go(0, () => {
+      const d = fxDiv('zapb', 0, 0);
+      d.innerHTML = `<svg width="100%" height="100%"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${big ? 11 : 8}" stroke-linejoin="bevel"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
+      anim(d, [{ opacity: 1 }, { opacity: .2, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 300);
+      if (!lite && (big || p === 'skybolt')) flashScreen('#ffffff', 120);
+    });
+    return (dl || 0) + 90;
+  }
+  if (p === 'beam') {
+    const len = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    go(0, () => { const d = fxDiv('beam' + (big ? ' big' : ''), a.x, a.y); d.style.setProperty('--c', col); d.style.width = len + 'px';
+      anim(d, [{ transform: `translateY(-50%) rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `translateY(-50%) rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .35 }, { transform: `translateY(-50%) rotate(${ang}deg) scaleX(1) scaleY(.2)`, opacity: 0 }], 360); });
+    return (dl || 0) + 130;
+  }
+  if (p === 'bullet') { [0, 70].slice(0, lite ? 1 : 2).forEach(k => projXY(a.x, a.y, b.x, b.y, 'proj bullet', col, 140, (dl || 0) + k)); return (dl || 0) + 140; }
+  if (p === 'arrow') { projXY(a.x, a.y, b.x, b.y, 'proj arrow', col, 240, dl); return (dl || 0) + 240; }
+  if (p === 'orb') { projXY(a.x, a.y, b.x, b.y, 'proj orb', col, 280, dl); return (dl || 0) + 280; }
+  if (p === 'orbs') { [0, 70, 140].forEach((k, j) => projXY(a.x + (j - 1) * 16, a.y - 14, b.x + (j - 1) * 10, b.y, 'proj orb', col, 230, (dl || 0) + k)); return (dl || 0) + 330; }
+  if (p === 'ember') { projXY(a.x, a.y, b.x, b.y, 'proj fire small', col, 260, dl); return (dl || 0) + 260; }
+  if (p === 'fire') {
+    projXY(a.x, a.y, b.x, b.y, 'proj fire' + (big ? ' big' : ''), col, 300, dl);
+    if (!lite) for (let j = 1; j < 5; j++) go(j * 60, () => { const f = j / 5, d = fxDiv('spark', a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); d.style.background = '#ffb300'; anim(d, [{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(.1)', opacity: 0 }], 360); });
+    return (dl || 0) + 300;
+  }
+  if (p === 'stream') { for (let j = 0; j < (lite ? 3 : 7); j++) projXY(a.x, a.y, b.x + (Math.random() - .5) * 20, b.y + (Math.random() - .5) * 20, 'proj fire small', col, 240, (dl || 0) + j * 40); return (dl || 0) + 300; }
+  if (p === 'shards') { [-14, -7, 0, 7, 14].slice(0, lite ? 3 : 5).forEach((o, j) => projXY(a.x, a.y, b.x + o * 2, b.y + o, 'proj shard', col, 230, (dl || 0) + j * 30)); return (dl || 0) + 300; }
+  if (p === 'lance') {
+    projXY(sky ? b.x - 60 : a.x, sky ? -40 : a.y, b.x, b.y, 'proj lance' + (big ? ' big' : ''), col, 240, dl);
+    return (dl || 0) + 240;
+  }
+  if (p === 'rings') {
+    [0, 80, 160].slice(0, lite ? 2 : 3).forEach(k => go(k, () => { const d = fxDiv('ring', a.x, a.y); d.style.borderColor = col; d.style.color = col;
+      anim(d, [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(1)`, opacity: .2 }], 300); }));
+    return (dl || 0) + 330;
+  }
+  if (p === 'drain') {   // l'impact sur la cible, puis des orbes reviennent vers l'attaquant
+    [0, 70, 140].slice(0, lite ? 1 : 3).forEach((k, j) => projXY(b.x + (j - 1) * 12, b.y, a.x + (j - 1) * 8, a.y, 'proj orb', col, 300, (dl || 0) + 120 + k));
+    return (dl || 0) + 60;
+  }
+  if (p === 'data') { for (let j = 0; j < (lite ? 3 : 6); j++) projXY(a.x + (Math.random() - .5) * 20, a.y + (Math.random() - .5) * 20, b.x + (Math.random() - .5) * 26, b.y + (Math.random() - .5) * 26, 'proj bit', col, 260, (dl || 0) + j * 35); return (dl || 0) + 300; }
+  if (p === 'snow') { for (let j = 0; j < (lite ? 4 : 9); j++) projXY(a.x + (Math.random() - .5) * 40, a.y - 20, b.x + (Math.random() - .5) * 50, b.y + (Math.random() - .5) * 30, 'proj flake', col, 380, (dl || 0) + j * 30); return (dl || 0) + 380; }
+  if (p === 'meteor') { projXY(b.x + 90, b.y - Math.min(320, b.y + 40), b.x, b.y, 'proj fire' + (lite ? '' : ' big'), col, 300, dl); return (dl || 0) + 300; }
+  if (p === 'rocket') {
+    projXY(a.x, a.y, b.x, b.y, 'proj rocket', col, 320, dl);
+    if (!lite) for (let j = 1; j < 5; j++) go(j * 60, () => { const f = j / 5, d = fxDiv('spark', a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); d.style.background = j % 2 ? '#ffd21f' : col; anim(d, [{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(.1)', opacity: 0 }], 320); });
+    return (dl || 0) + 320;
+  }
+  if (p === 'anvil' || p === 'blocks') {   // ça tombe du ciel, à la verticale de la cible
+    const n = p === 'blocks' && !lite ? 3 : 1, size = Math.max(54, b.h * (p === 'anvil' ? 1 : .6));
+    for (let j = 0; j < n; j++) go(j * 80, () => {
+      const d = propEl(p === 'anvil' ? 'enclume' : 'glace', b.x + (j - (n - 1) / 2) * 22, b.y, size);
+      anim(d, [{ transform: `translate(-50%, calc(-50% - ${b.y + 80}px)) rotate(${(j - 1) * 12}deg)`, opacity: 1 }, { transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1, offset: .82, easing: 'ease-out' }, { transform: 'translate(-50%, -40%) scale(1.1, .85)', opacity: 0 }], 380, 'cubic-bezier(.6, 0, 1, .6)');
+    });
+    return (dl || 0) + 320 + (n - 1) * 80;
+  }
+  if (p === 'flash') { go(0, () => { if (!lite) flashScreen('#ffffff', 260); ring(src, '#ffffff', true); }); return (dl || 0) + 120; }
+  return dl || 0;
+}
+/* Ce qu'on voit sur la cible au moment du coup ; lite : plusieurs cibles à la fois, moins de particules. */
+function fxImpact(k, t, col, lite) {
+  if (CALM || !t || !k) return;   // objets lancés : propFx a déjà joué l'impact
+  const p = at(t), n = lite ? 5 : 9;
+  if (k === 'slash') { slash(t, col); sparks(t, col, n, 55); }
+  else if (k === 'xslash') { slash(t, col); later(80, () => slash(t, '#ffffff', true)); sparks(t, col, n, 60); }
+  else if (k === 'claw') { [-14, 0, 14].forEach((o, j) => later(j * 45, () => { const d = fxDiv('slash claw', p.x + o, p.y + o * .4); d.style.setProperty('--c', col); anim(d, [{ transform: 'translate(-50%, -50%) rotate(-62deg) scaleX(0)', opacity: 1 }, { transform: 'translate(-50%, -50%) rotate(-62deg) scaleX(1)', opacity: 1, offset: .45 }, { transform: 'translate(-50%, -50%) rotate(-62deg) scaleX(1.1)', opacity: 0 }], 300); })); sparks(t, col, n - 2, 45); }
+  else if (k === 'bite') { const d = fxDiv('bite', p.x, p.y); d.style.setProperty('--c', col); anim(d, [{ transform: 'translate(-50%, -50%) scaleY(1.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scaleY(1.3)', opacity: 1, offset: .3 }, { transform: 'translate(-50%, -50%) scaleY(.35)', opacity: 1, offset: .6 }, { transform: 'translate(-50%, -50%) scaleY(.5)', opacity: 0 }], 420); later(240, () => sparks(t, '#ffffff', n, 45)); }
+  else if (k === 'pow') { ring(t, '#ffffff'); sparks(t, col, n, 55); }
+  else if (k === 'flurry') { for (let j = 0; j < (lite ? 2 : 4); j++) later(j * 70, () => { const d = fxDiv('hitstar', p.x + (Math.random() - .5) * p.h * .5, p.y + (Math.random() - .5) * p.h * .4); d.style.setProperty('--c', col); anim(d, [{ transform: 'translate(-50%, -50%) scale(.15)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(.55) rotate(15deg)', opacity: 0 }], 220); slash(t, j % 2 ? '#ffffff' : col, j % 2); }); }
+  else if (k === 'burst') { ring(t, col); sparks(t, col, n, 50); }
+  else if (k === 'zap' || k === 'zapx' || k === 'storm') { fxArcs(t, col, lite ? 1 : 2); sparks(t, col, n, 55); if (k === 'zapx') ring(t, '#ffffff'); }
+  else if (k === 'fire' || k === 'firewall') { ring(t, '#ff5a36'); sparks(t, '#ffb300', n, 60); fxGlyphs(t, '#ff7a1a', lite ? 2 : 4, 'flame'); }
+  else if (k === 'boom' || k === 'fuse') { ring(t, col, true); later(70, () => ring(t, '#ffd21f')); sparks(t, '#ffb300', n + 3, 75); if (!lite) shake(); }
+  else if (k === 'ice' || k === 'freeze') { ring(t, '#bfefff', k === 'freeze'); for (let j = 0; j < n; j++) { const a = j / n * 6.28, r = 40 + Math.random() * 25, d = fxDiv('proj shard', p.x, p.y); d.style.setProperty('--c', '#bfefff'); anim(d, [{ transform: `translate(-50%, -50%) rotate(${a * 57.3}deg) scale(.6)`, opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) rotate(${a * 57.3}deg) scale(1)`, opacity: 0 }], 420); } if (k === 'freeze' && !lite) flashScreen('#bff3ff', 200); }
+  else if (k === 'psy' || k === 'psyx') { ring(t, col); later(90, () => ring(t, col, k === 'psyx')); if (k === 'psyx') sparks(t, col, n, 60); }
+  else if (k === 'dark') { ring(t, col); sparks(t, '#2b1745', n, 50); sparks(t, col, 4, 35); }
+  else if (k === 'stars') { ring(t, '#ffd21f'); dizzy(t); }
+  else if (k === 'glitch') { for (let j = 0; j < (lite ? 3 : 6); j++) { const d = fxDiv('proj bit', p.x + (Math.random() - .5) * p.h * .7, p.y + (Math.random() - .5) * p.h * .6); d.style.setProperty('--c', j % 2 ? col : '#ffffff'); anim(d, [{ opacity: 1, transform: 'translate(-50%, -50%) scaleX(2.5)' }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .55 }, { opacity: 0, transform: 'translate(-50%, -50%) scaleX(.5)' }], 360, 'steps(4)'); } }
+  else if (k === 'gold') { ring(t, col, true); sparks(t, col, n, 65); fxGlyphs(t, col, lite ? 2 : 3, 'star'); }
+  else if (k === 'quake') { const d = fxDiv('crack', p.x, p.y + p.h * .45); d.style.setProperty('--c', col); anim(d, [{ transform: 'translate(-50%, -50%) scaleX(0)', opacity: 1 }, { transform: 'translate(-50%, -50%) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'translate(-50%, -50%) scaleX(1.1)', opacity: 0 }], 520); sparks(t, '#8a6a4a', n, 60); if (!lite) shake(); }
+  else if (k === 'sonic') { [0, 90].forEach(k2 => later(k2, () => ring(t, '#ffffff', !k2))); sparks(t, '#ffffff', n, 60); }
+  // statuts
+  else if (k === 'up') { ring(t, col); fxGlyphs(t, col, 3, 'up'); }
+  else if (k === 'armor') { ring(t, col); sparks(t, '#c8ccd6', n, 45); fxGlyphs(t, col, 1, 'shield'); }
+  else if (k === 'shield') { const d = fxDiv('ring', p.x, p.y); d.style.borderColor = col; d.style.color = col; anim(d, [{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.1)', opacity: .9, offset: .4 }, { transform: 'translate(-50%, -50%) scale(1.25)', opacity: 0 }], 620); }
+  else if (k === 'heal') { ring(t, col); fxGlyphs(t, col, lite ? 2 : 4, 'plus'); }
+  else if (k === 'taunt') { ring(t, '#e8392f', true); fxGlyphs(t, '#e8392f', 1, 'shield'); }
+  else if (k === 'shout') { [0, 110, 220].forEach(k2 => later(k2, () => ring(t, col))); }
+  else if (k === 'summon') { ring(t, col, true); sparks(t, col, n, 60); }
+  else if (k === 'statue') { ring(t, col, true); sparks(t, col, n, 45); bump(t, 'hitflash'); }
+  else if (k === 'moon') { const d = fxDiv('ring', p.x, p.y - p.h * .2); d.style.borderColor = col; d.style.color = col; anim(d, [{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.8)', opacity: .8, offset: .5 }, { transform: 'translate(-50%, -50%) scale(2.2)', opacity: 0 }], 800); sparks(t, col, n, 70); }
+  else if (k === 'forge') { sparks(t, '#ffb300', n + 3, 55); ring(t, col); fxGlyphs(t, col, 1, 'up'); }
+  else if (k === 'zzz') { fxGlyphs(t, col, lite ? 2 : 3, 'z'); }
+  else { ring(t, col); sparks(t, col, n, 50); }
+}
+/* Petits signes qui montent puis s'effacent (flammes, étoiles, flèches, croix de soin, Z du sommeil) : dans la couche d'effets, jamais collés à l'illustration. */
+function fxGlyphs(t, col, n, kind) {
+  const p = at(t), ch = { up: '▲', plus: '+', z: 'Z', star: '★', flame: '▲', shield: '◆' }[kind] || '•';
+  for (let j = 0; j < n; j++) later(j * 90, () => {
+    const d = fxDiv('fxg' + (kind === 'flame' ? ' flame' : ''), p.x + (j - (n - 1) / 2) * p.h * .22, p.y + p.h * .1);
+    d.textContent = ch; d.style.setProperty('--c', col);
+    anim(d, [{ transform: 'translate(-50%, -50%) scale(.5)', opacity: 0 }, { transform: `translate(-50%, calc(-50% - ${p.h * .25}px)) scale(1.1)`, opacity: 1, offset: .35 }, { transform: `translate(-50%, calc(-50% - ${p.h * .6}px)) scale(.9)`, opacity: 0 }], 700);
+  });
+}
+/* Petits arcs électriques autour d'une cible. */
+function fxArcs(t, col, n) {
+  const p = at(t);
+  for (let j = 0; j < n; j++) {
+    const a0 = Math.random() * 6.28, r = p.h * .45, pts = [];
+    for (let s = 0; s <= 4; s++) { const a = a0 + s * .35, rr = r * (.55 + Math.random() * .5); pts.push(`${p.x + Math.cos(a) * rr},${p.y + Math.sin(a) * rr}`); }
+    const d = fxDiv('zapb', 0, 0);
+    d.innerHTML = `<svg width="100%" height="100%"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="5" stroke-linejoin="bevel"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
+    anim(d, [{ opacity: 1 }, { opacity: .2, offset: .4 }, { opacity: 1, offset: .6 }, { opacity: 0 }], 260);
+  }
+}
+/* Le héros fonce sur sa cible de loin (charge, bond, piqué) : il se ramasse, file avec une traînée, percute, puis revient. */
+function rushTo(uid, tuid, col) {
+  const el = SCREEN.querySelector(`[data-uid="${uid}"]`);
+  if (!el || !tuid) return 0;
+  const a = at(uid), b = at(tuid), dx = b.x - a.x, dy = b.y - a.y, r = dx > 0 ? 8 : -8;
+  try { el.style.zIndex = 20; el.animate([{ transform: 'none' }, { transform: `translate(${-dx * .1}px, ${-dy * .1}px) scale(.9, 1.06) rotate(${-r}deg)`, offset: .22 },
+    { transform: `translate(${dx * .78}px, ${dy * .78}px) scale(1.18) rotate(${r}deg)`, offset: .5 }, { transform: `translate(${dx * .7}px, ${dy * .7}px) scale(1.08)`, offset: .64 }, { transform: 'none' }],
+    { duration: 520, easing: 'ease-out' }).onfinish = () => { el.style.zIndex = ''; }; } catch (e) {}
+  later(110, () => { speedTrail(a, b); const d = fxDiv('speedl', a.x, a.y); d.style.filter = `drop-shadow(0 0 6px ${col})`; anim(d, [{ transform: `translate(-50%, -50%) rotate(${Math.atan2(dy, dx) * 57.3}deg) scaleX(.3)`, opacity: .8 }, { transform: `translate(calc(-50% + ${dx * .6}px), calc(-50% + ${dy * .6}px)) rotate(${Math.atan2(dy, dx) * 57.3}deg) scaleX(1.4)`, opacity: 0 }], 320); });
+  later(250, () => knock(tuid, dx, dy));
+  return 250;
+}
+/* Statut (bonus, soin, altération, invocation) : sur une cible, sur toute une équipe ou sur lui-même selon l'attaque. */
+const FX_FOES = ['zzz', 'storm', 'firewall', 'fuse'], FX_TEAM = ['armor', 'shield'];
+function fxStatus(F, m, src, t, col, own) {
+  const team = s => $$(s === VIEW ? '.brow.me .unit' : '.brow.foe .unit', SCREEN).filter(x => !x.classList.contains('ko')).map(x => x.dataset.uid);
+  const tg = t ? [t] : FX_FOES.includes(F.i) ? team(1 - own) : FX_TEAM.includes(F.i) && m.tg === 'none' ? team(own) : [src];
+  if (CALM) { tg.forEach(x => ring(x, col)); return 300; }
+  if (F.a.startsWith('rush') && t && t !== src) { const w = rushTo(src, t, col); later(w, () => fxImpact(F.i, t, col, 0)); return Math.max(380, w + 160); }
+  bump(src, F.a === 'self' ? 'pwflash' : 'cast');
+  if (F.i === 'fuse') { sparks(src, '#ffb300', 8, 30); fxGlyphs(src, '#ff7a1a', 2, 'flame'); }
+  if (F.i === 'storm') later(0, () => flashScreen('#3a3f66', 300));
+  if (F.i === 'firewall') sweepRow(1 - own, '#ff7a1a');
+  let arr = F.i === 'fuse' ? 260 : 0;
+  if (F.p && t && t !== src) arr = fxTravel(F.p, src, t, col, false, 0, false, F.a === 'sky');
+  if (F.p === 'drain') { later(420, () => fxImpact(F.i, src, col, 0)); return 520; }   // Mimétisme : la force copiée revient vers lui
+  tg.forEach((x, j) => later(arr + j * 60, () => fxImpact(F.i, x, col, tg.length > 1 ? 1 : 0)));
+  return Math.max(380, arr + 160);
 }
 /* ---------- Signatures : chaque héros a son effet de tir, son coup, son entrée et sa façon de bouger ---------- */
 function sigOf(uid) {
@@ -668,71 +968,22 @@ function projXY(ax, ay, bx, by, cls, color, ms, delay) {
   } catch (e) { setTimeout(() => d.remove(), ms + (delay || 0)); }
   return d;
 }
-function meleeFx(style, src, t, col) {
-  const el = SCREEN.querySelector(`[data-uid="${src}"]`);
-  if (style === 'spin') {
-    try { if (el && !CALM) el.animate([{ transform: 'none' }, { transform: 'rotate(360deg) scale(1.12)' }], { duration: 260, easing: 'ease-in' }); } catch (e) {}
-    later(200, () => lungeTo(src, t));
-    later(330, () => { ring(t, col); sparks(t, col, 12, 70); slash(t, col); });
-    return 330;
-  }
-  if (style === 'quake') {
-    bump(src, 'lunge');
-    later(170, () => { shake(); const p = at(t), d = fxDiv('crack', p.x, p.y + p.h * .45); d.style.setProperty('--c', col); anim(d, [{ transform: 'translate(-50%, -50%) scaleX(0)', opacity: 1 }, { transform: 'translate(-50%, -50%) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'translate(-50%, -50%) scaleX(1.1)', opacity: 0 }], 520); sparks(t, '#8a6a4a', 10, 60); });
-    return 170;
-  }
-  lungeTo(src, t);
-  later(150, () => { slash(t, col); sparks(t, col, 9, 55); if (style === 'xslash') later(80, () => slash(t, '#ffffff', true)); if (style === 'pow') ring(t, '#ffffff'); });
-  return 150;
-}
-function distFx(style, src, t, col, big) {
-  const a = at(src), b = at(t);
-  recoil(src, t, col);
-  if (style === 'zap') {
-    const n = 7, pts = [];
-    for (let j = 0; j <= n; j++) { const f = j / n, jit = j && j < n ? (Math.random() - .5) * 46 : 0; pts.push(`${a.x + (b.x - a.x) * f + jit},${a.y + (b.y - a.y) * f + jit * .4}`); }
-    const d = fxDiv('zapb', 0, 0);
-    d.innerHTML = `<svg width="100%" height="100%"><polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${big ? 11 : 8}" stroke-linejoin="bevel"/><polyline points="${pts.join(' ')}" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
-    anim(d, [{ opacity: 1 }, { opacity: .2, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 300);
-    later(90, () => { sparks(t, col, 10, 60); flashScreen('#ffffff', 120); });
-    return 140;
-  }
-  if (style === 'laser') {
-    const len = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, d = fxDiv('beam' + (big ? ' big' : ''), a.x, a.y);
-    d.style.setProperty('--c', col); d.style.width = len + 'px';
-    anim(d, [{ transform: `translateY(-50%) rotate(${ang}deg) scaleX(0)`, opacity: 1 }, { transform: `translateY(-50%) rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .35 }, { transform: `translateY(-50%) rotate(${ang}deg) scaleX(1) scaleY(.2)`, opacity: 0 }], 360);
-    later(130, () => { ring(t, col); sparks(t, col, 8, 50); });
-    return 160;
-  }
-  if (style === 'orbs') {
-    [0, 70, 140].forEach((dl, j) => projXY(a.x + (j - 1) * 16, a.y - 14, b.x + (j - 1) * 10, b.y, 'proj orb', col, 230, dl));
-    later(320, () => sparks(t, col, 10, 60));
-    return 330;
-  }
-  if (style === 'meteor') {
-    projXY(b.x + 90, b.y - Math.min(320, b.y + 40), b.x, b.y, 'proj fire big', col, 300);
-    later(300, () => { ring(t, col, true); sparks(t, col, 12, 75); shake(); });
-    return 300;
-  }
-  if (style === 'fireball') {
-    projXY(a.x, a.y, b.x, b.y, 'proj fire' + (big ? ' big' : ''), col, 300);
-    for (let j = 1; j < 5; j++) later(j * 60, () => { const f = j / 5, d = fxDiv('spark', a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); d.style.background = '#ffb300'; anim(d, [{ transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(.1)', opacity: 0 }], 360); });
-    later(300, () => { ring(t, '#ff5a36'); sparks(t, '#ffb300', 12, 70); });
-    return 300;
-  }
-  if (style === 'lance') {
-    projXY(a.x, a.y, b.x, b.y, 'proj lance' + (big ? ' big' : ''), col, 220);
-    later(220, () => { sparks(t, '#bfefff', 10, 55); ring(t, '#ffffff'); });
-    return 220;
-  }
-  if (style === 'rings') {
-    [0, 80, 160].forEach(dl => { const d = fxDiv('ring', a.x, a.y); d.style.borderColor = col; d.style.color = col; try { const an = d.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${b.x - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(1)`, opacity: .2 }], { duration: 300, delay: dl, fill: 'both' }); an.onfinish = () => d.remove(); } catch (e) { d.remove(); } });
-    later(360, () => sparks(t, col, 9, 50));
-    return 360;
-  }
-  [-14, -7, 0, 7, 14].forEach((o, j) => projXY(a.x, a.y, b.x + o * 2, b.y + o, 'proj shard', col, 230, j * 30));
-  later(300, () => sparks(t, col, 9, 60));
-  return 300;
+/* Un héros change de case (déplacement, bond, charge, repoussé, attiré) : il prend tout de suite la place de la case libre dans la grille,
+   puis glisse depuis son ancienne case (en sautant pour un bond). Les effets suivants (son attaque) partent donc de sa nouvelle case. */
+function goFx(e) {
+  const el = SCREEN.querySelector(`.unit[data-uid="${e[1]}"]`), c = el && SCREEN.querySelector(`.slot[data-i="${sideOf(e[1])}"][data-x="${e[2]}"][data-y="${e[3]}"]`);
+  if (!el || !c || el.classList.contains('ko') || !c.style.gridArea) return 0;
+  const a = el.getBoundingClientRect();
+  el.style.gridArea = c.style.gridArea;
+  const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+  RECT[e[1]] = { x: b.left + b.width / 2, y: b.top + b.height / 2, h: b.height };
+  if (CALM || Math.abs(dx) + Math.abs(dy) < 2) return CALM ? 120 : 0;
+  const far = Math.hypot(dx, dy) > a.width * 1.3;
+  el.style.zIndex = 15;
+  try { el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${dx * .5}px, ${dy * .5 - (far ? 34 : 10)}px) scale(${far ? 1.12 : 1.04})`, offset: .5 }, { transform: 'translate(0, 4px) scale(1.05, .95)', offset: .85 }, { transform: 'none' }], { duration: far ? 560 : 460, easing: 'ease-in-out' }).onfinish = () => { el.style.zIndex = ''; }; } catch (x) {}
+  later(60, () => speedTrail({ x: a.left + a.width / 2, y: a.top + a.height / 2 }, RECT[e[1]]));
+  later(far ? 520 : 420, () => dust(e[1], '#d8d0c0', 6));
+  return far ? 600 : 500;
 }
 /* Un pouvoir se déclenche : le héros s'éclaire un instant et l'icône de son pouvoir (étoile : actif, onde : passif) surgit au-dessus de lui.
    Rien de posé sur l'illustration : l'icône monte dans la couche d'effets puis s'efface. */
@@ -882,6 +1133,7 @@ function showEv(e) {
   }
   if (k === 'mv') { if (MOVES[e[2]] && MOVES[e[2]].pw) pwFx(e[1], 1); return moveFx(e); }   // pouvoir actif : le héros s'éclaire, son étoile surgit
   if (k === 'pw') return pwFx(e[1], 0);   // pouvoir passif qui se déclenche (pwFire)
+  if (k === 'go') return goFx(e);   // déplacement, bond, charge, repoussé ou attiré : le héros glisse vers sa nouvelle case
   if (k === 'zc') {   // objet lancé : l'onde part de la case d'impact
     WAVE = { d: {} }; const col = '#ffb300';
     (e[2] || []).forEach(([x, d]) => { WAVE.d[x] = d; later(d * WAVE_STEP, () => { ring(x, col, !d); sparks(x, col, d ? 6 : 10, d ? 45 : 65); }); });
@@ -1494,6 +1746,70 @@ window.addEventListener('resize', () => { if (CUR === 'battle') layoutHand(); })
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 })();
 
+/* ---------- Simultané : la cible prévue, reliée à son héros ----------
+   Au survol d'un héros (ou quand on le touche), un trait part de lui vers sa cible prévue. Pendant la pose d'un héros, au survol d'une case
+   (ou en glissant sa carte dessus), la copie du plan le pose là (simPreview) : le trait part de la case vers la cible qu'il visera, avec les
+   dégâts prévus, et une étiquette dit s'il agit dès cette manche ou à la suivante. Tout passe par la couche d'effets : rien n'est posé
+   sur les illustrations, et tout s'efface dès qu'on s'en va. */
+const AIM = { k: '', els: [] };
+function aimClear() { AIM.els.forEach(e => e.remove()); AIM.els = []; AIM.k = ''; document.body.classList.remove('aiming'); }
+const aimEl = uid => uid && SCREEN.querySelector(uid[0] === 'c' ? `.pface[data-uid="${uid}"]` : `.unit[data-uid="${uid}"]`);
+function aimLine(a, b, nx, ally, walk) {
+  // Courbe légère d'un bord à l'autre : le trait s'arrête avant la cible pour ne pas la couvrir.
+  const ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2;
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, bend = Math.min(40, L * .15);
+  const x0 = ax + ux * Math.min(a.width, a.height) * .3, y0 = ay + uy * Math.min(a.width, a.height) * .3, x1 = bx - ux * Math.min(b.width, b.height) * .48, y1 = by - uy * Math.min(b.width, b.height) * .48;
+  const cx = (x0 + x1) / 2 - uy * bend, cy = (y0 + y1) / 2 + ux * bend, tx = x1 - cx, ty = y1 - cy, tl = Math.hypot(tx, ty) || 1, hx = tx / tl, hy = ty / tl;
+  const head = `${x1},${y1} ${x1 - hx * 13 - hy * 7},${y1 - hy * 13 + hx * 7} ${x1 - hx * 13 + hy * 7},${y1 - hy * 13 - hx * 7}`;
+  const d = fxDiv('aimln' + (nx ? ' nx' : '') + (ally ? ' ally' : '') + (walk ? ' walk' : ''), 0, 0);   // walk : pointillé blanc, le chemin d'un déplacement
+  d.innerHTML = `<svg width="100%" height="100%"><path d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}"/><polygon points="${head}"/></svg>`;
+  AIM.els.push(d);
+}
+function aimChip(r, html, cls, top) {
+  const d = fxDiv('aimchip ' + (cls || ''), r.left + r.width / 2, top ? r.top + 4 : r.bottom - 4);
+  d.innerHTML = html; AIM.els.push(d);
+}
+/* Les liens d'un héros : vers sa cible (ou la case où il se rendra) ; pour un héros visé, depuis chacun de ceux qui le visent. */
+function aimUnit(uid) {
+  const P = typeof simPrev === 'function' && simPrev(), el = aimEl(uid);
+  if (!P || !el) return;
+  const r = el.getBoundingClientRect(), a = P.at[uid];
+  if (a && a.walk) { const c = SCREEN.querySelector(`.slot[data-i="${VIEW}"][data-x="${a.walk.x}"][data-y="${a.walk.y}"]`); if (c) aimLine(r, c.getBoundingClientRect(), a.walk.nx, false, true); }
+  if (a) for (const t in P.on) for (const x of P.on[t]) if (x.u === uid) { const te = aimEl(t); if (te) aimLine(r, te.getBoundingClientRect(), x.nx, x.s); }
+  for (const x of P.on[uid] || []) { const se = aimEl(x.u); if (se) aimLine(se.getBoundingClientRect(), r, x.nx, x.s); }
+}
+/* Survol d'une case pendant la pose d'un héros de la main : où frappera-t-il depuis là ? */
+function aimCell(el) {
+  if (!B || !B.plan || !SEL || SEL.kind !== 'card') return;
+  const k = 'c' + SEL.hi + ':' + el.dataset.x + ':' + el.dataset.y;
+  if (AIM.k === k) return;
+  aimClear(); AIM.k = k; document.body.classList.add('aiming');   // la fiche express s'efface le temps de la visée : sur téléphone, elle couvre le camp adverse
+  const P = simPreview({ hi: SEL.hi, cell: { x: +el.dataset.x, y: +el.dataset.y } }), r = el.getBoundingClientRect();
+  if (!P || !P.pu) return;
+  const a = P.at[P.pu], te = a && aimEl(a.t), c = CARDS[B.p[VIEW].hand[SEL.hi]];
+  if (!a || !te) { aimChip(r, c && c.role === 'S' ? 'Soutien : n’attaque pas' : 'Aucune cible d’ici', 'nx'); return; }
+  aimLine(r, te.getBoundingClientRect(), a.nx, a.s);
+  aimChip(r, a.nx ? `${icon('hourglass')}Manche suivante` : `${icon('speed')}Dès cette manche`, a.nx ? 'nx' : 'now');
+  if (a.d && !a.s) aimChip(te.getBoundingClientRect(), `${icon('target')}−${a.d}`, 'dmg' + (a.nx ? ' nx' : ''));
+}
+/* Après chaque affichage : le héros touché garde ses liens tant que sa fiche est ouverte. */
+function aimSync() {
+  aimClear();
+  if (!B || !B.plan || !B.sim || !SEL || SEL.kind !== 'unit') return;
+  const uid = SEL.uid;
+  requestAnimationFrame(() => { if (SEL && SEL.uid === uid && !AIM.k) { AIM.k = 'u' + uid; aimUnit(uid); } });
+}
+document.addEventListener('pointerover', e => {
+  if (CUR !== 'battle' || !B || !B.plan || !B.sim || DRAG.on || e.pointerType === 'touch' || !e.target.closest) return;
+  const c = e.target.closest('.slot.pick');
+  if (c) { if (SEL && SEL.kind === 'card') aimCell(c); return; }
+  const u = e.target.closest('.unit[data-uid], .pface[data-uid]'), sel = SEL && SEL.kind === 'unit' ? 'u' + SEL.uid : '';
+  const k = u ? 'u' + u.dataset.uid : sel;
+  if (k === AIM.k) return;
+  aimClear();
+  if (k) { AIM.k = k; aimUnit(k.slice(1)); }
+});
+
 /* ---------- Plateau : jouer une carte en la glissant ----------
    On attrape une carte de la main, on la fait glisser sur une case, un héros ou le chef visé, et on la lâche.
    Une carte sans cible se joue en la lâchant sur le plateau. Lâchée sur la main ou loin de tout, elle y revient. */
@@ -1510,6 +1826,7 @@ function dropTarget(x, y) {
 function dragHover(x, y) {
   SCREEN.querySelectorAll('.drophov').forEach(e => e.classList.remove('drophov'));
   const t = dropTarget(x, y); if (t) t.classList.add('drophov');
+  if (B && B.plan && B.sim) { if (t && t.matches('.slot.pick')) aimCell(t); else aimClear(); }   // Simultané : la cible qu'il visera depuis cette case
 }
 document.addEventListener('pointerdown', e => {
   if (CUR !== 'battle' || !B || !B.grid || e.button > 0) return;
@@ -1587,7 +1904,7 @@ function dragEnd(e) {
   DRAG.end = Date.now();
   cancelAnimationFrame(DRAG.raf); cancelAnimationFrame(DRAG.hov); DRAG.hov = 0;
   const g = DRAG.ghost; DRAG.ghost = null;
-  SCREEN.querySelectorAll('.drophov').forEach(x => x.classList.remove('drophov'));
+  SCREEN.querySelectorAll('.drophov').forEach(x => x.classList.remove('drophov')); aimClear();
   const bt = SCREEN.querySelector('.battle'); if (bt) bt.classList.remove('dragging');
   // la carte revient se ranger dans la main
   const back = () => {
@@ -1627,6 +1944,12 @@ const PROP_SVG = {
   rivet: `<path d="M18 40 C18 16 82 16 82 40 Z" fill="#c9893a" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><rect x="40" y="38" width="20" height="50" rx="4" fill="#b07428" stroke="${PK}" stroke-width="5"/><path d="M30 28 C38 22 50 22 56 24" stroke="#f2c27a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
   pave: `<path d="M14 34 L30 14 L76 16 L88 40 L78 82 L28 86 L12 62 Z" fill="#8a8f99" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M30 26 L70 26" stroke="#c4c8d0" stroke-width="6" stroke-linecap="round"/><path d="M40 56 L52 62 M60 48 L66 58" stroke="#5c616b" stroke-width="4" stroke-linecap="round"/>`,
   glace: `<path d="M50 4 L78 30 L70 76 L50 96 L28 74 L22 30 Z" fill="#c9f1ff" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M50 10 L40 40 L50 88 M50 10 L64 34" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  // Hache du bûcheron, canne du baron, boule de démolition, cocktail de la pyromane, enclume qui tombe du ciel.
+  hache: `<rect x="45" y="22" width="10" height="74" rx="4" fill="#a8683a" stroke="${PK}" stroke-width="5"/><path d="M52 8 C72 6 88 16 88 34 C88 44 82 50 74 52 L54 40 Z" fill="#b9c6d6" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M62 14 C74 14 82 22 83 32" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  canne: `<path d="M50 96 L50 26 C50 10 66 6 74 14 C80 20 78 30 70 32" fill="none" stroke="${PK}" stroke-width="13" stroke-linecap="round"/><path d="M50 96 L50 26 C50 10 66 6 74 14 C80 20 78 30 70 32" fill="none" stroke="#9b5a32" stroke-width="7" stroke-linecap="round"/><rect x="42" y="60" width="16" height="8" rx="3" fill="#c98b3a" stroke="${PK}" stroke-width="3"/>`,
+  boule: `<path d="M50 96 L50 48" stroke="${PK}" stroke-width="9"/><path d="M50 96 L50 48" stroke="#8d96a8" stroke-width="4" stroke-dasharray="6 4"/><circle cx="50" cy="28" r="24" fill="#4b4f5c" stroke="${PK}" stroke-width="5"/><path d="M36 18 C40 12 48 10 54 11" stroke="#9aa3b5" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  cocktail: `<path d="M40 40 L40 30 L60 30 L60 40 C70 46 72 56 72 66 L72 88 C72 93 68 96 64 96 L36 96 C32 96 28 93 28 88 L28 66 C28 56 30 46 40 40 Z" fill="#5ad16a" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><rect x="38" y="60" width="24" height="18" rx="3" fill="#ffe8c2" stroke="${PK}" stroke-width="3"/><path d="M48 30 C46 22 54 18 50 8 C60 14 60 24 54 30 Z" fill="#ff7a1a" stroke="${PK}" stroke-width="3" stroke-linejoin="round"/>`,
+  enclume: `<path d="M8 30 L80 30 C88 30 94 36 94 42 L70 46 L62 58 L72 74 L74 86 L26 86 L28 74 L38 58 L30 46 L14 44 C10 40 8 36 8 30 Z" fill="#5b6070" stroke="${PK}" stroke-width="5" stroke-linejoin="round"/><path d="M14 36 L80 36" stroke="#9aa3b5" stroke-width="4" stroke-linecap="round"/>`,
 };
 /* Quel accessoire pour quelle attaque : swing = coup porté avec l'objet, jab = le poing part vers la cible, throw = objets lancés. */
 function propOf(m) {
@@ -1683,7 +2006,7 @@ function propFx(pr, src, t, col) {
       { transform: `translate(-50%, -90%) rotate(${r * 28}deg)${mir}`, opacity: 1, offset: .5, easing: 'ease-out' },
       { transform: `translate(-50%, -90%) rotate(${r * 18}deg)${mir}`, opacity: 1, offset: .78 },
       { transform: `translate(-50%, -80%) rotate(${r * 22}deg)${mir}`, opacity: 0 }], 520, 'cubic-bezier(.5, 0, .9, .4)');
-    later(260, () => { squash(t); burstAt(t, pr.w); sparks(t, '#ffd21f', 8, 50); if (pr.big) shake(); later(140, () => dizzy(t)); });
+    later(260, () => { squash(t); if (pr.w) burstAt(t, pr.w); sparks(t, '#ffd21f', 8, 50); if (pr.big) shake(); later(140, () => dizzy(t)); });
     return 300;
   }
   if (pr.k === 'jab') {
@@ -1697,7 +2020,7 @@ function propFx(pr, src, t, col) {
       { transform: `translate(calc(-50% + ${dx * .92}px), calc(-50% + ${dy * .92 + (pr.up ? b.h * .25 : 0)}px)) ${rot} scale(1.15)`, opacity: 1, offset: .5, easing: 'ease-out' },
       { transform: `translate(calc(-50% + ${dx * .85}px), calc(-50% + ${dy * .85}px)) ${rot} scale(1)`, opacity: 1, offset: .7 },
       { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5}px)) ${rot} scale(.6)`, opacity: 0 }], 480, 'cubic-bezier(.4, 0, .8, .5)');
-    later(240, () => { squash(t, pr.up); burstAt(t, pr.w); sparks(t, col, 8, 50); });
+    later(240, () => { squash(t, pr.up); if (pr.w) burstAt(t, pr.w); sparks(t, col, 8, 50); });
     return 280;
   }
   // Lancer : les objets partent en cloche en tournoyant, l'un après l'autre.
@@ -1716,6 +2039,6 @@ function propFx(pr, src, t, col) {
       later(fly, () => { sparks(t, '#ffd21f', 4, 30); bump(t, 'hitflash'); if (i === 0) squash(t); });
     });
   }
-  later(fly + (n - 1) * gap, () => burstAt(t, pr.w));
+  if (pr.w) later(fly + (n - 1) * gap, () => burstAt(t, pr.w));   // pas de bulle sans mot
   return fly + (n - 1) * gap + 40;
 }

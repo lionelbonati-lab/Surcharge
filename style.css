@@ -1776,7 +1776,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .simundo.off { opacity: .4; cursor: default; }
 .simundo:active { transform: scale(.92); }
 .simundo i { position: absolute; right: -8px; top: -8px; min-width: 17px; height: 17px; padding: 0 3px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 9px; background: #fff; font: 900 10px/1 var(--font-display, sans-serif); font-style: normal; }
-.unit.foe .u-plan { bottom: auto; top: 46%; transform: translate(-50%, -50%); }
+.unit.foe .u-plan { bottom: -13px; }   /* au bord bas du portrait : le repère ne cache pas l'illustration */
 .unit.foe .u-pt { height: 22px; font-size: 13px; padding: 0 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 2px 2px 0 #000; }
 .spdchip { display: inline-flex; align-items: center; gap: 3px; }
 .spdchip .ico { width: 12px; height: 12px; }
@@ -1856,6 +1856,54 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 @media (min-aspect-ratio: 6/5) {
   .hinfo { left: 10px; right: auto; top: 70px; width: min(300px, 31vw); max-height: calc(100% - 200px); }
 }
+/* Simultané : prévision des attaques automatiques. Chaque héros du joueur porte son numéro ; sa cible porte le même numéro et les dégâts prévus.
+   En pointillé : seulement à la manche suivante (héros posé cette manche). Les repères restent au bord des portraits, jamais au milieu. */
+.u-ord, .u-aim { height: 17px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border: 2px solid var(--ink); border-radius: 9px; font: 900 11px/1 var(--font-display, sans-serif); box-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.u-ord { min-width: 17px; justify-content: center; background: var(--yellow); color: var(--ink); }
+.u-ord .ico, .u-aim .ico { width: 10px; height: 10px; }
+.u-ord.nx { background: rgba(255, 246, 207, .9); border-style: dashed; }
+.u-ord.now { background: #7df9ff; }
+.u-aim { background: #fff6cf; color: var(--ink); }
+.u-aim > .ico { color: var(--red); }
+.u-aim i { min-width: 13px; height: 13px; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 7px; background: var(--yellow); font: 900 9px/1 var(--font-display, sans-serif); font-style: normal; }
+.u-aim i.nx { background: #fff; border-style: dashed; }
+.u-aim b { margin-left: 2px; color: var(--red); }
+.u-aim.nx { border-style: dashed; background: rgba(255, 246, 207, .85); }
+.u-aim.ally > .ico { color: #0f7a40; }
+.bstrip .pfw .u-aim { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); z-index: 6; pointer-events: none; }
+.battle.grid .brow.gr > .slot.sgo { position: relative; opacity: .9; background: rgba(255, 210, 31, .14); }
+.slot .s-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 1px; padding: 2px 5px; border: 2px dashed var(--ink); border-radius: 9px; background: var(--yellow); color: var(--ink); font: 900 11px/1 var(--font-display, sans-serif); pointer-events: none; }
+.slot .s-go .ico { width: 10px; height: 10px; }
+.slot .s-go.nx { background: #fff6cf; }
+/* Liens de prévision (survol, héros touché, case survolée pendant la pose) : un trait qui s'arrête au bord de la cible */
+.aimln { position: fixed; left: 0 !important; top: 0 !important; width: 100vw; height: 100vh; z-index: 30; pointer-events: none; }
+.aimln svg { display: block; overflow: visible; }
+.aimln path { fill: none; stroke: var(--yellow); stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(1px 1px 0 #000) drop-shadow(-1px -1px 0 rgba(0, 0, 0, .6)); }
+.aimln polygon { fill: var(--yellow); stroke: #000; stroke-width: 1.5; stroke-linejoin: round; }
+.aimln.nx path { stroke-dasharray: 7 6; }
+.aimln.ally path { stroke: #6df09a; } .aimln.ally polygon { fill: #6df09a; }
+.aimln.walk path { stroke: #fff; stroke-width: 3; stroke-dasharray: 1 7; } .aimln.walk polygon { fill: #fff; }
+.aimchip { position: fixed; z-index: 31; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; padding: 2px 7px; border: 2px solid var(--ink); border-radius: 9px; background: #fff6cf; color: var(--ink); font: 900 11px/1 var(--font-display, sans-serif); white-space: nowrap; box-shadow: 1px 2px 0 #000; pointer-events: none; }
+.aimchip .ico { width: 11px; height: 11px; }
+.aimchip.nx { border-style: dashed; }
+.aimchip.now { background: #7df9ff; }
+.aimchip.dmg { background: var(--red); color: #fff; }
+.aimchip.dmg.nx { background: #f07a72; }
+.hi-pv { font-weight: 700; } .hi-pv > .ico { color: var(--red); }
+/* Animations propres à chaque attaque (table FX_MV / FX_PW) : balle, flèche, octets, flocons, fusée, flammèche, griffes, morsure, signes qui montent */
+.proj.bullet { width: 30px; height: 6px; border-width: 1.5px; border-radius: 3px; background: linear-gradient(90deg, transparent, #fff 60%, var(--c)); box-shadow: 0 0 8px 2px var(--c); }
+.proj.arrow { width: 48px; height: 9px; border: 0; border-radius: 0; background: linear-gradient(90deg, #6e3f1d 0 76%, var(--c) 76%); clip-path: polygon(0 38%, 76% 38%, 76% 0, 100% 50%, 76% 100%, 76% 62%, 0 62%); box-shadow: none; filter: drop-shadow(0 0 4px var(--c)); }
+.proj.bit { width: 9px; height: 9px; border-width: 1.5px; border-radius: 1px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.proj.flake { width: 10px; height: 10px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 2px #bfefff; }
+.proj.rocket { width: 30px; height: 10px; border-radius: 2px 60% 60% 2px; background: linear-gradient(90deg, #ffd21f, #fff 50%, var(--c)); }
+.proj.fire.small { width: 24px; height: 16px; }
+.slash.claw { width: 74px; height: 8px; }
+.bite { position: fixed; z-index: 41; width: 74px; height: 64px; pointer-events: none; }
+.bite::before, .bite::after { content: ''; position: absolute; left: 0; right: 0; height: 42%; border: 5px solid #fff; filter: drop-shadow(0 0 5px var(--c)); }
+.bite::before { top: 0; border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.bite::after { bottom: 0; border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+.fxg { position: fixed; z-index: 41; pointer-events: none; color: var(--c); font: 900 20px/1 var(--font-display, sans-serif); -webkit-text-stroke: 1.5px #16131f; text-shadow: 0 0 6px var(--c); }
+.fxg.flame { color: #ffb300; }
 /* Conditions de victoire : otage, aux points, mission */
 .unit.hos .u-a, .unit.hos .u-t, .unit.hos .u-lv, .unit.hos .u-ty { display: none; }
 .unit.hos .u-frame { border-color: #fff; box-shadow: 0 0 0 2px #e8392f, 0 0 12px rgba(232, 57, 47, .55); }
@@ -1997,3 +2045,5 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .colhead .muted, .colcount { color: #f6efdc; }
 .colcount { font-size: 13px; padding-left: 2px; }
 @media (min-width: 760px) { .colrow { flex-wrap: wrap; overflow: visible; } }
+/* Pendant la visée d'une case (survol ou glisser), la fiche express s'efface : sur téléphone, elle couvre le camp adverse et sa cible. */
+.aiming .hinfo { opacity: .1; pointer-events: none; transition: opacity .12s; }

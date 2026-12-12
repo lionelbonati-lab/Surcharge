@@ -25,8 +25,8 @@ const SPEED = {};
 for (const v in SPEED_BY) SPEED_BY[v].split(' ').forEach(id => { SPEED[id] = +v; });
 const baseSpd = id => SPEED[id] || 5;
 const spdOf = u => clamp(baseSpd(u.id) + (u.spd || 0) + (u.up ? 2 : 0) - (u.frz ? 2 : 0), 1, 12);   // spd : Vitesse donnée par l'équipement
-/* Temps de planification : court au début (peu de choix), puis 45 s. */
-const SIM_T = [20, 30, 40, 45];
+/* Temps de planification : court au début (peu de choix), puis 90 s. Assez pour lire la cible prévue de chaque héros ; « Prêt » lance la manche tout de suite. */
+const SIM_T = [40, 60, 80, 90];
 const simTime = r => SIM_T[Math.min(r, SIM_T.length) - 1];
 
 /* ---------- Planification : sur une copie de l'état, chaque action est notée au lieu d'être jouée ---------- */
@@ -62,10 +62,11 @@ function planTake(x, d, n) {
   if (x.hp <= 0 && !x.isChef) { x.gone = 1; B.p[x.own].board = B.p[x.own].board.filter(z => z !== x); }
 }
 function planMove(i, u, m, t) {
-  const c = mcost(u, m);
+  const c = mcost(u, m), cmd = { k: 'mv', i, u: u.uid, m: m.id, t: t ? t.uid : '', c };
   B.p[i].energy -= c; u.att++; if (m.cd) u.cd = m.cd + 1;
-  if (t && m.k !== 's') (m.aoe ? zoneOf(i, m, t) : [t]).forEach(x => planHit(x, moveDmg(u, m, x) * mhits(u, m), mhits(u, m)));
-  B.plan.cmds.push({ k: 'mv', i, u: u.uid, m: m.id, t: t ? t.uid : '', c });
+  // Dégâts prévus sur chaque héros touché (zone et « tous les ennemis » compris) ; cmd.z sert à la prévision affichée au joueur.
+  if (m.k !== 's' && (t || allOf(u, m))) { const n = mhits(u, m); cmd.z = []; hitList(i, u, m, t).forEach(x => { const d = moveDmg(u, m, x) * n; cmd.z.push([x.uid, Math.round(d)]); planHit(x, d, n); }); }
+  B.plan.cmds.push(cmd);
   return true;
 }
 const PW_TY = { decharge: 'foudre', blizzard: 'givre' };   // type des pouvoirs de chef qui frappent une cible
@@ -117,6 +118,101 @@ function simAutoFight(i) {
     for (let k = 0; k < 40 && aiAct(i, 'fight'); k++);
   } finally { B.plan.ai = ai; LOG = lg; }
   return B.plan.cmds.length - n0;
+}
+/* Prévision affichée pendant la planification : sur une copie du plan (le vrai plan n'est jamais touché), simAutoFight joue la logique
+   automatique, puis on lit qui frappe qui et combien. Un héros posé cette manche sans Célérité n'agira qu'à la manche suivante : sa cible
+   « probable » est calculée ensuite sur la même copie, comme s'il pouvait déjà agir (les héros que l'équipe aura mis K.O. ont quitté le terrain).
+   add = { hi, cell } : la copie pose d'abord ce héros de la main sur cette case (survol d'une case, glisser d'une carte).
+   Résultat : at[uid] = ce que prévoit chaque héros du joueur, on[uid] = qui vise ce héros (ou ce chef), go[case] = qui s'y rend. */
+function simPreview(add) {
+  if (!B || !B.plan || B.over) return null;
+  const keep = B, lg = LOG, i = B.plan.i, out = { at: {}, on: {}, go: {}, pu: '' };
+  const read = (cmds, nx) => cmds.forEach(x => {
+    if (x.k === 'walk') { (out.at[x.u] = out.at[x.u] || {}).walk = { x: x.x, y: x.y, nx }; out.go[x.x + ':' + x.y] = { u: x.u, nx }; return; }
+    if (x.k !== 'mv' || !MOVES[x.m]) return;   // pouvoir du chef, Surcharge : pas de repère sur un héros
+    const m = MOVES[x.m], hits = x.z || (x.t ? [[x.t, 0]] : []);
+    Object.assign(out.at[x.u] = out.at[x.u] || {}, { m: x.m, t: x.t || (hits[0] && hits[0][0]) || '', d: hits.length ? hits[0][1] : 0, n: hits.length, nx, s: m.k === 's' });
+    hits.forEach(([t, d]) => (out.on[t] = out.on[t] || []).push({ u: x.u, d, nx, s: m.k === 's' }));
+  });
+  B = JSON.parse(JSON.stringify(keep)); LOG = [];
+  try {
+    if (add) {
+      const id = B.p[i].hand[add.hi];
+      if (!id || CARDS[id].type !== 'hero' || !planCard(i, add.hi, CARDS[id], null, add.cell)) return null;
+      out.pu = B.plan.cmds[B.plan.cmds.length - 1].pu;
+    }
+    let n0 = B.plan.cmds.length;
+    simAutoFight(i);
+    read(B.plan.cmds.slice(n0), 0);
+    const nw = B.p[i].board.filter(u => u.pl && u.sick && alive(u) && u.mv.length && !u.stun);
+    if (nw.length) {   // la manche suivante, pour les nouveaux venus seulement
+      B.p[i].board.forEach(u => { if (nw.includes(u)) { u.sick = 0; u.att = 0; } else u.att = 9; });
+      B.plan.ai = 1; n0 = B.plan.cmds.length;
+      for (let k = 0; k < 12; k++) { const wp = aiWalkPlan(i); if (wp && walk(i, wp.u, wp.x, wp.y)) continue; const mp = aiMovePlan(i); if (!mp || !useMove(i, mp.u, mp.m, mp.t)) break; }
+      read(B.plan.cmds.slice(n0), 1);
+    }
+  } catch (er) { console.error(er); return null; }
+  finally { B = keep; LOG = lg; }
+  return out;
+}
+/* Prévision du plan en cours, recalculée seulement quand le plan change (carte posée ou reprise, nouvelle manche). */
+let PREV = null, PREV_SAID = { r: 0, s: new Set() };
+function simPrev() {
+  if (!B || !B.plan || !B.sim) return null;
+  const k = B.round + '|' + B.plan.cmds.length + '|' + B.p[B.plan.i].hand.join();
+  if (PREV && PREV.b === B && PREV.k === k) return PREV;
+  PREV = Object.assign(simPreview() || { at: {}, on: {}, go: {} }, { b: B, k, ord: {} });
+  // Numéro de chaque héros du joueur qui a quelque chose de prévu : du plus rapide au plus lent, son ordre de passage dans l'équipe ;
+  // ceux qui n'agiront qu'à la manche suivante (posés cette manche) passent après.
+  const nx = u => (PREV.at[u.uid].nx || (PREV.at[u.uid].walk || {}).nx) ? 1 : 0;
+  B.p[B.plan.i].board.filter(u => PREV.at[u.uid]).sort((a, b) => nx(a) - nx(b) || spdOf(b) - spdOf(a) || a.y - b.y || a.x - b.x).forEach((u, n) => { PREV.ord[u.uid] = n + 1; });
+  simSay();
+  return PREV;
+}
+/* Un héros vient d'être posé : on dit tout de suite s'il agit dès cette manche (Célérité) ou seulement à la suivante. */
+function simSay() {
+  const x = B.plan.cmds[B.plan.cmds.length - 1], u = x && x.k === 'card' && x.pu ? find(x.pu) : null;
+  if (PREV_SAID.r !== B.round) PREV_SAID = { r: B.round, s: new Set() };
+  if (!u || PREV_SAID.s.has(x.pu + x.id)) return;
+  PREV_SAID.s.add(x.pu + x.id);
+  const c = CARDS[u.id], a = PREV.at[u.uid];
+  toast(!u.mv.length ? `${c.name} : Soutien, pas d’attaque.` : u.sick ? `${c.name} agira à la prochaine manche${a && a.t ? ' : sa cible probable est en pointillé' : ''}.` : `Célérité : ${c.name} agit dès cette manche.`);
+}
+/* Repère de prévision sur un héros (ou un chef) visé : les numéros des héros du joueur qui le visent, et les dégâts prévus cette manche.
+   En pointillé : seulement à la manche suivante (héros posé cette manche). Vert : un soin ou un bonus. */
+function simAimHTML(uid) {
+  const P = simPrev(), on = P && P.on[uid];
+  if (!on || !on.length) return '';
+  const d = on.reduce((n, x) => n + (x.nx || x.s ? 0 : x.d), 0), nx = on.every(x => x.nx), ally = on.every(x => x.s) && find(uid) && find(uid).own === B.plan.i;
+  const who = on.map(x => `<i class="${x.nx ? 'nx' : ''}">${P.ord[x.u] || '?'}</i>`).join('');
+  const t = on.map(x => `${P.ord[x.u] || '?'} : ${MOVES[P.at[x.u].m].n}${x.d && !x.s ? ' (−' + x.d + ')' : ''}${x.nx ? ', à la prochaine manche' : ''}`).join(' · ');
+  return `<span class="u-aim${nx ? ' nx' : ''}${ally ? ' ally' : ''}" title="Prévu : ${esc(t)}">${icon(ally ? 'plus' : 'target')}${who}${d ? `<b>−${d}</b>` : ''}</span>`;
+}
+/* Numéro d'un héros du joueur (ce qu'il fera se lit sur sa cible) : sablier s'il n'agira qu'à la manche suivante, éclair s'il vient d'arriver avec Célérité. */
+function simOrdHTML(u) {
+  const P = simPrev(), a = P && P.at[u.uid], n = P && P.ord[u.uid];
+  if (!a || !n) return '';
+  const tl = a.nx ? 'Posé cette manche : il agira à la prochaine' : u.pl ? 'Célérité : il agit dès cette manche' : 'Agit cette manche, à sa Vitesse';
+  return `<span class="u-ord${a.nx ? ' nx' : u.pl ? ' now' : ''}" title="${tl}">${a.nx ? icon('hourglass') : u.pl ? icon('speed') : ''}${n}</span>`;
+}
+/* Case où un héros du joueur se rendra avant d'agir : son numéro, en pointillé. */
+function simGoMark(i, x, y) {
+  const P = i === B.plan.i && simPrev(), g = P && P.go[x + ':' + y];
+  return g ? `<i class="s-go${g.nx ? ' nx' : ''}" title="${g.nx ? 'Il viendra sans doute ici à la prochaine manche' : 'Il viendra ici avant d’agir'}">${icon('speed')}${P.ord[g.u] || ''}</i>` : '';
+}
+/* Fiche du héros : ce qui est prévu pour lui, en toutes lettres. */
+function simPrevLine(u) {
+  const P = simPrev();
+  if (!P || u.own !== B.plan.i || !u.mv.length) return '';
+  const a = P.at[u.uid], tn = uid => { const t = uid && find(uid); return t ? esc(t.isChef ? B.p[t.own].name : CARDS[t.id].name) : 'personne'; };
+  let s;
+  if (!a) s = u.stun ? 'sonné, il ne fera rien cette manche.' : u.sick ? 'arrivé cette manche, il agira à la prochaine.' : 'rien pour l’instant, aucune cible utile.';
+  else {
+    const m = MOVES[a.m], hit = !m ? '' : `<b>${esc(m.n)}</b>${a.t ? ' sur ' + tn(a.t) : ''}${!a.s && a.n > 1 ? ` et ${a.n - 1} autre${a.n > 2 ? 's' : ''}` : ''}${!a.s && a.d ? ` (−${a.d})` : ''}`;
+    const act = [a.walk ? 'il change de case' : '', hit].filter(Boolean).join(', puis ');
+    s = a.nx ? `arrivé cette manche, il agira à la prochaine. Sans doute : ${act}.` : `${u.pl ? 'Célérité, il agit dès cette manche : ' : ''}${act}.`;
+  }
+  return `<p class="hi-l hi-pv">${icon('target')}<span>Prévu : ${s}</span></p>`;
 }
 
 /* ---------- Manche : début, résolution, fin ---------- */
@@ -291,7 +387,7 @@ async function simCommit() {
 }
 /* Quitter la planification (abandon, menu) : l'état réel reprend sa place. */
 function simLeave() {
-  clearInterval(SIMU.iv);
+  clearInterval(SIMU.iv); if (typeof aimClear === 'function') aimClear();
   if (B && B.plan && SIMU.real) { B = SIMU.real; SIMU.real = null; }
 }
 function simTip() {
@@ -309,11 +405,12 @@ function simMark(u) {
   let h = `<span class="u-spd" title="Vitesse">${icon('speed')}${spdOf(u)}</span>`;
   return h;
 }
-/* Repère du plan : seulement la cible d'un objet posé (les attaques, automatiques, n'ont plus de repère pendant la planification). */
+/* Repères du plan : la cible d'un objet posé, et la prévision des attaques automatiques (simAimHTML, simOrdHTML). */
 function simPlanMark(u) {
   if (!B || !B.plan) return '';
   const tg = B.plan.cmds.some(x => x.k === 'card' && x.t === u.uid && CARDS[x.id].type !== 'hero');
-  return tg ? `<span class="u-plan"><span class="u-pt" title="Visé par ton objet">${icon('target')}${u.ph ? '−' + Math.round(u.ph) : ''}</span></span>` : '';
+  const h = (tg ? `<span class="u-pt" title="Visé par ton objet">${icon('target')}${u.ph ? '−' + Math.round(u.ph) : ''}</span>` : '') + (B.sim ? simAimHTML(u.uid) + (u.own === B.plan.i ? simOrdHTML(u) : '') : '');
+  return h ? `<span class="u-plan">${h}</span>` : '';
 }
 const PLAN_LBL = x => {
   if (x.k === 'card') return CARDS[x.id].name;
