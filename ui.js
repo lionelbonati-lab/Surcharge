@@ -285,7 +285,7 @@ function cardHTML(id, o) {
   const tag = o.act ? 'button' : 'div';
   const fin = hero ? (o.fin !== undefined ? o.fin : finOf(id)) : 0, art = hero ? Object.assign(heroArt(c, lv), { cut: 1 }) : null;
   if (hero && o.fin !== undefined) art.alt = fin >= 2 ? altIdx(id) : -1;
-  return `<${tag} class="card f-${c.f} rar-${c.rar}${fin ? ' fin' + fin : ''}${fin === 1 || fin === 3 ? ' pop' : ''}${hero && txt.replace(/<[^>]+>/g, '').length > 75 ? ' tl' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
+  return `<${tag} class="card f-${c.f} rar-${c.rar}${fin ? ' fin' + fin : ''}${fin === 1 || fin === 3 ? ' pop' : ''}${hero && txt.replace(/<[^>]+>/g, '').length > 75 ? ' tl' : ''}${hero && evoOf(lv) ? " evo" + evoOf(lv) : ""} ${hero ? 'hero' : 'obj'}${hero && !(c.art && ['beast', 'drone', 'mech'].includes(c.art.k)) ? ' hum' : ''}${o.cls ? ' ' + o.cls : ''}" style="--sc:${col}"${o.act ? ` data-act="${o.act}"` : ''} data-id="${id}"${o.attr || ''}>
     <span class="c-cost">${c.cost}</span>
     ${(hero || c.ex) && typeof facLogo === 'function' ? facLogo(c.f, 'c-fac') : ''}
     <span class="c-name${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}">${esc(c.name)}</span>${fin === 1 || fin === 3 ? `<span class="c-name c-nameup${c.name.length > 17 ? ' long xlong' : c.name.length > 13 ? ' long' : ''}" aria-hidden="true">${esc(c.name)}</span>` : ''}

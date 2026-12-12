@@ -45,6 +45,8 @@ const ILLUS_CUT = {
   alpha: 'alpha-detoure.png', 'alpha-variante': 'alpha-variante-detoure.png', pirate: 'pirate-detoure.png', 'pirate-variante': 'pirate-variante-detoure.png', hacktiviste: 'hacktiviste-detoure.png', 'hacktiviste-variante': 'hacktiviste-variante-detoure.png',
   // planche n° 8
   guirlande: 'guirlande-detoure.png', 'guirlande-variante': 'guirlande-variante-detoure.png', lutin: 'lutin-detoure.png', 'lutin-variante': 'lutin-variante-detoure.png', salamandre: 'salamandre-detoure.png', 'salamandre-variante': 'salamandre-variante-detoure.png',
+  // planche n° 9
+  cracheur: 'cracheur-detoure.png', 'cracheur-variante': 'cracheur-variante-detoure.png', hyene: 'hyene-detoure.png', 'hyene-variante': 'hyene-variante-detoure.png', ange: 'ange-detoure.png', 'ange-variante': 'ange-variante-detoure.png',
   medic: 'medic-detoure.png',
   origine: 'origine-detoure.png', 'origine-variante': 'origine-variante-detoure.png',
   firmament: 'firmament-detoure.png', 'firmament-variante': 'firmament-variante-detoure.png',
@@ -81,6 +83,7 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  cracheur: [0.515, 0.146, 1.80], 'cracheur-variante': [0.515, 0.146, 1.80], hyene: [0.740, 0.375, 1.35], 'hyene-variante': [0.740, 0.370, 1.35], ange: [0.494, 0.172, 1.75], 'ange-variante': [0.494, 0.166, 1.75],
   alpha: [0.620, 0.370, 1.35], 'alpha-variante': [0.620, 0.370, 1.35], pirate: [0.483, 0.145, 1.82], 'pirate-variante': [0.481, 0.145, 1.82], hacktiviste: [0.505, 0.140, 1.75], 'hacktiviste-variante': [0.505, 0.140, 1.75],
   guirlande: [0.480, 0.470, 1.20], 'guirlande-variante': [0.480, 0.470, 1.20], lutin: [0.510, 0.220, 1.75], 'lutin-variante': [0.510, 0.220, 1.75], salamandre: [0.390, 0.470, 1.30], 'salamandre-variante': [0.390, 0.470, 1.30],
   brisegivre: [0.510, 0.158, 1.78], 'brisegivre-variante': [0.510, 0.158, 1.78], cameleon: [0.390, 0.360, 1.45], 'cameleon-variante': [0.390, 0.350, 1.45], faucon: [0.470, 0.440, 1.30], 'faucon-variante': [0.470, 0.430, 1.30],

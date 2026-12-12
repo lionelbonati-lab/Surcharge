@@ -1260,6 +1260,8 @@ button.impcard:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #16131f
    sous la carte). La fenêtre est plus courte qu'avant : le fond de rareté et la tête du héros remontent ensemble (--py,
    position du centre des rayons) et le héros est un peu plus petit (--kz) pour qu'on le voie jusqu'à la taille. */
 .card { --py: .14; --kz: .86; }
+.card.hum { --kz: .963; }   /* les personnages sont 12 % plus grands que les bêtes, robots et drones */
+.card.hum .c-art .fig2:not(.figimg), .card.hum .c-art .fig.figimg:not(.figcut) { scale: 1.12; transform-origin: 50% 22%; }
 .c-artw { flex: 1 1 auto; min-height: 0; margin-bottom: .4em; }
 .c-artw > .c-art { height: 100%; }
 .c-art .fig2 { height: 17.5em; margin-top: -.6em; }
