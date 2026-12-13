@@ -538,42 +538,53 @@ ACT.comic = el => {
   META.comic = META.comic || {}; if (!META.comic[ch]) { META.comic[ch] = 1; save(); }
   openModal(`${mhead('Chapitre ' + ch)}${comicHTML(ch)}<div class="row center"><button class="btn primary big" data-act="${s ? 'fight' : 'close'}"${s ? ` data-id="${s}"` : ''}>${s ? 'Au combat !' : 'Fermer'}</button></div>`);
 };
+/* v173 : un chapitre à la fois (onglets numérotés), pour que la page tienne sur l'écran. Le chapitre en cours s'ouvre de lui-même. */
+let STCH = 0, STNX = '';
 SCR.story = el => {
   const next = STORY.find(s => !META.done[s.id]);
-  el.innerHTML = `<div class="page">${ACTS.map((a, ai) => {
-    const list = STORY.filter(s => s.ch === ai + 1);
-    const open = list.some(s => META.done[s.id] || (next && next.id === s.id));
-    return `<div class="row"><h2 class="caption">Chapitre ${ai + 1} · ${a.n}</h2><span class="hud-fill"></span>${open ? `<button class="btn small" data-act="comic" data-ch="${ai + 1}">${icon('cards')} Lire la BD</button>` : ''}</div><p class="narr">${a.intro}</p>
-      <div class="strip">${list.map(s => {
-        const ch = CHEFS[s.chef], st = META.done[s.id] ? 'past' : next && next.id === s.id ? 'now' : 'next';
-        return `<div class="case ${st}"><span class="case-n">${s.boss ? 'Boss' : 'Combat'} · niv. ${s.lv}</span>
-          <button class="node${s.boss ? ' node-boss' : ''}" data-act="fight" data-id="${s.id}"${st === 'next' ? ' disabled' : ''}><span class="nface">${figure(ch.art)}</span><span>${ch.n}${META.done[s.id] ? ' ✓' : ''}</span></button></div>`;
-      }).join('')}</div>`;
-  }).join('')}</div>`;
+  const chOf = i => STORY.filter(s => s.ch === i + 1), isOpen = i => chOf(i).some(s => META.done[s.id] || (next && next.id === s.id));
+  const cur = next ? next.ch - 1 : ACTS.length - 1, nk = next ? next.id : '';
+  if (STNX !== nk || !STCH || !isOpen(STCH - 1)) { STCH = cur + 1; STNX = nk; }
+  const ai = STCH - 1, a = ACTS[ai], list = chOf(ai);
+  const tabs = ACTS.map((x, i) => { const op = isOpen(i), all = chOf(i).every(s => META.done[s.id]);
+    return `<button class="pill${i === ai ? ' on' : ''}" data-act="stch" data-f="${i + 1}"${op ? '' : ' disabled'} title="Chapitre ${i + 1} · ${esc(x.n)}">${i + 1}${all ? ' ✓' : ''}</button>`; }).join('');
+  el.innerHTML = `<div class="page">
+    <div class="filters sttabs">${tabs}</div>
+    <div class="row"><h2 class="caption">Chapitre ${ai + 1} · ${a.n}</h2><span class="hud-fill"></span><button class="btn small" data-act="comic" data-ch="${ai + 1}">${icon('cards')} Lire la BD</button></div><p class="narr">${a.intro}</p>
+    <div class="strip">${list.map(s => {
+      const ch = CHEFS[s.chef], st = META.done[s.id] ? 'past' : next && next.id === s.id ? 'now' : 'next';
+      return `<div class="case ${st}"><span class="case-n">${s.boss ? 'Boss' : 'Combat'} · niv. ${s.lv}</span>
+        <button class="node${s.boss ? ' node-boss' : ''}" data-act="fight" data-id="${s.id}"${st === 'next' ? ' disabled' : ''}><span class="nface">${figure(ch.art)}</span><span>${ch.n}${META.done[s.id] ? ' ✓' : ''}</span></button></div>`;
+    }).join('')}</div>
+    <div class="row center">${ai > 0 && isOpen(ai - 1) ? `<button class="btn small" data-act="stch" data-f="${ai}">◀ Chapitre ${ai}</button>` : ''}${ai + 1 < ACTS.length && isOpen(ai + 1) ? `<button class="btn small" data-act="stch" data-f="${ai + 2}">Chapitre ${ai + 2} ▶</button>` : ''}</div>
+  </div>`;
 };
 const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', grid: 2, sim: true, vic: '', terr: '' };   // un seul mode de combat : le Simultané
 SCR.duel = el => {
   if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
+  /* v173 : un onglet par façon de jouer, pour que la page tienne sur l'écran. */
+  const tab = ['ai', 'net', 'loc'].includes(DU.tab) ? DU.tab : 'ai';
+  const tabs = [['ai', 'Contre l’IA'], ['net', 'En ligne'], ['loc', 'À deux']].map(([k, n]) => `<button class="pill${tab === k ? ' on' : ''}" data-act="dutab" data-f="${k}">${n}</button>`).join('');
   el.innerHTML = `<div class="page">
-    <h2 class="caption">Duel</h2>
-    <p class="narr">Tu joues ${FACTIONS[META.fac].n}. Change de faction depuis le quartier général.</p>
-    <div class="panel duelbox"><h3>Contre l’IA</h3>
+    <h2 class="caption">Duel <small class="muted dfac">Tu joues ${FACTIONS[META.fac].n}</small></h2>
+    <div class="filters dtabs">${tabs}</div>
+    ${tab === 'ai' ? `<div class="panel duelbox"><h3>Contre l’IA</h3>
       <p>Un entraînement à ton niveau, en mode Charge : il rapporte de l’expérience et des Volts.</p>
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
       <div class="row"><span class="lbl">Difficulté</span><button class="pill${DU.lvl === 1 ? ' on' : ''}" data-act="dulvl" data-f="1">Recrue</button><button class="pill${DU.lvl === 2 ? ' on' : ''}" data-act="dulvl" data-f="2">Vétéran</button></div>
       <p class="muted simnote">${icon('bolt')} Pas d’attaque : chaque manche, pose tes cartes sur tes cases. À la fin de la manche, tes deux accumulateurs se chargent de la force des héros qui les atteignent. ${CH_ROUNDS} manches, et la plus grosse charge gagne.</p>
-      <button class="btn primary" data-act="playai">Jouer</button></div>
-    <div class="panel duelbox"><h3>En ligne</h3>
+      <button class="btn primary" data-act="playai">Jouer</button></div>` : ''}
+    ${tab === 'net' ? `<div class="panel duelbox"><h3>En ligne</h3>
       <p>Affronte un autre joueur : vous préparez vos manches en même temps, puis vos cartes se révèlent.</p>
       <div class="row"><button class="btn primary" data-act="netrnd">Adversaire au hasard</button></div>
       <p class="muted">${ONLINE.web ? 'Ou joue contre un ami : crée une partie et donne-lui le code ; il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Au hasard : un joueur qui a ouvert cette page et cherche aussi un adversaire. Ou joue contre un ami : crée une partie et donne-lui le code. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
       <div class="row"><button class="btn" data-act="nethost">Créer une partie</button>
-      <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>
-    <div class="panel duelbox"><h3>À deux sur cet appareil</h3>
+      <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>` : ''}
+    ${tab === 'loc' ? `<div class="panel duelbox"><h3>À deux sur cet appareil</h3>
       <p>Chacun prépare sa manche à son tour, sans regarder celle de l’autre : l’appareil passe de main en main, puis les cartes se révèlent. Le joueur 1 joue ${FACTIONS[META.fac].n}.</p>
       <div class="row"><span class="lbl">Joueur 2</span>${fb(DU.p2, 'dup2', false)}</div>
-      <button class="btn primary" data-act="playlocal">Jouer à deux</button></div>
+      <button class="btn primary" data-act="playlocal">Jouer à deux</button></div>` : ''}
   </div>`;
 };
 let TAB = null;
@@ -702,7 +713,8 @@ SCR.quests = el => {
     <h2 class="caption">Quêtes</h2>
     <p class="narr">Les Volts entraînent tes héros, les boosters agrandissent ta collection, et certaines quêtes renforcent le pouvoir de ton chef.</p>
     ${row('daily', 'Quête du jour', DAILY.d, d.w, DAILY.g, DAILY.sh + ' Volts', d.c)}
-    ${qs.map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), META.claimed[q.id])).join('')}
+    ${qs.filter(q => !META.claimed[q.id]).map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), 0)).join('')}
+    ${qs.some(q => META.claimed[q.id]) ? `<details class="fold" data-k="q-done"${OPENK['q-done'] ? ' open' : ''}><summary class="fsum">Quêtes récupérées (${qs.filter(q => META.claimed[q.id]).length})</summary>${qs.filter(q => META.claimed[q.id]).map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), 1)).join('')}</details>` : ''}
   </div>`;
 };
 SCR.season = el => {
@@ -834,7 +846,7 @@ function helpHTML() {
     ${sec('1. Le but', [`Une partie dure <b>${CH_ROUNDS} manches</b>. Chaque camp a <b>deux accumulateurs</b> : tes points, c’est leur charge additionnée. À la fin de la dernière manche, <b>le plus de points gagne</b>. À égalité, personne ne gagne (contre l’IA, ça compte comme une défaite).`, 'Pas d’attaque, pas de points de vie : tes héros chargent tes accumulateurs, et on se gêne avec les effets des cartes. Un accumulateur que l’adversaire vide peut passer <b>en négatif</b>.'])}
     ${sec('2. Le plateau', ['Chaque camp a <b>11 cases</b> en hexagones, sur trois rangées (4, 3 et 4 cases). Ton camp est en bas, celui de l’adversaire en haut. Tes deux accumulateurs sont aux deux bouts de ta rangée du milieu.', `Un héros a une <b>force</b> ${icon('fist')} et une <b>portée</b> ${icon('target')}. La portée compte les cases jusqu’à un accumulateur. À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent. Un héros qui atteint les deux charge les deux : la case centrale les atteint dès la portée 2.`, '<b>En face</b> : le héros adverse sur la case d’en face, sinon le plus proche sur la même ligne. <b>Voisins</b> : les cases qui touchent la sienne.'])}
     ${sec('3. Les cartes', [`Ton deck compte <b>${DECK_SIZE} cartes</b>, une seule fois chacune : seul un pouvoir (voler une carte, prendre celles du deck adverse…) peut t'en donner une deuxième. Tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche. Ta main tient ${CH_HANDMAX} cartes au plus : quand elle est pleine, tu ne pioches pas.`, `<b>Énergie</b> : autant que le numéro de la manche, ${CH_NMAX} au plus, plus les bonus des cartes et du terrain. Jouer une carte coûte son prix en Énergie (le chiffre en haut à gauche).`, '<b>Héros</b> : il se pose sur une case vide de ton camp et y reste. Un héros <b>Mobile</b> (flèche verte) peut changer de case une fois par manche.', '<b>Sorts</b> : un sort se pose lui aussi sur une case vide. Il agit depuis elle, puis s’efface à la fin de la manche.', 'Dans ta main, un coût en <b>vert</b> a été baissé par un effet, en <b>rouge</b> il a été monté. La force d’un héros en main peut aussi changer. Ces bonus restent tant que la carte est en main.'])}
-    ${sec('4. Une manche', [`<b>Préparation</b> : les deux joueurs préparent leur manche <b>en même temps</b>. Tu ne vois pas où l’adversaire pose ses cartes, sauf avec un héros à <b>Voyance</b> sur ton terrain : ses cases prises apparaissent alors face cachée. Tu as <b>${CH_TURN_S} secondes</b> à la première manche, puis ${CH_TURN_UP} de plus à chaque manche (${CH_TURN_S + CH_TURN_UP * (CH_ROUNDS - 1)} s à la dernière). Le chrono est au milieu à droite : touche-le quand tu as fini, sinon ta manche se termine toute seule. ↶ Annuler reprend ton dernier coup tant que tu n’as pas fini.`, '<b>Révélation</b> : les cartes se révèlent une à une, d’abord toutes celles du joueur qui mène au score, puis celles de l’autre, dans l’ordre où elles ont été posées. À la première manche et en cas d’égalité, c’est tiré au sort. Les effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Si la case d’une carte a été prise entre-temps, la carte se pose sur une case voisine libre. Une carte qui n’est plus dans la main (défaussée, volée) n’est pas jouée.', '<b>Fin de manche</b> : les effets de fin de manche, puis la Brûlure, puis la charge des accumulateurs, puis les effets « après la charge ».', 'Avant de poser, regarde les chiffres sur les cases : c’est ce que le coup te rapporte, effets compris. Garde le doigt sur une case (ou survole-la) pour voir la partie après le coup. Le menu ⋮ propose le mode auto (l’IA joue à ta place), les règles de la partie et l’abandon.'])}
+    ${sec('4. Une manche', [`<b>Préparation</b> : les deux joueurs préparent leur manche <b>en même temps</b>. Tu ne vois pas où l’adversaire pose ses cartes, ni pendant la préparation ni pendant la révélation (chacune n’apparaît qu’au moment où elle se révèle), sauf avec un héros à <b>Voyance</b> sur ton terrain : ses cases prises apparaissent alors face cachée. Tu as <b>${CH_TURN_S} secondes</b> à la première manche, puis ${CH_TURN_UP} de plus à chaque manche (${CH_TURN_S + CH_TURN_UP * (CH_ROUNDS - 1)} s à la dernière). Le chrono est au milieu à droite : touche-le quand tu as fini, sinon ta manche se termine toute seule. ↶ Annuler reprend ton dernier coup tant que tu n’as pas fini.`, '<b>Révélation</b> : les cartes se révèlent une à une, d’abord toutes celles du joueur qui mène au score, puis celles de l’autre, dans l’ordre où elles ont été posées. À la première manche et en cas d’égalité, c’est tiré au sort. Les effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Si la case d’une carte a été prise entre-temps, la carte se pose sur une case voisine libre. Une carte qui n’est plus dans la main (défaussée, volée) n’est pas jouée.', '<b>Fin de manche</b> : les effets de fin de manche, puis la Brûlure, puis la charge des accumulateurs, puis les effets « après la charge ».', 'Avant de poser, regarde les chiffres sur les cases : c’est ce que le coup te rapporte, effets compris. Garde le doigt sur une case (ou survole-la) pour voir la partie après le coup. Le menu ⋮ propose le mode auto (l’IA joue à ta place), les règles de la partie et l’abandon.'])}
     ${sec('5. Les effets', [`<b>Quand</b> : ${or(Object.values(CH_WHEN), 'et')}. Permanent agit tant que la carte est sur le terrain ; Fin de manche agit avant la charge.`, 'Les effets visent des héros (en face, voisins, ligne d’en face, au hasard, le plus fort, le plus faible…), des accumulateurs (charger, vider, voler de la charge), ou <b>les mains et les decks</b>, les tiens comme ceux de l’adversaire : piocher, défausser une carte au hasard, détruire le dessus d’un deck, prendre des cartes dans le deck adverse, voler une carte en main, changer la force ou le coût des cartes en main, renvoyer un héros dans la main ou dans le deck de son joueur.', `<b>Conditions</b> : certains effets n’agissent que ${or(Object.values(CH_COND), 'ou')}.`])}
     ${sec('6. Mots-clés et états', [list(Object.values(CH_KW)), list([['Gelé', 'il ne charge pas à la prochaine fin de manche'], ['Brûlure', 'il perd 1 force par brûlure à chaque fin de manche'], ['Silence', 'il perd ses effets et ses mots-clés'], ['Soin', 'retire Gel et Brûlure et rend la force perdue']]), 'Sur le terrain, la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.'])}
     ${sec('7. Les terrains', [`Chaque partie se joue sur un terrain tiré au hasard parmi ${terr.length}, avec une règle pour les deux camps. Touche le numéro de manche (au milieu à gauche) pour la relire. Les cases favorisées portent son icône.`, terr.map(t => `${icon(t.i)}<b>${t.n}</b> : ${t.d}`).join('<br>')])}
@@ -986,6 +998,8 @@ Object.assign(ACT, {
   buyb: el => { const n = Math.max(1, +el.dataset.n || 1); if (META.sh < BOOSTER_PRICE * n) return; META.sh -= BOOSTER_PRICE * n; META.bo += n; save(); SFX.play('coin'); draw(); },
   duai: el => { DU.ai = el.dataset.f; draw(); },
   dulvl: el => { DU.lvl = +el.dataset.f; draw(); },
+  dutab: el => { DU.tab = el.dataset.f; SFX.play('click'); draw(); },
+  stch: el => { STCH = +el.dataset.f; SFX.play('click'); draw(); SCREEN.scrollTop = 0; },
   duvic: el => { DU.vic = el.dataset.f; draw(); },
   dup2: el => { DU.p2 = el.dataset.f; draw(); },
   dugrid: el => { const c = $('#code'); if (c) DU.code = c.value; DU.grid = +el.dataset.f; draw(); },
@@ -1008,3 +1022,12 @@ document.addEventListener('click', e => {
   if (f) f(el, e);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !MODAL.hidden && !MODAL.dataset.lock) closeModal(); });
+/* v173 : une explication repliée (deux lignes) se déplie quand on la touche. */
+document.addEventListener('click', e => {
+  const n = e.target.closest && e.target.closest('#screen .page .narr, #screen .page > .note');
+  if (!n || e.target.closest('button, a, input, select, [data-act]')) return;
+  if (n.classList.contains('open') || n.scrollHeight > n.clientHeight + 2) n.classList.toggle('open');
+});
+/* v173 : sections repliables (Atelier, Armurerie, quêtes) : leur état ouvert/fermé survit aux redessins de la page. */
+const OPENK = {};
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('details.fold[data-k]')) OPENK[d.dataset.k] = d.open ? 1 : 0; }, true);

@@ -172,7 +172,8 @@ SCR.gear = el => {
   const tabs = `<div class="filters gs-tabs"><button class="pill${f ? '' : ' on'}" data-act="itfil" data-sl="">Tous les types</button>${IT_SL_ORD.map(s => `<button class="pill${f === s ? ' on' : ''}" data-act="itfil" data-sl="${s}">${slIc(s)} ${IT_SL[s].n} <small>${cnt(s)}</small></button>`).join('')}</div>`;
   const fams = Object.values(IT_FAM).map(F => {
     const l = F.l.filter(x => !f || ITEMS[x].sl === f);
-    return l.length ? `<h3 class="sub">${F.n} <small>${F.d}</small></h3><div class="it-list gs-grid">${l.map(itRowHTML).join('')}</div>` : '';
+    const k = 'g-' + F.n, own = l.filter(x => itN(x) > 0).length;
+    return l.length ? `<details class="fold" data-k="${esc(k)}"${OPENK[k] || f ? ' open' : ''}><summary><h3 class="sub">${F.n} <small class="fcnt">${own} / ${l.length}</small> <small>${F.d}</small></h3></summary><div class="it-list gs-grid">${l.map(itRowHTML).join('')}</div></details>` : '';
   }).join('');
   el.innerHTML = `<div class="page">
     <h2 class="caption">Atelier · ${invKinds()} / ${all.length} objets</h2>
@@ -215,7 +216,7 @@ SCR.armory = el => {
     <div class="artlist">${Object.keys(ARTS).map(a => {
       const best = RAR_ORD.slice().reverse().find(r => arN(a + ':' + r) > 0) || 'C', on = RAR_ORD.some(r => arWearers(a + ':' + r).length);
       return `<div class="panel${on ? ' ok' : ''}" style="align-items:flex-start">${artIc(a, best)}<div class="art-main"><b>${ARTS[a].n}</b>${src(a) ? `<p class="muted">${src(a)}</p>` : ''}
-        <div class="it-list" style="margin-top:6px">${RAR_ORD.map(r => artRowHTML(a, r)).join('')}</div></div></div>`;
+        <details class="fold" data-k="a-${a}"${OPENK['a-' + a] ? ' open' : ''}><summary class="fsum">${RAR_ORD.reduce((t, r) => t + arN(a + ':' + r), 0)} possédé(s) · ${RAR_ORD.length} raretés</summary><div class="it-list" style="margin-top:6px">${RAR_ORD.map(r => artRowHTML(a, r)).join('')}</div></details></div></div>`;
     }).join('')}</div>
     <h3 class="sub">Bonus de faction</h3><p class="narr">Un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus, dans toutes les parties (en ligne comprise).</p>
     ${PLAYABLE.map(f => `<div class="fbline" style="margin:4px 0"><b>${FACTIONS[f].n}</b> · ${FBONUS[f].n} : ${FBONUS[f].d}</div>`).join('')}

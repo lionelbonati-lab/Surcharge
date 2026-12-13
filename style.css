@@ -2462,3 +2462,56 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-art.rM { border-color: #ff5a6a; color: #ff5a6a; } .ch-art.rX { border-color: #b8f4ff; color: #b8f4ff; box-shadow: 0 0 6px #ff9be8; } .ch-art.rC { border-color: #d8d2c4; color: #d8d2c4; }
 .ch-eqd { position: absolute; left: 14%; bottom: 14%; width: 17%; height: 17%; z-index: 2; color: #7dff9b; filter: drop-shadow(0 1px 0 #000); pointer-events: none; }
 .ch-eqd svg { width: 100%; height: 100%; }
+/* ---------- v173 : pages resserrées pour tenir sur l'écran ---------- */
+.page { padding: 8px 10px 14px; gap: 8px; }
+.page > .narr { margin-top: -2px; }
+.narr { font-size: .9rem; line-height: 1.22; }
+.panel { padding: 9px 11px; }
+.row { gap: 6px 10px; }
+.tiles { gap: 8px; }
+.sub { font-size: 1.22rem; }
+.btn.big { font-size: 1.45rem; }
+.page .note { font-size: .86rem; padding: 4px 8px; }
+.page h3 { margin: 0 0 4px; }
+.page .panel > p { margin: 4px 0; }
+/* Les longues explications tiennent sur deux lignes ; les toucher les déplie (et les replie). */
+#screen:not(.s-result):not(.s-title):not(.s-pick) .page .narr, #screen:not(.s-result):not(.s-title):not(.s-pick) .page > .note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; }
+#screen .page .narr.open, #screen .page > .note.open { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+/* Duel : un onglet par façon de jouer. */
+.dtabs { margin: 0; }
+.dtabs .pill { font-size: 15px; padding: 2px 14px; }
+.caption .dfac { font-family: var(--font-body); font-size: .8rem; letter-spacing: 0; margin-left: 6px; color: #5a4e3a; }
+.duelbox .pill { font-size: 13px; padding: 0 9px; }
+/* v173 : sections repliables, Histoire par chapitre, quêtes compactes. */
+details.fold > summary { cursor: pointer; list-style: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary .sub::before, details.fold > summary.fsum::before { content: '▸'; display: inline-block; width: .9em; transition: transform .15s; color: var(--yellow); }
+details.fold[open] > summary .sub::before, details.fold[open] > summary.fsum::before { transform: rotate(90deg); }
+details.fold > summary .sub { margin: 0; }
+details.fold > summary .sub small:not(.fcnt) { font-family: var(--font-body); font-size: .72rem; letter-spacing: 0; color: #f6efdc; text-shadow: none; }
+details.fold > summary .fcnt { font-size: .85rem; color: #fff; }
+details.fold > summary.fsum { font-weight: 700; font-size: .85rem; color: inherit; padding: 2px 0; }
+.page > details.fold > summary.fsum { color: var(--yellow); text-shadow: 1px 1px 0 #000; font-size: 1rem; }
+details.fold[open] > .it-list { margin-top: 6px; }
+.page > details.fold { display: flex; flex-direction: column; gap: 8px; }
+.page > details.fold > .panel { margin-top: 8px; }
+.sttabs { margin: 0; gap: 4px; }
+.sttabs .pill { min-width: 34px; justify-content: center; padding: 1px 8px; font-size: 14px; }
+.sttabs .pill:disabled { opacity: .4; }
+.quest { padding: 5px 10px; gap: 10px; }
+.q-main b { font-size: 1.12rem; }
+.q-main > span { font-size: .86rem; line-height: 1.2; }
+.colhead { margin: -8px -10px 0; padding: 8px 10px 6px; }
+.cover-strip { margin: 0 -10px; }
+/* v173 : sur grand écran, les listes passent en colonnes. */
+@media (min-width: 760px) {
+  #screen.s-quests .page, #screen.s-ach .page { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-content: start; }
+  #screen.s-quests .page > :not(.quest), #screen.s-ach .page > :not(.quest) { grid-column: 1 / -1; }
+  #screen.s-quests .page > details.fold[open] { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
+  #screen.s-quests .page > details.fold > summary { grid-column: 1 / -1; }
+  #screen.s-quests .page > details.fold > .panel { margin-top: 0; }
+  .artlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; align-items: start; }
+  #screen.s-armory .page > .it-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; }
+  .decklist { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+}

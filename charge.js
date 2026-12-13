@@ -127,7 +127,7 @@ function chCard(id) {
 
 /* ---------- Texte des cartes, écrit à partir des effets ---------- */
 const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la charge', perm: 'Permanent', die: 'Détruit', ally: 'Allié détruit', anyd: 'Héros détruit' };
-const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation.'] };
+const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
 function chTgt(t, sp) {
   const m = /^rnd(\d)$/.exec(t);
   if (m) return { o: `${m[1]} héros adverses au hasard`, d: `à ${m[1]} héros adverses au hasard`, g: `de ${m[1]} héros adverses au hasard`, pl: 1 };
@@ -1082,7 +1082,9 @@ const chSees = (S, pi) => S.p[pi].b.some(u => chHero(u) && u.kw && u.kw.vis);
 /* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
 function chFdTiles(s) {
   const M = CHM, S = CH, out = {}; if (!M || !S) return out;
-  if (S.ph === 'rev') { (M.q || []).forEach(([pi, a]) => { if (a.k === 'play' && (pi === M.vr ? 0 : 1) === s) out[a.t] = 1; }); return out; }
+  if (S.ph === 'rev') {   // révélation : tes cartes à venir restent visibles (face cachée) ; celles de l'adversaire n'apparaissent qu'une fois révélées (sauf Voyance)
+    if (s === 1 && !chSees(S, 0)) return out;
+    (M.q || []).forEach(([pi, a]) => { if (a.k === 'play' && (pi === M.vr ? 0 : 1) === s) out[a.t] = 1; }); return out; }
   if (S.ph !== 'plan' || s !== 1 || CHU.pass) return out;
   if (!chSees(S, 0)) return out;   // règle de l'utilisateur : on ne voit les cases prises par l'adversaire qu'avec un héros à Voyance
   const fp = M.pl[1 - M.v]; if (!fp) return out;
