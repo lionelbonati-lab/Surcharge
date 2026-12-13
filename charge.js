@@ -57,7 +57,7 @@ const CHX = {
   tigredents: '5 7 1|arr kill face 5', lycan: '5 6 1|fin dbl self ?last', mammouth: '6 10 1|arr pow allies 2', fenrir: '6 8 1|arr eat face',
   behemoth: '6 12 1|arr kill row 4',
   // Néon : voler, pirater, casser
-  voyou: '1 1 1|perm pow self 1 xadj', glitch: '1 1 1|arr swp face', hackeuse: '2 2 2|arr sil face', guirlande: '2 3 2|die pow face -2',
+  voyou: '1 1 1|perm pow self 1 xadj', glitch: '1 1 1|arr swp face', hackeuse: '2 2 2|kw vis;arr sil face', guirlande: '2 3 2|die pow face -2',
   receleur: '2 3 1|arr vol accE 2', coureuse: '2 4 1|kw mob', casseur: '3 4 1|arr kill face 3', pyro: '3 3 2|arr brn row 1;arr mill foe 1',
   clown: '3 3 1|arr push row', hologramme: '3 2 2|kw gar shd', amplificateur: '3 1 2|arr dbl adjbest', cameleon: '3 1 1|arr cpy face',
   pirate: '3 4 2|arr vol accE 3', hacktiviste: '3 3 2|arr sil strong', sniper: '4 4 2|arr pow strong -5', fossoyeur: '4 5 1|arr pow self 2 xdead',
@@ -66,11 +66,11 @@ const CHX = {
   // Neutres
   medecin: '2 3 2|fin cln adj', robomedic: '2 2 2|perm pow adj 1', brouilleur: '2 2 2|arr sil face', mercenaire: '3 7 1|arr nrg1 self -1',
   kamikaze: '3 2 1|arr kill face;arr kill self', ombre: '3 5 1|kw elus', chasseurprime: '3 4 2|arr pow strong -3', spectre: '4 2 1|arr stl face 4',
-  voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '5 8 1|fin pow self 1',
+  voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|kw vis;arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '5 8 1|fin pow self 1',
   colosse: '5 9 1|arr duel face', chasseuse: '5 4 2|arr kill strong 8', origine: '6 8 3|perm rng allies 1', firmament: '6 10 3|arr pow foes -2',
   eternite: '6 12 1|perm prot allies',
   // Psy : déplacer, endormir, renvoyer, posséder
-  apprentie: '1 1 2|arr push face', oracle: '2 3 2|arr draw self 1', insomnie: '2 3 2|arr pow face -2;arr hpow foe -1', somnambule: '2 3 2|kw mob',
+  apprentie: '1 1 2|arr push face', oracle: '2 3 2|kw vis;arr draw self 1', insomnie: '2 3 2|arr pow face -2;arr hpow foe -1', somnambule: '2 3 2|kw mob',
   marchand: '3 2 2|arr frz faceN', cauchemar: '3 5 1|arr push face;arr pow face -1', exorciste: '3 3 2|arr sil face;arr cln adj', mentaliste: '3 3 2|arr dis foe 1;arr pow faceN -1',
   miroir: '4 4 2|arr rtn face', cupidon: '4 3 2|arr stl weak', brumeuse: '4 3 2|arr shd allies', hypno: '5 4 2|fin frz strong',
   reveur: '6 8 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pow foes -1;arr pick foe 1', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 6 2|arr stl strong',
@@ -127,7 +127,7 @@ function chCard(id) {
 
 /* ---------- Texte des cartes, écrit à partir des effets ---------- */
 const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la charge', perm: 'Permanent', die: 'Détruit', ally: 'Allié détruit', anyd: 'Héros détruit' };
-const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'] };
+const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation.'] };
 function chTgt(t, sp) {
   const m = /^rnd(\d)$/.exec(t);
   if (m) return { o: `${m[1]} héros adverses au hasard`, d: `à ${m[1]} héros adverses au hasard`, g: `de ${m[1]} héros adverses au hasard`, pl: 1 };
@@ -850,11 +850,14 @@ function chFoeDone() {
   const o = 1 - M.v; if (!M.dn[o]) return false;
   return M.mode !== 'ai' || Date.now() >= M.aiT0 + 900 * (M.pl[o] || []).length + 700;
 }
+/* Voyance : un héros (non réduit au silence) du camp pi qui laisse voir les cases prises en face pendant la préparation. */
+const chSees = (S, pi) => S.p[pi].b.some(u => chHero(u) && u.kw && u.kw.vis);
 /* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
 function chFdTiles(s) {
   const M = CHM, S = CH, out = {}; if (!M || !S) return out;
   if (S.ph === 'rev') { (M.q || []).forEach(([pi, a]) => { if (a.k === 'play' && (pi === M.vr ? 0 : 1) === s) out[a.t] = 1; }); return out; }
   if (S.ph !== 'plan' || s !== 1 || CHU.pass) return out;
+  if (!chSees(S, 0)) return out;   // règle de l'utilisateur : on ne voit les cases prises par l'adversaire qu'avec un héros à Voyance
   const fp = M.pl[1 - M.v]; if (!fp) return out;
   const n = M.mode === 'ai' ? Math.min(fp.length, Math.floor((Date.now() - M.aiT0) / 900)) : fp.length;
   fp.slice(0, n).forEach(a => { if (a.k === 'play') out[a.t] = 1; });
@@ -994,7 +997,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre : ses cases prises apparaissent face cachée. Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche (le chrono, au milieu à droite) : touche-le quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu ⋮ (en haut à droite) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
+  <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche (le chrono, au milieu à droite) : touche-le quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu ⋮ (en haut à droite) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène au score (au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Si la case d’une carte a été prise entre-temps, elle se pose sur une case voisine libre ; une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
