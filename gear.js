@@ -176,6 +176,7 @@ SCR.gear = el => {
   }).join('');
   el.innerHTML = `<div class="page">
     <h2 class="caption">Atelier · ${invKinds()} / ${all.length} objets</h2>
+    <p class="note">En partie, tes objets agissent contre l’IA (histoire, épreuves, patrouille, duels contre l’IA) : le héros qui les porte arrive plus fort, avec un Bouclier, plus de portée… En duel en ligne et à deux, on joue à armes égales, sans objets.</p>
     ${note}
     <p class="narr">Chaque héros a ${ITEM_SLOTS} emplacements, un par type : ${IT_SL_ORD.map(s => IT_SL[s].n).join(', ').replace(/, ([^,]*)$/, ' et $1')}. Il ne porte qu’un objet de chaque type : en équiper un autre du même type remplace le premier. Équipe-les depuis la fiche du héros. Les objets vont aussi par familles, du Commun au Céleste. Tu peux acheter les Communs et les Rares. Pour les autres, assemble ${CRAFT_N} exemplaires d’un objet : tu obtiens l’objet de la rareté suivante de sa famille, qui n’est pas toujours du même type. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes héros. Des objets Communs et Rares se gagnent aussi en combat. Tu as ${META.sh} Volts.</p>
     ${tabs}
@@ -205,6 +206,7 @@ SCR.armory = el => {
   const src = a => { const s = STORY.find(x => x.rw && x.rw.art === a); return s ? `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) : un exemplaire Rare offert.` : ''; };
   el.innerHTML = `<div class="page">
     <h2 class="caption">Armurerie</h2>
+    <p class="note">En partie, l’artéfact du chef de ta faction agit contre l’IA (histoire, épreuves, patrouille, duels contre l’IA) : accumulateurs déjà chargés, énergie en plus, Boucliers… Touche son icône à côté de ton logo pendant la partie pour relire son effet. En duel en ligne et à deux, on joue à armes égales, sans artéfact.</p>
     <p class="narr">Un artéfact se porte par le chef d’une faction et agit à chaque combat de cette faction. Il en existe ${Object.keys(ARTS).length}, chacun en ${RAR_ORD.length} raretés : plus il est rare, plus son effet est fort. Tu peux acheter les Communs et les Rares. Assemble ${CRAFT_N} exemplaires identiques (même artéfact, même rareté) pour obtenir 1 exemplaire de la rareté suivante. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes chefs. Tu as ${META.sh} Volts.</p>
     <h3 class="sub">Tes chefs</h3>
     <div class="it-list">${fs.map(f => { const c = artOf(f), o = c && artObj(c);
@@ -215,7 +217,7 @@ SCR.armory = el => {
       return `<div class="panel${on ? ' ok' : ''}" style="align-items:flex-start">${artIc(a, best)}<div class="art-main"><b>${ARTS[a].n}</b>${src(a) ? `<p class="muted">${src(a)}</p>` : ''}
         <div class="it-list" style="margin-top:6px">${RAR_ORD.map(r => artRowHTML(a, r)).join('')}</div></div></div>`;
     }).join('')}</div>
-    <h3 class="sub">Bonus de faction</h3><p class="narr">Un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus.</p>
+    <h3 class="sub">Bonus de faction</h3><p class="narr">Un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus, dans toutes les parties (en ligne comprise).</p>
     ${PLAYABLE.map(f => `<div class="fbline" style="margin:4px 0"><b>${FACTIONS[f].n}</b> · ${FBONUS[f].n} : ${FBONUS[f].d}</div>`).join('')}
   </div>`;
 };

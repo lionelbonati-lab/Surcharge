@@ -2455,3 +2455,10 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 @media (prefers-reduced-motion: reduce) { .chg .ch-ti, .chg .ch-tb, .ch-tban > i { animation: none; } }
 /* Une carte grisée (trop chère) réagit aussi au survol. */
 @media (hover: hover) and (pointer: fine) { .ch-hand .card:hover { transform: translateY(-8px); z-index: 2; } .ch-hand .card.no:hover { filter: grayscale(.4) brightness(.9); } .ch-hand .card.sel:hover { z-index: 3; } }
+/* v172 : artéfact du chef dans la bande d'un joueur, héros équipés sur le terrain. */
+.ch-art { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #ffd21f; background: #16131f; color: #ffd21f; cursor: pointer; box-shadow: 1px 1px 0 #000; }
+.ch-art svg { width: 15px; height: 15px; }
+.ch-art.rR { border-color: #5ab8ff; color: #5ab8ff; } .ch-art.rE { border-color: #c69cff; color: #c69cff; } .ch-art.rL { border-color: #ffd21f; color: #ffd21f; }
+.ch-art.rM { border-color: #ff5a6a; color: #ff5a6a; } .ch-art.rX { border-color: #b8f4ff; color: #b8f4ff; box-shadow: 0 0 6px #ff9be8; } .ch-art.rC { border-color: #d8d2c4; color: #d8d2c4; }
+.ch-eqd { position: absolute; left: 14%; bottom: 14%; width: 17%; height: 17%; z-index: 2; color: #7dff9b; filter: drop-shadow(0 1px 0 #000); pointer-events: none; }
+.ch-eqd svg { width: 100%; height: 100%; }
