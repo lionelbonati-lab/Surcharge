@@ -2402,3 +2402,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-hand .card.sel { z-index: 3; }
 @media (hover: hover) and (pointer: fine) { .ch-hand .card:not(.no):hover { transform: translateY(-8px); z-index: 2; } }
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) { .ch-hand { flex-wrap: nowrap; } }
+/* v170 : chaque carte de la main forme son propre empilement : ses pastilles (coût, Mobile, rareté) restent avec elle
+   au lieu de passer par-dessus la carte voisine quand les cartes se chevauchent. */
+.ch-hand .card { z-index: 0; isolation: isolate; }
+.ch-hand .card.sel { z-index: 3; }
