@@ -2394,3 +2394,11 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .chcard .c-cost.dear { background: #e8392f; color: #fff; }
 /* v166 : page Règles du mode Charge */
 .help .rsec .ico { margin-right: 4px; }
+/* v169 : la main tient toujours sur la largeur (6 cartes au plus) : les cartes se chevauchent au lieu de défiler,
+   et se glissent dans tous les sens (touch-action none : un glisser de côté ne fait plus défiler la main). */
+.ch-hand { --n: 1; container-type: inline-size; overflow: visible; flex-wrap: nowrap; justify-content: center; gap: 0; padding-left: 4px; padding-right: 4px; }
+.ch-hand .card { touch-action: none; transition: transform .15s ease, margin .2s ease, box-shadow .15s ease; }
+.ch-hand .card + .card { margin-left: clamp(-12em, calc((100cqw - var(--n) * 15em) / (var(--n) - 1)), 6px); }
+.ch-hand .card.sel { z-index: 3; }
+@media (hover: hover) and (pointer: fine) { .ch-hand .card:not(.no):hover { transform: translateY(-8px); z-index: 2; } }
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) { .ch-hand { flex-wrap: nowrap; } }

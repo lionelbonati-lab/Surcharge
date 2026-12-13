@@ -4,7 +4,7 @@
    se charge de la force des héros qui l'atteignent (distance en cases ≤ portée). Tes points, c'est la charge
    de tes deux accumulateurs. 6 manches, énergie = numéro de la manche. Les cartes agissent par leurs effets.
    Un sort se pose sur une case vide : il agit depuis cette case, puis s'efface à la fin de la manche. */
-const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 8, CH_NMAX = 6, CH_TURN_S = 40, CH_TURN_UP = 10;   // temps pour préparer sa manche : 40 s à la première, 10 s de plus à chaque manche
+const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 6, CH_NMAX = 6, CH_TURN_S = 40, CH_TURN_UP = 10;   // temps pour préparer sa manche : 40 s à la première, 10 s de plus à chaque manche
 const chTurnS = S => CH_TURN_S + CH_TURN_UP * (Math.min(CH_ROUNDS, (S && S.r) || 1) - 1);
 
 /* ---------- Le terrain : 11 cases par camp ---------- */
@@ -777,7 +777,7 @@ SCR.charge = el => {
           ${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}<b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
         <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
-      <div class="ch-panel"><div class="ch-hand">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div></div>
+      <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, me.hand.length) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div></div>
     </div>
   </div>`;
 };
@@ -986,7 +986,7 @@ function chTip(S) {
 }
 const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden></i>
   <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases. Un accumulateur que l’adversaire vide peut passer en négatif.</p>
-  <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche. <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
+  <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche (${CH_HANDMAX} en main au plus : main pleine, pas de pioche). <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
   <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
   <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
