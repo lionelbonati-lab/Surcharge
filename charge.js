@@ -741,8 +741,8 @@ function chStatus(S) {
   if (S.ph === 'rev') { const l = S.last; return l ? (l.pi === 0 && !loc ? 'Tu révèles ' : esc(S.p[l.pi].name) + ' révèle ') + esc(CARDS[l.id].name) : 'Révélation'; }
   if (CHU.pass) return `À ${esc(S.p[0].name)} de jouer`;
   if (CHU.busy && chAutoOn()) return 'Mode auto : l’IA prépare ta manche…';
-  if (S.done[0]) return `${loc ? esc(S.p[0].name) + ' a fini' : 'Tu as fini'} : ${who} prépare encore sa manche…`;
-  return (loc ? esc(S.p[0].name) + ' : prépare ta manche' : 'Prépare ta manche') + (chFoeDone() ? ` · ${who} a fini` : '');
+  if (S.done[0]) return `${loc ? esc(S.p[0].name) + ' a fini' : 'Tu as fini'} : en attente de ${who}…`;
+  return loc ? esc(S.p[0].name) + ' : prépare ta manche' : 'Prépare ta manche';   // règle de l'utilisateur : rien ne dit si l'adversaire a fini
 }
 const chNum = n => (n < 0 ? chMinus(n) : String(n));
 SCR.charge = el => {
@@ -758,14 +758,13 @@ SCR.charge = el => {
       <button class="btn primary" data-act="chgo">C’est moi, ${esc(me.name)} : jouer</button><button class="btn small alt" data-act="chmenu">Menu</button></div></div>`;
     return;
   }
-  const nc = foe.hand.length, fdone = plan && chFoeDone();
-  const fTurn = !S.over && (plan ? !fdone : rv && M.cur === 1), mTurn = !S.over && (plan ? !S.done[0] : rv && M.cur === 0);
-  const fState = S.over || !plan ? '' : fdone ? ' · a fini' : ' · prépare sa manche';
+  const nc = foe.hand.length;
+  const fTurn = !S.over && (plan ? true : rv && M.cur === 1), mTurn = !S.over && (plan ? !S.done[0] : rv && M.cur === 0);
   const showHand = !loc || (plan && !S.done[0]);
   el.innerHTML = `<div class="chg"${bg}>
     <div class="ch-main">
       <div class="ch-field">
-        <div class="ch-pl foe${fTurn ? ' turn' : ''}">${logo(foe.fac)}<span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}${fState}</small></span>
+        <div class="ch-pl foe${fTurn ? ' turn' : ''}">${logo(foe.fac)}<span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>
           <b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">⋮</button></div>
         ${chBoardHTML(V, 1, pv)}
         <div class="ch-cen">
@@ -844,12 +843,6 @@ function chPlanView() {
   CH = chView(M.S, M.v); CH.ph = 'plan'; CH.pl = [[], []]; CH.done = [M.dn[M.v], M.dn[1 - M.v]];
   chRedraw();
 }
-/* L'adversaire a-t-il fini de préparer sa manche ? (l'IA prend son temps : une carte toutes les 0,9 s) */
-function chFoeDone() {
-  const M = CHM; if (!M) return false;
-  const o = 1 - M.v; if (!M.dn[o]) return false;
-  return M.mode !== 'ai' || Date.now() >= M.aiT0 + 900 * (M.pl[o] || []).length + 700;
-}
 /* Voyance : un héros (non réduit au silence) du camp pi qui laisse voir les cases prises en face pendant la préparation. */
 const chSees = (S, pi) => S.p[pi].b.some(u => chHero(u) && u.kw && u.kw.vis);
 /* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
@@ -863,7 +856,7 @@ function chFdTiles(s) {
   fp.slice(0, n).forEach(a => { if (a.k === 'play') out[a.t] = 1; });
   return out;
 }
-const chFdKey = () => Object.keys(chFdTiles(1)).join(',') + (chFoeDone() ? '!' : '');
+const chFdKey = () => Object.keys(chFdTiles(1)).join(',');
 /* Mode auto : l'IA prépare ta manche à ta place, coup par coup. */
 function chAutoGo() { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.aiT = Date.now(); const S = CH; setTimeout(() => chAutoNext(S), 700); chRedraw(); }
 function chAutoNext(S) {
