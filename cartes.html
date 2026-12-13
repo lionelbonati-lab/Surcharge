@@ -8,17 +8,17 @@
 <meta name="theme-color" content="#ffd21f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=170">
+<link rel="stylesheet" href="style.css?v=171">
 <style>
 html, body { height: auto; min-height: 100%; }
 body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -webkit-user-select: auto; }
 #app, #hud, #splash { display: none !important; }
 .cv { max-width: 1240px; margin: 0 auto; padding: 0 14px 60px; }
 .cv-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; padding: 18px 0 10px; }
-.cv-head h1 { font: clamp(34px, 7vw, 52px)/1.05 Bangers, cursive; letter-spacing: .03em; color: #ffd21f; text-shadow: 3px 3px 0 #16131f, 5px 5px 0 rgba(0, 0, 0, .5); }
+.cv-head h1 { font: clamp(34px, 7vw, 52px)/1.05 'SC Chiffres', Bangers, cursive; letter-spacing: .03em; color: #ffd21f; text-shadow: 3px 3px 0 #16131f, 5px 5px 0 rgba(0, 0, 0, .5); }
 .cv-head p { font-size: 15px; opacity: .85; max-width: 46em; }
 .cv-count { margin-left: auto; font: 600 15px 'Barlow Condensed', sans-serif; opacity: .9; text-align: right; }
-.cv-count b { font: 26px Bangers, cursive; color: #ffd21f; }
+.cv-count b { font: 26px 'SC Chiffres', Bangers, cursive; color: #ffd21f; }
 .cv-bar { display: grid; gap: 8px; padding: 10px 0; background: rgba(22, 19, 31, .94); backdrop-filter: blur(6px); border-bottom: 2px solid rgba(255, 210, 31, .35); }
 .cv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cv-row > span { font: 600 13px 'Barlow Condensed', sans-serif; opacity: .75; min-width: 4.6em; }
@@ -27,7 +27,7 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 .cv-b[aria-pressed="true"] { background: #ffd21f; color: #16131f; }
 .cv-b .c-fac, .cv-b svg { width: 20px; height: 20px; }
 .cv-b i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid #000; }
-.cv-fin .cv-b { font: 17px Bangers, cursive; letter-spacing: .03em; }
+.cv-fin .cv-b { font: 17px 'SC Chiffres', Bangers, cursive; letter-spacing: .03em; }
 .cv-fin .cv-b[aria-pressed="true"] { background: #ff4fa3; color: #fff; }
 .cv-q { flex: 1 1 200px; min-height: 40px; padding: 6px 12px; border: 2px solid #16131f; border-radius: 10px; background: #f4f1e8; color: #16131f; font: 600 16px 'Barlow Condensed', sans-serif; }
 .cv-s { min-height: 40px; border: 2px solid #16131f; border-radius: 10px; background: #2a2540; color: #f4f1e8; font: 600 15px 'Barlow Condensed', sans-serif; padding: 4px 8px; }
@@ -42,12 +42,12 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 .cv-z { position: fixed; inset: 0; z-index: 50; background: rgba(10, 8, 16, .96); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 10px 10px 24px; }
 .cv-z[hidden] { display: none; }
 .cv-ztop { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 1100px; }
-.cv-ztop h2 { font: clamp(26px, 5vw, 40px)/1.05 Bangers, cursive; color: #ffd21f; flex: 1; min-width: 0; }
+.cv-ztop h2 { font: clamp(26px, 5vw, 40px)/1.05 'SC Chiffres', Bangers, cursive; color: #ffd21f; flex: 1; min-width: 0; }
 .cv-zinfo { width: 100%; max-width: 1100px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 14px; opacity: .9; margin: 2px 0 6px; }
 .cv-zinfo b { color: #ffd21f; }
 .cv-strip { --cs: min(15px, calc((100vw - 60px) / 15.4), calc((100dvh - 230px) / 26)); display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; width: 100%; max-width: 1100px; padding: calc(var(--cs) * 4.4) 8px 10px; }
 .cv-strip > figure { margin: 0 auto; flex: none; scroll-snap-align: center; display: grid; justify-items: center; gap: 8px; }
-.cv-strip figcaption { font: 20px Bangers, cursive; letter-spacing: .04em; color: #f4f1e8; }
+.cv-strip figcaption { font: 20px 'SC Chiffres', Bangers, cursive; letter-spacing: .04em; color: #f4f1e8; }
 .cv-strip figcaption small { font: 600 13px 'Barlow Condensed', sans-serif; opacity: .7; display: block; text-align: center; }
 .cv-strip .card { cursor: default; }
 @media (min-width: 1000px) { .cv-strip { --cs: min(13px, calc((100dvh - 230px) / 26)); justify-content: center; } }
@@ -80,29 +80,29 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 </div>
 <div id="app" hidden><header id="hud" hidden></header><main id="screen"></main><div id="splash" hidden></div><div id="modal" hidden></div></div>
 <div id="fx" aria-hidden="true" hidden></div>
-<script src="art.js?v=170"></script>
-<script src="art2.js?v=170"></script>
-<script src="illus.js?v=170"></script>
-<script src="data.js?v=170"></script>
-<script src="faclogo.js?v=170"></script>
-<script src="core.js?v=170"></script>
-<script src="content.js?v=170"></script>
-<script src="content2.js?v=170"></script>
-<script src="content3.js?v=170"></script>
-<script src="content4.js?v=170"></script>
-<script src="content5.js?v=170"></script>
-<script src="content6.js?v=170"></script>
-<script src="powers.js?v=170"></script>
-<script src="powers-psy.js?v=170"></script>
-<script src="powers-neon.js?v=170"></script>
-<script src="powers-brasier.js?v=170"></script>
-<script src="powers-givre.js?v=170"></script>
-<script src="items.js?v=170"></script>
-<script src="items2.js?v=170"></script>
-<script src="ui.js?v=170"></script>
-<script src="itemart.js?v=170"></script>
-<script src="itemart2.js?v=170"></script>
-<script src="charge.js?v=170"></script>
+<script src="art.js?v=171"></script>
+<script src="art2.js?v=171"></script>
+<script src="illus.js?v=171"></script>
+<script src="data.js?v=171"></script>
+<script src="faclogo.js?v=171"></script>
+<script src="core.js?v=171"></script>
+<script src="content.js?v=171"></script>
+<script src="content2.js?v=171"></script>
+<script src="content3.js?v=171"></script>
+<script src="content4.js?v=171"></script>
+<script src="content5.js?v=171"></script>
+<script src="content6.js?v=171"></script>
+<script src="powers.js?v=171"></script>
+<script src="powers-psy.js?v=171"></script>
+<script src="powers-neon.js?v=171"></script>
+<script src="powers-brasier.js?v=171"></script>
+<script src="powers-givre.js?v=171"></script>
+<script src="items.js?v=171"></script>
+<script src="items2.js?v=171"></script>
+<script src="ui.js?v=171"></script>
+<script src="itemart.js?v=171"></script>
+<script src="itemart2.js?v=171"></script>
+<script src="charge.js?v=171"></script>
 <script>
 {
   save = () => {}; if (typeof cloudSoon === 'function') cloudSoon = () => {};

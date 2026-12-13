@@ -339,7 +339,8 @@ function skyline(act) {
       { sky: ['#2b0f0f', '#8a2a0a', '#ffb300'], sun: '#fff1a8', far: '#4a1a0a', near: '#140604', win: '#ff5a36' },
       { sky: ['#1b1b1b', '#4a4a55', '#c9c9d6'], sun: '#ffffff', far: '#2e2e38', near: '#0e0e12', win: '#ff8a3d' },
       { sky: ['#000000', '#3b0a45', '#ffd21f'], sun: '#ffffff', far: '#1d0524', near: '#050106', win: '#ff4fd8' },
-    ][(act - 1) % 12];
+      { sky: ['#060d1c', '#183059', '#d98b2b'], sun: '#fff2d6', far: '#10223f', near: '#040a14', win: '#6ef3ff' },   // 13 : Grande Antenne (mode Charge)
+    ][act === 13 ? 12 : (act - 1) % 12];
     const gr = g.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, P.sky[0]); gr.addColorStop(.55, P.sky[1]); gr.addColorStop(1, P.sky[2]);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);

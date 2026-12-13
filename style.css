@@ -1,3 +1,6 @@
+/* v171 : chiffres d'une police BD où le 1 (avec son pied) ne ressemble plus au 7 ; les lettres restent en Bangers. */
+@font-face { font-family: 'SC Chiffres'; font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0030-0039;
+  src: url(https://fonts.gstatic.com/s/luckiestguy/v25/_gP_1RrxsjcxVyin9l9n_j2hTd52.woff2) format('woff2'); }
 :root {
   /* Planche de BD à gouttières sombres : cases cernées d'encre épaisse, ombres portées dures, trames de points. */
   --ink: #16131f;
@@ -8,7 +11,7 @@
   --blue: #2196e8;
   --violet: #8a3ffc;
   --teal: #19b99a;
-  --font-display: 'Bangers', 'Impact', 'Haettenschweiler', 'Arial Narrow Bold', sans-serif;
+  --font-display: 'SC Chiffres', 'Bangers', 'Impact', 'Haettenschweiler', 'Arial Narrow Bold', sans-serif;
   --font-body: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
   --shadow: 4px 4px 0 #000;
   --dots: radial-gradient(circle, rgba(22, 19, 31, .2) 1.2px, transparent 1.6px);
@@ -2167,8 +2170,8 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
   color: #f4f1e8; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 100%; padding: 4px 6px 6px; box-sizing: border-box; }
 .ch-top { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 900px; }
 .ch-round { font: 1rem 'Barlow Condensed', sans-serif; white-space: nowrap; }
-.ch-round b { font: 1.3rem Bangers, cursive; }
-.ch-score { margin-left: auto; display: flex; align-items: baseline; gap: 4px; font: 1.5rem Bangers, cursive; }
+.ch-round b { font: 1.3rem 'SC Chiffres', Bangers, cursive; }
+.ch-score { margin-left: auto; display: flex; align-items: baseline; gap: 4px; font: 1.5rem 'SC Chiffres', Bangers, cursive; }
 .ch-score i { font-style: normal; opacity: .6; }
 .ch-score small { font: .68rem 'Barlow Condensed', sans-serif; opacity: .75; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-score .me { color: #7dff9b; } .ch-score .foe { color: #ff8a7a; }
@@ -2204,31 +2207,31 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-fig { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
 .ch-fig .fig { position: absolute; left: 3%; top: 4%; width: 94%; height: 140%; max-width: none; object-fit: cover; object-position: 50% 3%; }
 .ch-fig svg.fig { height: 112%; top: 2%; }
-.ch-f { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); min-width: 1.5em; padding: 0 .22em; border-radius: 1em; background: #111; border: 2px solid var(--bd); font: calc(var(--hw) * .3) Bangers, cursive; line-height: 1.2; text-align: center; z-index: 4; }
+.ch-f { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); min-width: 1.5em; padding: 0 .22em; border-radius: 1em; background: #111; border: 2px solid var(--bd); font: calc(var(--hw) * .3) 'SC Chiffres', Bangers, cursive; line-height: 1.2; text-align: center; z-index: 4; }
 .ch-f.up { color: #7dff9b; } .ch-f.dn { color: #ff8a7a; }
-.ch-d { position: absolute; left: 50%; bottom: 23%; transform: translateX(32%); font: calc(var(--hw) * .17) Bangers, cursive; font-style: normal; line-height: 1.15; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; z-index: 5; }
+.ch-d { position: absolute; left: 50%; bottom: 23%; transform: translateX(32%); font: calc(var(--hw) * .17) 'SC Chiffres', Bangers, cursive; font-style: normal; line-height: 1.15; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; z-index: 5; }
 .ch-d.up { background: #1fae5b; } .ch-d.dn { background: #d8342a; }
 .ch-r { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); font-size: calc(var(--hw) * .12); letter-spacing: 1px; color: #ffd21f; text-shadow: 0 0 2px #000, 0 0 3px #000; font-style: normal; z-index: 4; }
 .ch-st { position: absolute; left: 6%; top: 26%; display: flex; flex-direction: column; gap: 2px; font-style: normal; z-index: 5; }
 .ch-st > span { position: relative; display: grid; place-items: center; width: calc(var(--hw) * .21); height: calc(var(--hw) * .21); border-radius: 50%; background: rgba(10, 10, 16, .88); }
 .ch-st svg { width: 72%; height: 72%; }
-.ch-st small { position: absolute; right: -.35em; bottom: -.3em; font: calc(var(--hw) * .12) Bangers, cursive; color: #ffb347; }
+.ch-st small { position: absolute; right: -.35em; bottom: -.3em; font: calc(var(--hw) * .12) 'SC Chiffres', Bangers, cursive; color: #ffb347; }
 .ch-st .i-shd { color: #ffd21f; box-shadow: 0 0 0 1.5px #ffd21f; } .ch-st .i-frz { color: #9fe0ff; } .ch-st .i-brn { color: #ff9a3d; } .ch-st .i-sil { color: #ccc; } .ch-st .i-kw { color: #fff; }
 .ch-mv { position: absolute; right: 6%; top: 26%; display: grid; place-items: center; width: calc(var(--hw) * .24); height: calc(var(--hw) * .24); border-radius: 50%; background: #1fae5b; border: 1.5px solid #111; z-index: 5; animation: chmv .8s infinite alternate; }
 .ch-mv svg { width: 70%; height: 70%; color: #fff; }
 @keyframes chmv { to { transform: scale(1.15); box-shadow: 0 0 8px #3dff8a; } }
 .ch-spl { position: absolute; inset: 24%; opacity: .85; z-index: 1; } .ch-spl svg { width: 100%; height: 100%; }
-.ch-hint { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--hw) * .3) Bangers, cursive; font-style: normal; color: #111; z-index: 2; }
+.ch-hint { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--hw) * .3) 'SC Chiffres', Bangers, cursive; font-style: normal; color: #111; z-index: 2; }
 .ch-acc { position: absolute; top: calc(var(--hh) * 1.25 - var(--hw) * .26); width: calc(var(--hw) * .52); height: calc(var(--hw) * .52); border-radius: 28%; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(circle at 40% 35%, #fff6b0, #ffd21f 45%, #b07a00); border: 2px solid #111; box-shadow: 0 0 10px rgba(255, 210, 31, .55); color: #111; z-index: 3; }
 .ch-acc.a0 { left: calc(var(--hw) * .14); } .ch-acc.a1 { left: calc(var(--hw) * 3.64); }
-.ch-acc b { font: calc(var(--hw) * .24) Bangers, cursive; line-height: 1; }
+.ch-acc b { font: calc(var(--hw) * .24) 'SC Chiffres', Bangers, cursive; line-height: 1; }
 .ch-acc small { font: 700 calc(var(--hw) * .13) 'Barlow Condensed', sans-serif; line-height: 1; opacity: .8; }
 .ch-b.s1 .ch-acc { background: radial-gradient(circle at 40% 35%, #ffd0c8, #ff7a5a 45%, #a02a1a); box-shadow: 0 0 10px rgba(255, 90, 54, .5); }
 /* La main : les vraies cartes, avec le texte du mode Charge. */
 .ch-bar { display: flex; align-items: center; gap: 8px; }
 .ch-bar .btn { margin-left: auto; flex: none; }
-.ch-nrg { font: 1.5rem Bangers, cursive; color: #ffd21f; display: flex; align-items: center; gap: 2px; }
+.ch-nrg { font: 1.5rem 'SC Chiffres', Bangers, cursive; color: #ffd21f; display: flex; align-items: center; gap: 2px; }
 .ch-deck { font-size: .72rem; line-height: 1.15; opacity: .85; } .ch-deck small { opacity: .75; }
 .ch-hand { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 12px 4px 6px; min-height: calc(var(--cs) * 21.5 + 18px); }
 .ch-hand .card { flex: none; touch-action: pan-x; transition: transform .12s; }
@@ -2242,7 +2245,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -75%) rotate(-4deg); opacity: .93; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }
 .ch-ghost .card { font-size: var(--cs); }
 .ch-ghost.unit { width: 80px; height: 92px; background: #2a2f44; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.ch-fx { position: absolute; left: 50%; top: 42%; z-index: 7; pointer-events: none; white-space: nowrap; font: calc(var(--hw) * .24) Bangers, cursive; font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 6px #000; opacity: 0; animation: chfx 1.15s ease-out forwards; }
+.ch-fx { position: absolute; left: 50%; top: 42%; z-index: 7; pointer-events: none; white-space: nowrap; font: calc(var(--hw) * .24) 'SC Chiffres', Bangers, cursive; font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 6px #000; opacity: 0; animation: chfx 1.15s ease-out forwards; }
 .ch-fx.k-dn, .ch-fx.k-kill, .ch-fx.k-drn { color: #ff8a7a; } .ch-fx.k-up, .ch-fx.k-chg { color: #7dff9b; } .ch-fx.k-frz { color: #9fe0ff; } .ch-fx.k-brn { color: #ffb347; } .ch-fx.k-shd { color: #ffd21f; }
 .ch-fx.k-in, .ch-fx.k-sp { inset: 0; left: 0; top: 0; background: radial-gradient(circle, rgba(255, 255, 255, .75), transparent 70%); animation-name: chin; }
 .ch-acc .ch-fx { top: -10%; color: #111; text-shadow: 0 0 4px #fff, 0 0 8px #fff; font-size: calc(var(--hw) * .3); }
@@ -2258,7 +2261,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 }
 /* Mode Charge : temps du tour (anneau qui se vide). */
 .ch-time { --p: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(#ffd21f calc(var(--p) * 1turn), rgba(255, 255, 255, .14) 0); }
-.ch-time b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #16131f; font: 1.15rem Bangers, cursive; color: #ffd21f; }
+.ch-time b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #16131f; font: 1.15rem 'SC Chiffres', Bangers, cursive; color: #ffd21f; }
 .ch-time.hot { background: conic-gradient(#ff4a3a calc(var(--p) * 1turn), rgba(255, 255, 255, .14) 0); animation: chhot .5s infinite alternate; }
 .ch-time.hot b { color: #ff8a7a; }
 @keyframes chhot { to { transform: scale(1.1); } }
@@ -2267,13 +2270,13 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 @keyframes chpv { from { opacity: .95; } to { opacity: .5; } }
 .ch-b .ch-t.pvt { --bd: #fff; }
 .ch-t.pvgone .ch-fig { filter: grayscale(1) brightness(.55); }
-.ch-x { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--hw) * .55) Bangers, cursive; font-style: normal; color: #ff4a3a; text-shadow: 0 0 4px #000, 0 0 8px #000; z-index: 6; }
+.ch-x { position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--hw) * .55) 'SC Chiffres', Bangers, cursive; font-style: normal; color: #ff4a3a; text-shadow: 0 0 4px #000, 0 0 8px #000; z-index: 6; }
 .ch-pvs { position: absolute; right: 5%; top: 44%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-style: normal; z-index: 7; }
-.ch-pv { display: inline-flex; align-items: center; gap: 1px; font: calc(var(--hw) * .2) Bangers, cursive; font-style: normal; line-height: 1.1; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; background: #d8342a; color: #fff; animation: chpvb .55s infinite alternate; }
+.ch-pv { display: inline-flex; align-items: center; gap: 1px; font: calc(var(--hw) * .2) 'SC Chiffres', Bangers, cursive; font-style: normal; line-height: 1.1; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; background: #d8342a; color: #fff; animation: chpvb .55s infinite alternate; }
 .ch-pv.up { background: #1fae5b; } .ch-pv.fz { background: #3a9be8; } .ch-pv.br { background: #e8761f; }
 .ch-pv svg { width: 1em; height: 1em; }
 @keyframes chpvb { to { transform: scale(1.12); } }
-.ch-pva { position: absolute; top: -.55em; right: -.7em; font: calc(var(--hw) * .2) Bangers, cursive; font-style: normal; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; background: #d8342a; color: #fff; z-index: 8; animation: chpvb .55s infinite alternate; }
+.ch-pva { position: absolute; top: -.55em; right: -.7em; font: calc(var(--hw) * .2) 'SC Chiffres', Bangers, cursive; font-style: normal; padding: 0 .3em; border-radius: .7em; border: 1.5px solid #111; background: #d8342a; color: #fff; z-index: 8; animation: chpvb .55s infinite alternate; }
 .ch-pva.up { background: #1fae5b; }
 .ch-mid.pv { border-top-color: #ffd21f; } .ch-mid.pv b { color: #ffd21f; }
 .ch-bar .chundo { margin-left: 0; flex: none; }
@@ -2284,7 +2287,7 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .chsh { display: flex; gap: 8px; margin: 4px 0 8px; }
 .chsh span { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border: 2.5px solid #111; border-radius: 8px; background: #fff8e1; box-shadow: 3px 3px 0 #111; }
 .chsh small { font-size: .75em; text-transform: uppercase; opacity: .75; }
-.chsh b { font: 1.7em Bangers, cursive; line-height: 1; }
+.chsh b { font: 1.7em 'SC Chiffres', Bangers, cursive; line-height: 1; }
 .chsh-t { font-size: 1.05em; }
 /* ---------- Mode Charge (v164) : terrain agrandi, bandes des joueurs, manche et chrono au milieu, terrain de jeu ---------- */
 .chg { --sky: none; --hw: min(124px, calc((100vw - 14px) / 4.3), calc((100dvh - var(--cs) * 21.5 - 98px) / 5.77)); gap: 0; padding: 2px 4px 4px;
@@ -2296,9 +2299,9 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-pl.foe.turn { border-color: rgba(255, 122, 106, .6); background: rgba(255, 90, 54, .1); }
 .ch-pl .ch-logo { width: 22px; height: 22px; flex: none; }
 .ch-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.05; }
-.ch-who b { font: 1rem Bangers, cursive; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-who b { font: 1rem 'SC Chiffres', Bangers, cursive; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-who small { font-size: .72rem; opacity: .8; white-space: nowrap; } .ch-who svg { width: .95em; height: .95em; vertical-align: -.12em; }
-.ch-sc { margin-left: auto; font: 1.9rem Bangers, cursive; line-height: 1; min-width: 1.4em; text-align: right; }
+.ch-sc { margin-left: auto; font: 1.9rem 'SC Chiffres', Bangers, cursive; line-height: 1; min-width: 1.4em; text-align: right; }
 .ch-sc.me { color: #7dff9b; } .ch-sc.foe { color: #ff8a7a; }
 .ch-pl .chundo { flex: none; margin-left: auto; } .ch-pl .chundo + .ch-sc { margin-left: 6px; }
 .ch-pl .ch-nrg { font-size: 1.6rem; } .ch-pl .ch-nrg svg { width: .8em; height: .8em; }
@@ -2307,13 +2310,13 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-rnd, .ch-cen .ch-time { position: absolute; top: 50%; transform: translateY(-50%); }
 .ch-rnd { left: max(2px, calc(50% - var(--hw) * 2.15 - 8px)); width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid #111; background: #f4ecd8; color: #111; box-shadow: 2px 2px 0 #111; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
 .ch-rnd small { font: 700 .55rem 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .04em; line-height: 1; }
-.ch-rnd b { font: 1.25rem Bangers, cursive; line-height: 1; } .ch-rnd b i { font-style: normal; font-size: .7em; opacity: .7; }
+.ch-rnd b { font: 1.25rem 'SC Chiffres', Bangers, cursive; line-height: 1; } .ch-rnd b i { font-style: normal; font-size: .7em; opacity: .7; }
 .ch-rnd.last { background: #ffd21f; }
 .ch-ti { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: #16131f; border: 2px solid #ffd21f; display: grid; place-items: center; color: #ffd21f; }
 .ch-ti svg { width: 13px; height: 13px; }
 .ch-cen .ch-time { right: max(2px, calc(50% - var(--hw) * 2.15 - 8px)); width: 58px; height: 58px; border: 0; padding: 0; cursor: pointer; box-shadow: 2px 2px 0 #111; }
 .ch-cen .ch-time b { width: 46px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.35rem; line-height: .95; }
-.ch-cen .ch-time small { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: .62rem Bangers, cursive; letter-spacing: .04em; background: #ffd21f; color: #111; border: 1.5px solid #111; border-radius: 6px; padding: 0 4px; }
+.ch-cen .ch-time small { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: .62rem 'SC Chiffres', Bangers, cursive; letter-spacing: .04em; background: #ffd21f; color: #111; border: 1.5px solid #111; border-radius: 6px; padding: 0 4px; }
 .ch-cen .ch-time.hot { animation: chhotc .5s infinite alternate; }
 @keyframes chhotc { to { transform: translateY(-50%) scale(1.1); } }
 .ch-cen .ch-time.hot small { background: #ff4a3a; color: #fff; }
@@ -2406,3 +2409,49 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
    au lieu de passer par-dessus la carte voisine quand les cartes se chevauchent. */
 .ch-hand .card { z-index: 0; isolation: isolate; }
 .ch-hand .card.sel { z-index: 3; }
+/* ---------- v171 : fond et ambiance animée de chaque terrain (calque #chamb derrière l'écran de jeu) ---------- */
+#chamb { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #16131f var(--sky, none) 50% 100% / cover no-repeat; }
+#chamb > b { position: absolute; inset: 0; }
+#chamb > i { position: absolute; display: block; animation-timing-function: linear; animation-iteration-count: infinite; }
+#chamb .mv { animation-name: ambmv; will-change: transform; }
+@keyframes ambmv { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--mx), var(--my), 0); } }
+#chamb .tw { animation-name: ambtw; animation-timing-function: ease-in-out; animation-direction: alternate; }
+@keyframes ambtw { from { opacity: .2; } to { opacity: 1; } }
+#chamb .gl { transform: translate(-50%, -50%); border-radius: 50%; animation-timing-function: ease-in-out; }
+#chamb .gl.pulse, #chamb .al { animation-name: ambpulse; animation-timing-function: ease-in-out; }
+#chamb .gl.flick { animation-name: ambflick; }
+#chamb .gl.blink { animation-name: ambblink; }
+@keyframes ambpulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+@keyframes ambflick { 0%, 16%, 24%, 57%, 67%, 100% { opacity: 1; } 19% { opacity: .3; } 21% { opacity: .85; } 22% { opacity: .25; } 61% { opacity: .35; } 64% { opacity: .9; } }
+@keyframes ambblink { 0%, 52%, 100% { opacity: .12; } 58%, 86% { opacity: 1; } }
+#chamb .fl { opacity: 0; animation-name: ambflash; mix-blend-mode: screen; }
+@keyframes ambflash { 0%, 6%, 100% { opacity: 0; } 1% { opacity: var(--o2); } 2.2% { opacity: .02; } 3.4% { opacity: calc(var(--o2) * .75); } }
+#chamb.hot .fl { animation-duration: 1.7s !important; }
+#chamb .tr { filter: blur(6px); animation-name: ambtrain; }
+@keyframes ambtrain { 0%, 62% { transform: translateX(-110%); opacity: 0; } 64% { opacity: 1; } 80% { transform: translateX(110%); opacity: 1; } 81%, 100% { transform: translateX(110%); opacity: 0; } }
+#chamb .rg { width: 70vmax; height: 70vmax; border: 3px solid; border-radius: 50%; animation-name: ambring; animation-timing-function: ease-out; }
+@keyframes ambring { from { transform: translate(-50%, -50%) scale(.04); opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+#chamb::after { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, var(--ac), transparent 72%); mix-blend-mode: screen; }
+#chamb.burst::after { animation: ambburst 1.1s ease-out; }
+@keyframes ambburst { 0% { opacity: 0; } 12% { opacity: .6; } 100% { opacity: 0; } }
+#screen.s-charge .chg { background: transparent; }
+@media (prefers-reduced-motion: reduce) { #chamb > i, #chamb.burst::after { animation: none !important; } }
+/* Le terrain s'annonce en début de partie. */
+.ch-tban { position: fixed; left: 50%; top: 32%; z-index: 60; display: flex; align-items: center; gap: 12px; width: min(92vw, 440px); box-sizing: border-box; padding: 12px 16px; pointer-events: none;
+  background: #16131f; color: #f4f1e8; border: 3px solid var(--ac); border-radius: 14px; box-shadow: 0 0 0 3px #111, 6px 6px 0 rgba(0, 0, 0, .6), 0 0 34px var(--ac);
+  transform: translate(-50%, -50%); animation: chtban 3.2s cubic-bezier(.2, .9, .3, 1.15) forwards; }
+.ch-tban > i { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: #16131f; border: 3px solid #111; animation: chtbani .9s ease-in-out infinite alternate; }
+.ch-tban > i svg { width: 32px; height: 32px; }
+.ch-tban small { display: block; font: .78rem var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ac); }
+.ch-tban b { display: block; font: 1.6rem/1 var(--font-display); letter-spacing: .03em; }
+.ch-tban em { display: block; font-style: normal; font-size: .95rem; line-height: 1.15; margin-top: 3px; opacity: .92; }
+@keyframes chtban { 0% { opacity: 0; transform: translate(-160%, -50%) skewX(-12deg); } 12% { opacity: 1; transform: translate(-50%, -50%) skewX(0); } 86% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(70%, -50%) skewX(10deg); } }
+@keyframes chtbani { from { transform: scale(1) rotate(-6deg); } to { transform: scale(1.1) rotate(6deg); } }
+/* Sur le terrain de jeu : l'icône du terrain bat doucement, les cases qu'il favorise scintillent (la phase suit l'horloge : pas d'à-coup quand l'écran se redessine). */
+.chg .ch-ti { animation: chtip 2.2s ease-in-out infinite; animation-delay: var(--t0, 0s); }
+@keyframes chtip { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+.chg .ch-tb { animation: chtbp 2.4s ease-in-out infinite; animation-delay: var(--t0, 0s); }
+@keyframes chtbp { 0%, 100% { opacity: .2; transform: translate(-50%, -50%) scale(.9); } 50% { opacity: .5; transform: translate(-50%, -50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .chg .ch-ti, .chg .ch-tb, .ch-tban > i { animation: none; } }
+/* Une carte grisée (trop chère) réagit aussi au survol. */
+@media (hover: hover) and (pointer: fine) { .ch-hand .card:hover { transform: translateY(-8px); z-index: 2; } .ch-hand .card.no:hover { filter: grayscale(.4) brightness(.9); } .ch-hand .card.sel:hover { z-index: 3; } }

@@ -224,14 +224,88 @@ const CH_TERR = {
   metro: { n: 'Métro abandonné', i: 'wall', bg: 3, d: 'Les héros à 1 ou 2 énergie ont +2 force.', pow: (S, pi, i, u) => (chCard(u.id).cost <= 2 ? 2 : 0) },
   centrale: { n: 'Centrale électrique', i: 'bolt', bg: 12, d: '+1 énergie à chaque manche, pour les deux camps.', nrg: 1 },
   marche: { n: 'Marché couvert', i: 'coin', bg: 7, d: 'Chaque camp commence avec 2 cartes de plus en main.', hand: 2 },
-  antenne: { n: 'Grande Antenne', i: 'wave', bg: 9, d: 'Chaque camp pioche 2 cartes par manche au lieu d’une.', draw: 1 },
-  gare: { n: 'Gare de triage', i: 'speed', bg: 7, d: 'Tous les héros sont Mobiles : chacun peut changer de case une fois par manche.', mob: 1 },
+  antenne: { n: 'Grande Antenne', i: 'wave', bg: 13, d: 'Chaque camp pioche 2 cartes par manche au lieu d’une.', draw: 1 },
+  gare: { n: 'Gare de triage', i: 'speed', bg: 4, d: 'Tous les héros sont Mobiles : chacun peut changer de case une fois par manche.', mob: 1 },
   bunker: { n: 'Bunker', i: 'shield', bg: 11, d: 'Les héros arrivent avec un Bouclier.', shd: 1 },
   tempete: { n: 'Tempête magnétique', i: 'volt', bg: 9, d: `Dernière manche : la charge compte double.`, last2: 1 },
   raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'Après chaque charge, chaque héros perd 1 force.', fin: -1 },
   jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'Après chaque charge, chaque héros gagne 1 force.', fin: 1 },
 };
 const chT = S => (S && CH_TERR[S.terr]) || {};
+/* ---------- v171 : fond et ambiance animée propres à chaque terrain ----------
+   Un calque fixe (#chamb) derrière le jeu : ciel du terrain, voile coloré et particules animées (pluie, braises, bulles…).
+   Il n'est pas redessiné à chaque coup : l'animation continue sans à-coup. ac : couleur du terrain (éclairs, bannière). */
+const CH_AMB = {
+  toits: { ac: '#ffb36a', t: ['rgba(30,10,30,.40)', 'rgba(14,10,24,.84)'], l: [['tw', { c: 'rgba(255,250,230,A)', n: 26, w: 300, h: 220, r: 1.4, a: .9, d: 3.2 }], ['tw', { c: 'rgba(255,250,230,A)', n: 18, w: 240, h: 260, r: 1.1, a: .8, d: 4.6, s: 7 }], ['drift', { c: 'rgba(255,215,200,A)', n: 5, w: 700, h: 300, r: [90, 18], a: .12, d: 70, dx: -700 }], ['glow', { g: [[12, 80, 3, 'rgba(255,60,60,.9)'], [63, 72, 2.4, 'rgba(255,60,60,.9)'], [88, 84, 3, 'rgba(255,60,60,.9)']], k: 'blink', d: 1.8 }]] },
+  ruelle: { ac: '#ff4fd8', t: ['rgba(30,8,50,.38)', 'rgba(12,6,26,.86)'], l: [['glow', { g: [[6, 34, 48, 'rgba(255,60,200,.30)'], [94, 62, 48, 'rgba(60,230,255,.26)']], k: 'flick', d: 5 }], ['fall', { c: 'rgba(170,215,255,A)', n: 22, w: 220, h: 180, r: [.9, 10], a: .55, d: .7 }], ['fall', { c: 'rgba(170,215,255,A)', n: 16, w: 160, h: 140, r: [.7, 7], a: .35, d: 1, s: 5 }]] },
+  pont: { ac: '#ffd76a', t: ['rgba(40,12,30,.40)', 'rgba(16,8,20,.86)'], l: [['tw', { c: 'rgba(255,214,110,A)', n: 8, w: 260, h: 400, r: 1.8, a: .85, d: 2.4 }], ['drift', { c: 'rgba(235,225,255,A)', n: 4, w: 800, h: 300, r: [220, 40], a: .13, d: 45, dx: -800 }], ['drift', { c: 'rgba(235,225,255,A)', n: 3, w: 600, h: 240, r: [180, 30], a: .1, d: 30, dx: 600, s: 9 }]] },
+  labo: { ac: '#5dffb0', t: ['rgba(6,30,30,.40)', 'rgba(6,14,20,.86)'], l: [['glow', { g: [[50, 104, 80, 'rgba(60,255,170,.22)']], k: 'pulse', d: 4 }], ['rise', { c: 'rgba(120,255,190,A)', n: 12, w: 200, h: 240, r: 3.4, a: .45, d: 7, o: 1 }], ['rise', { c: 'rgba(120,255,190,A)', n: 16, w: 150, h: 200, r: 1.6, a: .5, d: 5, s: 4 }]] },
+  metro: { ac: '#ffcf8a', t: ['rgba(30,6,10,.42)', 'rgba(10,4,8,.88)'], l: [['glow', { g: [[50, -6, 80, 'rgba(255,240,200,.18)']], k: 'flick', d: 6 }], ['train', { c: 'rgba(255,230,160,.20)', y: 60, d: 9 }], ['drift', { c: 'rgba(255,200,180,A)', n: 14, w: 260, h: 200, r: 1.2, a: .4, d: 22, dx: -260 }]] },
+  centrale: { ac: '#ffe14a', t: ['rgba(10,4,22,.42)', 'rgba(6,4,14,.86)'], l: [['glow', { g: [[50, 50, 90, 'rgba(160,90,255,.16)']], k: 'pulse', d: 2.6 }], ['flash', { c: 'rgba(255,240,150,1)', o: .2, d: 5 }], ['rise', { c: 'rgba(255,225,90,A)', n: 10, w: 200, h: 220, r: 1.6, a: .85, d: 3, dx: 200 }], ['rise', { c: 'rgba(255,225,90,A)', n: 8, w: 140, h: 180, r: 1.2, a: .7, d: 2.2, dx: -140, s: 3 }]] },
+  marche: { ac: '#ffb347', t: ['rgba(40,20,8,.46)', 'rgba(18,10,6,.86)'], l: [['glow', { g: [[15, 16, 20, 'rgba(255,170,60,.32)'], [50, 10, 22, 'rgba(255,170,60,.30)'], [85, 18, 20, 'rgba(255,170,60,.32)']], k: 'pulse', d: 3.4 }], ['rise', { c: 'rgba(255,230,170,A)', n: 14, w: 240, h: 260, r: 1.8, a: .55, d: 16, dx: 240 }]] },
+  antenne: { ac: '#6ef3ff', t: ['rgba(4,24,34,.40)', 'rgba(4,10,18,.86)'], l: [['rings', { c: 'rgba(110,243,255,.55)', x: 50, y: 6, n: 3, d: 4.5 }], ['tw', { c: 'rgba(110,243,255,A)', n: 10, w: 260, h: 260, r: 1.3, a: .75, d: 2 }]] },
+  gare: { ac: '#8fd0ff', t: ['rgba(8,18,40,.46)', 'rgba(6,10,24,.86)'], l: [['glow', { g: [[5, 30, 4, 'rgba(255,60,60,.8)']], k: 'blink', d: 2 }], ['glow', { g: [[95, 30, 4, 'rgba(80,255,120,.75)']], k: 'blink', d: 2, s: 1 }], ['drift', { c: 'rgba(220,240,255,A)', n: 10, w: 320, h: 160, r: [26, .9], a: .38, d: .9, dx: -320 }], ['drift', { c: 'rgba(220,240,255,A)', n: 8, w: 260, h: 120, r: [18, .7], a: .22, d: 1.4, dx: -260, s: 6 }]] },
+  bunker: { ac: '#ff5a4a', t: ['rgba(16,16,20,.48)', 'rgba(8,8,12,.88)'], l: [['alarm', { c: 'rgba(255,40,40,.42)', d: 2.8 }], ['fall', { c: 'rgba(220,220,230,A)', n: 12, w: 220, h: 240, r: 1.1, a: .4, d: 14 }]] },
+  tempete: { ac: '#c78bff', t: ['rgba(20,6,40,.40)', 'rgba(8,4,20,.86)'], l: [['flash', { c: 'rgba(200,140,255,1)', o: .26, d: 4.2 }], ['flash', { c: 'rgba(170,200,255,1)', o: .16, d: 6.8, s: 2 }], ['fall', { c: 'rgba(210,170,255,A)', n: 14, w: 200, h: 200, r: [1, 6], a: .5, d: 1.1, dx: -200 }]] },
+  raffinerie: { ac: '#ff7a2f', t: ['rgba(40,10,4,.38)', 'rgba(16,6,4,.86)'], l: [['glow', { g: [[50, 108, 120, 'rgba(255,90,30,.38)']], k: 'flick', d: 1.6 }], ['drift', { c: 'rgba(50,34,34,A)', n: 4, w: 600, h: 300, r: [160, 60], a: .4, d: 40, dx: -600 }], ['rise', { c: 'rgba(255,150,50,A)', n: 14, w: 200, h: 220, r: 1.8, a: .9, d: 4, dx: 200 }], ['rise', { c: 'rgba(255,220,120,A)', n: 10, w: 150, h: 170, r: 1.2, a: .8, d: 2.8, dx: -150, s: 8 }]] },
+  jardin: { ac: '#9dff7a', t: ['rgba(8,26,10,.40)', 'rgba(6,14,8,.86)'], l: [['glow', { g: [[72, 8, 70, 'rgba(255,250,200,.18)']], k: 'pulse', d: 6 }], ['fall', { c: 'rgba(255,170,210,A)', n: 9, w: 240, h: 260, r: [3, 2], a: .75, d: 9, dx: 240 }], ['fall', { c: 'rgba(150,230,120,A)', n: 9, w: 200, h: 240, r: [3.2, 1.8], a: .65, d: 12, dx: -200, s: 3 }]] },
+};
+const CH_AMB0 = { ac: '#ffd21f', t: ['rgba(14,12,26,.55)', 'rgba(14,12,26,.88)'], l: [['tw', { c: 'rgba(255,250,230,A)', n: 20, w: 280, h: 240, r: 1.2, a: .8, d: 3.6 }]] };
+/* Un champ de points tirés au hasard (toujours les mêmes pour un terrain) dans une tuile de w × h qui se répète. */
+function chDots(o, seed) {
+  let s = seed % 2147483646 + 1; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const [rx, ry] = Array.isArray(o.r) ? o.r : [o.r, o.r], g = [];
+  for (let k = 0; k < o.n; k++) {
+    const x = Math.round(R() * o.w), y = Math.round(R() * o.h), a = (o.a * (.45 + R() * .55)).toFixed(2), m = .6 + R() * .7, c = o.c.replace('A', a);
+    g.push(`radial-gradient(${(rx * m).toFixed(1)}px ${(ry * m).toFixed(1)}px at ${x}px ${y}px, ${o.o ? `transparent 50%, ${c} 72%, transparent` : `${c}, ${c} 35%, transparent`})`);
+  }
+  return g.join(',');
+}
+function chAmbLayer([k, o], n, key) {
+  const seed = [...key].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + n * 977 + (o.s || 0) * 131, del = o.s ? `animation-delay:-${o.s}s;` : '';
+  if (k === 'fall' || k === 'rise' || k === 'drift' || k === 'tw') {
+    const dx = o.dx || 0, ext = Math.abs(dx) + 4, st = `background-image:${chDots(o, seed)};background-size:${o.w}px ${o.h}px;animation-duration:${o.d}s;${del}`;
+    if (k === 'tw') return `<i class="tw" style="inset:0;${st}"></i>`;
+    if (k === 'drift') return `<i class="mv" style="top:0;bottom:0;left:${dx > 0 ? -ext : 0}px;right:${dx < 0 ? -ext : 0}px;--mx:${dx}px;--my:0px;${st}"></i>`;
+    const dy = k === 'fall' ? o.h : -o.h;
+    return `<i class="mv" style="top:${k === 'fall' ? -o.h : 0}px;bottom:${k === 'rise' ? -o.h : 0}px;left:${dx > 0 ? -ext : 0}px;right:${dx < 0 ? -ext : 0}px;--mx:${dx}px;--my:${dy}px;${st}"></i>`;
+  }
+  if (k === 'glow') return o.g.map(([x, y, sz, c]) => `<i class="gl ${o.k}" style="left:${x}%;top:${y}%;width:${sz}vmax;height:${sz}vmax;background:radial-gradient(closest-side,${c},transparent);animation-duration:${o.d}s;${del}"></i>`).join('');
+  if (k === 'flash') return `<i class="fl" style="inset:0;background:${o.c};--o2:${o.o};animation-duration:${o.d}s;${del}"></i>`;
+  if (k === 'alarm') return `<i class="al" style="inset:0;box-shadow:inset 0 0 90px 24px ${o.c};animation-duration:${o.d}s"></i>`;
+  if (k === 'train') return `<i class="tr" style="left:0;right:0;top:${o.y}%;height:16%;background:linear-gradient(90deg,transparent,${o.c} 30%,${o.c} 70%,transparent);animation-duration:${o.d}s"></i>`;
+  if (k === 'rings') return Array.from({ length: o.n }, (_, r) => `<i class="rg" style="left:${o.x}%;top:${o.y}%;border-color:${o.c};animation-duration:${o.d}s;animation-delay:-${(o.d * r / o.n).toFixed(2)}s"></i>`).join('');
+  return '';
+}
+/* Pose (ou met à jour) le calque du terrain derrière l'écran de jeu. */
+function chAmb(S) {
+  const app = document.getElementById('app'); if (!app || !S) return;
+  const A = CH_AMB[S.terr] || CH_AMB0, T = chT(S), hot = T.last2 && S.r === CH_ROUNDS, key = S.terr + (hot ? '!' : '');
+  let el = document.getElementById('chamb');
+  if (el && el.dataset.k === key) return;
+  if (!el) { el = document.createElement('div'); el.id = 'chamb'; el.setAttribute('aria-hidden', 'true'); app.insertBefore(el, app.firstChild); }
+  const sky = T.bg && typeof skyline === 'function' ? skyline(T.bg) : '';
+  el.dataset.k = key; el.className = hot ? 'hot' : '';
+  el.style.cssText = `--ac:${A.ac};${sky ? `--sky:url('${sky}');` : ''}`;
+  el.innerHTML = `<b style="background:linear-gradient(${A.t[0]},${A.t[1]})"></b>` + A.l.map((l, n) => chAmbLayer(l, n, S.terr || 'x')).join('');
+}
+const chAmbOff = () => { const el = document.getElementById('chamb'); if (el) el.remove(); };
+/* Le terrain agit (énergie, pioche, force, charge double) : un éclair à sa couleur traverse le fond. */
+function chAmbBurst() {
+  const el = document.getElementById('chamb'); if (!el) return;
+  el.classList.remove('burst'); void el.offsetWidth; el.classList.add('burst');
+  clearTimeout(chAmbBurst.t); chAmbBurst.t = setTimeout(() => el.classList.remove('burst'), 1200);
+}
+/* Début de partie : le terrain s'annonce en grand, puis s'efface. */
+function chTerrBanner(S) {
+  const T = chT(S); if (!T.n) return;
+  document.querySelectorAll('.ch-tban').forEach(x => x.remove());
+  const A = CH_AMB[S.terr] || CH_AMB0, b = document.createElement('div');
+  b.className = 'ch-tban'; b.setAttribute('role', 'status'); b.style.setProperty('--ac', A.ac);
+  b.innerHTML = `<i>${icon(T.i || 'star')}</i><span><small>Terrain</small><b>${esc(T.n)}</b><em>${esc(T.d)}</em></span>`;
+  document.body.appendChild(b); setTimeout(() => b.remove(), 3300);
+  chAmbBurst();
+}
 
 /* ---------- État d'une partie ---------- */
 let CH = null, CHU = { sel: -1, mv: -1, info: null, busy: 0 };
@@ -243,7 +317,8 @@ const chScore = (S, pi) => S.p[pi].acc[0] + S.p[pi].acc[1];
 function chNew(sides, terr) {
   const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
   sides.forEach(sd => {
-    const deck = sd.deck.filter(id => CARDS[id]);
+    let deck = sd.deck.filter(id => CARDS[id]);
+    if (new Set(deck).size < deck.length) deck = typeof soloDeck === 'function' ? soloDeck(deck) : [...new Set(deck)];   // v171 : une seule carte de chaque par deck (seul un pouvoir en donne une deuxième)
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {} });
   });
@@ -386,7 +461,7 @@ function chDo(S, pi, i, e, me) {
       case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
       case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
-      case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) p.hand.push(me.id); return;
+      case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) { p.hand.push(me.id); const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); } return;   // revenu en main : il n'est plus parmi les détruits
       case 'rez':
         if (e.t === 'dead') { const id = p.dead.pop(); if (!id) return; const t = chBestTile(S, pi, chCard(id), i); if (t < 0) { p.dead.push(id); return; } p.b[t] = chUnit(S, id); chFx(S, pi, t, 'in'); }
         else if (me && !me.rz && !p.b[i]) { const u = chUnit(S, me.id, { f: e.n || undefined }); u.rz = 1; p.b[i] = u; const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); chFx(S, pi, i, 'in', '↺'); }
@@ -515,6 +590,7 @@ function chEndRound(S) {
   [0, 1].forEach(pi => { const g = chRate(S, pi, P, true).map(v => v * k2); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
   run('post');
   if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
+  if (T.fin || k2 > 1 || (S.r < CH_ROUNDS && (T.nrg || T.draw))) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
   [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
   S.r++;
   if (S.r > CH_ROUNDS) { S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return; }
@@ -750,8 +826,9 @@ SCR.charge = el => {
   if (!S || !M) { el.innerHTML = '<div class="page"><p>Aucune partie en cours.</p><button class="btn primary" data-act="go" data-to="duel">Retour</button></div>'; return; }
   const loc = M.mode === 'local', plan = S.ph === 'plan', rv = S.ph === 'rev', me = S.p[0], foe = S.p[1], my = chMy(S);
   const pv = my && CHU.pv && CHU.pv.S0 === S ? CHU.pv : null, V = pv ? pv.T : S, undo = my && !chAutoOn() && CHU.undo && CHU.undo.length;
-  const T = chT(S), sky = T.bg && typeof skyline === 'function' ? skyline(T.bg) : '', logo = f => (typeof facLogo === 'function' ? facLogo(f, 'ch-logo') : '');
-  const bg = sky ? ` style="--sky:url('${sky}')"` : '';
+  const T = chT(S), logo = f => (typeof facLogo === 'function' ? facLogo(f, 'ch-logo') : '');
+  chAmb(S);   // fond et ambiance du terrain, derrière l'écran (v171)
+  const bg = ` style="--t0:-${(performance.now() / 1000).toFixed(2)}s"`;   // les animations du terrain continuent d'un dessin à l'autre
   if (loc && CHU.pass && plan && !S.over) {   // duel à deux : l'autre joueur ne doit pas voir cette main
     el.innerHTML = `<div class="chg"${bg}><div class="ch-pass">${logo(me.fac)}<h2 class="caption">À ${esc(me.name)} de jouer</h2>
       <p>Manche ${S.r} sur ${CH_ROUNDS}. Passe l’appareil à ${esc(me.name)} : ${esc(foe.name)} ne doit pas voir sa main.</p>
@@ -785,6 +862,7 @@ SCR.charge = el => {
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
   S.fx.splice(0).forEach((f, k) => {
+    if (f.j === -8) { chAmbBurst(); return; }
     const host = f.j === -9 ? SCREEN.querySelector(f.s === 0 ? '.ch-pl.me' : '.ch-pl.foe') : f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${f.s}"][data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b.s${f.s} .ch-t[data-i="${f.j}"]`);
     if (!host) return;
     const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = Math.min(k, 6) * 0.06 + 's';
@@ -1206,8 +1284,8 @@ ACT.chterr = () => {
 /* Début de partie : le terrain, puis qui commence. */
 function chIntro(S) {
   const T = chT(S), M = CHM, msg = () => { if (CHM === M && CUR === 'charge' && CH) toast(chFirstMsg(CH)); };
-  if (T.n) { toast(`${T.n} : ${T.d}`); setTimeout(msg, 1800); } else msg();
-  chStartSay(S, T.n ? 3400 : 1500);
+  if (T.n) { chTerrBanner(S); setTimeout(msg, 3100); } else msg();
+  chStartSay(S, T.n ? 3700 : 1500);
 }
 
 /* ---------- Répliques des héros (v165) : en début de partie et de manche. Du texte seulement, sans effet sur le jeu.
