@@ -2392,3 +2392,5 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-say.s1 { transform-origin: 24px 0; } .ch-say.s0 { transform-origin: 24px 100%; }
 .chcard .c-cost.cheap { background: #2fbf5b; color: #fff; }
 .chcard .c-cost.dear { background: #e8392f; color: #fff; }
+/* v166 : page Règles du mode Charge */
+.help .rsec .ico { margin-right: 4px; }
