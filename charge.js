@@ -645,20 +645,21 @@ function chCond(S, pi, i, q) {
   }
   return true;
 }
-const chFx = (S, s, j, k, t) => { if (!S.sim) S.fx.push({ s, j, k, t }); };
+/* v180 : chaque effet affiché note aussi son visuel (v) et la case du héros ou du sort qui l'a lancé (o), d'où part un projectile. */
+const chFx = (S, s, j, k, t, v) => { if (!S.sim) S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null }); };
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
 function chDo(S, pi, i, e, me) {
   if ((S.depth = (S.depth || 0) + 1) > 40) { S.depth--; return; }
+  const src0 = S.src; if (!S.sim) S.src = [pi, i];   // v180 : d'où part l'effet (pour son projectile)
   try {
     const p = S.p[pi], q = 1 - pi, n = e.n == null ? 1 : e.n;
     if (e.q && e.q !== 'frz' && !chCond(S, pi, i, e.q)) return;
     switch (e.a) {
-      case 'draw': chDraw(S, p, n); return;
-      case 'drawS': chDraw(S, p, n, 'S'); return;
-      case 'nrg': p.nrg += n; return;
-      case 'nrg1': p.nx += n; return;
-      case 'nrgmax': p.nmax += n; return;
+      case 'draw': case 'drawS': { const h = p.hand.length; chDraw(S, p, n, e.a === 'drawS' ? 'S' : undefined); const k = p.hand.length - h; if (k) chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); return; }
+      case 'nrg': p.nrg += n; chFx(S, pi, -9, 'up', `+${n} énergie`, 'nrg'); return;
+      case 'nrg1': p.nx += n; chFx(S, pi, -9, 'up', `+${n} énergie`, 'nrg'); return;
+      case 'nrgmax': p.nmax += n; chFx(S, pi, -9, 'up', `+${n} énergie`, 'nrg'); return;
       case 'thf': { const o = S.p[q]; for (let k = 0; k < n && o.hand.length && p.hand.length < CH_HANDMAX; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; p.hand.push(id); chHMdel(o, id); } return; }
       /* Main et deck : les tiens (self) ou ceux de l'adversaire (foe). */
       case 'dis': { const s = e.t === 'self' ? pi : q, o = S.p[s]; let k = 0; for (; k < n && o.hand.length; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; chHMdel(o, id); } if (k) chFx(S, s, -9, 'dn', `Défausse ${k}`); return; }
@@ -685,44 +686,44 @@ function chDo(S, pi, i, e, me) {
           if (e.a === 'chg') { acc[a] += n; chFx(S, pi, -1 - a, 'chg', '+' + n); return; }
           const v = n; acc[a] -= v;   // un accumulateur peut passer en négatif
           chFx(S, q, -1 - a, 'drn', chMinus(v));
-          if (e.a === 'vol' && v) { p.acc[a] += v; chFx(S, pi, -1 - a, 'chg', '+' + v); }
+          if (e.a === 'vol' && v) { p.acc[a] += v; const so = S.src; S.src = [q, -1 - a]; chFx(S, pi, -1 - a, 'chg', '+' + v, 'vol'); S.src = so; }
         });
         return;
       }
     }
     chTargets(S, pi, i, e).forEach(([s, j]) => chHit(S, pi, i, e, me, s, j));
-  } finally { S.depth--; }
+  } finally { S.depth--; if (!S.sim) { if (src0) S.src = src0; else delete S.src; } }
 }
 function chHit(S, pi, i, e, me, s, j) {
   const b = S.p[s].b, u = b[j]; if (!chHero(u)) return;
   const n = e.n == null ? 1 : e.n;
   if (s !== pi && CH_HOST.has(e.a) && !(e.a === 'pow' && n > 0)) {
-    if (chPerm(S)[s][j].prot) { chFx(S, s, j, 'shd', 'Protégé'); return; }
-    if (u.kw.imm && CH_IMMA.has(e.a)) { chFx(S, s, j, 'shd', 'Inébranlable'); return; }
-    if (u.shd && e.a !== 'prc') { u.shd = 0; chFx(S, s, j, 'shd', 'Bouclier'); return; }
+    if (chPerm(S)[s][j].prot) { chFx(S, s, j, 'shd', 'Protégé', 'blk'); return; }
+    if (u.kw.imm && CH_IMMA.has(e.a)) { chFx(S, s, j, 'shd', 'Inébranlable', 'blk'); return; }
+    if (u.shd && e.a !== 'prc') { u.shd = 0; chFx(S, s, j, 'shd', 'Bouclier', 'brk'); return; }
   }
   if (e.q === 'frz' && !(u.frz > 0)) return;
   const meAt = me ? S.p[pi].b.indexOf(me) : -1;
   switch (e.a) {
     case 'pow': { const k = e.m === 'adj' ? CHN[i].filter(x => chHero(S.p[pi].b[x])).length : e.m === 'dead' ? S.kills : 1; u.f = Math.max(0, u.f + n * k); chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
-    case 'dbl': { const f = chF(S, s, j); u.f += f; chFx(S, s, j, 'up', '×2'); break; }
-    case 'set': u.f = n; chFx(S, s, j, 'dn', '=' + n); break;
+    case 'dbl': { const f = chF(S, s, j); u.f += f; chFx(S, s, j, 'up', '×2', 'dbl'); break; }
+    case 'set': u.f = n; chFx(S, s, j, 'dn', '=' + n, 'set'); break;
     case 'kill': if (!e.n || chF(S, s, j) <= e.n) chKill(S, s, j); break;
-    case 'eat': { const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f); } break; }
+    case 'eat': { const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f, 'eat'); } break; }
     case 'frz': u.frz = Math.max(u.frz, n); chFx(S, s, j, 'frz', 'Gelé'); break;
     case 'brn': u.brn += n; chFx(S, s, j, 'brn', 'Brûlure'); break;
     case 'shd': u.shd = 1; chFx(S, s, j, 'shd', 'Bouclier'); break;
-    case 'cln': u.frz = 0; u.brn = 0; u.f = Math.max(u.f, u.f0); chFx(S, s, j, 'up', 'Soin'); break;
+    case 'cln': u.frz = 0; u.brn = 0; u.f = Math.max(u.f, u.f0); chFx(S, s, j, 'up', 'Soin', 'heal'); break;
     case 'push': chPush(S, s, j); break;
-    case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence'); break;
+    case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence', 'sil'); break;
     case 'stl': if (!e.n || chF(S, s, j) <= e.n) chSteal(S, s, j, pi); break;
-    case 'rtn': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok && S.p[s].hand.length < CH_HANDMAX) S.p[s].hand.push(u.id); chFx(S, s, j, 'dn', 'Renvoyé'); } break;
-    case 'rtd': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok) { const dk = S.p[s].deck; dk.splice(chRi(S, dk.length + 1), 0, u.id); } chFx(S, s, j, 'dn', 'Au deck'); } break;
-    case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄'); chFx(S, pi, meAt, 'up', '⇄'); } break;
-    case 'cpy': if (me && meAt >= 0) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f); } break;
+    case 'rtn': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok && S.p[s].hand.length < CH_HANDMAX) S.p[s].hand.push(u.id); chFx(S, s, j, 'dn', 'Renvoyé', 'warp'); } break;
+    case 'rtd': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok) { const dk = S.p[s].deck; dk.splice(chRi(S, dk.length + 1), 0, u.id); } chFx(S, s, j, 'dn', 'Au deck', 'warp'); } break;
+    case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄', 'swap'); chFx(S, pi, meAt, 'up', '⇄', 'swap'); } break;
+    case 'cpy': if (me && meAt >= 0) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f, 'copy'); } break;
     case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) chKill(S, s, j); else if (d > a) chKill(S, pi, meAt); } break;
-    case 'prc': u.shd = 0; u.f = Math.max(0, u.f - n); chFx(S, s, j, 'dn', chMinus(n)); break;
-    case 'rng': u.rb += n; chFx(S, s, j, 'up', '+' + n + ' portée'); break;
+    case 'prc': u.shd = 0; u.f = Math.max(0, u.f - n); chFx(S, s, j, 'dn', chMinus(n), 'prc'); break;
+    case 'rng': u.rb += n; chFx(S, s, j, 'up', '+' + n + ' portée', 'rng'); break;
   }
 }
 function chKill(S, s, j) {
@@ -741,7 +742,7 @@ function chPush(S, s, j) {
   let best = -1, bc = cnt(j);
   CHN[j].forEach(k => { if (!b[k] && cnt(k) < bc) { bc = cnt(k); best = k; } });
   if (best < 0) return;
-  b[best] = u; b[j] = null; chFx(S, s, best, 'dn', 'Repoussé');
+  b[best] = u; b[j] = null; chFx(S, s, best, 'dn', 'Repoussé', 'push');
 }
 /* La meilleure case vide pour un héros : celle d'où il atteint le plus d'accumulateurs, la plus proche de near. */
 function chBestTile(S, pi, d, near) {
@@ -753,7 +754,7 @@ function chSteal(S, s, j, pi) {
   const u = S.p[s].b[j], t = chBestTile(S, pi, { r: u.r + u.rb }, j);
   if (t < 0) return;
   S.p[s].b[j] = null; S.p[pi].b[t] = u; u.frz = 0; u.mv = 0;
-  chFx(S, s, j, 'kill', 'Pris'); chFx(S, pi, t, 'in', 'Pris');
+  chFx(S, s, j, 'kill', 'Pris', 'steal'); chFx(S, pi, t, 'in', 'Pris');
 }
 function chSummon(S, pi, i, id, n, f, kw) {
   if (!CARDS[id]) return;
@@ -783,7 +784,7 @@ function chPlay(S, pi, hi, t) {
 function chMove(S, pi, from, to) {
   const b = S.p[pi].b, u = b[from];
   if (!chHero(u) || !u.kw.mob || u.mv || u.frz > 0 || b[to]) return false;
-  b[to] = u; b[from] = null; u.mv = 1; chFx(S, pi, to, 'in');
+  b[to] = u; b[from] = null; u.mv = 1; chFx(S, pi, to, 'in', '', 'move');
   if (!S.sim && S.sts && S.sts[pi]) S.sts[pi].mobmv = (S.sts[pi].mobmv || 0) + 1;   // quêtes : héros Mobiles déplacés
   return true;
 }
@@ -798,6 +799,8 @@ function chEndRound(S) {
   const T = chT(S);
   if (S.r >= CH_ROUNDS) {
     const P = chPerm(S);
+    // v180 : au décompte, l'énergie de chaque héros file vers les accumulateurs qu'il atteint.
+    if (!S.sim) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (!(u.frz > 0)) chReach(S, pi, i, P).forEach(a => S.fx.push({ s: pi, j: -1 - a, k: 'flow', t: '', v: 'flow', o: [pi, i] })); }));
     [0, 1].forEach(pi => { const g = chRate(S, pi, P, true); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
     [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (u && u.sp) S.p[pi].b[i] = null; }));
     S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return;
@@ -1015,6 +1018,25 @@ function chPvText(pv) {
   if (gone) extra.push(`${gone} héros retiré${gone > 1 ? 's' : ''}`);
   return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${extra.length ? ' · ' + extra.join(', ') : ''}`;
 }
+/* v180 : les auras. Un héros à effet Permanent porte un cercle qui pulse, de la taille de ce qu'il touche : sa case (lui seul),
+   ses voisins, ou tout ton camp. Vert : il renforce les tiens · rouge : il affaiblit l'adversaire · or : il protège · bleu : portée.
+   Une aura qui vise l'adversaire marque aussi, en pointillé, les héros adverses qu'elle touche. La pulsation garde sa cadence
+   d'un affichage à l'autre (délai négatif tiré de l'horloge). */
+function chAuraHTML(S, s) {
+  const out = [], ph = `animation-delay:-${(Date.now() % 2000) / 1000}s`;
+  const ring = (i, cls) => { const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5; out.push(`<i class="ch-aura ${cls}" style="--cx:${cx};--ry:${ry};${ph}"></i>`); };
+  const col = e => e.a === 'prot' ? 'au-p' : e.a === 'rng' ? 'au-r' : (e.n || 0) < 0 ? 'au-m' : 'au-b';
+  chUnits(S, s).forEach(({ u, i }) => {
+    const e = u.fx.find(x => x.w === 'perm'); if (!e) return;
+    const foe = e.t === 'face' || e.t === 'foes';
+    ring(i, col(e) + ' ' + (e.t === 'self' || foe ? 'r0' : e.t === 'adj' ? 'r1' : 'r2'));
+  });
+  chUnits(S, 1 - s).forEach(({ u, i }) => {
+    const e = u.fx.find(x => x.w === 'perm' && (x.t === 'face' || x.t === 'foes')); if (!e) return;
+    chPermT(S, 1 - s, i, e).forEach(([z, j]) => z === s && ring(j, col(e) + ' r0 tgt'));
+  });
+  return out.length ? `<div class="ch-auras">${out.join('')}</div>` : '';
+}
 function chBoardHTML(S, s, pv) {
   const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H = s === 0 && !pv ? chHints(S) : {}, n0 = pv ? chAccNow(pv.S0, s, pv.P0) : null, FD = chFdTiles(s);
   const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i]));
@@ -1023,7 +1045,7 @@ function chBoardHTML(S, s, pv) {
     const v = n[a], d = pv ? v - n0[a] : 0;
     return `<div class="ch-acc a${a}${v < 0 ? ' neg' : ''}${S.over ? ' fin' : ''}" data-s="${s}" data-a="${a}" title="Accumulateur : ${chNum(v)} de charge ${S.over ? 'au décompte final' : 'si la partie finissait maintenant'}"><b>${chNum(v)}</b>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
   });
-  return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${accs.join('')}</div>`;
+  return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${chAuraHTML(S, s)}${accs.join('')}</div>`;
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S);
@@ -1089,14 +1111,69 @@ function chAvHTML(S, pi) {
   return `<span class="ch-avw" style="--hc:${F.c || '#888'}">${av}${chArtChip(S, pi)}</span>`;
 }
 /* Petits textes animés sur les cases et les accumulateurs touchés. */
+/* ---------- v180 : effets visuels ----------
+   Chaque effet a son visuel (pose d'un héros selon sa faction et sa rareté, sort, buff, gel, brûlure, Bouclier, destruction…),
+   dessiné dans un calque fixe au-dessus du plateau (rien n'est coupé par les cases en hexagone). Quand un héros ou un sort lance
+   un effet sur une autre case, une boule d'énergie part de lui vers sa cible. Les cartes (main, Collection, decks) ne changent pas. */
+const CH_RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CH_VIS = { up: 'buff', dn: 'debuff', frz: 'frz', brn: 'brn', shd: 'shd', kill: 'kill', in: 'land', sp: 'spell', chg: 'chg', drn: 'drn' };
+const CH_VCOL = { buff: '#46e07a', debuff: '#ff4a3a', frz: '#9fe0ff', brn: '#ff8a1f', shd: '#ffd21f', brk: '#ffd21f', blk: '#ffd21f', kill: '#ff5a3a', dbl: '#ffd21f',
+  set: '#c8cbe0', heal: '#b8ffcf', sil: '#b0b4c8', warp: '#7ab8ff', swap: '#c78bff', copy: '#7ff3ff', prc: '#ff4a3a', rng: '#5abeff', eat: '#c060ff', push: '#ffffff',
+  steal: '#c78bff', chg: '#7dff9b', drn: '#ff4a3a', vol: '#ffd21f', flow: '#ffe14a', cardin: '#7dff9b', cardout: '#ff8a7a', nrg: '#ffd21f', spell: '#b98bff', land: '#ffffff', move: '#3dff8a' };
+/* Particules de chaque visuel : nombre, et le signe qu'elles portent (vide : un point). */
+const CH_VPART = { buff: [3, '▲'], debuff: [3, '▼'], frz: [6, '❄'], brn: [6, ''], brk: [7, ''], kill: [10, ''], heal: [4, '✚'], prc: [6, ''], chg: [8, ''], drn: [8, ''],
+  vol: [6, '✦'], steal: [6, ''], warp: [6, ''], spell: [6, ''], nrg: [5, '✦'], cardin: [1, ''], cardout: [1, ''], dbl: [4, '✦'], eat: [6, ''] };
+const CH_FACP = { foudre: '◆', givre: '❄', celeste: '✦', neon: '■', acier: '■' };   // la forme des éclats de pose, selon la faction (sinon un point)
+function chFxLayer() {
+  let L = document.getElementById('chfxl');
+  if (!L) { L = document.createElement('div'); L.id = 'chfxl'; L.className = 'ch-fxl'; document.body.appendChild(L); }
+  return L;
+}
+const chHostOf = (s, j) => j === -9 ? SCREEN.querySelector(s === 0 ? '.ch-pl.me' : '.ch-pl.foe') : j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${s}"][data-a="${-1 - j}"]`) : SCREEN.querySelector(`.ch-b.s${s} .ch-t[data-i="${j}"]`);
+const chMid = el => { const a = el.classList.contains('ch-pl') ? el.querySelector('.ch-av') || el : el, r = a.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, a === el && el.classList.contains('ch-pl') ? 56 : 1e4) }; };   // l'avatar, pour les effets sur la main et le deck
+/* La boule d'énergie : de la case qui lance l'effet à sa cible. */
+function chShot(L, a, b, col, d) {
+  const A = chMid(a), B = chMid(b), o = document.createElement('i');
+  o.className = 'ch-shot'; o.style.cssText = `left:${A.x}px;top:${A.y}px;--c:${col}`; L.appendChild(o);
+  const tr = (x, y, k) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${k})`;
+  if (o.animate) o.animate([{ transform: tr(0, 0, .3), opacity: 0 }, { transform: tr(0, 0, 1), opacity: 1, offset: .18 }, { transform: tr(B.x - A.x, B.y - A.y, .75), opacity: 1 }],
+    { duration: 340, delay: d * 1000, easing: 'cubic-bezier(.45,0,.7,.5)', fill: 'both' });
+  setTimeout(() => o.remove(), d * 1000 + 360);
+}
+/* Le visuel d'un effet sur sa case (ou son accumulateur, ou l'avatar du joueur). */
+function chVis(L, host, v, f, d) {
+  const M = chMid(host), x = document.createElement('i');
+  x.className = 'ch-vx v-' + v; x.style.cssText = `left:${M.x}px;top:${M.y}px;--w:${Math.max(M.w, 34)}px;--c:${CH_VCOL[v] || '#fff'};--d:${d}s`;
+  let [n, g] = CH_VPART[v] || [0, ''];
+  if (v === 'land') {
+    const u = CH && CH.p[f.s] && CH.p[f.s].b[f.j], c = u && u.id ? CARDS[u.id] : null, fac = c ? c.f : '', rk = c ? Math.max(0, RAR_ORD.indexOf(c.rar)) : 0;
+    x.style.setProperty('--c', (FACTIONS[fac] || FACTIONS.neutre).c); x.classList.add('fa-' + (fac || 'neutre'), 'rk' + rk);
+    n = 6 + rk * 2; g = CH_FACP[fac] || '';
+    host.style.setProperty('--d', d + 's'); host.classList.add('land');
+    if (rk >= 4) { const b = host.closest('.ch-b'); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 900); } }
+  }
+  if (CH_RM) n = 0;
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('b');
+    p.style.cssText = `--a:${Math.round(k * 360 / n + (k % 2 ? 11 : -7))}deg;--k:${k};--n:${n}`; if (g) p.textContent = g; x.appendChild(p);
+  }
+  L.appendChild(x); setTimeout(() => x.remove(), (d + 1.7) * 1000);
+}
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
-  S.fx.splice(0).forEach((f, k) => {
+  const list = S.fx.splice(0), flow = list.some(f => f.k === 'flow'), L = chFxLayer();
+  let shots = 0;
+  list.forEach((f, k) => {
     if (f.j === -8) { chAmbBurst(); return; }
-    const host = f.j === -9 ? SCREEN.querySelector(f.s === 0 ? '.ch-pl.me' : '.ch-pl.foe') : f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${f.s}"][data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b.s${f.s} .ch-t[data-i="${f.j}"]`);
-    if (!host) return;
-    const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = Math.min(k, 6) * 0.06 + 's';
-    host.appendChild(x); setTimeout(() => x.remove(), 1400);
+    const host = chHostOf(f.s, f.j); if (!host) return;
+    const v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
+    let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
+    if (src && src !== host && !CH_RM) { chShot(L, src, host, CH_VCOL[v] || '#fff', d); d += 0.32; shots++; }
+    if (f.k !== 'flow') {
+      const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = d + 's';
+      host.appendChild(x); setTimeout(() => x.remove(), (d + 1.4) * 1000);
+    }
+    if (v) chVis(L, host, v, f, d);
   });
 }
 /* Pendant un glisser, la carte (ou le héros) touchée au départ ne doit pas quitter la page : le téléphone continue
@@ -1127,7 +1204,7 @@ function chView(S, v) {
   if (v) {
     ['p', 'done', 'pl', 'mn', 'sts'].forEach(k => Array.isArray(T[k]) && T[k].reverse());
     T.first = 1 - T.first; if (T.last) T.last.pi = 1 - T.last.pi; if (T.win != null) T.win = 1 - T.win;
-    (T.fx || []).forEach(f => (f.s = 1 - f.s));
+    (T.fx || []).forEach(f => { f.s = 1 - f.s; if (f.o) f.o[0] = 1 - f.o[0]; });
   }
   if (CHM) T.cfg = CHM.cfg;
   return T;
@@ -1311,7 +1388,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
-  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
+  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, dorée, elle protège.</p>
   <p><b>États :</b> Gelé : il ne compte pas tant qu’il est gelé (gelé à la dernière manche, il manque le décompte). Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
@@ -1463,6 +1540,7 @@ function chTimeHTML(S) {
 setInterval(() => {
   // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ta préparation.
   if (CUR !== 'charge' && document.querySelector('.ch-say')) chSayKill();
+  { const L = document.getElementById('chfxl'); if (CUR !== 'charge' && L && L.firstChild) L.textContent = ''; }   // v180 : plus d'effets hors de la partie
   if (CHDRAG ? CUR !== 'charge' || !CH || !chMy(CH) : document.querySelector('.ch-ghost')) chDragKill();
   const M = CHM, S = CH;
   if (CUR !== 'charge' || !M || !S) { CHU.tEnd = 0; CHU.tLast = 0; return; }
