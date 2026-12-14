@@ -942,6 +942,38 @@ function chCardHTML(id, o) {
   return h;
 }
 /* pv : aperçu d'un coup (voir chSetPv). S est alors la partie après le coup, pv.S0 celle d'avant. */
+/* v181 : cadrage des héros dans les hexagones. Comme sur les cartes et l'ancien plateau, on cale la tête (repère ILLUS_HEAD : position
+   dans l'image et échelle du héros) au milieu de la case, à 30 % de sa hauteur (voir style.css). Un détouré sans repère : on l'estime
+   une fois sur sa silhouette (canal alpha), réglé sur les repères connus. Ces estimations ne servent qu'au plateau : les cartes
+   (main, Collection, decks) ne changent pas. */
+const CH_HEAD = {};
+function chHeadCalc(im) {
+  const iw = im.naturalWidth, ih = im.naturalHeight; if (!iw || !ih) return '';
+  const q = Math.max(1, Math.round(Math.max(iw, ih) / 320)), w = Math.ceil(iw / q), h = Math.ceil(ih / q);
+  let d; try { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h); d = g.getImageData(0, 0, w, h).data; } catch (e) { return ''; }
+  let y0 = -1, y1 = -1; const rows = [];
+  for (let y = 0; y < h; y++) { let sx = 0, n = 0; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { sx += x; n++; } rows.push(n > 1 ? sx / n : -1); if (n > 1) { if (y0 < 0) y0 = y; y1 = y; } }
+  if (y0 < 0 || y1 - y0 < h * .2) return '';
+  // centre médian de la tête et du buste (5 à 40 % de la silhouette en partant du haut) ; tête ~9 % sous le haut de la silhouette
+  const band = rows.slice(y0 + Math.round((y1 - y0) * .05), y0 + Math.round((y1 - y0) * .4) + 1).filter(v => v >= 0).sort((a, b) => a - b);
+  const r = v => Math.round(v * 1000) / 1000, hx = (band.length ? band[band.length >> 1] : w / 2) / w + .01, hy = y0 / h + .09, k = Math.max(1.2, Math.min(2, 1.55 / ((y1 - y0) / h)));
+  return `--hx:${r(hx)};--hy:${r(hy)};--k:${r(k)}`;
+}
+function chHeadEst(src) {
+  if (src in CH_HEAD) return CH_HEAD[src];
+  CH_HEAD[src] = '';
+  const im = new Image();
+  im.onload = () => {
+    const v = CH_HEAD[src] = chHeadCalc(im); if (!v) return;
+    document.querySelectorAll('.ch-b .ch-fig').forEach(el => { const i = el.querySelector('img.figcut'); if (i && i.getAttribute('src') === src) el.setAttribute('style', v); });
+  };
+  im.src = src; return '';
+}
+function chFigHTML(c, sk) {
+  const h = figure(heroArt(c, 1, sk)), src = / class="fig[^"]*figcut/.test(h) && !/--hy/.test(h) ? (/src="([^"]+)"/.exec(h) || [])[1] : '';
+  const st = src ? chHeadEst(src) : '';
+  return `<span class="ch-fig"${st ? ` style="${st}"` : ''}>${h}</span>`;
+}
 function chTileHTML(S, s, i, P, hint, pv, fd) {
   const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
   let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
@@ -965,13 +997,13 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
       }
     }
     cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
-    inner += `<span class="ch-fig">${figure(heroArt(c, 1, s === 0 ? undefined : 0))}</span><i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
+    inner += `${chFigHTML(c, s === 0 ? undefined : 0)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
   } else if (u && u.sp) { cls += ' spl' + (pv && !(old && old.uid === u.uid) ? ' pvnew' : ''); inner += `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; }
   else if (pv && chHero(old) && !S.p[s].b.some(v => v && v.uid === old.uid)) {   // retiré du terrain par le coup
     cls += ' hero pvgone';
-    inner += `<span class="ch-fig">${figure(heroArt(CARDS[old.id], 1, s === 0 ? undefined : 0))}</span><i class="ch-x">✖</i>`;
+    inner += `${chFigHTML(CARDS[old.id], s === 0 ? undefined : 0)}<i class="ch-x">✖</i>`;
   }
   else if (fd) { cls += ' fd'; inner += '<span class="ch-back"></span>'; }   // carte posée, pas encore révélée
   else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
@@ -1117,7 +1149,7 @@ function chAvHTML(S, pi) {
    un effet sur une autre case, une boule d'énergie part de lui vers sa cible. Les cartes (main, Collection, decks) ne changent pas. */
 const CH_RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CH_VIS = { up: 'buff', dn: 'debuff', frz: 'frz', brn: 'brn', shd: 'shd', kill: 'kill', in: 'land', sp: 'spell', chg: 'chg', drn: 'drn' };
-const CH_VCOL = { buff: '#46e07a', debuff: '#ff4a3a', frz: '#9fe0ff', brn: '#ff8a1f', shd: '#ffd21f', brk: '#ffd21f', blk: '#ffd21f', kill: '#ff5a3a', dbl: '#ffd21f',
+const CH_VCOL = { buff: '#46e07a', debuff: '#ff4a3a', frz: '#9fe0ff', brn: '#ff8a1f', shd: '#7ff3ff', brk: '#7ff3ff', blk: '#ffd21f', kill: '#ff5a3a', dbl: '#ffd21f',
   set: '#c8cbe0', heal: '#b8ffcf', sil: '#b0b4c8', warp: '#7ab8ff', swap: '#c78bff', copy: '#7ff3ff', prc: '#ff4a3a', rng: '#5abeff', eat: '#c060ff', push: '#ffffff',
   steal: '#c78bff', chg: '#7dff9b', drn: '#ff4a3a', vol: '#ffd21f', flow: '#ffe14a', cardin: '#7dff9b', cardout: '#ff8a7a', nrg: '#ffd21f', spell: '#b98bff', land: '#ffffff', move: '#3dff8a' };
 /* Particules de chaque visuel : nombre, et le signe qu'elles portent (vide : un point). */
@@ -1388,7 +1420,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
-  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, dorée, elle protège.</p>
+  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bulle d’énergie bleue : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, dorée, elle protège.</p>
   <p><b>États :</b> Gelé : il ne compte pas tant qu’il est gelé (gelé à la dernière manche, il manque le décompte). Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
