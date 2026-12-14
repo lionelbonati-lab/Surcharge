@@ -7,7 +7,7 @@
    Après chaque manche, l'hôte envoie l'état obtenu : l'invité le reprend s'il diffère.
    Un message peut se perdre : chacun est numéroté et renvoyé tant qu'il n'est pas accusé.
    Les données reçues viennent d'un autre navigateur : elles sont vérifiées avant usage et jamais insérées comme balisage. */
-const CN_V = 177, CN_LOBBY = 'sc-lob1';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie)
+const CN_V = 179, CN_LOBBY = 'sc-lob1';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie)
 const CN = { on: false };
 const cnRid = () => Math.random().toString(36).slice(2, 10);
 const cnCode = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
@@ -182,10 +182,8 @@ function cnState(S) {
   const id = x => typeof x === 'string' && x in CARDS, num = x => typeof x === 'number' && isFinite(x);
   if (!S || typeof S !== 'object' || !Array.isArray(S.p) || S.p.length !== 2 || !num(S.r) || S.r < 1 || S.r > CH_ROUNDS || !num(S.seed) || !(S.terr in CH_TERR) || ![0, 1].includes(S.first)) throw new Error('st');
   ['done', 'pl', 'mn', 'sts'].forEach(k => { if (!Array.isArray(S[k]) || S[k].length !== 2) throw new Error('st'); });
-  if (S.spl != null && !(Array.isArray(S.spl) && S.spl.every(x => x && typeof x === 'object' && id(x.sp) && [0, 1].includes(x.s) && x.t >= 0 && x.t < CHT.length))) throw new Error('st');
-  if (S.fin != null) throw new Error('st');
   S.p.forEach(p => {
-    if (!p || typeof p.name !== 'string' || !FACTIONS[p.fac] || ![p.hand, p.deck, p.dead, p.b, p.acc, p.gain].every(Array.isArray) || p.b.length !== CHT.length || p.acc.length !== CH_NA) throw new Error('st');
+    if (!p || typeof p.name !== 'string' || !FACTIONS[p.fac] || ![p.hand, p.deck, p.dead, p.b, p.acc, p.gain].every(Array.isArray) || p.b.length !== 11) throw new Error('st');
     if (![...p.hand, ...p.deck, ...p.dead].every(id) || !p.acc.every(num) || !num(p.nrg)) throw new Error('st');
     p.name = p.name.slice(0, 20);
     p.b.forEach(u => { if (u === null) return; if (typeof u !== 'object' || (u.sp ? !id(u.sp) : !(id(u.id) && num(u.f) && num(u.r) && Array.isArray(u.fx) && u.kw && typeof u.kw === 'object'))) throw new Error('st'); });

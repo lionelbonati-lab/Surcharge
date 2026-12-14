@@ -371,8 +371,8 @@ const QUESTS = [
   { id: 'n3', n: 'Prime time', d: 'Remporte 15 parties avec le Syndicat Néon.', k: 'wins_neon', g: 15, plv: 'reine', sh: 80, f: 'neon' },
   { id: 'h50', n: 'Meneur d’équipe', d: 'Joue 50 héros.', k: 'play_hero', g: 50, sh: 50 },
   { id: 'o30', n: 'Apprenti sorcier', d: 'Joue 30 sorts.', k: 'play_obj', g: 30, sh: 50 },
-  { id: 'm100', n: 'Centrale électrique', d: 'Gagne 100 accumulateurs au décompte final.', k: 'accs', g: 100, sh: 50 },   // v177 : quêtes du mode Charge
-  { id: 'se25', n: 'Grand chelem', d: 'Gagne les quatre accumulateurs dans 5 parties.', k: 'sweep', g: 5, sh: 60, b: 1 },
+  { id: 'm100', n: 'Centrale électrique', d: 'Marque 1 000 points au total, au décompte final de tes parties.', k: 'chpts', g: 1000, sh: 50 },   // v177 : quêtes du mode Charge
+  { id: 'se25', n: 'Écrasement', d: 'Gagne 5 parties avec au moins le double des points de l’adversaire.', k: 'crush', g: 5, sh: 60, b: 1 },
   { id: 'pw25', n: 'Toujours en mouvement', d: 'Déplace 25 fois un héros Mobile.', k: 'mobmv', g: 25, sh: 50 },
   { id: 'k60', n: 'Grand ménage', d: 'Détruis 60 héros adverses.', k: 'kills', g: 60, sh: 80 },
   { id: 'st4', n: 'Les Docks sont libres', d: 'Bats le Baron Rouille.', k: 'story:s4', g: 1, sh: 60, b: 1 },
