@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 300, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, ohm: OHM.start, qd: null, qw: null, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
 let META = DEF(), REPAIRED = 0;
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -267,7 +267,28 @@ function daily() { if (META.daily.d !== today()) META.daily = { d: today(), w: 0
 const colSize = () => Object.keys(META.col).filter(id => META.col[id] > 0).length;
 const qval = q => (q.k.startsWith('story:') ? (META.done[q.k.slice(6)] ? 1 : 0) : q.k === 'col' ? colSize() : q.k === 'maxlv' ? Math.max(1, ...Object.values(META.hl).map(h => h.lv)) : META.cnt[q.k] || 0);
 const qshown = q => !q.f || unlocked(q.f);
-const qready = () => QUESTS.filter(q => qshown(q) && !META.claimed[q.id] && qval(q) >= q.g).length + (daily().w >= DAILY.g && !daily().c ? 1 : 0);
+/* v191 : quêtes journalières et hebdomadaires. META.qd / META.qw : { k : le jour ou le lundi de la semaine, v : compteurs, c : récupérées }. */
+const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); };
+function qPer(k) {
+  const key = k === 'd' ? today() : weekKey(), f = k === 'd' ? 'qd' : 'qw';
+  if (!META[f] || META[f].k !== key) META[f] = { k: key, v: {}, c: {} };
+  return META[f];
+}
+function qTick(stat, n) { if (n) ['d', 'w'].forEach(k => { const o = qPer(k); o.v[stat] = (o.v[stat] || 0) + n; }); }
+const QPER = { d: DAILYQ, w: WEEKLYQ };
+const pqv = (k, q) => qPer(k).v[q.k] || 0;
+const pqReady = k => QPER[k].filter(q => !qPer(k).c[q.id] && pqv(k, q) >= q.g).length;
+const oqReady = () => QUESTS.filter(q => qshown(q) && !META.claimed[q.id] && qval(q) >= q.g).length;
+const qready = () => pqReady('d') + pqReady('w') + oqReady();
+const untilTxt = ms => { const m = Math.max(1, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mn = m % 60; return d ? `${d} j ${h} h` : h ? `${h} h ${String(mn).padStart(2, '0')}` : `${mn} min`; };
+const msToMidnight = () => { const d = new Date(), t = new Date(d); t.setHours(24, 0, 0, 0); return t - d; };
+const msToMonday = () => { const d = new Date(), t = new Date(d); t.setHours(24, 0, 0, 0); t.setDate(t.getDate() + 6 - (d.getDay() + 6) % 7); return t - d; };
+/* Les Ohms (v191) : payer une épreuve ou une patrouille de nuit. */
+const ohmI = () => '<i class="ohm-i" aria-hidden="true">Ω</i>';
+function ohmPay(n, what) {
+  if ((META.ohm || 0) < n) { SFX.play('nope'); toast(`Il te faut ${n} Ohms pour ${what} (tu en as ${META.ohm || 0}). Gagne-en avec les quêtes journalières et hebdomadaires.`); return false; }
+  META.ohm -= n; return true;
+}
 
 /* ---------- Petits morceaux d'affichage ---------- */
 const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal');
@@ -380,7 +401,7 @@ function drawHud() {
   HUD.innerHTML = `<button class="hud-btn" data-act="go" data-to="${BACK[CUR] || 'hub'}">◀ Retour</button>
     <span class="hud-hero" style="--hc:${F.c}">${F.n}</span>
     <span class="hud-fill"></span>
-    <span class="hud-stat gold" title="Volts : ils servent à entraîner tes héros">${icon('volt')}${META.sh}</span>
+    <span class="hud-stat gold" title="Volts : ils servent à entraîner tes héros">${icon('volt')}${META.sh}</span><span class="hud-stat ohm" title="Ohms : une partie d’épreuve ou une patrouille de nuit en coûte">${ohmI()}${META.ohm || 0}</span>
     <button class="hud-btn" data-act="go" data-to="boosters">${icon('cards')}${META.bo}</button>
     <button class="hud-btn" data-act="help">?</button>
     <button class="hud-btn" data-act="sound" aria-label="Son">${SFX.on ? '♪' : '✕♪'}</button>`;
@@ -473,7 +494,7 @@ SCR.ach = el => {
 };
 /* ---------- Récompense de connexion quotidienne (7 jours d'affilée) ---------- */
 const LOGIN_RW = [{ sh: 30 }, { sh: 40 }, { b: 1 }, { sh: 60 }, { sh: 80 }, { sh: 50, b: 1 }, { sh: 100, b: 2 }];
-const rwText = r => [r.sh ? `${r.sh} Volts` : '', r.b ? `${r.b} booster${r.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
+const rwText = r => [r.sh ? `${r.sh} Volts` : '', r.oh ? `${r.oh} Ohms` : '', r.b ? `${r.b} booster${r.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); };
 let LOGIN_SHOWN = false;
 function loginDue() { const L = META.login || {}; return L.d !== today(); }
@@ -721,18 +742,40 @@ SCR.deck = (el, f) => {
     <div class="cards small">${shown.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"` })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
   </div>`;
 };
+/* v191 : trois onglets : Journalières, Hebdomadaires, Autres. */
+let QTAB = '';
 SCR.quests = el => {
-  const d = daily(), reward = q => [q.sh ? `${q.sh} Volts` : '', q.b ? `${q.b} booster${q.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+  const reward = q => [q.sh ? `${icon('volt')}${q.sh} Volts` : '', q.oh ? `${ohmI()}${q.oh} Ohms` : '', q.b ? `${icon('cards')}${q.b} booster${q.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ');
+  const N = { d: pqReady('d'), w: pqReady('w'), o: oqReady() };
+  if (!QTAB) QTAB = N.d ? 'd' : N.w ? 'w' : N.o ? 'o' : 'd';
   const row = (id, n, desc, v, g, rw, claimed) => `<div class="panel quest${claimed ? ' done' : v >= g ? ' ready' : ''}"><div class="q-main"><b>${n}</b><span>${desc}</span><div class="track"><i style="width:${Math.min(100, v / g * 100)}%"></i></div></div>
     <div class="q-side"><span class="q-rw">${rw}</span>${claimed ? '<span class="muted">Récupérée ✓</span>' : `<button class="btn small${v >= g ? ' primary' : ''}" data-act="claim" data-id="${id}"${v >= g ? '' : ' disabled'}>${v >= g ? 'Récupérer' : Math.min(v, g) + ' / ' + g}</button>`}</div></div>`;
-  const qs = QUESTS.filter(qshown).sort((a, b) => (META.claimed[a.id] ? 2 : qval(a) >= a.g ? 0 : 1) - (META.claimed[b.id] ? 2 : qval(b) >= b.g ? 0 : 1));
-  el.innerHTML = `<div class="page">
-    <h2 class="caption">Quêtes</h2>
-    <p class="narr">Les Volts entraînent tes héros et les boosters agrandissent ta collection.</p>
-    ${row('daily', 'Quête du jour', DAILY.d, d.w, DAILY.g, DAILY.sh + ' Volts', d.c)}
+  const tab = (k, t) => `<button class="pill qtab${QTAB === k ? ' on' : ''}" data-act="qtab" data-k="${k}">${t}${N[k] ? `<i class="badge">${N[k]}</i>` : ''}</button>`;
+  let body = '';
+  if (QTAB === 'o') {
+    const qs = QUESTS.filter(qshown).sort((a, b) => (META.claimed[a.id] ? 2 : qval(a) >= a.g ? 0 : 1) - (META.claimed[b.id] ? 2 : qval(b) >= b.g ? 0 : 1));
+    body = `<p class="narr">Les grandes quêtes : elles ne reviennent pas. Les Volts entraînent tes héros et les boosters agrandissent ta collection.</p>
     ${qs.filter(q => !META.claimed[q.id]).map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), 0)).join('')}
-    ${qs.some(q => META.claimed[q.id]) ? `<details class="fold" data-k="q-done"${OPENK['q-done'] ? ' open' : ''}><summary class="fsum">Quêtes récupérées (${qs.filter(q => META.claimed[q.id]).length})</summary>${qs.filter(q => META.claimed[q.id]).map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), 1)).join('')}</details>` : ''}
+    ${qs.some(q => META.claimed[q.id]) ? `<details class="fold" data-k="q-done"${OPENK['q-done'] ? ' open' : ''}><summary class="fsum">Quêtes récupérées (${qs.filter(q => META.claimed[q.id]).length})</summary>${qs.filter(q => META.claimed[q.id]).map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), 1)).join('')}</details>` : ''}`;
+  } else {
+    const k = QTAB, o = qPer(k), st = q => o.c[q.id] ? 2 : pqv(k, q) >= q.g ? 0 : 1;
+    body = `<p class="narr">${k === 'd' ? `Nouvelles quêtes dans <b>${untilTxt(msToMidnight())}</b>.` : `Nouvelles quêtes lundi, dans <b>${untilTxt(msToMonday())}</b>.`} Elles rapportent les ${ohmI()} <b>Ohms</b> : une partie d’épreuve en coûte ${OHM.trial}, une patrouille de nuit ${OHM.patrol}.</p>
+    ${QPER[k].slice().sort((a, b) => st(a) - st(b)).map(q => row(q.id, q.n, q.d, pqv(k, q), q.g, reward(q), o.c[q.id])).join('')}`;
+  }
+  el.innerHTML = `<div class="page quests">
+    <h2 class="caption">Quêtes</h2>
+    <div class="qtabs">${tab('d', 'Journalières')}${tab('w', 'Hebdomadaires')}${tab('o', 'Autres')}</div>
+    ${body}
   </div>`;
+};
+ACT.qtab = el => { QTAB = el.dataset.k; SFX.play('click'); draw(); };
+/* Les monnaies (v191) : un seul bouton sur l'accueil, qui les explique. */
+ACT.money = () => {
+  SFX.play('click');
+  openModal(`${mhead('Tes monnaies')}<div class="money">
+    <div class="panel"><h3>${icon('volt')} Volts · ${META.sh}</h3><p>Ils font progresser tes héros et recrutent de nouvelles factions. Tu en gagnes à chaque partie, avec les quêtes et la récompense du jour.</p></div>
+    <div class="panel"><h3>${ohmI()} Ohms · ${META.ohm || 0}</h3><p>Ta résistance : une partie d’<b>épreuve</b> coûte ${OHM.trial} Ohms, une <b>patrouille de nuit</b> ${OHM.patrol} Ohms. Tu en gagnes avec les quêtes journalières et hebdomadaires.</p></div>
+  </div>`, true);
 };
 SCR.season = el => {
   const i = seasonIdx(), S = SEASONS[i], nx = SEASONS[i + 1], got = META.seas[S.key];
@@ -993,14 +1036,12 @@ Object.assign(ACT, {
   deckauto: el => { const f = el.dataset.f, d = autoFill(f, true); if (d.length < DECK_SIZE) { toast('Pas assez de cartes jouables pour un deck complet.'); return; } META.decks[f] = d; save(); SFX.play('buff'); toast(`Deck auto construit : ${d.filter(id => CARDS[id].type === 'hero').length} héros, coût moyen ${(d.reduce((s, id) => s + CARDS[id].cost, 0) / d.length).toFixed(1)}.`); draw(); },
   deckreset: el => { const f = el.dataset.f; META.decks[f] = STARTER[f].slice(); save(); toast('Deck de base rétabli.'); draw(); },
   claim: el => {
-    const id = el.dataset.id;
-    if (id === 'daily') { const d = daily(); if (d.c || d.w < DAILY.g) return; d.c = 1; META.sh += DAILY.sh; toast(`+${DAILY.sh} Volts`); }
-    else {
-      const q = QUESTS.find(x => x.id === id);
-      if (!q || META.claimed[id] || qval(q) < q.g) return;
-      META.claimed[id] = 1; META.sh += q.sh || 0; META.bo += q.b || 0;
-      toast('Récompense récupérée !');   // v177 : le niveau du pouvoir du chef (q.plv) ne sert plus en mode Charge : plus de récompense de ce type
-    }
+    const id = el.dataset.id, k = id.startsWith('dq_') ? 'd' : id.startsWith('wq_') ? 'w' : '';
+    let q;
+    if (k) { q = QPER[k].find(x => x.id === id); const o = qPer(k); if (!q || o.c[id] || pqv(k, q) < q.g) return; o.c[id] = 1; }
+    else { q = QUESTS.find(x => x.id === id); if (!q || META.claimed[id] || qval(q) < q.g) return; META.claimed[id] = 1; }   // v177 : q.plv ne sert plus en mode Charge
+    META.sh += q.sh || 0; META.bo += q.b || 0; META.ohm = (META.ohm || 0) + (q.oh || 0);
+    toast(`+${rwText(q)} !`);
     save(); SFX.play('coin'); draw();
   },
   seasonclaim: () => {

@@ -1474,7 +1474,7 @@ function chPlanStart() {
   if (M.mode === 'local') { M.v = 0; CHU.pass = 1; }
   if (M.mode === 'net' && typeof cnRound === 'function') cnRound(M);   // un plan adverse arrivé en avance, l'état envoyé par l'hôte
   chPlanView();
-  if (chAutoOn()) chAutoGo();
+  if (chAutoOn() && !(CHU.cd > Date.now())) chAutoGo();   // v191 : pendant le décompte, le mode auto attend
 }
 /* La copie de travail du joueur qui prépare sa manche. */
 function chPlanView() {
@@ -1604,10 +1604,12 @@ function chStart(cfg) {
     if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
   }
   CHU = { sel: -1, mv: -1, busy: 0, undo: [], pass: 0 };
+  const intro = !!META.tips.charge;
+  if (intro) CHU.cd = Date.now() + CH_CD * 1000 + 900;   // v191 : le décompte de début de partie (la première fois : les règles à la place)
   go('charge');
   SFX.play('ult');
   chPlanStart();
-  if (!META.tips.charge) { META.tips.charge = 1; save(); openModal(CH_RULES); } else chIntro(CH);
+  if (!intro) { META.tips.charge = 1; save(); openModal(CH_RULES); } else chIntro(CH);
 }
 /* Récompenses : on prête au calcul habituel (settle) un combat résumé, puis on remet B à zéro. */
 function chSettle(S) {
@@ -1809,7 +1811,7 @@ setInterval(() => {
   if (CHU.busy && Date.now() - (CHU.aiT || 0) > 6000) { CHU.aiT = Date.now(); chKick(); return; }
   // L'IA pose ses cartes face cachée, une à une, pendant que tu prépares ta manche.
   if (M.mode === 'ai' && S.ph === 'plan' && !CHDRAG) { const k = chFdKey(); if (k !== CHU.fdK) { CHU.fdK = k; chRedraw(); } }
-  if (!chMy(S) || chAutoOn()) { CHU.tEnd = 0; CHU.tLast = 0; return; }
+  if (!chMy(S) || chAutoOn() || CHU.cd > Date.now()) { CHU.tEnd = 0; CHU.tLast = 0; return; }   // v191 : pas de chrono pendant le décompte
   const now = Date.now();
   if (!CHU.tEnd) CHU.tEnd = now + chTurnS(S) * 1000;
   if (!MODAL.hidden && !MODAL.querySelector('.chzoom') && CHU.tLast) CHU.tEnd += now - CHU.tLast;   // règles, menu ou « Quitter ? » ouverts : pause
@@ -1869,11 +1871,32 @@ ACT.chterr = () => {
     <p>Manche <b>${S.r}</b> sur ${CH_ROUNDS}. Le terrain change à chaque partie, et sa règle vaut pour les deux camps.</p>
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
-/* Début de partie : le terrain, puis qui commence. */
+/* Début de partie (v191, demande de l'utilisateur) : un décompte 3, 2, 1 avec le texte du terrain. Personne ne joue pendant le décompte :
+   le chrono, l'IA d'en face et le mode auto attendent la fin. Ensuite : qui commence, puis les répliques. */
+const CH_CD = 3;
 function chIntro(S) {
-  const T = chT(S), M = CHM, msg = () => { if (CHM === M && CUR === 'charge' && CH) toast(chFirstMsg(CH)); };
-  if (T.n) { chTerrBanner(S); setTimeout(msg, 3100); } else msg();
-  chStartSay(S, T.n ? 3700 : 1500);
+  const T = chT(S), M = CHM, A = CH_AMB[S.terr] || CH_AMB0, end = Date.now() + CH_CD * 1000 + 900;
+  CHU.cd = end; if (M) M.aiT0 = end;
+  document.querySelectorAll('.ch-cd, .ch-tban').forEach(x => x.remove());
+  const b = document.createElement('div');
+  b.className = 'ch-cd'; b.style.setProperty('--ac', A.ac);
+  b.innerHTML = `<div class="ch-cdbox">${T.n ? `<i class="ch-cdi">${icon(T.i || 'star')}</i><small>Terrain</small><b>${esc(T.n)}</b><em>${esc(T.d)}</em>` : '<small>Prépare-toi</small>'}<strong class="ch-cdn" role="status" aria-live="assertive"></strong></div>`;
+  document.body.appendChild(b); chAmbBurst();
+  const n = b.querySelector('.ch-cdn');
+  const tick = k => {
+    if (CHM !== M || CUR !== 'charge') { b.remove(); CHU.cd = 0; return; }
+    n.textContent = k ? String(k) : 'Partie !'; n.className = 'ch-cdn'; void n.offsetWidth; n.classList.add(k ? 'k' : 'go');
+    SFX.play(k ? 'click' : 'reveal');
+    if (k) { setTimeout(() => tick(k - 1), 1000); return; }
+    setTimeout(() => {
+      b.classList.add('out'); setTimeout(() => b.remove(), 360);
+      if (CHM !== M || CUR !== 'charge') { CHU.cd = 0; return; }
+      CHU.cd = 0; CHU.tEnd = 0; CHU.tLast = 0;
+      if (CH) { toast(chFirstMsg(CH)); chStartSay(CH, 400); if (chAutoOn() && CH.ph === 'plan' && !CHU.busy) chAutoGo(); }
+      chRedraw();
+    }, 800);
+  };
+  tick(CH_CD);
 }
 
 /* ---------- Répliques des héros (v165) : en début de partie et de manche. Du texte seulement, sans effet sur le jeu.

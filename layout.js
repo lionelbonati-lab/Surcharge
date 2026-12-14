@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 190;
+const LAY_V = 191;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -107,17 +107,17 @@ function hubFeats() {
     art: `<div class="hx-cards">${S.cards.slice(0, 3).map(id => cardHTML(id, { lv: 1 })).join('')}</div>` });
   if (next) L.push({ k: 'story', tag: 'Histoire', t: `Chapitre ${next.ch} · ${ACTS[next.ch - 1].n}`, d: ACTS[next.ch - 1].intro, b: 'Continuer', to: 'story', bg: skyline(next.ch), art: `<div class="hx-fig">${figure(CHEFS[next.chef].art)}</div>` });
   L.push({ k: 'patrol', tag: 'Patrouille de nuit', t: run ? 'Patrouille en cours' : 'La ronde de la nuit', d: run ? `${PAT_ACTS[run.act].n} · ${run.hp} PV. Reprends ta ronde là où tu l’as laissée.` : 'Traverse la ville de partie en partie, ramasse des reliques et tiens jusqu’au boss.', b: run ? 'Reprendre' : 'Partir', to: 'patrol', bg: skyline(9) });
-  if (trialOpen()) L.push({ k: 'trials', tag: 'Épreuves', t: 'Une épreuve par faction', d: 'Des parties sans fin, de plus en plus durs : jusqu’où tiendras-tu ?', b: 'Voir', to: 'trials', bg: skyline(5) });
+  if (trialOpen()) L.push({ k: 'trials', tag: 'Épreuves', t: 'Une épreuve par faction', d: `Des parties sans fin, de plus en plus dures : jusqu’où tiendras-tu ? ${OHM.trial} Ohms la partie.`, b: 'Voir', to: 'trials', bg: skyline(5) });
   return L;
 }
 SCR.hub = el => {
-  const F = FACTIONS[META.fac], qr = qready(), L = hubFeats(), d = daily();
+  const F = FACTIONS[META.fac], qr = qready(), L = hubFeats();
   if (HUBF >= L.length) HUBF = 0;
   const ft = L[HUBF];
   el.innerHTML = `<div class="hubx" style="--hc:${F.c}">
     <div class="hx-top">
       <button class="hx-ic" data-act="settings" aria-label="Réglages">${icon('gear')}</button>
-      <button class="hx-cur" data-act="go" data-to="quests" title="Volts">${icon('volt')}<b>${META.sh}</b></button>
+      <button class="hx-cur hx-money" data-act="money" title="Tes monnaies : Volts et Ohms"><span>${icon('volt')}<b>${META.sh}</b></span><span>${ohmI()}<b>${META.ohm || 0}</b></span></button>
       <button class="hx-me" data-act="go" data-to="ach" title="Tes titres">${avatarHTML(F.chef, 'hx-av')}<b>${esc(myName())}</b><small>${esc(myTitle())}</small></button>
       <button class="hx-cur" data-act="go" data-to="boosters" title="Boosters">${icon('cards')}<b>${META.bo}</b></button>
       <button class="hx-ic hx-q" data-act="go" data-to="quests" aria-label="Quêtes">${icon('target')}<span>Quêtes</span>${qr ? `<i class="badge">${qr}</i>` : ''}</button>
@@ -130,7 +130,7 @@ SCR.hub = el => {
     <div class="hx-play">
       <button class="hx-deck" data-act="go" data-to="dpick" aria-label="Choisir un deck">${deckBoxHTML(META.fac)}<small>${esc(F.n)}</small></button>
       <button class="hx-go" data-act="playai"><b>Jouer</b><small>Duel contre l’IA · ${DU.lvl === 1 ? 'Recrue' : 'Vétéran'}</small></button>
-      <button class="hx-lv" data-act="go" data-to="quests" title="Niveau du deck et quête du jour"><span class="hx-hex"><b>${deckLv(META.fac)}</b></span><small>${icon('target')}${Math.min(d.w, DAILY.g)}/${DAILY.g}</small></button>
+      <button class="hx-lv" data-act="go" data-to="deck" data-arg="${META.fac}" title="Niveau du deck : modifier le deck"><span class="hx-hex"><b>${deckLv(META.fac)}</b></span><small>Niveau</small></button>
     </div>
   </div>`;
   setTimeout(() => { achCheck(); loginPop(); }, 500);

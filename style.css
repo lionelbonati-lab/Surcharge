@@ -3055,3 +3055,37 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ch-th.src { transform: scale(.75); }
 .ch-th.src > b, .ch-th.src::before, .ch-th.src::after { animation-duration: .45s; }
 .ch-zap { height: 26px; margin-top: -13px; }
+
+/* ---------- v191 — Quêtes en trois onglets, monnaie Ohms ---------- */
+.ohm-i { display: inline-grid; place-items: center; width: 1.15em; height: 1.15em; font-style: normal; font-family: var(--font-display); font-weight: 400; line-height: 1; color: #3ff0ff; text-shadow: 0 0 6px rgba(63, 240, 255, .55); vertical-align: -.12em; }
+.hx-money { flex-wrap: wrap; gap: 2px 12px; padding: 4px 8px; line-height: 1; }
+.hx-money span { display: flex; align-items: center; gap: 3px; }
+.hx-money .ohm-i { width: 20px; height: 20px; font-size: 1.2rem; }
+.qtabs { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.qtab { position: relative; font-size: .95rem; padding: 6px 14px; }
+.qtab .badge { position: absolute; top: -9px; right: -9px; min-width: 20px; height: 20px; font-size: .7rem; border-width: 2px; }
+.quest .q-rw { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; }
+.quest .q-rw .ico { width: 15px; height: 15px; color: var(--yellow); vertical-align: -2px; }
+.ohm-line { text-align: center; font-size: .9rem; }
+.ohm-line .ohm-i { font-size: 1.2rem; }
+.money .panel h3 { display: flex; align-items: center; gap: 6px; }
+.money .panel h3 .ico { width: 22px; height: 22px; color: var(--yellow); }
+.money .panel h3 .ohm-i { font-size: 1.4rem; }
+
+/* ---------- v191 — Décompte de début de partie, avec le texte du terrain ---------- */
+.ch-cd { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: radial-gradient(circle at 50% 45%, rgba(22, 19, 31, .5), rgba(10, 8, 18, .88)); animation: chcdin .3s ease-out; }
+.ch-cd.out { animation: chcdout .36s ease-in forwards; }
+.ch-cdbox { width: min(90vw, 420px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 18px 18px 12px; background: #16131f; color: #f4f1e8; border: 3px solid var(--ac); border-radius: 16px; box-shadow: 0 0 0 3px #111, 6px 6px 0 rgba(0, 0, 0, .6), 0 0 40px var(--ac); }
+.ch-cdi { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: #16131f; border: 3px solid #111; animation: chtbani .9s ease-in-out infinite alternate; }
+.ch-cdi svg { width: 38px; height: 38px; }
+.ch-cdbox small { margin-top: 4px; font: .82rem var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ac); }
+.ch-cdbox b { font: 2rem/1 var(--font-display); letter-spacing: .03em; }
+.ch-cdbox em { max-width: 34ch; font-style: normal; font-size: 1.02rem; line-height: 1.25; opacity: .95; }
+.ch-cdn { display: block; min-height: 1em; margin-top: 8px; font: 4.6rem/1 var(--font-display); color: var(--ac); -webkit-text-stroke: 2px #111; text-shadow: 4px 4px 0 #000; }
+.ch-cdn.k { animation: chcdk 1s ease-out; }
+.ch-cdn.go { font-size: 3.2rem; color: #ffd21f; animation: chcdgo .7s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes chcdk { 0% { transform: scale(2.2); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(.7); opacity: .25; } }
+@keyframes chcdgo { 0% { transform: scale(.3) rotate(-8deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes chcdin { from { opacity: 0; } }
+@keyframes chcdout { to { opacity: 0; transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .ch-cd, .ch-cdn, .ch-cdi { animation: none !important; } }

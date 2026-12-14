@@ -387,5 +387,18 @@ const QUESTS = [
   { id: 'l25', n: 'Tête d’affiche', d: 'Amène un héros au niveau 25.', k: 'maxlv', g: 25, sh: 200, b: 2 },
   { id: 'l50', n: 'Au sommet', d: 'Amène un héros au niveau 50.', k: 'maxlv', g: 50, sh: 500, b: 3 },
 ];
-const DAILY = { g: 2, sh: 40, d: 'Remporte 2 parties aujourd’hui.' };
+const DAILY = { g: 2, sh: 40, d: 'Remporte 2 parties aujourd’hui.' };   // ancienne quête du jour (v190 et avant), gardée pour les sauvegardes
+/* v191 : quêtes journalières (nouvelles chaque jour à minuit) et hebdomadaires (chaque lundi). Elles rapportent les Ohms. */
+const DAILYQ = [
+  { id: 'dq_win', n: 'Victoires du jour', d: 'Remporte 2 parties aujourd’hui.', k: 'wins', g: 2, sh: 40, oh: 3 },
+  { id: 'dq_play', n: 'Échauffement', d: 'Dispute 3 parties aujourd’hui.', k: 'games', g: 3, sh: 25, oh: 2 },
+  { id: 'dq_spell', n: 'Sorts du jour', d: 'Joue 5 sorts aujourd’hui.', k: 'play_obj', g: 5, sh: 25, oh: 2 },
+];
+const WEEKLYQ = [
+  { id: 'wq_win', n: 'Semaine de feu', d: 'Remporte 10 parties cette semaine.', k: 'wins', g: 10, sh: 150, oh: 8, b: 1 },
+  { id: 'wq_pts', n: 'Haute tension', d: 'Marque 300 points cette semaine, au décompte final de tes parties.', k: 'chpts', g: 300, sh: 100, oh: 5 },
+  { id: 'wq_hero', n: 'Recruteur', d: 'Joue 40 héros cette semaine.', k: 'play_hero', g: 40, sh: 100, oh: 5 },
+];
+/* v191 : les Ohms, la monnaie de résistance : une partie d'épreuve ou une patrouille de nuit en coûte. */
+const OHM = { start: 10, trial: 2, patrol: 4 };
 const ONO = ['PAF !', 'VLAN !', 'BOUM !', 'CRAC !', 'TCHAK !', 'BING !', 'ZBAM !'];

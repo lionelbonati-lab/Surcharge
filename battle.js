@@ -1333,11 +1333,12 @@ async function aiLoop() {
 }
 function settle() {
   const me = B.mode === 'net' ? B.me : 0, win = B.winner === me, info = B.info, st = B.st[me], f = info.fac, c = META.cnt;
-  const add = (k, n) => { c[k] = (c[k] || 0) + n; };
+  const add = (k, n) => { c[k] = (c[k] || 0) + n; if (n) qTick(k, n); };   // v191 : les quêtes du jour et de la semaine comptent aussi
   const r = { win, sh: 0, bo: 0, ups: [], unlock: '', back: info.kind === 'story' ? 'story' : info.kind === 'trial' ? 'trials' : 'duel', retry: '', title: win ? 'Victoire !' : 'Défaite', sub: '' };
   add('play_hero', st.hero); add('play_obj', st.obj); add('moves', st.moves); add('super', st.sup); add('power', st.power); add('kills', st.kills); add('chpts', st.chpts || 0); add('crush', st.crush || 0); add('mobmv', st.mobmv || 0);
   if (info.kind !== 'story' && info.kind !== 'trial' && info.kind !== 'patrol') { add('duels', 1); if (win) add('duelwins', 1); }
-  if (win) { add('wins', 1); add('wins_' + f, 1); const d = daily(); if (d.w < DAILY.g) d.w++; }
+  if (info.kind !== 'local') add('games', 1);
+  if (win) { add('wins', 1); add('wins_' + f, 1); }
   if (info.kind === 'story') {
     const s = STORY.find(x => x.id === info.sid), ch = CHEFS[s.chef];
     if (!win) { r.retry = s.id; r.sub = `${ch.n} tient encore le quartier. Revois ton deck ou change de faction, puis retente ta chance : regarde où l’IA pose ses héros forts.`; }

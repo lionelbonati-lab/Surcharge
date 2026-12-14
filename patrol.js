@@ -336,7 +336,8 @@ function patLobby(el, P) {
         <div class="row wrap"><span class="lbl">Faction</span>${facs().map(f => `<button class="pill${f === fac ? ' on' : ''}" data-act="patfac" data-f="${f}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n}</button>`).join('')}</div>
         <div class="row wrap"><span class="lbl">Alerte</span>${Array.from({ length: P.alert + 1 }, (_, a) => `<button class="pill${a === PAT_UI.al ? ' on' : ''}" data-act="patal" data-a="${a}">${a}</button>`).join('')}</div>
         <p class="muted">${PAT_UI.al ? `Alerte ${PAT_UI.al} : ennemis aux decks plus rares et mieux armés, ta patrouille a ${PAT.HP - 2 * PAT_UI.al} PV.` : 'Termine une patrouille pour débloquer le niveau d’Alerte suivant.'}</p>
-        <button class="btn primary big" data-act="patstart">Partir en patrouille</button>
+        <p class="ohm-line">${ohmI()} Une patrouille de nuit coûte <b>${OHM.patrol} Ohms</b> au départ. Tu en as <b>${META.ohm || 0}</b>.</p>
+        <button class="btn primary big" data-act="patstart">Partir en patrouille · ${ohmI()} ${OHM.patrol}</button>
       </div>
       <div class="panel pbox daily" style="--hc:${FACTIONS[df].c}">
         <h3>Patrouille du jour</h3>
@@ -443,6 +444,7 @@ Object.assign(ACT, {
   patal: el => { PAT_UI.al = +el.dataset.a; draw(); },
   patstart: () => {
     const P = patMeta(); if (P.run) { draw(); return; }
+    if (!ohmPay(OHM.patrol, 'partir en patrouille de nuit')) return;   // v191 : la patrouille de nuit coûte des Ohms (la Patrouille du jour reste offerte)
     const f = facs().includes(PAT_UI.f) ? PAT_UI.f : META.fac;
     P.run = patNew(f, clamp(PAT_UI.al, 0, P.alert), false); save(); SFX.play('ult'); draw();
   },
