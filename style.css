@@ -2879,20 +2879,21 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ch-b .ch-fig img.fig.figcut { --kk: calc(var(--k, 1.7) * .7); left: calc(var(--hw) * (.5 - var(--hx, .5) * var(--kk))); top: calc(var(--hh) * .3 - var(--hw) * var(--kk) * 1.5 * var(--hy, .17));
   width: calc(var(--hw) * var(--kk)); height: calc(var(--hw) * var(--kk) * 1.5); max-width: none; object-fit: fill; object-position: 0 0; transform: none; scale: none; }
 
-/* v181 — Bouclier : une bulle d'énergie translucide en alvéoles, comme sur les cartes sort (Générateur de Bouclier, Bouclier Plasma).
-   Elle se forme quand le héros gagne un Bouclier et vole en éclats quand il le perd. */
+/* v181 — Bouclier : un hexagone d'énergie translucide en alvéoles, à la forme des cases, dans le style des cartes sort (Générateur de
+   Bouclier, Bouclier Plasma). Il se forme quand le héros gagne un Bouclier et vole en éclats quand il le perd. */
 .ch-b .ch-t.hero.shd { --bd: #7ff3ff; } .ch-t.shd .ch-in { inset: 3px; }
 .ch-st .i-shd { color: #7ff3ff; box-shadow: 0 0 0 1.5px #7ff3ff; }
 .ch-fx.k-shd { color: #aefaff; }
-.ch-shd, .ch-vx.v-shd::before, .ch-vx.v-brk::before { --hc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17.32' height='30' viewBox='0 0 17.32 30'%3E%3Cg fill='none' stroke='%23c9fbff' stroke-width='1.3'%3E%3Cpath d='M0 -10L8.66 -5V5L0 10L-8.66 5V-5Z M17.32 -10L25.98 -5V5L17.32 10L8.66 5V-5Z M8.66 5L17.32 10V20L8.66 25L0 20V10Z M0 20L8.66 25V35L0 40L-8.66 35V25Z M17.32 20L25.98 25V35L17.32 40L8.66 35V25Z'/%3E%3C/g%3E%3C/svg%3E");
-  background: radial-gradient(circle at 34% 27%, rgba(255, 255, 255, .6) 0, rgba(255, 255, 255, 0) 16%),
-    radial-gradient(circle, rgba(127, 243, 255, 0) 50%, rgba(127, 243, 255, .22) 70%, rgba(190, 252, 255, .8) 84%, rgba(127, 243, 255, .15) 90%, rgba(127, 243, 255, 0) 93%),
+.ch-shd, .ch-vx.v-shd::before, .ch-vx.v-brk::before { --hc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17.32' height='30' viewBox='0 0 17.32 30'%3E%3Cg fill='none' stroke='%23c9fbff' stroke-width='1.3'%3E%3Cpath d='M0 -10L8.66 -5V5L0 10L-8.66 5V-5Z M17.32 -10L25.98 -5V5L17.32 10L8.66 5V-5Z M8.66 5L17.32 10V20L8.66 25L0 20V10Z M0 20L8.66 25V35L0 40L-8.66 35V25Z M17.32 20L25.98 25V35L17.32 40L8.66 35V25Z'/%3E%3C/g%3E%3C/svg%3E"); --rim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115.47' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linejoin='round'%3E%3Cpolygon points='50,4 96.5,30.9 96.5,84.6 50,111.5 3.5,84.6 3.5,30.9' stroke='%237ff3ff' stroke-opacity='.45' stroke-width='7'/%3E%3Cpolygon points='50,4 96.5,30.9 96.5,84.6 50,111.5 3.5,84.6 3.5,30.9' stroke='%23e8feff' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E");
+  background: var(--rim) 0 0 / 100% 100% no-repeat,
+    radial-gradient(ellipse at 34% 24%, rgba(255, 255, 255, .55) 0, rgba(255, 255, 255, 0) 17%),
+    radial-gradient(circle, rgba(127, 243, 255, 0) 38%, rgba(127, 243, 255, .2) 62%, rgba(150, 247, 255, .45) 80%),
     var(--hc) center / 19% auto;
-  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, .3) 0, rgba(0, 0, 0, .55) 55%, #000 80%, transparent 92%); mask-image: radial-gradient(circle, rgba(0, 0, 0, .3) 0, rgba(0, 0, 0, .55) 55%, #000 80%, transparent 92%);
-  border-radius: 50%; }
-.ch-shd { position: absolute; left: 4%; top: calc(50% - var(--hw) * .46); width: 92%; aspect-ratio: 1; z-index: 2; pointer-events: none; filter: drop-shadow(0 0 4px rgba(127, 243, 255, .8)); animation: chshdp 2.6s ease-in-out infinite; }
-@keyframes chshdp { 0%, 100% { opacity: .82; transform: scale(.985); } 50% { opacity: 1; transform: scale(1.01); } }
-.ch-vx.v-shd::before, .ch-vx.v-brk::before { border: 0; clip-path: none; left: calc(var(--w) * -.46); top: calc(var(--w) * -.46); width: calc(var(--w) * .92); height: calc(var(--w) * .92); filter: drop-shadow(0 0 8px #7ff3ff); }
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, .6) 40%, #000 66%); mask-image: radial-gradient(circle, rgba(0, 0, 0, .35) 0, rgba(0, 0, 0, .6) 40%, #000 66%);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); border: 0; border-radius: 0; }
+.ch-shd { position: absolute; inset: 4.5%; z-index: 2; pointer-events: none; animation: chshdp 2.6s ease-in-out infinite; }
+@keyframes chshdp { 0%, 100% { opacity: .8; transform: scale(.985); } 50% { opacity: 1; transform: scale(1.01); } }
+.ch-vx.v-shd::before, .ch-vx.v-brk::before { left: calc(var(--w) * -.455); top: calc(var(--w) * -.5254); width: calc(var(--w) * .91); height: calc(var(--w) * 1.0508); filter: drop-shadow(0 0 8px #7ff3ff); }
 .ch-vx.v-shd::before { animation: chshdin .7s cubic-bezier(.3, 1.5, .5, 1) var(--d) forwards; }
 .ch-vx.v-shd::after { background: radial-gradient(circle, rgba(255, 255, 255, .9) 0, rgba(127, 243, 255, .6) 35%, transparent 68%); }
 @keyframes chshdin { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.06); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
