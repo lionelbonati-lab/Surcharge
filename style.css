@@ -2556,15 +2556,6 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .cards.mini { --cols: 4; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px 6px; justify-items: center; padding: 6px 2px 10px; container-type: inline-size; }
 @media (min-width: 620px) { .cards.mini { --cols: 5; } .mstrip { gap: 6px; } }
 @media (min-width: 900px) { .cards.mini { --cols: 6; } }
-.cards.mini .card { font-size: calc((100cqw - (var(--cols) - 1) * 6px) / var(--cols) / 15.7); height: 19.2em; }
-.cards.mini .card .c-text, .cards.mini .card .c-nameup, .cards.mini .card .c-badge { display: none; }
-.cards.mini .card .c-name { order: 3; padding: .2em .3em .12em; min-height: 1.7em; border-bottom: 0; border-top: .16em solid var(--ink); border-radius: 0 0 .5em .5em; }
-.cards.mini .card .c-artw { order: 1; flex: 1 1 auto; margin: .3em .3em .25em; }
-.cards.mini .card .chstats { position: absolute; right: -.35em; top: -.35em; z-index: 3; margin: 0; padding: 0; border: 0; }
-.cards.mini .card .chstats b:not(.c-atq) { display: none; }
-.cards.mini .card .chstats .c-atq { min-width: 1.6em; height: 1.6em; justify-content: center; font-size: 1.35em; color: #fff; background: var(--red); border: .14em solid var(--ink); border-radius: .35em; box-shadow: .08em .08em 0 var(--ink); padding: .08em .2em 0; }
-.cards.mini .card .chstats .c-atq .ico { display: none; }
-.cards.mini .card .ch-mobb { display: none; }
 .cards.mini button.card:hover:not(:disabled) { transform: translateY(-3px); }
 .cards.mini .card.indeck { filter: saturate(.35) brightness(.7); }
 .cards.mini .card.indeck::after { content: '✓'; position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 4; width: 1.6em; height: 1.6em; display: grid; place-items: center; font-size: 2.4em; font-weight: 900; color: var(--ink); background: var(--yellow); border: .1em solid var(--ink); border-radius: 50%; }
@@ -2707,7 +2698,7 @@ details.fold[open] > .it-list { margin-top: 6px; }
 /* Mini-carte : le visage du héros (repère --hx/--hy des détourés) au centre, bien zoomé. */
 .mi-art .fig.figcut { width: 250% !important; left: calc(50% - var(--hx, .5) * 250%) !important; top: calc(46% - var(--hy, .2) * 268%) !important; transform: none !important; }
 .mi-cost { font-size: .7rem; }
-@media (min-width: 1200px) { .cards.mini { --cols: 7; } }
+@media (min-width: 1200px) { .cards.mini { --cols: 6; } }
 
 /* ---------- v176 : présentation du plateau du mode Charge ----------
    En haut : toi à gauche, la manche (et son terrain) au milieu, l'adversaire à droite.
@@ -2925,9 +2916,6 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ch-spa { position: absolute; inset: 3px; z-index: 1; background: #2a1a44 50% 50% / cover no-repeat; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .ch-t.pvnew .ch-spa { animation: chpv .7s infinite alternate; }
 
-/* v185 — Cartes compactes (collection, édition de deck) : la force reste un badge rouge en haut à droite ; la bande sombre des grandes
-   cartes de héros (gauche, fond, hauteur) ne s'étire plus sur le haut de la carte. */
-.cards.mini .card .chstats { left: auto; bottom: auto; width: auto; height: auto; background: none; justify-content: flex-end; }
 /* Decks de 14 cartes : deux rangées de 7 miniatures, plus grandes. */
 .mstrip { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .mstrip .mi-cost { font-size: .85rem; }
@@ -2936,3 +2924,13 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .it-row .art-ic svg { width: 100%; height: 100%; }
 .it-row .art-ic .ico { width: 28px; height: 28px; }
 .it-row .it-main { min-width: 0; flex: 1 1 auto; }
+
+/* v186 — Règle de l'utilisateur : les cartes s'affichent partout comme la vraie carte (bandeau du nom en haut, dessin, force et portée,
+   texte). La collection et l'édition de deck montrent donc les cartes entières, à la taille de la main en partie : 3 par rangée
+   sur téléphone, plus sur grand écran. */
+.cards.mini { --cols: 3; gap: 10px 6px; }
+@media (min-width: 620px) { .cards.mini { --cols: 4; } }
+@media (min-width: 900px) { .cards.mini { --cols: 5; } }
+@media (min-width: 1200px) { .cards.mini { --cols: 6; } }
+.cards.mini .card { font-size: calc((100cqw - (var(--cols) - 1) * 6px) / var(--cols) / 15.3); }
+.cards.mini .card.indeck::after { top: 40%; }
