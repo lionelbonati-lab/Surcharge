@@ -3126,3 +3126,6 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .arte-hd p { margin: 0; }
 .fb-arte { display: inline-block; width: 26px; height: 26px; vertical-align: middle; margin: -4px 2px -4px 0; }
 .fb-arte svg { width: 100%; height: 100%; }
+/* v198 : images en planches : la case découpée garde toujours la taille du dessin, quelles que soient les règles « svg » autour */
+svg.itart svg.cut { width: 98px !important; height: 98px !important; }
+.it-ic.img svg.itart { width: 100%; height: 100%; }

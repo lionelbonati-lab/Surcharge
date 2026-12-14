@@ -292,17 +292,22 @@ function chItText(x) {
   const s = out.join(' · ');
   return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
 }
-/* Artéfacts : un effet par type, réglé par la rareté (index 0 à 5 = C à X). */
+/* Artéfacts : un effet par type, réglé par la rareté (index 0 à 5 = C à X).
+   v198 : chaque rareté est plus forte que la précédente (avant, plusieurs raretés avaient le même effet). */
+const chEndOf = t => (t > 1 ? `À la fin des manches ${t} à ${CH_ROUNDS}` : 'À la fin de chaque manche'), chStartOf = t => (t > 1 ? `Au début des manches ${t} à ${CH_ROUNDS}` : 'Au début de chaque manche');
 const CH_ART = {
-  couronne: { n: [1, 1, 2, 2, 3, 4], d: n => `Tes deux accumulateurs commencent la partie à ${n} charge${n > 1 ? 's' : ''} chacun.` },
-  egide: { n: [1, 2, 2, 3, 4, 5], d: n => `Tes ${n > 1 ? n + ' premiers héros arrivent' : 'premier héros arrive'} avec un Bouclier.` },
-  amulette: { n: [1, 1, 2, 2, 3, 3], d: n => `À chaque fin de manche, ${n > 1 ? `tes ${n} héros les plus faibles gagnent` : 'ton héros le plus faible gagne'} +1 force.` },
+  couronne: { n: [[1, 1], [2, 1], [2, 2], [3, 2], [3, 3], [4, 4]], d: (n, r, j) => { const [g, d] = CH_ART.couronne.n[j], c = k => `${k} charge${k > 1 ? 's' : ''}`;
+    return g === d ? `Tes deux accumulateurs commencent la partie à ${c(g)} chacun.` : `Ton accumulateur de gauche commence la partie à ${c(g)}, celui de droite à ${c(d)}.`; } },
+  egide: { n: [1, 2, 3, 4, 5, 6], d: n => `${n > 1 ? `Tes ${n} premiers héros arrivent` : 'Ton premier héros arrive'} avec un Bouclier.` },
+  amulette: { n: [1, 1, 2, 2, 3, 3], t: [3, 2, 2, 1, 2, 1], d: (n, r, j) => `${chEndOf(CH_ART.amulette.t[j])}, ${n > 1 ? `tes ${n} héros les plus faibles gagnent` : 'ton héros le plus faible gagne'} +1 force.` },
   grimoire: { d: (n, r) => { const [s, t] = ARTS.grimoire.v[r]; return [s ? `Tu commences avec ${s > 1 ? s + ' cartes' : 'une carte'} de plus en main` : '', t ? `${s ? 'tu' : 'Tu'} pioches une carte de plus au début de la manche ${t}` : ''].filter(Boolean).join(', et ') + '.'; } },
-  orbe: { n: [1, 1, 1, 2, 2, 3], t: [3, 2, 1, 1, 1, 1], d: (n, r, j) => `${CH_ART.orbe.t[j] > 1 ? `À partir de la manche ${CH_ART.orbe.t[j]}, à` : 'À'} chaque fin de manche, un héros adverse au hasard perd ${n} force.` },
-  cape: { n: [6, 5, 5, 4, 4, 3], d: n => `Tes cartes à ${n} énergie ou plus coûtent 1 énergie de moins.` },
+  orbe: { n: [1, 1, 1, 2, 2, 3], t: [3, 2, 1, 2, 1, 1], d: (n, r, j) => `${chEndOf(CH_ART.orbe.t[j])}, un héros adverse au hasard perd ${n} force.` },
+  /* n : coût à partir duquel une carte coûte 1 de moins ; m : à partir duquel elle coûte 2 de moins (0 : jamais). */
+  cape: { n: [6, 5, 4, 4, 3, 3], m: [0, 0, 0, 6, 6, 5], d: (n, r, j) => { const m = CH_ART.cape.m[j];
+    return `Tes cartes à ${n} énergie ou plus coûtent 1 énergie de moins${m ? `, et celles à ${m} ou plus 2 de moins` : ''}.`; } },
   etendard: { n: [2, 3, 4, 6, 99, 99], d: (n, r, j) => `${n >= 99 ? 'Tous tes héros arrivent' : `Tes ${n} premiers héros arrivent`} avec +${j === 5 ? 2 : 1} force.` },
   gantelet: { n: [1, 2, 4, 6, 6, 6], d: (n, r, j) => `+1 énergie ${n >= 6 ? 'à chaque manche' : n > 1 ? `à chacune de tes ${n} premières manches` : 'à ta première manche'}${j >= 4 ? `, et +${j - 3} de plus à la première` : ''}.` },
-  sablier: { n: [1, 1, 1, 2, 2, 3], t: [3, 2, 2, 2, 2, 2], d: (n, r, j) => `À partir de la manche ${CH_ART.sablier.t[j]}, au début de chaque manche, ${n > 1 ? `${n} de tes héros au hasard gagnent` : 'un de tes héros au hasard gagne'} un Bouclier.` },
+  sablier: { n: [1, 1, 2, 2, 3, 3], t: [3, 2, 3, 2, 3, 2], d: (n, r, j) => `${chStartOf(CH_ART.sablier.t[j])}, ${n > 1 ? `${n} de tes héros au hasard gagnent` : 'un de tes héros au hasard gagne'} un Bouclier.` },
 };
 const chArtJ = r => Math.max(0, RAR_ORD.indexOf(r));
 const chArtText = (a, r) => { const A = CH_ART[a], j = chArtJ(r); return A ? A.d(A.n ? A.n[j] : 0, r, j) : ''; };
@@ -343,7 +348,7 @@ function chArtStart(S, p) {
   if (I.batterie) { p.acc[0] += 1; p.acc[1] += 1; }
   if (I.sacoche) chDraw(S, p, 1);
   const A = chAc(p); if (!A) return;
-  if (A.a === 'couronne') { const n = CH_ART.couronne.n[A.j]; p.acc[0] += n; p.acc[1] += n; }
+  if (A.a === 'couronne') { const n = CH_ART.couronne.n[A.j]; p.acc[0] += n[0]; p.acc[1] += n[1]; }
   if (A.a === 'grimoire') { const s = ARTS.grimoire.v[A.r][0]; if (s) chDraw(S, p, s); }
   if (A.a === 'gantelet') p.nrg += 1 + Math.max(0, A.j - 3);
 }
@@ -373,7 +378,7 @@ function chGearCharge(S) {
   [0, 1].forEach(pi => { if (S.p[pi].fb === 'celeste') { const o = chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i)[0]; if (o) { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); } } });
   [0, 1].forEach(pi => {
     const A = chAc(S.p[pi]); if (!A) return;
-    if (A.a === 'amulette') chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i).slice(0, CH_ART.amulette.n[A.j]).forEach(o => { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); });
+    if (A.a === 'amulette' && S.r >= CH_ART.amulette.t[A.j]) chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i).slice(0, CH_ART.amulette.n[A.j]).forEach(o => { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); });
     if (A.a === 'orbe' && S.r >= CH_ART.orbe.t[A.j]) {
       const l = chUnits(S, 1 - pi); if (!l.length) return;
       const o = l[chRi(S, l.length)], n = CH_ART.orbe.n[A.j];
@@ -604,7 +609,7 @@ const chEmpty = (S, pi) => S.p[pi].b.map((u, i) => (u ? -1 : i)).filter(i => i >
 const chUnits = (S, pi) => S.p[pi].b.map((u, i) => ({ u, i })).filter(o => chHero(o.u));
 /* Effets sur la main : force et coût modifiés carte par carte (p.hm[id] = { f, c }). Une carte qui quitte la main perd ses modifications. */
 const chHM = (p, id) => (p.hm && p.hm[id]) || null;
-const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' && c >= CH_ART.cape.n[A.j] ? 1 : 0) - (!d.hero && chT(S).spc ? 1 : 0)); };
+const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' ? (CH_ART.cape.m[A.j] && c >= CH_ART.cape.m[A.j] ? 2 : c >= CH_ART.cape.n[A.j] ? 1 : 0) : 0) - (!d.hero && chT(S).spc ? 1 : 0)); };
 const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return (chCard(id).f || 0) + (m ? m.f || 0 : 0) + chGearF(S, pi, id); };
 const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
 function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
@@ -1884,7 +1889,7 @@ ACT.chart = el => {
   SFX.play('click');
   const dr = typeof arteDrawn === 'function' && arteDrawn(A.a, A.r);
   openModal(`<h2 class="caption">${dr ? '' : icon(ARTS[A.a].icon) + ' '}${esc(ARTS[A.a].n)}</h2>${dr ? `<div class="arte-big">${artefactSVG(A.a, A.r)}</div>` : ''}<p>${typeof rarStars === 'function' ? rarStars(A.r) : ''} ${RAR[A.r] ? RAR[A.r].n : ''} · artéfact ${s === 0 ? 'de ton chef' : 'du chef adverse'}</p><p class="ch-terrd">${chArtText(A.a, A.r)}</p>
-    <p class="muted">Les artéfacts s'équipent à l'Armurerie. Ils agissent contre l'IA, pas en duel en ligne ni à deux.</p>
+    <p class="muted">Les artéfacts s’équipent à l’Armurerie. Ils agissent contre l’IA, pas en duel en ligne ni à deux.</p>
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
 ACT.chterr = () => {

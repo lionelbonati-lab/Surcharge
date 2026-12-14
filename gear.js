@@ -21,7 +21,7 @@ const itAdd = x => { if (!isItem(x)) return ''; (META.inv || (META.inv = {}))[x]
 /* Donne un exemplaire de l'artéfact a à la rareté r ; renvoie son code « type:rareté ». */
 function artGive(a, r) { const c = artAt(a, r); if (!c) return ''; (META.ark || (META.ark = {}))[c] = arN(c) + 1; return c; }
 const itIcon = x => (typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x]
-  ? `<span class="it-ic r${ITEMS[x].rar}"><img src="illus/items/${ILLUS_ITEM[x]}" alt=""></span>`
+  ? `<span class="it-ic img r${ITEMS[x].rar}">${itemSVG(x)}</span>`
   : typeof ITEM_ART !== 'undefined' && ITEM_ART[x] ? `<span class="it-ic art r${ITEMS[x].rar}">${itemSVG(x)}</span>`
   : `<span class="it-ic r${ITEMS[x].rar}">${icon(ITEMS[x].icon)}</span>`);
 const cntTag = n => (n ? `<span class="it-lv">×${n}</span>` : '');
@@ -204,10 +204,10 @@ function artRowHTML(a, r) {
 }
 SCR.armory = el => {
   const fs = facs();
-  const src = a => { const s = STORY.find(x => x.rw && x.rw.art === a); return s ? `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) : un exemplaire Rare offert.` : ''; };
+  const src = a => { const s = STORY.find(x => x.rw && x.rw.art === a); return s ? `Bats ${CHEFS[s.chef].n.replace(/^(Le |La |Les |L’)/, m => m.toLowerCase())} (histoire, chapitre ${s.ch}) : un exemplaire Rare offert.` : ''; };
   el.innerHTML = `<div class="page">
     <h2 class="caption">Armurerie</h2>
-    <p class="note">En partie, l’artéfact du chef de ta faction agit contre l’IA (histoire, épreuves, patrouille, duels contre l’IA) : accumulateurs déjà chargés, énergie en plus, Boucliers… Touche son icône à côté de ton logo pendant la partie pour relire son effet. En duel en ligne et à deux, on joue à armes égales, sans artéfact.</p>
+    <p class="note">En partie, l’artéfact du chef de ta faction agit contre l’IA (histoire, épreuves, patrouille, duels contre l’IA) : accumulateurs déjà chargés, énergie en plus, Boucliers… Touche sa pastille, sous ton portrait, pendant la partie pour relire son effet. En duel en ligne et à deux, on joue à armes égales, sans artéfact.</p>
     <p class="narr">Un artéfact se porte par le chef d’une faction et agit à chaque partie de cette faction. Il en existe ${Object.keys(ARTS).length}, chacun en ${RAR_ORD.length} raretés : plus il est rare, plus son effet est fort. Tu peux acheter les Communs et les Rares. Assemble ${CRAFT_N} exemplaires identiques (même artéfact, même rareté) pour obtenir 1 exemplaire de la rareté suivante. Seuls les exemplaires libres s’assemblent : retire d’abord ceux que portent tes chefs. Tu as ${META.sh} Volts.</p>
     <h3 class="sub">Tes chefs</h3>
     <div class="it-list">${fs.map(f => { const c = artOf(f), o = c && artObj(c);
