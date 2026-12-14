@@ -3026,3 +3026,32 @@ details.fold[open] > .it-list { margin-top: 6px; }
 @keyframes thaim { 0% { opacity: 0; transform: scale(2.2) rotate(-45deg); } 45% { opacity: 1; transform: scale(1) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.9); } }
 .ch-th.big::after { animation-duration: .9s; }
 @media (prefers-reduced-motion: reduce) { .ch-th, .ch-zap { display: none; } }
+
+/* ---------- v190 — Cartes en attente, portée des sorts, aperçu sans effet, chiffres séparés ---------- */
+.ch-hint { grid-auto-flow: row; align-content: center; gap: 0; line-height: .95; }
+.ch-hint b { display: block; text-align: center; font-weight: normal; }
+.ch-hint .o { font-size: .66em; color: #b3121b; }
+.ch-t.hero .ch-hint .o, .ch-t.spl .ch-hint .o { color: #ff5a4a; -webkit-text-stroke: .6px #111; }
+.ch-t.pd .ch-fig, .ch-t.pd .ch-spa:not(.ov), .ch-t.pd .ch-spl { opacity: .55; filter: saturate(.6); }
+.ch-t.pd { --bd: #ffd21f; }
+.ch-t.pd .ch-f { opacity: .8; }
+.ch-pdm { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); z-index: 8; width: calc(var(--hw) * .2); height: calc(var(--hw) * .2); display: grid; place-items: center; border-radius: 50%; background: #111; border: 1.5px solid #ffd21f; color: #ffd21f; animation: chpdm 1.6s ease-in-out infinite; }
+.ch-pdm svg { width: 70%; height: 70%; }
+@keyframes chpdm { 50% { transform: translateX(-50%) rotate(180deg); } }
+.ch-spa.ov.hold { opacity: .6; }
+.ch-spl.ov { z-index: 6; inset: 30%; opacity: .8; }
+.ch-b .ch-t.pvz { --bd: rgba(255, 210, 31, .36); }   /* la case vide laisse voir sa bordure : une teinte légère */
+.ch-b .ch-t.pvz.hero, .ch-b .ch-t.pvz.spl, .ch-b .ch-t.pvz.pvt { --bd: #ffd21f; }
+.ch-b .ch-t.pvx { --bd: #ff4a3a; }
+.ch-acc.pvz { outline: 3px solid #ffd21f; outline-offset: 2px; box-shadow: 0 0 14px rgba(255, 210, 31, .8); }
+.ch-rng.pd { border: 1.5px dashed rgba(255, 210, 31, .6); }
+.ch-rng.pvr { border: 2.5px solid rgba(255, 210, 31, .95); box-shadow: 0 0 10px rgba(255, 210, 31, .55), inset 0 0 12px rgba(255, 210, 31, .25); }
+.ch-rng.pvr.sp { border-style: dashed; border-color: rgba(255, 240, 160, .95); }
+.chstats.sprng { justify-content: center; }
+.chstats.sprng .c-spd { min-width: 3em; justify-content: center; }
+/* Éclairs (v190) : ils jaillissent du point touché, dans toutes les directions ; l'arc électrique va de la case du sort à sa cible. */
+.th-bolt > b { left: calc(var(--R) * -.13); top: calc(var(--R) * -1.15 * var(--s)); width: calc(var(--R) * .26); height: calc(var(--R) * 1.15 * var(--s)); transform: rotate(var(--a)); transform-origin: 50% 100%; animation: thbolt .5s linear; animation-delay: calc(var(--d) + var(--k) * .04s); }
+.th-bolt.big > b { top: calc(var(--R) * -1.15 * var(--s)); height: calc(var(--R) * 1.15 * var(--s)); }
+.ch-th.src { transform: scale(.75); }
+.ch-th.src > b, .ch-th.src::before, .ch-th.src::after { animation-duration: .45s; }
+.ch-zap { height: 26px; margin-top: -13px; }

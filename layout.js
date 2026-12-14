@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 189;
+const LAY_V = 190;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -78,6 +78,7 @@ function settingsHTML() {
   const row = (act, ic, t, v) => `<button class="setr" data-act="${act}">${icon(ic)}<span>${t}</span>${v ? `<b>${v}</b>` : ''}</button>`;
   return `${mhead('Réglages')}<div class="setl">
     ${row('setsnd', 'wave', 'Son', SFX.on ? 'Activé' : 'Coupé')}
+    ${row('setmus', 'wave', 'Musique', SFX.musicOn ? 'Activée' : 'Coupée')}
     ${row('setfs', 'up', 'Plein écran sur téléphone', fsOn() ? 'Activé' : 'Désactivé')}
     ${row('setname', 'mask', 'Nom de code et factions', esc(myName()))}
     ${row('cloud', 'up', 'Sauvegarde', META.g && typeof gUser === 'function' && gUser() ? 'Compte Google' : META.cloud ? 'En ligne' : 'Sur cet appareil')}
@@ -88,6 +89,7 @@ function settingsHTML() {
 Object.assign(ACT, {
   settings: () => { SFX.play('click'); openModal(settingsHTML(), true); },
   setsnd: () => { SFX.on = !SFX.on; META.sfx = SFX.on; save(); SFX.play('click'); openModal(settingsHTML(), true); },
+  setmus: () => { SFX.musicOn = !SFX.musicOn; META.mus = SFX.musicOn; save(); SFX.play('click'); openModal(settingsHTML(), true); },
   setfs: () => {
     META.fs = fsOn() ? 0 : 1; save(); FSC.last = 0;
     if (!fsOn() && fsActive()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }

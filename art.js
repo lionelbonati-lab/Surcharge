@@ -384,59 +384,529 @@ function skyline(act) {
   document.documentElement.style.setProperty('--star', 'polygon(' + pts.join(',') + ')');
 })();
 
-/* Sons : petite synthèse WebAudio, aucun fichier. */
+/* Sons : synthèse WebAudio, aucun fichier.
+   Effets + musique → compresseur → volume général ; réverb partagée en envoi. */
 const SFX = (function () {
-  let ctx = null, on = true;
+  let ctx = null, dead = false, on = true, musOn = true, woke = false;
+  let sfxBus = null, musBus = null, verbIn = null, mDly = null, nbuf = null, cbuf = null, curve = null;
+  const OUT = {}, last = {}, MUS_LV = .5;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = l => l[Math.floor(Math.random() * l.length)];
+
+  /* ---------- Chaîne de sortie ---------- */
+  // Réverb : réponse impulsionnelle stéréo générée (bruit adouci, -60 dB en 1,6 s)
+  function impulse(a) {
+    const sr = a.sampleRate, n = Math.floor(sr * 1.8), b = a.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let lp = 0;
+      for (let i = 0; i < n; i++) { const x = i / sr; lp += .5 * (Math.random() * 2 - 1 - lp); d[i] = lp * Math.exp(-x * 4.3) * Math.min(1, x / .01); }
+    }
+    return b;
+  }
+  // Tampons partagés : bruit blanc, crépitement (impulsions éparses), courbe de saturation
+  function shared(a) {
+    const sr = a.sampleRate, n = Math.floor(sr * 2);
+    nbuf = a.createBuffer(1, n, sr); cbuf = a.createBuffer(1, n, sr);
+    const w = nbuf.getChannelData(0), c = cbuf.getChannelData(0);
+    for (let i = 0; i < n; i++) w[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < n; i++) if (Math.random() < .0016) {
+      const v = rnd(.3, 1), L = Math.floor(rnd(20, 140));
+      for (let j = 0; j < L && i + j < n; j++) c[i + j] += v * (Math.random() * 2 - 1) * (1 - j / L);
+    }
+    curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) curve[i] = Math.tanh(2.4 * (i / 511.5 - 1)) / Math.tanh(2.4);
+  }
+  function build(a) {
+    const comp = a.createDynamicsCompressor(), master = a.createGain();
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = .003; comp.release.value = .25;
+    master.gain.value = .85; comp.connect(master); master.connect(a.destination);
+    sfxBus = a.createGain(); sfxBus.connect(comp);
+    musBus = a.createGain(); musBus.gain.value = MUS_LV; musBus.connect(comp);
+    // réverb : coupe-bas → convolution → retour
+    const hp = a.createBiquadFilter(), cv = a.createConvolver(), ret = a.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 220; cv.buffer = impulse(a); ret.gain.value = .8;
+    hp.connect(cv); cv.connect(ret); ret.connect(comp); verbIn = hp;
+    // écho de la musique : chaque répétition plus sombre
+    const fb = a.createGain(), lp = a.createBiquadFilter(), dOut = a.createGain();
+    mDly = a.createDelay(1); mDly.delayTime.value = .45; fb.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 2400; dOut.gain.value = .5;
+    mDly.connect(lp); lp.connect(fb); fb.connect(mDly); lp.connect(dOut); dOut.connect(musBus);
+    OUT.dry = sfxBus; OUT.wet = verbIn;
+    shared(a);
+  }
   function ac() {
-    if (!on) return null;
+    if (!on || dead) return null;
     try {
-      if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      return ctx;
-    } catch (e) { return null; }
+      if (!ctx) {
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (!A) { dead = true; return null; }
+        const c = new A();
+        try { build(c); } catch (e) { try { c.close(); } catch (e2) {} throw e; }
+        ctx = c;
+      }
+    } catch (e) { dead = true; return null; }
+    if (ctx.state === 'closed') return null;
+    if (ctx.state !== 'running' && !document.hidden) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    return ctx;
   }
-  function tone(f, dur, type, vol, slide, delay) {
-    const a = ac(); if (!a) return;
-    try {
-      const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
-      o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
-      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
-      g.gain.setValueAtTime(vol || .06, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .03);
-    } catch (e) {}
+
+  /* ---------- Briques ---------- */
+  // Sortie d'une voix : gain (enveloppe) → panoramique → bus sec, plus envois réverb / écho
+  function strip(o) {
+    const a = ctx, out = o.out || OUT, g = a.createGain(), ns = [g];
+    g.gain.value = 0;
+    let end = g;
+    if (o.pan && a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); end = p; ns.push(p); }
+    end.connect(out.dry);
+    if (o.rv && out.wet) send(end, out.wet, o.rv, ns);
+    if (o.dl && out.dly) send(end, out.dly, o.dl, ns);
+    return { g, ns };
   }
-  function noise(dur, vol, delay, freq) {
-    const a = ac(); if (!a) return;
-    try {
-      const t = a.currentTime + (delay || 0), n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-      const src = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
-      f.type = 'lowpass'; f.frequency.value = freq || 1800;
-      src.buffer = buf; g.gain.value = vol || .12;
-      src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
-    } catch (e) {}
+  function send(from, to, v, ns) { const s = ctx.createGain(); s.gain.value = v; from.connect(s); s.connect(to); ns.push(s); }
+  // Fin de la source : on débranche tout ce qu'elle utilisait
+  function bye(src, ns) { src.onended = () => ns.forEach(n => { try { n.disconnect(); } catch (e) {} }); }
+  // Enveloppe ADSR : attaque linéaire, déclin et relâche exponentiels ; rend l'instant de fin
+  function adsr(p, t, o, pk) {
+    const at = o.a || .005, d = o.d || .1, h = o.h || 0, r = o.r || .08, s = Math.max(.0001, pk * (o.s || 0));
+    p.setValueAtTime(.0001, t);
+    p.linearRampToValueAtTime(pk, t + at);
+    p.exponentialRampToValueAtTime(s, t + at + d);
+    if (h) p.setValueAtTime(s, t + at + d + h);
+    p.exponentialRampToValueAtTime(.0001, t + at + d + h + r);
+    return t + at + d + h + r;
   }
+  // Filtre balayé : départ fq, crête fp (option) puis arrivée fq2
+  function filt(o, t, ns) {
+    const fl = ctx.createBiquadFilter(), fr = fl.frequency, fa = o.fa || .03;
+    fl.type = o.ft || 'lowpass'; fl.Q.value = o.q || .7;
+    fr.setValueAtTime(o.fq, t);
+    if (o.fp) fr.exponentialRampToValueAtTime(o.fp, t + fa);
+    if (o.fq2) fr.exponentialRampToValueAtTime(o.fq2, t + Math.max(fa + .01, o.ft2 || .2));
+    ns.push(fl); return fl;
+  }
+  // Voix : oscillateurs désaccordés → filtre → enveloppe (option : vibrato)
+  function voice(o) {
+    const a = ctx, t = o.t, st = strip(o), det = o.det || [0];
+    const end = adsr(st.g.gain, t, o, (o.v || .05) / Math.sqrt(det.length));
+    const inp = o.fq ? filt(o, t, st.ns) : st.g;
+    if (inp !== st.g) inp.connect(st.g);
+    let lg = null, src = null;
+    if (o.vib) {
+      const l = a.createOscillator(); lg = a.createGain();
+      l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg);
+      l.start(t); l.stop(end + .05); st.ns.push(l, lg);
+    }
+    det.forEach(c => {
+      src = a.createOscillator(); src.type = o.w || 'sine';
+      src.frequency.setValueAtTime(o.f, t);
+      if (o.f2) src.frequency.exponentialRampToValueAtTime(o.f2, t + (o.sl || end - t));
+      src.detune.value = c; if (lg) lg.connect(src.detune);
+      src.connect(inp); src.start(t); src.stop(end + .05); st.ns.push(src);
+    });
+    bye(src, st.ns);
+    return end;
+  }
+  // Cloche FM : rapport entier = cristal, non entier = métal
+  function bell(o) {
+    const a = ctx, t = o.t, st = strip(o), dur = o.dur || .5, f = o.f, r = o.ratio || 2, ix = (o.ix || 1) * f * r;
+    const c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = st.g.gain;
+    c.frequency.value = f; m.frequency.value = f * r;
+    mg.gain.setValueAtTime(ix, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, ix * .08), t + dur);
+    m.connect(mg); mg.connect(c.frequency); c.connect(st.g);
+    g.setValueAtTime(.0001, t); g.linearRampToValueAtTime(o.v || .05, t + (o.a || .002)); g.exponentialRampToValueAtTime(.0001, t + dur);
+    [c, m].forEach(x => { x.start(t); x.stop(t + dur + .05); });
+    st.ns.push(c, m, mg); bye(c, st.ns);
+  }
+  // Souffle : bruit partagé → filtre balayé → enveloppe
+  function hiss(o) {
+    const a = ctx, t = o.t, dur = o.dur || .2, at = o.a || .004, st = strip(o), src = a.createBufferSource(), g = st.g.gain;
+    src.buffer = o.buf || nbuf; src.loop = true;
+    const fl = filt({ ft: o.ft || 'bandpass', fq: o.f || 1000, fp: o.fp, fa: o.fa, fq2: o.f2, ft2: dur, q: o.q || 1 }, t, st.ns);
+    src.connect(fl); fl.connect(st.g);
+    g.setValueAtTime(.0001, t); g.linearRampToValueAtTime(o.v || .1, t + at); g.exponentialRampToValueAtTime(.0001, t + Math.max(at + .01, dur));
+    src.start(t, Math.random() * 1.5); src.stop(t + dur + .03);
+    st.ns.push(src); bye(src, st.ns);
+  }
+  // Grosse caisse : sinus saturé dont la hauteur chute, plus un petit clic
+  function kick(o) {
+    const a = ctx, t = o.t, dur = o.dur || .35, v = o.v || .4, st = strip(o), s = a.createOscillator(), sh = a.createWaveShaper(), g = st.g.gain;
+    s.frequency.setValueAtTime(o.f || 150, t); s.frequency.exponentialRampToValueAtTime(o.f2 || 45, t + (o.sl || .09));
+    sh.curve = curve; s.connect(sh); sh.connect(st.g);
+    g.setValueAtTime(.0001, t); g.linearRampToValueAtTime(v, t + .003); g.exponentialRampToValueAtTime(.0001, t + dur);
+    s.start(t); s.stop(t + dur + .03); st.ns.push(s, sh); bye(s, st.ns);
+    if (o.click !== 0) hiss({ t, dur: .015, ft: 'highpass', f: 3000, v: v * .25, out: o.out, pan: o.pan });
+  }
+  // Caisse claire : bruit filtré + corps accordé
+  function snare(o) {
+    const v = o.v || .12, b = { out: o.out, pan: o.pan };
+    hiss(Object.assign({ t: o.t, dur: .16, ft: 'highpass', f: 1400, q: .7, v, rv: o.rv }, b));
+    hiss(Object.assign({ t: o.t, dur: .07, ft: 'bandpass', f: 3500, q: 1.2, v: v * .5 }, b));
+    voice(Object.assign({ t: o.t, f: 210, f2: 150, sl: .06, w: 'triangle', a: .001, d: .08, v: v * .7 }, b));
+  }
+  // Claquement de mains : trois éclats rapprochés
+  function clap(o) { [0, .011, .022].forEach((dt, i) => hiss({ t: o.t + dt, dur: i === 2 ? .14 : .02, ft: 'bandpass', f: 1300, q: 1.6, v: o.v, rv: o.rv, out: o.out, pan: o.pan })); }
+  function hat(o) { hiss({ t: o.t, dur: o.dur || .04, ft: 'highpass', f: 7000, q: .8, v: o.v || .03, pan: o.pan, out: o.out }); }
+  // Cuivres : scies désaccordées, le filtre s'ouvre à l'attaque
+  function brass(o) { return voice(Object.assign({ w: 'sawtooth', det: [-9, 0, 9], a: .03, d: .25, s: .65, r: .3, fq: 500, fp: 3000, fa: .05, fq2: 1300, ft2: .35, q: 1.2 }, o)); }
+
+  /* ---------- Effets ---------- */
   const S = {
-    card: d => tone(480, .07, 'triangle', .05, 320, d),
-    draw: d => tone(700, .04, 'triangle', .025, 200, d),
-    hit: d => { noise(.13, .16, d, 1500); tone(150, .12, 'square', .06, -90, d); },
-    zap: d => { tone(1200, .1, 'sawtooth', .04, -900, d); noise(.06, .06, d, 5000); },
-    block: d => { tone(880, .05, 'square', .03, 0, d); tone(590, .09, 'triangle', .04, 0, d + .03); },
-    hurt: d => { noise(.18, .2, d, 900); tone(110, .2, 'sawtooth', .07, -60, d); },
-    buff: d => { tone(440, .08, 'triangle', .04, 0, d); tone(660, .12, 'triangle', .04, 0, d + .07); },
-    debuff: d => { tone(330, .1, 'sawtooth', .03, -120, d); },
-    coin: d => { tone(1320, .06, 'square', .03, 0, d); tone(1760, .12, 'square', .03, 0, d + .06); },
-    click: d => tone(620, .04, 'square', .025, 0, d),
-    nope: d => tone(160, .1, 'square', .04, -40, d),
-    ult: d => { tone(220, .5, 'sawtooth', .06, 660, d); noise(.5, .1, d + .35, 2500); tone(880, .35, 'square', .05, -500, d + .4); },
-    win: d => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .045, 0, d + i * .11)),
-    lose: d => [392, 330, 262, 196].forEach((f, i) => tone(f, .28, 'sawtooth', .045, 0, d + i * .2)),
+    // Carte : froissement léger + pichenette
+    card: t => {
+      const p = rnd(-.2, .2);
+      hiss({ t, dur: .13, a: .035, ft: 'bandpass', f: 1100, f2: 3800, q: .9, v: .085, pan: p });
+      hiss({ t: t + .085, dur: .035, ft: 'highpass', f: 4500, v: .05, pan: p });
+      voice({ t: t + .085, f: 540, f2: 380, sl: .04, w: 'triangle', a: .002, d: .05, v: .035, pan: p });
+    },
+    // Pioche : glissement rapide
+    draw: t => {
+      hiss({ t, dur: .1, a: .03, ft: 'bandpass', f: 2600, f2: 1400, q: 1.3, v: .05, pan: rnd(-.3, .3) });
+      hiss({ t: t + .07, dur: .02, ft: 'highpass', f: 6000, v: .02 });
+    },
+    // Clic d'interface : discret, très court
+    click: t => {
+      voice({ t, f: 1900, f2: 1300, sl: .02, a: .001, d: .025, v: .04 });
+      hiss({ t, dur: .012, ft: 'highpass', f: 6500, v: .018 });
+    },
+    // Coup : impact sourd + claquement
+    hit: t => {
+      const p = rnd(-.15, .15);
+      kick({ t, f: 160, f2: 48, dur: .24, v: .45, pan: p });
+      hiss({ t, dur: .13, ft: 'bandpass', f: 2200, f2: 500, q: .8, v: .22, pan: p, rv: .12 });
+      voice({ t, f: 240, f2: 95, sl: .08, w: 'triangle', a: .001, d: .1, v: .1, pan: p });
+    },
+    // Blessure : plus lourd, plus grave
+    hurt: t => {
+      kick({ t, f: 120, f2: 38, dur: .34, v: .5 });
+      hiss({ t, dur: .26, ft: 'lowpass', f: 2600, f2: 260, v: .26, rv: .15 });
+      voice({ t, f: 170, f2: 72, w: 'sawtooth', det: [-18, 18], fq: 900, fq2: 300, a: .002, d: .22, v: .08 });
+    },
+    // Électricité : crépitement + arc
+    zap: t => {
+      hiss({ t, dur: .18, buf: cbuf, ft: 'highpass', f: 2200, v: .16, pan: rnd(-.3, .3) });
+      voice({ t, f: 1700, f2: 220, sl: .13, w: 'sawtooth', det: [-14, 14], fq: 5000, fq2: 1200, ft2: .14, q: 2, a: .002, d: .14, v: .06 });
+      voice({ t, f: 95, w: 'square', ft: 'bandpass', fq: 1800, q: 3, a: .002, d: .1, v: .04 });
+    },
+    // Parade : cliquetis métallique
+    block: t => {
+      bell({ t, f: 540, ratio: 2.76, ix: 3, dur: .42, v: .11, rv: .2 });
+      bell({ t, f: 1290, ratio: 1.41, ix: 1.6, dur: .22, v: .05, pan: .2 });
+      hiss({ t, dur: .05, ft: 'bandpass', f: 3200, q: 3, v: .12 });
+      kick({ t, f: 220, f2: 100, dur: .09, v: .16, click: 0 });
+    },
+    // Bonus : scintillement qui monte
+    buff: t => {
+      [660, 880, 1100, 1320].forEach((f, i) => bell({ t: t + i * .05, f, ix: .6, dur: .4, v: .045, pan: i % 2 ? .3 : -.3, rv: .35 }));
+      voice({ t, f: 440, f2: 880, sl: .3, w: 'sawtooth', det: [-8, 8], fq: 1200, fq2: 4000, ft2: .3, a: .08, d: .25, v: .045, rv: .3 });
+      hiss({ t, dur: .38, a: .15, ft: 'highpass', f: 5000, f2: 9000, v: .03 });
+    },
+    // Malus : souffle sombre qui retombe
+    debuff: t => {
+      hiss({ t, dur: .45, a: .05, ft: 'bandpass', f: 1400, f2: 250, q: 1.5, v: .12, rv: .25 });
+      voice({ t, f: 300, f2: 110, w: 'sawtooth', det: [-15, 0, 15], fq: 900, fq2: 250, ft2: .4, a: .02, d: .38, v: .065 });
+      voice({ t, f: 110, f2: 55, a: .01, d: .35, v: .1 });
+    },
+    // Pièce : tintement brillant
+    coin: t => {
+      bell({ t, f: 1976, ix: .8, dur: .14, v: .06, pan: .15 });
+      bell({ t: t + .07, f: 2637, ix: .8, dur: .5, v: .07, pan: .15, rv: .3 });
+      hiss({ t: t + .07, dur: .1, ft: 'highpass', f: 8000, v: .02 });
+    },
+    // Refus : deux notes feutrées qui descendent
+    nope: t => [[233, 0], [196, .1]].forEach(([f, dt]) => voice({ t: t + dt, f, w: 'triangle', det: [-6, 6], fq: 700, q: .8, a: .005, d: .1, v: .08 })),
+    // Coup spécial : montée cinématique + déflagration
+    ult: t => {
+      hiss({ t, dur: .55, a: .5, ft: 'bandpass', f: 300, f2: 4200, q: 2, v: .11 });
+      voice({ t, f: 110, f2: 440, sl: .5, w: 'sawtooth', det: [-20, -7, 7, 20], fq: 400, fq2: 3200, ft2: .5, a: .45, d: .08, v: .07 });
+      const b = t + .5;
+      kick({ t: b, f: 120, f2: 34, sl: .14, dur: .9, v: .6, rv: .2 });
+      hiss({ t: b, dur: 1.1, ft: 'lowpass', f: 4000, f2: 180, v: .3, rv: .4 });
+      [110, 165, 220].forEach((f, i) => brass({ t: b, f, a: .01, d: .3, s: .5, r: .45, v: .055, pan: (i - 1) * .3, rv: .35 }));
+      bell({ t: b + .02, f: 1320, dur: 1, v: .04, rv: .5 });
+    },
+    // Victoire : courte fanfare de cuivres, accord majeur
+    win: t => {
+      [[392, 0], [523, .13], [659, .26]].forEach(([f, dt]) => brass({ t: t + dt, f, d: .1, s: .5, r: .12, v: .07, rv: .25 }));
+      const c = t + .4;
+      [523, 659, 784, 1047].forEach((f, i) => brass({ t: c, f, d: .3, s: .7, h: .5, r: .6, v: .055, pan: [-.3, -.1, .1, .3][i], rv: .35 }));
+      voice({ t: c, f: 131, a: .01, d: .3, s: .6, h: .5, r: .5, v: .12 });
+      kick({ t: c, f: 110, f2: 50, dur: .5, v: .35, rv: .2 });
+      hiss({ t: c, dur: 1.4, ft: 'highpass', f: 6000, v: .045, rv: .3 });
+    },
+    // Défaite : accords sombres qui descendent
+    lose: t => [[220, 262, 330], [196, 247, 294], [175, 208, 262]].forEach((ch, i) => {
+      const z = i === 2, e = { t: t + i * .45, a: .05, d: .3, s: .6, h: z ? .5 : .15, r: z ? .9 : .3 };
+      ch.forEach((f, j) => voice(Object.assign({ f, w: 'sawtooth', det: [-7, 7], fq: 1300, fq2: 450, ft2: .6, v: .045, pan: (j - 1) * .25, rv: .4 }, e)));
+      voice(Object.assign({ f: ch[0] / 2, v: .09 }, e));
+    }),
+
+    /* Thèmes des pouvoirs */
+    // Foudre : claquement + grondement
+    th_bolt: t => {
+      hiss({ t, dur: .14, buf: cbuf, ft: 'highpass', f: 1500, v: .26 });
+      hiss({ t, dur: .08, ft: 'highpass', f: 3000, v: .2 });
+      voice({ t, f: 3000, f2: 150, sl: .1, w: 'sawtooth', det: [-30, 30], fq: 8000, fq2: 2000, ft2: .1, a: .001, d: .1, v: .05 });
+      hiss({ t: t + .04, dur: 1.1, a: .06, ft: 'lowpass', f: 420, f2: 70, q: .8, v: .26, rv: .3 });
+      voice({ t: t + .03, f: 58, f2: 36, a: .02, d: .6, v: .16 });
+    },
+    // Feu : souffle + crépitement
+    th_fire: t => {
+      hiss({ t, dur: .55, a: .18, ft: 'bandpass', f: 400, fp: 1800, fa: .25, f2: 700, q: .8, v: .15, rv: .2 });
+      hiss({ t: t + .05, dur: .65, buf: cbuf, ft: 'bandpass', f: 2600, q: .6, v: .12, pan: rnd(-.3, .3) });
+      hiss({ t, dur: .5, a: .1, ft: 'lowpass', f: 320, v: .12 });
+    },
+    // Glace : carillon cristallin + souffle givré
+    th_ice: t => {
+      [2093, 2637, 3136, 4186].forEach((f, i) => bell({ t: t + i * .045, f, ratio: 3, ix: 1.2, dur: .7, v: .04, pan: -.45 + i * .3, rv: .5 }));
+      hiss({ t, dur: .65, a: .12, ft: 'highpass', f: 6000, f2: 9500, v: .05, rv: .3 });
+      hiss({ t, dur: .03, ft: 'bandpass', f: 4200, q: 4, v: .1 });
+    },
+    // Psy : sons ondulants, déphasés
+    th_psy: t => {
+      voice({ t, f: 440, f2: 660, sl: .5, w: 'triangle', det: [-25, 25], vib: [7, 60], fq: 1800, a: .1, d: .3, s: .6, h: .1, r: .3, v: .07, pan: -.25, rv: .45 });
+      voice({ t: t + .05, f: 660, f2: 990, sl: .5, vib: [5.3, 80], a: .12, d: .3, s: .5, h: .1, r: .3, v: .045, pan: .25, rv: .5 });
+      hiss({ t, dur: .55, a: .2, ft: 'bandpass', f: 800, f2: 2400, q: 6, v: .05 });
+    },
+    // Cyber : bips numériques filtrés
+    th_cyber: t => {
+      const sc = [988, 1175, 1319, 1568, 1760, 2093];
+      for (let i = 0; i < 6; i++) voice({ t: t + i * .045, f: pick(sc), w: 'square', fq: 2200, q: 2, a: .001, d: .035, v: .045, pan: i % 2 ? .35 : -.35, rv: .15 });
+      hiss({ t: t + .1, dur: .03, ft: 'bandpass', f: 3000, q: 8, v: .06 });
+      hiss({ t: t + .2, dur: .02, ft: 'bandpass', f: 5000, q: 8, v: .05 });
+    },
+    // Acier : lourd fracas métallique
+    th_steel: t => {
+      bell({ t, f: 180, ratio: 2.41, ix: 5, dur: 1.1, v: .14, rv: .3 });
+      bell({ t, f: 415, ratio: 1.73, ix: 3, dur: .6, v: .08, pan: .2 });
+      kick({ t, f: 140, f2: 50, dur: .3, v: .35 });
+      hiss({ t, dur: .08, ft: 'bandpass', f: 2500, q: 2, v: .18 });
+    },
+    // Bouclier : bourdon d'énergie + tintement
+    th_shield: t => {
+      voice({ t, f: 110, w: 'sawtooth', det: [-10, 10], vib: [9, 15], fq: 400, fp: 900, fa: .15, fq2: 500, ft2: .5, q: 3, a: .08, d: .2, s: .5, h: .15, r: .25, v: .08 });
+      voice({ t, f: 220, a: .08, d: .2, s: .5, h: .15, r: .25, v: .05 });
+      bell({ t: t + .06, f: 1760, ix: .8, dur: .55, v: .06, rv: .45 });
+    },
+    // Sacré : chœur qui enfle + cloche
+    th_holy: t => {
+      [523, 659, 784].forEach((f, i) => voice({ t, f, w: 'sawtooth', det: [-12, -4, 4, 12], vib: [5, 8], fq: 1400, q: 1, a: .25, d: .2, s: .8, h: .3, r: .5, v: .035, pan: (i - 1) * .35, rv: .6 }));
+      bell({ t: t + .2, f: 1047, ix: 1.5, dur: 1.4, v: .07, rv: .6 });
+    },
+    // Bête : grondement + double griffure
+    th_beast: t => {
+      voice({ t, f: 70, f2: 58, w: 'sawtooth', det: [-20, 20], vib: [24, 40], fq: 520, fq2: 300, ft2: .4, q: 4, a: .05, d: .3, s: .5, h: .1, r: .2, v: .13 });
+      hiss({ t, dur: .45, a: .06, ft: 'lowpass', f: 650, q: 3, v: .12 });
+      [.25, .33].forEach((dt, i) => hiss({ t: t + dt, dur: .12, a: .02, ft: 'bandpass', f: 2000, f2: 6000, q: 1.5, v: .12, pan: i ? .3 : -.3 }));
+    },
+    // Explosion
+    th_blast: t => {
+      kick({ t, f: 110, f2: 30, sl: .2, dur: 1, v: .65 });
+      hiss({ t, dur: 1.4, ft: 'lowpass', f: 4000, f2: 150, v: .38, rv: .35 });
+      hiss({ t: t + .05, dur: .6, buf: cbuf, ft: 'bandpass', f: 1200, q: .7, v: .1 });
+      voice({ t, f: 50, f2: 30, a: .005, d: 1, v: .22 });
+    },
+    // Rayon : balayage laser
+    th_beam: t => {
+      voice({ t, f: 2400, f2: 300, sl: .35, w: 'sawtooth', det: [-15, 15], fq: 6000, fq2: 1500, ft2: .35, q: 3, a: .005, d: .35, v: .055 });
+      voice({ t, f: 1200, f2: 150, sl: .35, vib: [30, 30], a: .005, d: .35, v: .05 });
+      hiss({ t, dur: .3, ft: 'bandpass', f: 3000, f2: 800, q: 3, v: .05 });
+    },
+    // Soin : étincelles douces qui montent
+    th_heal: t => {
+      [784, 988, 1175, 1568].forEach((f, i) => bell({ t: t + i * .07, f, ix: .5, dur: .55, v: .04, pan: -.3 + i * .2, rv: .5 }));
+      voice({ t, f: 392, w: 'triangle', a: .15, d: .3, s: .5, r: .3, v: .04, rv: .3 });
+      hiss({ t, dur: .5, a: .2, ft: 'highpass', f: 7000, v: .02 });
+    },
+    // Fumée : bouffée d'air
+    th_smoke: t => {
+      hiss({ t, dur: .5, a: .04, ft: 'lowpass', f: 1200, f2: 300, q: .5, v: .14, rv: .3 });
+      hiss({ t, dur: .35, a: .03, ft: 'bandpass', f: 600, q: .8, v: .06 });
+    },
+    // Pluie de pièces
+    th_coins: t => {
+      const sc = [2093, 2349, 2637, 2794, 3136];
+      for (let i = 0; i < 7; i++) bell({ t: t + i * .055 + rnd(0, .02), f: pick(sc), ix: .7, dur: .25, v: .04, pan: rnd(-.6, .6), rv: .25 });
+    },
+    // Lame : sifflement + reflet métallique
+    th_slash: t => {
+      hiss({ t, dur: .16, a: .05, ft: 'bandpass', f: 1500, f2: 6000, q: 2, v: .14, pan: rnd(-.3, .3) });
+      bell({ t: t + .1, f: 3500, ratio: 1.5, ix: .5, dur: .25, v: .025 });
+    },
+    // Visée : bips de verrouillage, doux
+    th_target: t => [[1320, 0, .05], [1320, .09, .05], [1760, .18, .14]].forEach(([f, dt, d]) => voice({ t: t + dt, f, a: .002, d, v: .045, rv: .15 })),
+
+    /* Accumulateur, énergie, plateau */
+    // L'accumulateur se charge : bourdon électrique qui monte
+    charge: t => {
+      voice({ t, f: 80, f2: 220, sl: .5, w: 'sawtooth', det: [-10, 10], vib: [14, 25], fq: 300, fq2: 2000, ft2: .5, q: 6, a: .4, d: .1, s: .6, r: .15, v: .07 });
+      hiss({ t, dur: .5, a: .3, buf: cbuf, ft: 'highpass', f: 3000, v: .04 });
+      bell({ t: t + .45, f: 1320, ix: .8, dur: .3, v: .04, rv: .3 });
+    },
+    // L'accumulateur se vide : bourdon qui retombe
+    drain: t => {
+      voice({ t, f: 220, f2: 70, w: 'sawtooth', det: [-10, 10], vib: [11, 30], fq: 1800, fq2: 250, ft2: .45, q: 5, a: .03, d: .4, r: .15, v: .07 });
+      hiss({ t, dur: .45, ft: 'bandpass', f: 1500, f2: 300, q: 1.2, v: .04 });
+    },
+    // Énergie gagnée : éclair bref vers le haut
+    energy: t => {
+      voice({ t, f: 400, f2: 1800, sl: .12, w: 'sawtooth', det: [-12, 12], fq: 1500, fq2: 6000, ft2: .12, a: .003, d: .14, v: .05 });
+      bell({ t: t + .08, f: 1760, dur: .3, v: .05, rv: .3 });
+      hiss({ t, dur: .08, buf: cbuf, ft: 'highpass', f: 4000, v: .05 });
+    },
+    // Un héros arrive sur le plateau : souffle puis choc
+    land: t => {
+      hiss({ t, dur: .18, a: .12, ft: 'bandpass', f: 600, f2: 2000, q: .8, v: .08 });
+      kick({ t: t + .14, f: 120, f2: 45, dur: .3, v: .4 });
+      hiss({ t: t + .14, dur: .18, ft: 'lowpass', f: 900, f2: 200, v: .12, rv: .15 });
+    },
+    // Carte révélée : retournement + étincelles
+    reveal: t => {
+      hiss({ t, dur: .08, a: .02, ft: 'bandpass', f: 2000, f2: 4000, v: .08 });
+      [1568, 2093, 2637].forEach((f, i) => bell({ t: t + .06 + i * .04, f, ix: .6, dur: .4, v: .035, pan: (i - 1) * .3, rv: .45 }));
+    },
   };
+
+  /* ---------- Musique : ré mineur, nappe + basse + arpège (+ batterie en partie) ---------- */
+  const MOODS = { menu: { bpm: 84, lp: 700, drums: 0 }, battle: { bpm: 100, lp: 950, drums: 1 } };
+  // Accords : [demi-tons depuis ré, mineur ?]
+  const Dm = [0, 1], Gm = [5, 1], Bb = [8, 0], C = [10, 0], F = [3, 0], A = [7, 0];
+  const PROGS = {
+    menu: [[Dm, Bb, F, C, Dm, Bb, Gm, A], [Dm, F, C, Bb, Dm, F, Gm, A], [Bb, F, C, Dm, Bb, F, Gm, A]],
+    battle: [[Dm, Bb, F, C, Dm, Bb, Gm, A], [Dm, C, Bb, A, Dm, F, Gm, A], [Dm, Bb, C, Dm, Gm, Bb, C, A], [Dm, Gm, Bb, C, Dm, Gm, Bb, A]],
+  };
+  const ARPS = [[0, 1, 2, 3, 2, 1, 0, 1], [0, 2, 3, 4, 3, 2, 4, 5], [0, 1, 2, 4, 1, 2, 3, 5], [3, 2, 1, 2, 4, 3, 2, 3], [0, 2, 1, 3, 2, 4, 3, 5]];
+  const ARW = [[62, 79], [57, 74], [64, 83]];
+  const KICKS = [[0, 8], [0, 7, 8], [0, 8, 10], [0, 3, 8], [0, 6, 8, 11]];
+  const BASS = [[0, 2, 4, 6, 8, 10, 12, 14], [0, 3, 6, 8, 11, 14], [0, 2, 3, 6, 8, 10, 11, 14]];
+  const MOTIF = [[0, 3, 0], [3, 1, 0], [4, 4, 1], [8, 7, 2]];   // [pas, durée, note de l'accord]
+  const M = { want: 'menu', mood: null, L: null, step: 0, next: 0, timer: 0, loop: 0, prog: null };
+  // Notes de l'accord comprises entre lo et hi (midi)
+  function win(c, lo, hi) {
+    const p = [c[0], c[0] + (c[1] ? 3 : 4), c[0] + 7].map(x => x % 12), r = [];
+    for (let n = lo; n <= hi; n++) if (p.includes((n + 10) % 12)) r.push(n);
+    return r;
+  }
+  // Couche d'une ambiance : sorties sèche, réverb et écho, fondues ensemble
+  function layer(a) {
+    const L = { dry: a.createGain(), wet: a.createGain(), dly: a.createGain() };
+    L.dry.connect(musBus); L.wet.connect(verbIn); L.dly.connect(mDly);
+    [L.dry, L.wet, L.dly].forEach(g => { g.gain.value = 0; });
+    return L;
+  }
+  function fade(L, to, sec) {
+    const t = ctx.currentTime;
+    [[L.dry, 1], [L.wet, MUS_LV], [L.dly, 1]].forEach(([g, k]) => { const p = g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(to * k, t + sec); });
+  }
+  // Ce qui doit jouer : rien si son ou musique coupés, page cachée, ou avant le premier geste
+  function sync() {
+    const want = on && musOn && woke && !document.hidden ? M.want : null;
+    if (want === M.mood || (want ? !ac() : !ctx)) return;
+    try {
+      if (M.L) { const old = M.L; fade(old, 0, want ? 1.2 : .6); setTimeout(() => [old.dry, old.wet, old.dly].forEach(g => { try { g.disconnect(); } catch (e) {} }), 2500); M.L = null; }
+      M.mood = want;
+      if (!want) { clearInterval(M.timer); M.timer = 0; return; }
+      M.L = layer(ctx); fade(M.L, 1, 1.5);
+      M.step = 0; M.loop = 0; M.next = ctx.currentTime + .1;
+      mDly.delayTime.setValueAtTime(45 / MOODS[want].bpm, ctx.currentTime);   // croche pointée
+      if (!M.timer) M.timer = setInterval(tick, 25);
+    } catch (e) {}
+  }
+  // Planificateur : programme les doubles-croches ~0,12 s à l'avance
+  function tick() {
+    const a = ctx; if (!a || !M.mood || !M.L) return;
+    const md = MOODS[M.mood], sp = 15 / md.bpm;
+    if (M.next < a.currentTime - .2) M.next = a.currentTime + .05;   // gros retard : on repart sans rattraper
+    while (M.next < a.currentTime + .12) { try { seq(md, M.step, M.next, sp); } catch (e) {} M.next += sp; M.step++; }
+  }
+  // Nouvelle boucle de 8 mesures : grille, arpège, rythmes tirés au sort
+  function newLoop(md) {
+    const ps = PROGS[M.mood]; let p;
+    do p = pick(ps); while (p === M.prog && ps.length > 1);
+    M.prog = p; M.arp = pick(ARPS); M.aw = pick(ARW); M.kick = pick(KICKS); M.bass = pick(BASS);
+    M.lp = md.lp * rnd(.8, 1.25); M.lead = Math.random() < .6; M.clap = Math.random() < .5; M.loop++;
+  }
+  // Nappe chaude : scies désaccordées → passe-bas commun, attaque lente
+  function pad(c, t, len) {
+    const a = ctx, st = strip({ out: M.L, rv: .55 }), fl = a.createBiquadFilter(), ns = st.ns;
+    fl.type = 'lowpass'; fl.Q.value = .6;
+    fl.frequency.setValueAtTime(M.lp * .7, t); fl.frequency.linearRampToValueAtTime(M.lp, t + len * .5); fl.frequency.linearRampToValueAtTime(M.lp * .8, t + len);
+    fl.connect(st.g); ns.push(fl);
+    const end = adsr(st.g.gain, t, { a: .5, d: .4, s: .75, h: Math.max(.1, len - .9), r: .9 }, .04);
+    let src = null;
+    win(c, 53, 67).slice(0, 4).forEach(m => [-9, 9].forEach(dc => {
+      src = a.createOscillator(); src.type = 'sawtooth'; src.frequency.value = mtof(m); src.detune.value = dc + rnd(-3, 3);
+      src.connect(fl); src.start(t); src.stop(end + .05); ns.push(src);
+    }));
+    if (src) bye(src, ns);
+  }
+  // Basse : sinus + scie filtrée (pour qu'elle s'entende sur téléphone)
+  function bass(m, t, len, v) {
+    const h = Math.max(0, len - .2), f = mtof(m);
+    voice({ t, f, a: .01, d: .12, s: .7, h, r: .12, v, out: M.L });
+    voice({ t, f, w: 'sawtooth', det: [-6, 6], fq: 520, fq2: 220, ft2: .25, q: 2, a: .005, d: .15, s: .5, h, r: .1, v: v * .5, out: M.L });
+  }
+  // Une double-croche de musique
+  function seq(md, n, t, sp) {
+    const s = n % 16, bar = (n >> 4) % 8, out = M.L, bat = md.drums;
+    if (!s && !bar) newLoop(md);
+    const c = M.prog[bar], root = 38 + c[0] % 12;
+    if (!s) pad(c, t, sp * 16);
+    // basse : pulsée en partie, tenue au menu
+    if (bat) { if (M.bass.includes(s)) bass(root + (s === 6 && bar % 2 ? 12 : s === 14 && Math.random() < .4 ? 7 : 0), t, sp * 1.5, .075); }
+    else if (!s) bass(root, t, sp * 15, .065);
+    // arpège filtré : doubles-croches en partie (sauf début de boucle impaire), croches au menu
+    const dense = bat && (bar >= 4 || M.loop % 2 === 0);
+    if ((dense || s % 2 === 0) && Math.random() > (bat ? .12 : .2)) {
+      const ar = win(c, M.aw[0], M.aw[1]), i = dense ? s % 8 : (s >> 1) % 8;
+      voice({ t, f: mtof(ar[M.arp[i] % ar.length]), w: bat ? 'square' : 'triangle', fq: bat ? 2600 : 3000, fq2: 700, ft2: .15, q: 1.4, a: .004, d: sp * 2,
+        v: (s % 4 ? 1 : 1.35) * (bat ? .026 : .03), pan: (dense ? s : s >> 1) % 2 ? .3 : -.3, rv: .25, dl: .4, out });
+    }
+    // mélodie : cloches éparses au menu, motif de cuivres héroïque en partie
+    if (M.lead && !bat && (s === 0 || s === 6 || s === 10) && Math.random() < .45) bell({ t, f: mtof(pick(win(c, 74, 86))), ix: .9, dur: 1.4, v: .03, pan: rnd(-.4, .4), rv: .6, dl: .4, out });
+    if (M.lead && bat && (bar === 0 || bar === 4)) {
+      const k = MOTIF.find(x => x[0] === s);
+      if (k) { const nt = win(c, 62, 76); brass({ t, f: mtof(nt[Math.min(k[2], nt.length - 1)]), det: [-7, 7], fp: 1800, fq2: 900, d: .1, s: .7, h: Math.max(0, k[1] * sp - .2), r: .2, v: .03, rv: .35, dl: .15, out }); }
+    }
+    // batterie : seulement en partie, et pas pendant l'intro (2 premières mesures)
+    if (bat && !(M.loop === 1 && bar < 2)) {
+      if (M.kick.includes(s)) kick({ t, f: 130, f2: 46, dur: .3, v: .3, out });
+      if (s === 4 || s === 12) { snare({ t, v: .085, rv: .18, out }); if (s === 12 && M.clap) clap({ t, v: .05, rv: .2, out }); }
+      if (bar === 7 && s >= 13) snare({ t, v: .035 + (s - 13) * .02, out });   // petit roulement avant la boucle
+      if (s % 2 === 0) hat({ t, v: s % 4 ? .022 : .014, pan: .25, out });
+      else if (Math.random() < .25) hat({ t, v: .009, pan: .25, out });
+      if (s === 14 && bar % 2) hat({ t, dur: .22, v: .016, pan: .25, out });
+      if (!s && !bar && M.loop > 1) hiss({ t, dur: 1.6, ft: 'highpass', f: 5500, v: .03, rv: .3, out });   // cymbale en tête de boucle
+    } else if (!bat && M.loop > 1 && s % 4 === 2) hat({ t, v: .008, dur: .05, out });   // menu : léger shaker
+  }
+
+  // Page cachée : musique en pause, contexte suspendu ; reprise au retour
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    try {
+      if (document.hidden) {
+        sync();
+        setTimeout(() => { try { if (document.hidden && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {} }, 800);
+      } else { if (woke) ac(); sync(); }
+    } catch (e) {}
+  });
+
   return {
     get on() { return on; },
-    set on(v) { on = !!v; },
-    wake() { ac(); },
-    play(name, delayMs) { if (!on) return; const f = S[name]; if (f) f((delayMs || 0) / 1000); },
+    set on(v) { on = !!v; sync(); },
+    get musicOn() { return musOn; },
+    set musicOn(v) { musOn = !!v; sync(); },
+    wake() { woke = true; if (ac()) sync(); },
+    play(name, delayMs) {
+      if (!on) return;
+      const f = S[name], a = f && ac(); if (!a) return;
+      try {
+        const t = a.currentTime + .005 + (delayMs || 0) / 1000;
+        if (Math.abs(t - (last[name] || -1)) < .03) return;   // même son au même instant : un seul
+        last[name] = t; f(t);
+      } catch (e) {}
+    },
+    // Ambiance : 'menu', 'battle' ou null (arrêt en fondu) ; même ambiance = rien ne change
+    music(mood) { M.want = MOODS[mood] ? mood : null; sync(); },
   };
 })();
 const figureOld = figure;   // premier moteur de dessin, réutilisé par art2.js

@@ -38,7 +38,7 @@ function load() {
   if (REPAIRED) { REPAIRED = 0; save(); }
   if (META.fac && raw && !raw.fu) { META.fu = {}; Object.keys(META.decks).forEach(f => { META.fu[f] = 1; }); if (META.done.s8) META.fu.neon = 1; save(); }
   if (META.fac && syncUnlocks().length) save();
-  SFX.on = META.sfx !== false;
+  SFX.on = META.sfx !== false; SFX.musicOn = META.mus !== false;
 }
 function save() { META.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(META)); } catch (e) {} cloudSoon(); }
 
@@ -353,7 +353,12 @@ const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="btn small alt
 let CUR = 'title', ARG = null;
 const SCR = {}, ACT = {};
 const BACK = { charge: 'duel', modes: 'hub', trials: 'modes', armory: 'team', team: 'hub', rewards: 'hub', gear: 'team', ach: 'rewards', hub: 'title', story: 'modes', duel: 'modes', collection: 'team', decks: 'team', deck: 'decks', quests: 'rewards', season: 'rewards', boosters: 'rewards', result: 'hub', pick: 'hub' };
-function go(name, arg) { if (name !== 'battle' && typeof tipClear === 'function') tipClear(); CUR = name; ARG = arg === undefined ? null : arg; closeModal(); SCREEN.scrollTop = 0; draw(); }
+function go(name, arg) {
+  if (name !== 'battle' && typeof tipClear === 'function') tipClear();
+  CUR = name; ARG = arg === undefined ? null : arg;
+  if (typeof SFX !== 'undefined') SFX.music(name === 'charge' || name === 'battle' ? 'battle' : 'menu');   // musique : partie ou menus
+  closeModal(); SCREEN.scrollTop = 0; draw();
+}
 function draw() {
   const top = SCREEN.scrollTop;
   drawHud();
@@ -899,7 +904,7 @@ Object.assign(ACT, {
     if (!PENDING) return;
     const p = PENDING; PENDING = null;
     applySave(p.o, p.g ? { g: 1 } : { c: p.c });
-    SFX.on = META.sfx !== false; toast('Partie récupérée !'); go('hub');
+    SFX.on = META.sfx !== false; SFX.musicOn = META.mus !== false; toast('Partie récupérée !'); go('hub');
     if (p.g) cloudPush();
   },
   gkeep: async () => { PENDING = null; META.g = 1; save(); clearTimeout(CLOUD_T); const ok = await cloudPush(); openModal(cloudHTML(ok ? 'La partie de cet appareil est maintenant sur ton compte.' : 'Échec : pas de réseau ?'), true); },
