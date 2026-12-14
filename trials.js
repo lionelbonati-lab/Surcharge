@@ -17,7 +17,8 @@ function trialChampion(f, c, i) {
   if (!CHEFS[id]) CHEFS[id] = { n: h.name, pw: CHEFS[FACTIONS[f].chef].pw, art: Object.assign({ id: h.id, role: h.role, ty: h.ty, rar: h.rar, evo: boss ? 1 : 0 }, h.art) };
   return id;
 }
-/* Difficulté : niveau +5 par cycle (jusqu'à 50), PV du chef +10 % par cycle (+25 % au-delà du niveau 50), decks plus rares, artéfacts dès le cycle 2. */
+/* Difficulté : decks plus rares à chaque cycle et à chaque combat, artéfacts dès le cycle 2 (le boss du cycle 1 en a un).
+   v177 : en mode Charge, le niveau (lv) et les PV (hp) ne comptent plus ; on les garde pour les sauvegardes. */
 function trialFight(f, c, i) {
   const boss = i === TRIAL_N - 1, lv = Math.min(MAX_LV, 8 + c * 5 + i * 2), over = Math.max(0, 8 + c * 5 + i * 2 - MAX_LV) / 5;
   const hp = Math.round((70 + i * 14 + (boss ? 25 : 0)) * (1 + 0.1 * c + 0.25 * over));
@@ -34,16 +35,16 @@ SCR.trials = el => {
   if (!trialOpen()) { el.innerHTML = `<div class="page"><h2 class="caption">Épreuves de faction</h2><p class="narr">Bats le Baron Rouille (fin du chapitre 1 de l’histoire) pour ouvrir les épreuves.</p></div>`; return; }
   el.innerHTML = `<div class="page">
     <h2 class="caption">Épreuves de faction</h2>
-    <p class="narr">Chaque faction a son épreuve : ${TRIAL_N} combats contre ses champions, le dernier contre un boss. Termine-la et elle recommence, plus dure : adversaires de plus haut niveau, plus de PV, decks plus rares, puis des artéfacts. Elle ne s’arrête jamais.</p>
+    <p class="narr">Chaque faction a son épreuve : ${TRIAL_N} parties contre ses champions, la dernière contre un boss. Termine-la et elle recommence, plus dure : des decks plus rares, puis des artéfacts. Elle ne s’arrête jamais.</p>
     <div class="trials">${PLAYABLE.map(f => {
       const t = trialOf(f), F = trialFight(f, t.c, t.i), ch = CHEFS[F.chef];
       return `<div class="panel trial" style="--hc:${FACTIONS[f].c}">
         <div class="tr-head"><b>${FACTIONS[f].n}</b><span class="tr-cyc">Cycle ${t.c + 1}</span></div>
         <div class="tr-body"><span class="nface">${figure(ch.art)}</span>
           <div><div class="tr-dots">${Array.from({ length: TRIAL_N }, (_, j) => `<i class="${j < t.i ? 'done' : j === t.i ? 'now' : ''}${j === TRIAL_N - 1 ? ' boss' : ''}"></i>`).join('')}</div>
-          <p>${F.boss ? 'Boss' : 'Combat ' + (t.i + 1)} : <b>${ch.n}</b> · niv. ${F.lv}</p>
+          <p>${F.boss ? 'Boss' : 'Partie ' + (t.i + 1)} : <b>${ch.n}</b>${F.art ? ' · avec un artéfact' : ''}</p>
           <p class="muted">Record : ${(META.cnt['trial_' + f] || 0)} cycle${(META.cnt['trial_' + f] || 0) > 1 ? 's' : ''} terminé${(META.cnt['trial_' + f] || 0) > 1 ? 's' : ''}</p></div></div>
-        <button class="btn primary" data-act="trialfight" data-id="${f}">Combattre</button></div>`;
+        <button class="btn primary" data-act="trialfight" data-id="${f}">Jouer</button></div>`;
     }).join('')}</div></div>`;
 };
 ACT.trialfight = el => {
@@ -53,10 +54,11 @@ ACT.trialfight = el => {
   openModal(`${mhead('Épreuve · ' + FACTIONS[f].n)}
     ${talkHTML(ch.art, ch.n, F.say)}
     <div class="sh-info">
-      <p>Cycle <b>${t.c + 1}</b> · ${F.boss ? '<b>Boss</b>' : 'combat ' + (t.i + 1) + ' / ' + TRIAL_N} · héros de niveau <b>${F.lv}</b> · jauge du chef : <b>${Math.round(kOf(F.lv)(F.hp) * GT.chef)}</b>${F.art ? ` · artéfact : ${artName(F.art)}` : ''}.</p>
-      <div class="row"><span class="lbl">Ta faction</span>${facs().map(x => `<button class="pill${META.fac === x ? ' on' : ''}" data-act="trialfac" data-f="${x}" data-id="${f}" style="--tc:${FACTIONS[x].c}">${FACTIONS[x].n} · niv. ${deckLv(x)}</button>`).join('')}</div>
+      <p>Cycle <b>${t.c + 1}</b> · ${F.boss ? '<b>Boss</b>' : 'partie ' + (t.i + 1) + ' / ' + TRIAL_N} · IA : <b>Vétéran</b>${F.art ? ` · artéfact : ${artName(F.art)}` : ''}.</p>
+      <div class="row"><span class="lbl">Ses cartes fortes</span>${typeof soloTop === 'function' ? soloTop(F.deck) : ''}</div>
+      <div class="row"><span class="lbl">Ta faction</span>${facs().map(x => `<button class="pill${META.fac === x ? ' on' : ''}" data-act="trialfac" data-f="${x}" data-id="${f}" style="--tc:${FACTIONS[x].c}">${FACTIONS[x].n}</button>`).join('')}</div>
       <p class="muted">Récompense : ${F.sh} Volts${F.b ? ` et ${F.b} booster${F.b > 1 ? 's' : ''}` : ''}.</p>
-      <button class="btn primary big" data-act="trialgo" data-id="${f}">Combattre !</button></div>`, true);
+      <button class="btn primary big" data-act="trialgo" data-id="${f}">Jouer !</button></div>`, true);
 };
 ACT.trialfac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.trialfight(el); };
 ACT.trialgo = el => {
@@ -71,7 +73,7 @@ ACT.trialgo = el => {
 };
 function trialSettle(r, win, info) {
   const f = info.tf, t = trialOf(f), F = trialFight(f, info.tc, info.ti), ch = CHEFS[F.chef];
-  if (!win) { r.retry = f; r.ract = 'trialfight'; r.sh = 10; r.sub = `${ch.n} garde l’épreuve. Entraîne tes héros, revois ton deck ou équipe un artéfact, puis reviens.`; return; }
+  if (!win) { r.retry = f; r.ract = 'trialfight'; r.sh = 10; r.sub = `${ch.n} garde l’épreuve. Revois ton deck, change de faction ou équipe un artéfact, puis reviens.`; return; }
   r.sh = F.sh; r.bo = F.b;
   if (t.c !== info.tc || t.i !== info.ti) { r.sub = `${ch.n} est battu.`; return; }   // combat déjà compté (autre appareil)
   if (F.boss) {
@@ -81,7 +83,7 @@ function trialSettle(r, win, info) {
     const N = trialFight(f, t.c + 1, 0);
     r.title = 'Épreuve terminée !';
     r.sub = `${ch.n} s’incline. Le cycle ${t.c + 1} des ${FACTIONS[f].n} est terminé.`;
-    r.unlock = `Le cycle ${t.c + 2} commence : adversaires de niveau ${N.lv} et plus, plus de PV${N.art ? ', avec des artéfacts' : ''}.`;
+    r.unlock = `Le cycle ${t.c + 2} commence : des decks plus rares${N.art ? ', avec des artéfacts' : ''}.`;
   } else {
     META.trial[f] = { c: t.c, i: t.i + 1 };
     r.sub = `${ch.n} est battu. Prochain adversaire : ${CHEFS[trialFight(f, t.c, t.i + 1).chef].n}${t.i + 1 === TRIAL_N - 1 ? ', le boss de l’épreuve' : ''}.`;

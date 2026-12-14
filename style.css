@@ -2778,3 +2778,43 @@ details.fold[open] > .it-list { margin-top: 6px; }
   .ch-panel .ch-hand { margin-top: auto; }
   .ch-bot { margin: 4px 0 0; }
 }
+/* ---------- v177 : un seul plateau de 25 cases (rangées de 4, 3, 4, 3, 4, 3 et 4) et 4 accumulateurs disputés ----------
+   Toi en bleu, l'adversaire en rouge : le fond des cases, la pastille de force, les deux moitiés de chaque accumulateur. */
+.chg { --hw: min(124px, calc((100vw - 14px) / 4.3), calc((100dvh - var(--cs) * 21.5 - 140px) / 6.35)); }
+.ch-b { height: calc(var(--hh) * 5.5); }
+.ch-t.hero.o0 { --bg: color-mix(in srgb, #2f7dff 34%, #0d1322); --bd: #6ab4ff; }
+.ch-t.hero.o1 { --bg: color-mix(in srgb, #ff3a2a 32%, #1d0b0d); --bd: #ff6a5a; }
+.ch-t.o0 .ch-f { background: #1d55c4; color: #fff; } .ch-t.o1 .ch-f { background: #b5261d; color: #fff; }
+.ch-t.o0 .ch-f.up, .ch-t.o1 .ch-f.up { color: #9dffb4; } .ch-t.o0 .ch-f.dn, .ch-t.o1 .ch-f.dn { color: #ffe38a; }
+.ch-t.pvgone.o0, .ch-t.pvgone.o1 { --bg: rgba(255, 255, 255, .06); }
+.ch-sc.me, .ch-hd .ch-sc.me { color: #8cc8ff; }
+.ch-hd .ch-sc { display: flex; flex-direction: column; align-items: center; line-height: .92; }
+.ch-hd .ch-sc small { font: 700 .58rem/1.1 'Barlow Condensed', sans-serif; letter-spacing: .02em; opacity: .85; white-space: nowrap; }
+/* Accumulateur : l'adversaire en haut, toi en bas ; la couronne et la lueur disent qui l'emporterait. */
+.ch-acc { top: calc(var(--hh) * (.75 * var(--ay) + .5) - var(--hw) * .5); width: calc(var(--hw) * .54); height: var(--hw); border-radius: 14px; padding: 0; gap: 0; justify-content: stretch; background: #16131f; box-shadow: none; overflow: visible; }
+.ch-acc.a0, .ch-acc.a2 { left: calc(var(--hw) * .1); } .ch-acc.a1, .ch-acc.a3 { left: calc(var(--hw) * 3.66); }
+.ch-acc b { flex: 1 1 0; width: 100%; display: grid; place-items: center; font-size: calc(var(--hw) * .25); color: #fff; text-shadow: 0 1px 0 #000; }
+.ch-acc .ao { border-radius: 12px 12px 0 0; background: linear-gradient(#ff9a86, #c0301f); }
+.ch-acc .am { border-radius: 0 0 12px 12px; background: linear-gradient(#8cc8ff, #1d55c4); }
+.ch-acc.w0 .ao, .ch-acc.w1 .am { filter: grayscale(.65) brightness(.5); }
+.ch-acc.w0 { box-shadow: 0 0 12px rgba(90, 170, 255, .85); } .ch-acc.w1 { box-shadow: 0 0 12px rgba(255, 90, 60, .85); }
+.ch-acc.wt { border-style: dashed; border-color: #fff; }
+.ch-acc.fin.w0, .ch-acc.fin.w1 { animation: chaccw 1s infinite alternate; }
+@keyframes chaccw { to { transform: scale(1.08); } }
+.ch-crown { position: absolute; left: 50%; width: calc(var(--hw) * .26); height: calc(var(--hw) * .26); transform: translate(-50%, -50%); color: #ffd21f; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000); z-index: 4; pointer-events: none; }
+.ch-crown svg { width: 100%; height: 100%; }
+.ch-acc.w1 .ch-crown { top: 0; } .ch-acc.w0 .ch-crown { top: 100%; }
+.ch-acc .ch-fx.k-chg.fs0 { color: #1d55c4; } .ch-acc .ch-fx.k-chg.fs1 { color: #c0301f; }
+.ch-fx.k-win { color: #ffd21f; font-size: calc(var(--hw) * .42); }
+/* Sorts : posés n'importe où ; sur un héros, une pastille dans le coin. */
+.ch-t.spl.so1 { --bd: #ff6aa0; }
+.ch-t.spo .ch-spl { inset: auto; left: 3%; top: 22%; width: 28%; height: 28%; padding: 3%; box-sizing: border-box; opacity: 1; border-radius: 50%; background: #6a3fd0; border: 1.5px solid #111; z-index: 6; }
+.ch-t.spo.so1 .ch-spl { background: #c03a7a; }
+.ch-hint.sm { inset: auto; right: 0; top: 18%; padding: 0 .25em; font-size: calc(var(--hw) * .2); line-height: 1.1; background: #ffd21f; border: 1.5px solid #111; border-radius: .6em; z-index: 7; }
+/* Cartes face cachée : la tienne en bleu, celle d'en face en rouge. */
+.ch-t.fd.o0, .ch-fdb.o0 { --fc: #2f7dff; } .ch-t.fd.o1, .ch-fdb.o1 { --fc: #ff4a3a; }
+.ch-fdb { position: absolute; left: 3%; top: 22%; width: 26%; height: 26%; border-radius: 4px; border: 1.5px solid #fff; background: var(--fc); z-index: 6; font-style: normal; }
+.ch-fdb::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: calc(var(--hw) * .16) Bangers, sans-serif; color: #fff; }
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+  .chg { --hw: min(110px, calc((100dvh - 66px) / 6.35), calc((100vw - 450px) / 4.3)); }
+}

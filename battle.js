@@ -43,18 +43,18 @@ ACT.fight = el => {
   const s = STORY.find(x => x.id === el.dataset.id);
   if (!s) return;
   if (!META.done[s.id] && !(META.comic || {})[s.ch] && STORY.find(x => x.ch === s.ch) === s) { ACT.comic({ dataset: { ch: s.ch, id: s.id } }); return; }
-  const ch = CHEFS[s.chef], p = POWERS[ch.pw], tc = {};
-  s.deck.forEach(id => { const c = CARDS[id]; if (c.type === 'hero') tc[c.ty] = (tc[c.ty] || 0) + 1; });
-  const types = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 3);
+  const ch = CHEFS[s.chef];
+  // v177 : ce qui compte en mode Charge : la faction de son deck, le niveau de l'IA, ses cartes les plus chères.
+  const ofac = typeof chFacOf === 'function' ? chFacOf(s.chef, s.deck) : ch.f, top = soloTop(s.deck);
   openModal(`${mhead(esc(ch.n))}
     ${talkHTML(ch.art, ch.n, s.say)}
     <div class="sheet">
     <div class="sh-info">
-      <p>Héros de niveau <b>${s.lv}</b> · jauge du chef : <b>${Math.round(kOf(s.lv)(s.hp) * GT.chef)}</b> · pouvoir : ${p.n}.</p>
-      <div class="row"><span class="lbl">Ses héros</span>${types.map(tyChip).join('')}</div>
-      <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n} · niv. ${deckLv(f)}</button>`).join('')}</div>
+      <p>${FACTIONS[ofac] ? `Faction : <b>${FACTIONS[ofac].n}</b> · ` : ''}IA : <b>${s.ch === 1 ? 'Recrue' : 'Vétéran'}</b>${s.art ? ' · avec un artéfact' : ''}.</p>
+      <div class="row"><span class="lbl">Ses cartes fortes</span>${top}</div>
+      <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n}</button>`).join('')}</div>
       <p class="muted">Récompense : ${META.done[s.id] ? Math.round(s.rw.sh / 4) + ' Volts (déjà battu)' : `${s.rw.sh} Volts et ${s.rw.b} booster${s.rw.b > 1 ? 's' : ''}`}.</p>
-      <button class="btn primary big" data-act="gostory" data-id="${s.id}">Combattre !</button></div></div>`, true);
+      <button class="btn primary big" data-act="gostory" data-id="${s.id}">Jouer !</button></div></div>`, true);
 };
 ACT.prefac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.fight(el); };
 ACT.gostory = el => {
@@ -1335,12 +1335,12 @@ function settle() {
   const me = B.mode === 'net' ? B.me : 0, win = B.winner === me, info = B.info, st = B.st[me], f = info.fac, c = META.cnt;
   const add = (k, n) => { c[k] = (c[k] || 0) + n; };
   const r = { win, sh: 0, bo: 0, ups: [], unlock: '', back: info.kind === 'story' ? 'story' : info.kind === 'trial' ? 'trials' : 'duel', retry: '', title: win ? 'Victoire !' : 'Défaite', sub: '' };
-  add('play_hero', st.hero); add('play_obj', st.obj); add('moves', st.moves); add('super', st.sup); add('power', st.power); add('kills', st.kills);
+  add('play_hero', st.hero); add('play_obj', st.obj); add('moves', st.moves); add('super', st.sup); add('power', st.power); add('kills', st.kills); add('accs', st.accs || 0); add('sweep', st.sweep || 0); add('mobmv', st.mobmv || 0);
   if (info.kind !== 'story' && info.kind !== 'trial' && info.kind !== 'patrol') { add('duels', 1); if (win) add('duelwins', 1); }
   if (win) { add('wins', 1); add('wins_' + f, 1); const d = daily(); if (d.w < DAILY.g) d.w++; }
   if (info.kind === 'story') {
     const s = STORY.find(x => x.id === info.sid), ch = CHEFS[s.chef];
-    if (!win) { r.retry = s.id; r.sub = `${ch.n} tient encore le quartier. Tes héros gagnent tout de même de l’expérience : entraîne-les, change de faction ou revois ton deck.`; }
+    if (!win) { r.retry = s.id; r.sub = `${ch.n} tient encore le quartier. Revois ton deck ou change de faction, puis retente ta chance : regarde où l’IA pose ses héros forts.`; }
     else if (META.done[s.id]) { r.sh = Math.round(s.rw.sh / 4); r.sub = `${ch.n} mord la poussière, une fois de plus.`; }
     else {
       META.done[s.id] = 1; r.sh = s.rw.sh; r.bo = s.rw.b;
@@ -1360,7 +1360,7 @@ function settle() {
   if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why && B.why !== 'dmg' ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
   if (B.sim && B.sim.idle && B.sim.idle[me] >= 2) r.sub = 'Aucune action pendant les deux premières manches : le combat est perdu. Prépare au moins une action avant la fin du chrono.';
   META.sh += r.sh; META.bo += r.bo;
-  if (win && info.kind !== 'local' && typeof itemDrop === 'function' && Math.random() < (info.kind === 'story' ? 0.35 : 0.2)) { const x = itemDrop(); if (x) (r.loot = r.loot || []).push(['it', x]); }
+  // v177 : les objets de héros sont mis de côté : plus d'objet gagné après un combat.
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
   const mi = B.me || 0, inDeck = new Set(Object.keys((B.seen && B.seen[mi]) || {}).concat(B.p[mi].board.map(u => u.id)));   // seuls les héros entrés en jeu progressent
   for (const id of inDeck) { const up = META.hl[id] && addXp(id, r.xp); if (up) r.ups.push(up); }

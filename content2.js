@@ -71,5 +71,5 @@ STORY.push(
 QUESTS.push(
   { id: 'st20', n: 'Vainqueur du Tournoi', d: 'Bats le Commissaire Oméga.', k: 'story:s20', g: 1, sh: 300, b: 3 },
   { id: 'c110', n: 'Collectionneur fou', d: 'Possède 110 cartes différentes.', k: 'col', g: 110, sh: 300, b: 3 },
-  { id: 'k200', n: 'Rouleau compresseur', d: 'Mets 200 héros adverses K.O.', k: 'kills', g: 200, sh: 200, b: 2 },
+  { id: 'k200', n: 'Rouleau compresseur', d: 'Détruis 200 héros adverses.', k: 'kills', g: 200, sh: 200, b: 2 },
 );

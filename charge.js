@@ -7,13 +7,20 @@
 const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 6, CH_NMAX = 6, CH_TURN_S = 40, CH_TURN_UP = 10;   // temps pour préparer sa manche : 40 s à la première, 10 s de plus à chaque manche
 const chTurnS = S => CH_TURN_S + CH_TURN_UP * (Math.min(CH_ROUNDS, (S && S.r) || 1) - 1);
 
-/* ---------- Le terrain : 11 cases par camp ---------- */
+/* ---------- Le plateau (v177) : un seul plateau de 25 cases, partagé par les deux joueurs ----------
+   7 rangées en hexagones (4, 3, 4, 3, 4, 3 et 4 cases). Chacun pose ses héros où il veut, sur une case vide.
+   4 accumulateurs, disputés : aux deux bouts de la 2e et de la 6e rangée. X : abscisse « doublée » (une case = 2). */
 const CHT = [];
-[[4, 0], [3, 1], [4, 2]].forEach(([w, y]) => { for (let x = 0; x < w; x++) CHT.push({ x, y }); });
-const chI = (x, y) => CHT.findIndex(t => t.x === x && t.y === y);
-const CHN = CHT.map(({ x, y }) => (y === 1 ? [[x - 1, 1], [x + 1, 1], [x, 0], [x + 1, 0], [x, 2], [x + 1, 2]] : [[x - 1, y], [x + 1, y], [x - 1, 1], [x, 1]]).map(([a, b]) => chI(a, b)).filter(i => i >= 0));
-const CHD = CHT.map(({ x, y }) => [x + 1, y === 1 ? 3 - x : 4 - x]);   // distance de chaque case aux accumulateurs (0 : gauche, 1 : droite)
-const CH_MID = chI(1, 1);   // la case centrale : la seule à 2 cases des deux accumulateurs
+[4, 3, 4, 3, 4, 3, 4].forEach((w, y) => { for (let x = 0; x < w; x++) CHT.push({ x, y, X: 2 * x + (w === 3 ? 1 : 0) }); });
+const CH_ACC = [{ y: 1, X: -1 }, { y: 1, X: 7 }, { y: 5, X: -1 }, { y: 5, X: 7 }];   // 0 : haut gauche, 1 : haut droite, 2 : bas gauche, 3 : bas droite
+const CH_NA = CH_ACC.length;
+const chHexD = (a, b) => { const dy = Math.abs(a.y - b.y), dx = Math.abs(a.X - b.X); return dy + Math.max(0, (dx - dy) / 2); };
+const chI = (X, y) => CHT.findIndex(t => t.X === X && t.y === y);
+const CHN = CHT.map(t => CHT.map((u, j) => (chHexD(t, u) === 1 ? j : -1)).filter(j => j >= 0));   // voisins de chaque case
+const CHDT = CHT.map(t => CHT.map(u => chHexD(t, u)));   // distance entre deux cases
+const CHD = CHT.map(t => CH_ACC.map(a => chHexD(t, a)));   // distance de chaque case à chaque accumulateur
+const CH_MID = chI(3, 3);   // la case centrale du plateau
+const CH_AI = [...Array(CH_NA).keys()];
 
 /* ---------- Les cartes : « coût force portée|effets » (héros) ou « coût|effets » (sorts) ----------
    Effet : « quand action cible [nombre] [xmultiplicateur] [?condition] ». Quand : arr (Arrivée), fin (Fin de manche),
@@ -126,29 +133,29 @@ function chCard(id) {
 }
 
 /* ---------- Texte des cartes, écrit à partir des effets ---------- */
-const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la charge', perm: 'Permanent', die: 'Détruit', ally: 'Allié détruit', anyd: 'Héros détruit' };
-const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
+const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la manche', perm: 'Permanent', die: 'Détruit', ally: 'Allié détruit', anyd: 'Héros détruit' };
+const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case libre une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur le plateau, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
 function chTgt(t, sp) {
   const m = /^rnd(\d)$/.exec(t);
   if (m) return { o: `${m[1]} héros adverses au hasard`, d: `à ${m[1]} héros adverses au hasard`, g: `de ${m[1]} héros adverses au hasard`, pl: 1 };
   const T = {
-    face: ['le héros en face', 'au héros en face', 'du héros en face'],
-    faceN: ['le héros en face et ses voisins', 'au héros en face et à ses voisins', 'du héros en face et de ses voisins', 1],
-    row: ['les héros adverses de la ligne en face', 'aux héros adverses de la ligne en face', 'des héros adverses de la ligne en face', 1],
+    face: ['le héros adverse le plus proche', 'au héros adverse le plus proche', 'du héros adverse le plus proche'],
+    faceN: ['le héros adverse le plus proche et les héros adverses à côté de lui', 'au héros adverse le plus proche et aux héros adverses à côté de lui', 'du héros adverse le plus proche et des héros adverses à côté de lui', 1],
+    row: sp ? ['les héros adverses sur la case et autour', 'aux héros adverses sur la case et autour', 'des héros adverses sur la case et autour', 1] : ['les héros adverses à côté de lui', 'aux héros adverses à côté de lui', 'des héros adverses à côté de lui', 1],
     foes: ['tous les héros adverses', 'à tous les héros adverses', 'de tous les héros adverses', 1],
     strong: ['le héros adverse le plus fort', 'au héros adverse le plus fort', 'du héros adverse le plus fort'],
     weak: ['le héros adverse le plus faible', 'au héros adverse le plus faible', 'du héros adverse le plus faible'],
     rnd: ['un héros adverse au hasard', 'à un héros adverse au hasard', 'd’un héros adverse au hasard'],
     burning: ['les héros adverses brûlés', 'aux héros adverses brûlés', 'des héros adverses brûlés', 1],
-    adj: sp ? ['tes héros voisins', 'à tes héros voisins', 'de tes héros voisins', 1] : ['ses voisins', 'à ses voisins', 'de ses voisins', 1],
-    adjbest: sp ? ['ton héros voisin le plus fort', 'à ton héros voisin le plus fort', 'de ton héros voisin le plus fort'] : ['son voisin le plus fort', 'à son voisin le plus fort', 'de son voisin le plus fort'],
+    adj: sp ? ['tes héros sur la case et autour', 'à tes héros sur la case et autour', 'de tes héros sur la case et autour', 1] : ['ses voisins', 'à ses voisins', 'de ses voisins', 1],
+    adjbest: sp ? ['ton héros le plus fort sur la case et autour', 'à ton héros le plus fort sur la case et autour', 'de ton héros le plus fort sur la case et autour'] : ['son voisin le plus fort', 'à son voisin le plus fort', 'de son voisin le plus fort'],
     allies: sp ? ['tes héros', 'à tes héros', 'de tes héros', 1] : ['tes autres héros', 'à tes autres héros', 'de tes autres héros', 1],
     weakA: ['ton héros le plus faible', 'à ton héros le plus faible', 'de ton héros le plus faible'],
-    both: ['tes héros qui atteignent les deux accumulateurs', 'à tes héros qui atteignent les deux accumulateurs', 'de tes héros qui atteignent les deux accumulateurs', 1],
-    accE: ['l’accumulateur adverse en face', 'à l’accumulateur adverse en face', 'de l’accumulateur adverse en face'],
-    accEs: ['chaque accumulateur adverse', 'à chaque accumulateur adverse', 'de chaque accumulateur adverse'],
-    acc: ['ton accumulateur le plus proche', 'à ton accumulateur le plus proche', 'de ton accumulateur le plus proche'],
-    accs: ['chacun de tes accumulateurs', 'à chacun de tes accumulateurs', 'de chacun de tes accumulateurs'],
+    both: ['tes héros qui atteignent au moins deux accumulateurs', 'à tes héros qui atteignent au moins deux accumulateurs', 'de tes héros qui atteignent au moins deux accumulateurs', 1],
+    accE: ['l’adversaire sur l’accumulateur le plus proche', 'à l’adversaire sur l’accumulateur le plus proche', 'de l’adversaire sur l’accumulateur le plus proche'],
+    accEs: ['l’adversaire sur les deux accumulateurs les plus proches', 'à l’adversaire sur les deux accumulateurs les plus proches', 'de l’adversaire sur les deux accumulateurs les plus proches'],
+    acc: ['l’accumulateur le plus proche', 'sur l’accumulateur le plus proche', 'de l’accumulateur le plus proche'],
+    accs: ['les deux accumulateurs les plus proches', 'sur les deux accumulateurs les plus proches', 'des deux accumulateurs les plus proches'],
     self: ['lui', 'à lui', 'de lui'],
   }[t] || ['?', '?', '?'];
   return { o: T[0], d: T[1], g: T[2], pl: T[3] || 0 };
@@ -177,9 +184,9 @@ function chPhrase(e, sp) {
     case 'cpy': return `copie la force ${T.g}`;
     case 'duel': return `affronte ${T.o} : le moins fort des deux est détruit`;
     case 'prc': return `retire le Bouclier ${T.g}, puis ${chMinus(n)} force`;
-    case 'drn': return `vide ${n} charge ${T.g}`;
+    case 'drn': return `retire ${n} charge ${T.d}`;
     case 'vol': return `vole ${n} charge ${T.d}`;
-    case 'chg': return `+${n} charge ${T.d}`;
+    case 'chg': return `+${n} charge pour toi ${T.d}`;
     case 'draw': return `pioche ${n} carte${n > 1 ? 's' : ''}`;
     case 'drawS': return `pioche ${n > 1 ? n + ' sorts' : 'un sort'} de ton deck`;
     case 'nrg': return `+${n} énergie pour cette manche`;
@@ -215,11 +222,11 @@ function chText(d) {
 /* ---------- Terrains : chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps ----------
    pow(S, pi, i, u) : force en plus · rng : portée en plus · tile(i) : cases marquées · nrg : énergie en plus par manche ·
    hand : cartes de départ en plus · draw : pioche en plus · mob : héros Mobiles · shd : héros avec Bouclier ·
-   last2 : charge doublée à la dernière manche · fin : force gagnée (ou perdue) par chaque héros après chaque charge. */
+   spc : sorts moins chers · fin : force gagnée (ou perdue) par chaque héros à chaque fin de manche. */
 const CH_TERR = {
   toits: { n: 'Toits de Néo-Lutèce', i: 'target', bg: 1, d: 'Tous les héros ont +1 portée.', rng: 1 },
-  ruelle: { n: 'Ruelle des Néons', i: 'fist', bg: 2, d: 'Les héros de la rangée du milieu ont +2 force.', tile: i => CHT[i].y === 1, pow: (S, pi, i) => (CHT[i].y === 1 ? 2 : 0) },
-  pont: { n: 'Pont suspendu', i: 'burst', bg: 5, d: 'Les héros collés à un accumulateur ont +2 force.', tile: i => Math.min(CHD[i][0], CHD[i][1]) === 1, pow: (S, pi, i) => (Math.min(CHD[i][0], CHD[i][1]) === 1 ? 2 : 0) },
+  ruelle: { n: 'Ruelle des Néons', i: 'fist', bg: 2, d: 'Les héros de la rangée centrale ont +3 force.', tile: i => CHT[i].y === 3, pow: (S, pi, i) => (CHT[i].y === 3 ? 3 : 0) },
+  pont: { n: 'Pont suspendu', i: 'burst', bg: 5, d: 'Les héros collés à un accumulateur ont +2 force.', tile: i => Math.min(...CHD[i]) === 1, pow: (S, pi, i) => (Math.min(...CHD[i]) === 1 ? 2 : 0) },
   labo: { n: 'Laboratoire secret', i: 'crown', bg: 8, d: 'Les héros à 5 énergie ou plus ont +3 force.', pow: (S, pi, i, u) => (chCard(u.id).cost >= 5 ? 3 : 0) },
   metro: { n: 'Métro abandonné', i: 'wall', bg: 3, d: 'Les héros à 1 ou 2 énergie ont +2 force.', pow: (S, pi, i, u) => (chCard(u.id).cost <= 2 ? 2 : 0) },
   centrale: { n: 'Centrale électrique', i: 'bolt', bg: 12, d: '+1 énergie à chaque manche, pour les deux camps.', nrg: 1 },
@@ -227,18 +234,18 @@ const CH_TERR = {
   antenne: { n: 'Grande Antenne', i: 'wave', bg: 13, d: 'Chaque camp pioche 2 cartes par manche au lieu d’une.', draw: 1 },
   gare: { n: 'Gare de triage', i: 'speed', bg: 4, d: 'Tous les héros sont Mobiles : chacun peut changer de case une fois par manche.', mob: 1 },
   bunker: { n: 'Bunker', i: 'shield', bg: 11, d: 'Les héros arrivent avec un Bouclier.', shd: 1 },
-  tempete: { n: 'Tempête magnétique', i: 'volt', bg: 9, d: `Dernière manche : la charge compte double.`, last2: 1 },
-  raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'Après chaque charge, chaque héros perd 1 force.', fin: -1 },
-  jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'Après chaque charge, chaque héros gagne 1 force.', fin: 1 },
+  tempete: { n: 'Tempête magnétique', i: 'volt', bg: 9, d: 'Les sorts coûtent 1 énergie de moins.', spc: 1 },
+  raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'À la fin de chaque manche (sauf la dernière), chaque héros perd 1 force.', fin: -1 },
+  jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'À la fin de chaque manche (sauf la dernière), chaque héros gagne 1 force.', fin: 1 },
 };
 const chT = S => (S && CH_TERR[S.terr]) || {};
 /* ---------- v172 : Atelier et Armurerie en mode Charge ----------
    Les objets des héros et les artéfacts des chefs agissent dans les parties contre l'IA (histoire, épreuves, patrouille, duels contre l'IA).
    En duel en ligne et à deux, on joue à armes égales : ni objets ni artéfacts. L'IA a les siens, selon son niveau.
    Objets : un effet par famille, qui grandit avec la rareté (C, R, E, L, M, X). Clés :
-   f : + force à l'arrivée ; r : + portée ; s : Bouclier à l'arrivée ; g : + force après chaque charge ;
-   h : après chaque charge, récupère jusqu'à h force perdue (sans dépasser sa force d'arrivée) ;
-   v : Survolté, + v force à l'arrivée puis - 1 après chaque charge jusqu'à épuisement ; b : retrouve son Bouclier après chaque charge ;
+   f : + force à l'arrivée ; r : + portée ; s : Bouclier à l'arrivée ; g : + force à chaque fin de manche ;
+   h : à chaque fin de manche, récupère jusqu'à h force perdue (sans dépasser sa force d'arrivée) ;
+   v : Survolté, + v force à l'arrivée puis - 1 à chaque fin de manche jusqu'à épuisement ; b : retrouve son Bouclier à chaque fin de manche ;
    k : mot-clé gagné (mob Mobile, gar Garde, imm Inébranlable, vis Voyance) ; n : + n énergie à ta manche suivante, à son arrivée. */
 const CH_IT = {
   force: [{ f: 1 }, { f: 2 }, { f: 2, v: 1 }, { f: 3, v: 1 }, { f: 3, v: 2 }, { f: 4, v: 3 }],
@@ -255,7 +262,7 @@ const CH_IT = {
   talisman: [{ n: 1 }, { n: 1, s: 1 }, { n: 1, s: 1, h: 1 }, { n: 2, s: 1 }, { n: 2, s: 1, f: 1 }, { n: 2, s: 1, k: 'imm', f: 1 }],
   vision: [{ f: 1 }, { k: 'vis' }, { k: 'vis', f: 1 }, { k: 'vis', r: 1 }, { k: 'vis', r: 1, f: 1 }, { k: 'vis', r: 1, f: 2, v: 1 }],
 };
-const CH_IT_FAM = { force: 'force à l’arrivée', precision: 'portée, puis force', vitalite: 'force gagnée après chaque charge', rempart: 'Bouclier, puis Garde', blindage: 'Bouclier, puis Bouclier retrouvé après chaque charge', soin: 'force perdue récupérée après chaque charge', survolte: 'grosse force à l’arrivée, qui retombe peu à peu', assaut: 'Mobile, puis force', survie: 'Bouclier et force récupérée', focus: 'force, puis Voyance', mobilite: 'Mobile, puis portée et force', talisman: 'énergie en plus à la manche suivante, puis Bouclier', vision: 'Voyance, puis portée et force' };
+const CH_IT_FAM = { force: 'force à l’arrivée', precision: 'portée, puis force', vitalite: 'force gagnée à chaque fin de manche', rempart: 'Bouclier, puis Garde', blindage: 'Bouclier, puis Bouclier retrouvé à chaque fin de manche', soin: 'force perdue récupérée à chaque fin de manche', survolte: 'grosse force à l’arrivée, qui retombe peu à peu', assaut: 'Mobile, puis force', survie: 'Bouclier et force récupérée', focus: 'force, puis Voyance', mobilite: 'Mobile, puis portée et force', talisman: 'énergie en plus à la manche suivante, puis Bouclier', vision: 'Voyance, puis portée et force' };
 const chItE = x => (typeof ITEMS !== 'undefined' && ITEMS[x] && CH_IT[ITEMS[x].fam] && CH_IT[ITEMS[x].fam][ITEMS[x].tier]) || {};
 /* Effet cumulé des objets d'un héros (liste d'identifiants). */
 function chItSum(l) {
@@ -267,23 +274,23 @@ function chItText(x) {
   const e = typeof x === 'string' ? chItE(x) : x, out = [];
   if (e.k) out.push(`<b>${CH_KW[e.k][0]}</b> (${CH_KW[e.k][1].replace(/\.$/, '')})`);
   if (e.f) out.push(`+${e.f} force à l’arrivée`);
-  if (e.v) out.push(`<b>Survolté</b> : +${e.v} force à l’arrivée, puis −1 après chaque charge jusqu’à épuisement`);
+  if (e.v) out.push(`<b>Survolté</b> : +${e.v} force à l’arrivée, puis −1 à chaque fin de manche jusqu’à épuisement`);
   if (e.r) out.push(`+${e.r} portée`);
   if (e.s) out.push('arrive avec un <b>Bouclier</b>');
-  if (e.b) out.push('retrouve son Bouclier après chaque charge');
-  if (e.g) out.push(`+${e.g} force après chaque charge`);
-  if (e.h) out.push(`après chaque charge, récupère jusqu’à ${e.h} force perdue`);
+  if (e.b) out.push('retrouve son Bouclier à chaque fin de manche');
+  if (e.g) out.push(`+${e.g} force à chaque fin de manche`);
+  if (e.h) out.push(`à chaque fin de manche, récupère jusqu’à ${e.h} force perdue`);
   if (e.n) out.push(`à son arrivée, +${e.n} énergie à ta manche suivante`);
   const s = out.join(' · ');
   return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
 }
 /* Artéfacts : un effet par type, réglé par la rareté (index 0 à 5 = C à X). */
 const CH_ART = {
-  couronne: { n: [1, 1, 2, 2, 3, 4], d: n => `Tes deux accumulateurs commencent la partie à ${n} charge${n > 1 ? 's' : ''} chacun.` },
+  couronne: { n: [1, 1, 1, 2, 2, 3], d: n => `Tu commences la partie avec ${n} charge${n > 1 ? 's' : ''} sur chaque accumulateur.` },
   egide: { n: [1, 2, 2, 3, 4, 5], d: n => `Tes ${n > 1 ? n + ' premiers héros arrivent' : 'premier héros arrive'} avec un Bouclier.` },
-  amulette: { n: [1, 1, 2, 2, 3, 3], d: n => `Après chaque charge, ${n > 1 ? `tes ${n} héros les plus faibles gagnent` : 'ton héros le plus faible gagne'} +1 force.` },
+  amulette: { n: [1, 1, 2, 2, 3, 3], d: n => `À chaque fin de manche, ${n > 1 ? `tes ${n} héros les plus faibles gagnent` : 'ton héros le plus faible gagne'} +1 force.` },
   grimoire: { d: (n, r) => { const [s, t] = ARTS.grimoire.v[r]; return [s ? `Tu commences avec ${s > 1 ? s + ' cartes' : 'une carte'} de plus en main` : '', t ? `${s ? 'tu' : 'Tu'} pioches une carte de plus au début de la manche ${t}` : ''].filter(Boolean).join(', et ') + '.'; } },
-  orbe: { n: [1, 1, 1, 2, 2, 3], t: [3, 2, 1, 1, 1, 1], d: (n, r, j) => `${CH_ART.orbe.t[j] > 1 ? `À partir de la manche ${CH_ART.orbe.t[j]}, après` : 'Après'} chaque charge, un héros adverse au hasard perd ${n} force.` },
+  orbe: { n: [1, 1, 1, 2, 2, 3], t: [3, 2, 1, 1, 1, 1], d: (n, r, j) => `${CH_ART.orbe.t[j] > 1 ? `À partir de la manche ${CH_ART.orbe.t[j]}, à` : 'À'} chaque fin de manche, un héros adverse au hasard perd ${n} force.` },
   cape: { n: [6, 5, 5, 4, 4, 3], d: n => `Tes cartes à ${n} énergie ou plus coûtent 1 énergie de moins.` },
   etendard: { n: [2, 3, 4, 6, 99, 99], d: (n, r, j) => `${n >= 99 ? 'Tous tes héros arrivent' : `Tes ${n} premiers héros arrivent`} avec +${j === 5 ? 2 : 1} force.` },
   gantelet: { n: [1, 2, 4, 6, 6, 6], d: (n, r, j) => `+1 énergie ${n >= 6 ? 'à chaque manche' : n > 1 ? `à chacune de tes ${n} premières manches` : 'à ta première manche'}${j >= 4 ? `, et +${j - 3} de plus à la première` : ''}.` },
@@ -308,9 +315,9 @@ const CH_FB = {
   psy: 'Tu commences avec une carte de plus en main.',
   neon: '+1 énergie à chacune de tes deux premières manches.',
   brasier: 'Tes héros à 4 énergie ou plus arrivent avec +1 force.',
-  givre: 'Tes deux accumulateurs commencent la partie à 2 charges chacun.',
+  givre: 'Tu commences la partie avec 1 charge sur chaque accumulateur.',
   meute: 'Tes héros à 2 énergie ou moins arrivent avec +1 force.',
-  celeste: 'Après chaque charge, ton héros le plus faible gagne +1 force.',
+  celeste: 'À chaque fin de manche, ton héros le plus faible gagne +1 force.',
 };
 if (typeof FBONUS !== 'undefined') for (const f in CH_FB) if (FBONUS[f]) FBONUS[f].d = CH_FB[f];
 const chFbOf = (fac, deck) => (CH_FB[fac] && typeof FB_MIN !== 'undefined' && deck.filter(id => CARDS[id] && CARDS[id].f === fac).length >= FB_MIN ? fac : '');
@@ -322,9 +329,13 @@ const chAc = p => { if (!p || !p.art) return null; const [a, r] = p.art.split(':
 function chArtStart(S, p) {
   if (p.fb === 'psy') chDraw(S, p, 1);
   if (p.fb === 'neon') p.nrg += 1;
-  if (p.fb === 'givre') { p.acc[0] += 2; p.acc[1] += 2; }
+  if (p.fb === 'givre') p.acc = p.acc.map(v => v + 1);
+  const I = chImpOf(p);
+  if (I.reacteur) p.nrg += 1;
+  if (I.batterie) p.acc = p.acc.map(v => v + 1);
+  if (I.sacoche) chDraw(S, p, 1);
   const A = chAc(p); if (!A) return;
-  if (A.a === 'couronne') { const n = CH_ART.couronne.n[A.j]; p.acc[0] += n; p.acc[1] += n; }
+  if (A.a === 'couronne') { const n = CH_ART.couronne.n[A.j]; p.acc = p.acc.map(v => v + n); }
   if (A.a === 'grimoire') { const s = ARTS.grimoire.v[A.r][0]; if (s) chDraw(S, p, s); }
   if (A.a === 'gantelet') p.nrg += 1 + Math.max(0, A.j - 3);
 }
@@ -332,6 +343,7 @@ function chArtStart(S, p) {
 function chArtRound(S, pi) {
   const p = S.p[pi], A = chAc(p); p.rh = 0;
   if (p.fb === 'neon' && S.r === 2) p.nrg += 1;
+  if (chImpOf(p).escorte && S.r === 2) chDraw(S, p, 1);
   if (!A) return;
   if (A.a === 'gantelet' && S.r <= CH_ART.gantelet.n[A.j]) p.nrg += 1;
   if (A.a === 'grimoire' && ARTS.grimoire.v[A.r][1] === S.r) chDraw(S, p, 1);
@@ -340,7 +352,7 @@ function chArtRound(S, pi) {
     for (let k = 0; k < CH_ART.sablier.n[A.j] && l.length; k++) { const o = l.splice(chRi(S, l.length), 1)[0]; o.u.shd = 1; chFx(S, pi, o.i, 'up', 'Bouclier'); }
   }
 }
-/* Après chaque charge : objets (croissance, récupération, Survolté, Bouclier retrouvé), puis artéfacts (Amulette, Orbe). */
+/* À chaque fin de manche : objets (croissance, récupération, Survolté, Bouclier retrouvé), puis artéfacts (Amulette, Orbe). */
 function chGearCharge(S) {
   [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => {
     const e = u.it; if (!e) return;
@@ -349,6 +361,7 @@ function chGearCharge(S) {
     if (u.sv > 0) { u.sv--; if (u.f > 0) { u.f--; chFx(S, pi, i, 'dn', '−1'); } }
     if (e.b && !u.shd) u.shd = 1;
   }));
+  [0, 1].forEach(pi => chImpRound(S, pi));
   [0, 1].forEach(pi => { if (S.p[pi].fb === 'celeste') { const o = chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i)[0]; if (o) { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); } } });
   [0, 1].forEach(pi => {
     const A = chAc(S.p[pi]); if (!A) return;
@@ -366,6 +379,8 @@ function chGearArrive(S, pi, u) {
   p.hn = (p.hn || 0) + 1; p.rh = (p.rh || 0) + 1;
   let f = chFbF(p, u.id, p.hn);
   if (p.fb === 'acier' && p.rh === 1) { u.kw.shd = 1; u.shd = 1; }
+  f += chImpF(p, u.id, p.hn);
+  { const I = chImpOf(p), c = chCard(u.id).cost; if ((I.blindage && p.rh === 1) || (I.egide && p.hn <= 2) || (I.champ && c >= 4)) { u.kw.shd = 1; u.shd = 1; } }
   if (e) u.eqn = p.eq[u.id].length;
   if (e) {
     f += e.f + e.v; u.rb += e.r; if (e.s) { u.kw.shd = 1; u.shd = 1; } Object.assign(u.kw, e.k);
@@ -383,7 +398,44 @@ function chGearArrive(S, pi, u) {
 function chGearF(S, pi, id) {
   const p = S.p[pi]; if (!chCard(id).hero) return 0;
   const e = p.eq && p.eq[id] ? chItSum(p.eq[id]) : null, A = chAc(p), hn = (p.hn || 0) + 1;
-  return chFbF(p, id, hn) + (e ? e.f + e.v : 0) + (A && A.a === 'etendard' && hn <= CH_ART.etendard.n[A.j] ? (A.j === 5 ? 2 : 1) : 0);
+  return chFbF(p, id, hn) + chImpF(p, id, hn) + (e ? e.f + e.v : 0) + (A && A.a === 'etendard' && hn <= CH_ART.etendard.n[A.j] ? (A.j === 5 ? 2 : 1) : 0);
+}
+/* v177 : les implants de la patrouille en mode Charge (textes : IMPLANTS dans patrol.js, champ ch). Ils ne servent qu'au joueur en patrouille. */
+const CH_IMP = {
+  reacteur: 'Énergie +1 à la première manche.',
+  batterie: 'Tu commences la partie avec 1 charge sur chaque accumulateur.',
+  turbo: 'Tes héros qui coûtent 3 ou moins arrivent avec +1 force.',
+  blindage: 'Ton premier héros de chaque manche arrive avec Bouclier.',
+  adrenaline: 'Tes deux premiers héros de la partie arrivent avec +2 force.',
+  nanobots: 'À la fin de chaque manche (sauf la dernière), tes héros affaiblis récupèrent 1 force.',
+  tourelle: 'À la fin de chaque manche (sauf la dernière), −1 force à un héros adverse au hasard.',
+  egide: 'Tes deux premiers héros de la partie arrivent avec Bouclier.',
+  sacoche: 'Tu commences la partie avec une carte de plus.',
+  escorte: 'Tu pioches une carte de plus à la 2e manche.',
+  braise: 'À la fin de chaque manche (sauf la dernière), brûle un héros adverse au hasard.',
+  noyau: 'À la fin de l’avant-dernière manche, gèle un héros adverse au hasard pendant la dernière (il manque le décompte).',
+  champ: 'Tes héros qui coûtent 4 ou plus arrivent avec Bouclier.',
+  fureur: 'À la fin de chaque manche (sauf la dernière), +1 force à un de tes héros au hasard.',
+  sangfroid: 'Après une victoire, ta patrouille perd moitié moins de PV.',
+  aimant: 'À la fin de chaque manche (sauf la dernière), +1 charge pour toi sur un accumulateur au hasard.',
+};
+/* Implants d'un camp : { id: nombre d'exemplaires }. */
+const chImpOf = p => { const o = {}; (p && p.imp || []).forEach(x => { if (CH_IMP[x]) o[x] = (o[x] || 0) + 1; }); return o; };
+/* Force en plus à l'arrivée : implants (Turbo, Adrénaline) et entraînement de patrouille (+1 force par séance, 5 niveaux chacune). */
+function chImpF(p, id, hn) {
+  const I = chImpOf(p), c = chCard(id); if (!c.hero) return 0;
+  return (I.turbo && c.cost <= 3 ? I.turbo : 0) + (I.adrenaline && hn <= 2 ? 2 * I.adrenaline : 0) + Math.floor(((p.tr || {})[id] || 0) / 5);
+}
+/* Fin de manche (sauf la dernière) : Nanobots, Tourelle, Braise, Noyau de givre, Fureur, Aimant. */
+function chImpRound(S, pi) {
+  const I = chImpOf(S.p[pi]); if (!Object.keys(I).length) return;
+  const foes = () => chUnits(S, 1 - pi);
+  if (I.nanobots) chUnits(S, pi).forEach(({ u, i }) => { if (u.f < u.fa) { u.f++; chFx(S, pi, i, 'up', '+1'); } });
+  for (let k = 0; k < (I.tourelle || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f = Math.max(0, o.u.f - 1); chFx(S, 1 - pi, o.i, 'dn', '−1'); } }
+  for (let k = 0; k < (I.braise || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.brn++; chFx(S, 1 - pi, o.i, 'brn', 'Brûlure'); }
+  if (I.noyau && S.r === CH_ROUNDS - 1) { const l = foes().filter(o => !(o.u.frz > 0)); for (let k = 0; k < I.noyau && l.length; k++) { const o = l.splice(chRi(S, l.length), 1)[0]; o.u.frz = 2; chFx(S, 1 - pi, o.i, 'frz', 'Gelé'); } }
+  for (let k = 0; k < (I.fureur || 0); k++) { const l = chUnits(S, pi); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.f++; chFx(S, pi, o.i, 'up', '+1'); }
+  for (let k = 0; k < (I.aimant || 0); k++) { const a = chRi(S, CH_NA); S.p[pi].acc[a]++; chFx(S, pi, -1 - a, 'chg', '+1'); }
 }
 /* ---------- v171 : fond et ambiance animée propres à chaque terrain ----------
    Un calque fixe (#chamb) derrière le jeu : ciel du terrain, voile coloré et particules animées (pluie, braises, bulles…).
@@ -466,14 +518,27 @@ const chRnd = S => ((S.seed = (S.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80
 const chRi = (S, n) => Math.floor(chRnd(S) * n);
 const chClone = S => { const C = JSON.parse(JSON.stringify(S)); C.fx = []; C.sim = 1; return C; };
 const chHero = u => !!u && !u.sp;
-const chScore = (S, pi) => S.p[pi].acc[0] + S.p[pi].acc[1];
+/* v177 : une case est libre si aucun des deux joueurs n'y a de héros ; chAt donne [camp, héros] ou null. */
+const chFree = (S, i) => !S.p[0].b[i] && !S.p[1].b[i];
+const chAt = (S, i) => (S.p[0].b[i] ? [0, S.p[0].b[i]] : S.p[1].b[i] ? [1, S.p[1].b[i]] : null);
+/* Le résultat si la partie finissait maintenant : t[camp][accumulateur] = charge de ce camp sur cet accumulateur
+   (sa réserve, plus la force de ses héros qui l'atteignent), lead = qui gagne chaque accumulateur (−1 : égalité),
+   w = accumulateurs gagnés, pts = points (toute sa charge additionnée, pour départager). */
+function chRes(S, P) {
+  P = P || chPerm(S);
+  const t = [0, 1].map(pi => chRate(S, pi, P, true).map((v, a) => v + S.p[pi].acc[a]));
+  const lead = CH_AI.map(a => (t[0][a] > t[1][a] ? 0 : t[1][a] > t[0][a] ? 1 : -1));
+  return { t, lead, w: [0, 1].map(pi => lead.filter(x => x === pi).length), pts: t.map(g => g.reduce((x, y) => x + y, 0)) };
+}
+/* Pour comparer deux camps : d'abord les accumulateurs gagnés, puis les points. Partie finie : le décompte final (S.fin). */
+const chScore = (S, pi, R) => { R = R || S.fin || chRes(S); return R.w[pi] * 1000 + R.pts[pi]; };
 function chNew(sides, terr) {
-  const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
+  const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [], spl: [] };
   sides.forEach(sd => {
     let deck = sd.deck.filter(id => CARDS[id]);
     if (new Set(deck).size < deck.length) deck = typeof soloDeck === 'function' ? soloDeck(deck) : [...new Set(deck)];   // v171 : une seule carte de chaque par deck (seul un pouvoir en donne une deuxième)
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', hn: 0, rh: 0, fb: chFbOf(sd.fac, deck) });
+    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: Array(CH_NA).fill(0), gain: Array(CH_NA).fill(0), b: Array(CHT.length).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', imp: sd.imp || [], tr: sd.tr || {}, hn: 0, rh: 0, fb: sd.nofb ? '' : chFbOf(sd.fac, deck), chef: sd.chef || '' });
   });
   const tk = Object.keys(CH_TERR); S.terr = CH_TERR[terr] ? terr : tk[chRi(S, tk.length)];
   const T = chT(S);
@@ -498,18 +563,18 @@ function chUnit(S, id, o) {
   u.shd = u.kw.shd ? 1 : 0;
   return u;
 }
-const chEmpty = (S, pi) => S.p[pi].b.map((u, i) => (u ? -1 : i)).filter(i => i >= 0);
+const chEmpty = S => CHT.map((t, i) => i).filter(i => chFree(S, i));   // v177 : les cases libres du plateau commun
 const chUnits = (S, pi) => S.p[pi].b.map((u, i) => ({ u, i })).filter(o => chHero(o.u));
 /* Effets sur la main : force et coût modifiés carte par carte (p.hm[id] = { f, c }). Une carte qui quitte la main perd ses modifications. */
 const chHM = (p, id) => (p.hm && p.hm[id]) || null;
-const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), c = chCard(id).cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' && c >= CH_ART.cape.n[A.j] ? 1 : 0)); };
+const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' && c >= CH_ART.cape.n[A.j] ? 1 : 0) - (!d.hero && chT(S).spc ? 1 : 0)); };
 const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return Math.max(0, (chCard(id).f || 0) + (m ? m.f || 0 : 0) + chGearF(S, pi, id)); };
 const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
 function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
 
 /* Effets permanents : force, portée et protection ajoutées à chaque case. */
 function chPerm(S) {
-  const m = [0, 1].map(() => Array.from({ length: 11 }, () => ({ pow: 0, rng: 0, prot: 0 })));
+  const m = [0, 1].map(() => Array.from({ length: CHT.length }, () => ({ pow: 0, rng: 0, prot: 0 })));
   const each = fn => [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => u.fx.forEach(e => e.w === 'perm' && fn(pi, i, u, e))));
   each((pi, i, u, e) => { if (e.a === 'prot') chPermT(S, pi, i, e).forEach(([s, j]) => (m[s][j].prot = 1)); });
   each((pi, i, u, e) => {
@@ -526,46 +591,50 @@ function chPermT(S, pi, i, e) {
     case 'self': return [[pi, i]];
     case 'adj': return CHN[i].filter(j => chHero(mine[j])).map(j => [pi, j]);
     case 'allies': return chUnits(S, pi).filter(o => o.i !== i).map(o => [pi, o.i]);
-    case 'both': return chUnits(S, pi).filter(o => CHD[o.i][0] <= o.u.r + o.u.rb && CHD[o.i][1] <= o.u.r + o.u.rb).map(o => [pi, o.i]);
+    case 'both': return chUnits(S, pi).filter(o => CHD[o.i].filter(d => d <= o.u.r + o.u.rb).length >= 2).map(o => [pi, o.i]);
     case 'face': { const j = chFace(S, pi, i); return j >= 0 ? [[q, j]] : []; }
+    case 'row': return CHN[i].filter(j => chHero(S.p[q].b[j])).map(j => [q, j]);
     case 'foes': return chUnits(S, q).map(o => [q, o.i]);
   }
   return [];
 }
 const chF = (S, pi, i, P) => { const u = S.p[pi].b[i]; if (!chHero(u)) return 0; P = P || chPerm(S); return Math.max(0, u.f + P[pi][i].pow); };
 const chRange = (S, pi, i, P) => { const u = S.p[pi].b[i]; P = P || chPerm(S); return Math.max(0, u.r + u.rb + P[pi][i].rng); };
-const chReach = (S, pi, i, P) => { const r = chRange(S, pi, i, P); return [0, 1].filter(a => CHD[i][a] <= r); };
-/* Charge que gagnerait chaque accumulateur si la manche finissait maintenant (now : les héros gelés ne chargent pas). */
+const chReach = (S, pi, i, P) => { const r = chRange(S, pi, i, P); return CH_AI.filter(a => CHD[i][a] <= r); };
+/* Force que ce camp apporte à chaque accumulateur (now : les héros gelés ne comptent pas). */
 function chRate(S, pi, P, now) {
   P = P || chPerm(S);
-  const g = [0, 0];
+  const g = Array(CH_NA).fill(0);
   chUnits(S, pi).forEach(({ u, i }) => { if (now && u.frz > 0) return; const f = chF(S, pi, i, P); chReach(S, pi, i, P).forEach(a => (g[a] += f)); });
   return g;
 }
-/* Le héros adverse « en face » : celui de la même case, sinon le plus proche sur la même ligne. */
+/* v177 : le héros adverse « le plus proche » de la case i (0 : sur la case même). À distance égale : le plus fort. Insaisissable : jamais visé. */
 function chFace(S, pi, i) {
-  const b = S.p[1 - pi].b, ok = j => chHero(b[j]) && !b[j].kw.elus;
-  if (ok(i)) return i;
-  let best = -1, bd = 9;
-  CHT.forEach((t, j) => { if (t.y !== CHT[i].y || !ok(j)) return; const d = Math.abs(t.x - CHT[i].x); if (d < bd) { bd = d; best = j; } });
+  const b = S.p[1 - pi].b; let best = -1, bd = 99, bf = -1;
+  b.forEach((u, j) => { if (!chHero(u) || u.kw.elus) return; const d = CHDT[i][j]; if (d < bd || (d === bd && u.f > bf)) { bd = d; bf = u.f; best = j; } });
   return best;
 }
-const chNear = i => (CHD[i][0] < CHD[i][1] ? 0 : CHD[i][1] < CHD[i][0] ? 1 : -1);
+/* Les accumulateurs visés depuis la case i : le plus proche, ou les deux plus proches (cibles en « s »).
+   À distance égale : le plus disputé (le plus petit écart entre les deux camps). */
+function chAccs(S, i, t) {
+  const R = chRes(S), gap = a => Math.abs(R.t[0][a] - R.t[1][a]);
+  return CH_AI.slice().sort((a, b) => CHD[i][a] - CHD[i][b] || gap(a) - gap(b) || a - b).slice(0, /s$/.test(t) ? 2 : 1);
+}
 /* Garde : un effet adverse qui vise un héros voisin d'une Garde touche la Garde à sa place. */
 function chGuard(S, q, j) { const b = S.p[q].b; if (b[j] && b[j].kw.gar) return j; const g = CHN[j].find(n => chHero(b[n]) && b[n].kw.gar); return g !== undefined ? g : j; }
 
-/* Cibles d'un effet joué depuis la case i du camp pi. */
-function chTargets(S, pi, i, e) {
+/* Cibles d'un effet joué depuis la case i du camp pi. sp : l'effet vient d'un sort (sa case compte avec ses voisines). */
+function chTargets(S, pi, i, e, sp) {
   const q = 1 - pi, P = chPerm(S), mine = S.p[pi].b, theirs = S.p[q].b, out = [];
-  const foes = chUnits(S, q), pickable = foes.filter(o => !o.u.kw.elus);
+  const foes = chUnits(S, q), pickable = foes.filter(o => !o.u.kw.elus), zone = sp ? [i, ...CHN[i]] : CHN[i];
   const one = j => j >= 0 && out.push([q, chGuard(S, q, j)]);
   const m = /^rnd(\d)$/.exec(e.t);
   if (m || e.t === 'rnd') { const k = m ? +m[1] : 1; for (let n = 0; n < k; n++) { const l = chUnits(S, q).filter(o => !o.u.kw.elus); if (!l.length) break; one(l[chRi(S, l.length)].i); } return out; }
   switch (e.t) {
-    case 'self': if (chHero(mine[i])) out.push([pi, i]); break;
+    case 'self': if (!sp && chHero(mine[i])) out.push([pi, i]); break;
     case 'face': one(chFace(S, pi, i)); break;
     case 'faceN': { const j = chFace(S, pi, i); if (j >= 0) { out.push([q, j]); CHN[j].forEach(n => chHero(theirs[n]) && out.push([q, n])); } break; }
-    case 'row': foes.filter(o => CHT[o.i].y === CHT[i].y).forEach(o => out.push([q, o.i])); break;
+    case 'row': zone.forEach(j => chHero(theirs[j]) && out.push([q, j])); break;
     case 'foes': foes.forEach(o => out.push([q, o.i])); break;
     case 'burning': foes.filter(o => o.u.brn > 0).forEach(o => out.push([q, o.i])); break;
     case 'strong': case 'weak': {
@@ -573,10 +642,11 @@ function chTargets(S, pi, i, e) {
       const s = pickable.map(o => ({ i: o.i, f: chF(S, q, o.i, P) })).sort((a, b) => (e.t === 'strong' ? b.f - a.f : a.f - b.f) || a.i - b.i);
       one(s[0].i); break;
     }
-    case 'adj': CHN[i].forEach(n => chHero(mine[n]) && out.push([pi, n])); break;
-    case 'adjbest': { const l = CHN[i].filter(n => chHero(mine[n])).sort((a, b) => chF(S, pi, b, P) - chF(S, pi, a, P) || a - b); if (l.length) out.push([pi, l[0]]); break; }
-    case 'allies': chUnits(S, pi).forEach(o => o.i !== i && out.push([pi, o.i])); break;
+    case 'adj': zone.forEach(n => chHero(mine[n]) && out.push([pi, n])); break;
+    case 'adjbest': { const l = zone.filter(n => chHero(mine[n])).sort((a, b) => chF(S, pi, b, P) - chF(S, pi, a, P) || a - b); if (l.length) out.push([pi, l[0]]); break; }
+    case 'allies': chUnits(S, pi).forEach(o => (sp || o.i !== i) && out.push([pi, o.i])); break;
     case 'weakA': { const l = chUnits(S, pi).sort((a, b) => chF(S, pi, a.i, P) - chF(S, pi, b.i, P) || a.i - b.i); if (l.length) out.push([pi, l[0].i]); break; }
+    case 'both': chUnits(S, pi).forEach(o => chReach(S, pi, o.i, P).length >= 2 && out.push([pi, o.i])); break;
   }
   return out;
 }
@@ -618,7 +688,7 @@ function chDo(S, pi, i, e, me) {
       case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) { p.hand.push(me.id); const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); } return;   // revenu en main : il n'est plus parmi les détruits
       case 'rez':
         if (e.t === 'dead') { const id = p.dead.pop(); if (!id) return; const t = chBestTile(S, pi, chCard(id), i); if (t < 0) { p.dead.push(id); return; } p.b[t] = chUnit(S, id); chFx(S, pi, t, 'in'); }
-        else if (me && !me.rz && !p.b[i]) { const u = chUnit(S, me.id, { f: e.n || undefined }); u.rz = 1; p.b[i] = u; const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); chFx(S, pi, i, 'in', '↺'); }
+        else if (me && !me.rz && chFree(S, i)) { const u = chUnit(S, me.id, { f: e.n || undefined }); u.rz = 1; p.b[i] = u; const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); chFx(S, pi, i, 'in', '↺'); }
         return;
       case 'port': {
         const hs = p.hand.map((id, k) => ({ id, k, c: chCard(id) })).filter(o => o.c.hero).sort((a, b) => b.c.cost - a.c.cost);
@@ -626,20 +696,18 @@ function chDo(S, pi, i, e, me) {
         const t = chBestTile(S, pi, hs[0].c, i); if (t < 0) return;
         p.hand.splice(hs[0].k, 1); chPut(S, pi, hs[0].id, t, 0, 1); return;
       }
+      /* v177 : la charge des effets va dans la réserve d'un camp sur un accumulateur (elle compte au décompte final, avec ses héros). */
       case 'drn': case 'vol': case 'chg': {
-        const acc = /^accE/.test(e.t) ? S.p[q].acc : p.acc, all = /s$/.test(e.t);
-        let as = all ? [0, 1] : [chNear(i)];
-        if (as[0] < 0) as = [acc[0] >= acc[1] ? (e.a === 'chg' ? 1 : 0) : (e.a === 'chg' ? 0 : 1)];
-        as.forEach(a => {
-          if (e.a === 'chg') { acc[a] += n; chFx(S, pi, -1 - a, 'chg', '+' + n); return; }
-          const v = n; acc[a] -= v;   // un accumulateur peut passer en négatif
-          chFx(S, q, -1 - a, 'drn', chMinus(v));
-          if (e.a === 'vol' && v) { p.acc[a] += v; chFx(S, pi, -1 - a, 'chg', '+' + v); }
+        const s = /^accE/.test(e.t) ? q : pi, o = S.p[s];
+        chAccs(S, i, e.t).forEach(a => {
+          if (e.a === 'chg') { o.acc[a] += n; chFx(S, s, -1 - a, 'chg', '+' + n); return; }
+          o.acc[a] -= n; chFx(S, s, -1 - a, 'drn', chMinus(n));   // une réserve peut passer en négatif
+          if (e.a === 'vol') { p.acc[a] += n; chFx(S, pi, -1 - a, 'chg', '+' + n); }
         });
         return;
       }
     }
-    chTargets(S, pi, i, e).forEach(([s, j]) => chHit(S, pi, i, e, me, s, j));
+    chTargets(S, pi, i, e, !me).forEach(([s, j]) => chHit(S, pi, i, e, me, s, j));
   } finally { S.depth--; }
 }
 function chHit(S, pi, i, e, me, s, j) {
@@ -677,79 +745,89 @@ function chHit(S, pi, i, e, me, s, j) {
 function chKill(S, s, j) {
   const p = S.p[s], u = p.b[j]; if (!chHero(u)) return;
   p.b[j] = null; S.kills++; chFx(S, s, j, 'kill', 'Détruit');
+  if (!S.sim && S.sts && S.sts[1 - s]) S.sts[1 - s].kills = (S.sts[1 - s].kills || 0) + 1;   // héros adverses détruits (quêtes)
   if (!u.tok) p.dead.push(u.id);
   u.fx.filter(e => e.w === 'die').forEach(e => chDo(S, s, j, e, u));
   chUnits(S, s).forEach(o => o.u.fx.filter(e => e.w === 'ally').forEach(e => S.p[s].b[o.i] === o.u && chDo(S, s, o.i, e, o.u)));
   [0, 1].forEach(pi => chUnits(S, pi).forEach(o => o.u.fx.filter(e => e.w === 'anyd').forEach(e => S.p[pi].b[o.i] === o.u && chDo(S, pi, o.i, e, o.u))));
 }
-/* Repousse : vers une case voisine vide d'où il atteint moins d'accumulateurs (rien si aucune). */
+/* Repousse : vers une case voisine libre d'où il atteint moins d'accumulateurs (rien si aucune). */
 function chPush(S, s, j) {
   const b = S.p[s].b, u = b[j], r = chRange(S, s, j);
-  const cnt = k => [0, 1].filter(a => CHD[k][a] <= r).length;
+  const cnt = k => CHD[k].filter(d => d <= r).length;
   let best = -1, bc = cnt(j);
-  CHN[j].forEach(k => { if (!b[k] && cnt(k) < bc) { bc = cnt(k); best = k; } });
+  CHN[j].forEach(k => { if (chFree(S, k) && cnt(k) < bc) { bc = cnt(k); best = k; } });
   if (best < 0) return;
   b[best] = u; b[j] = null; chFx(S, s, best, 'dn', 'Repoussé');
 }
-/* La meilleure case vide pour un héros : celle d'où il atteint le plus d'accumulateurs, la plus proche de near. */
+/* La meilleure case libre pour un héros : celle d'où il atteint le plus d'accumulateurs, la plus proche de near. */
 function chBestTile(S, pi, d, near) {
-  let best = -1, bv = -1;
-  chEmpty(S, pi).forEach(t => { const v = [0, 1].filter(a => CHD[t][a] <= d.r).length * 10 - (near >= 0 && near != null ? (CHN[near].includes(t) ? 0 : 3) : 0); if (v > bv) { bv = v; best = t; } });
+  let best = -1, bv = -1e9;
+  chEmpty(S).forEach(t => { const v = CHD[t].filter(x => x <= d.r).length * 10 - (near >= 0 && near != null ? Math.min(6, CHDT[near][t]) : 0); if (v > bv) { bv = v; best = t; } });
   return best;
 }
+/* Prendre un héros adverse : il change de camp sur place. */
 function chSteal(S, s, j, pi) {
-  const u = S.p[s].b[j], t = chBestTile(S, pi, { r: u.r + u.rb }, j);
-  if (t < 0) return;
-  S.p[s].b[j] = null; S.p[pi].b[t] = u; u.frz = 0; u.mv = 0;
-  chFx(S, s, j, 'kill', 'Pris'); chFx(S, pi, t, 'in', 'Pris');
+  const u = S.p[s].b[j];
+  S.p[s].b[j] = null; S.p[pi].b[j] = u; u.frz = 0; u.mv = 0;
+  chFx(S, pi, j, 'in', 'Pris');
 }
 function chSummon(S, pi, i, id, n, f, kw) {
   if (!CARDS[id]) return;
+  const d = chCard(id), reach = t => CHD[t].filter(x => x <= d.r).length;
   for (let k = 0; k < n; k++) {
-    const b = S.p[pi].b, near = CHN[i].filter(t => !b[t]);
-    const d = chCard(id), cands = near.length ? near : chEmpty(S, pi);
+    const near = CHN[i].filter(t => chFree(S, t)), cands = near.length ? near : chEmpty(S);
     if (!cands.length) return;
-    const t = cands.sort((a, c) => [0, 1].filter(x => CHD[c][x] <= d.r).length - [0, 1].filter(x => CHD[a][x] <= d.r).length || a - c)[0];
-    b[t] = chUnit(S, id, { tok: 1, f: f || undefined, kw: kw ? { [kw]: 1 } : undefined }); chFx(S, pi, t, 'in');
+    const t = cands.sort((a, c) => reach(c) - reach(a) || a - c)[0];
+    S.p[pi].b[t] = chUnit(S, id, { tok: 1, f: f || undefined, kw: kw ? { [kw]: 1 } : undefined }); chFx(S, pi, t, 'in');
   }
 }
 /* Pose un héros (ses effets d'Arrivée s'appliquent). */
 function chPut(S, pi, id, t, fb, hand) {
-  const u = chUnit(S, id); if (fb) u.f = Math.max(0, u.f + fb); if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
+  const u = chUnit(S, id); if (fb) u.f = Math.max(0, u.f + fb); if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (artéfact, bonus de faction)
   u.fx.filter(e => e.w === 'arr').forEach(e => S.p[pi].b.includes(u) && chDo(S, pi, S.p[pi].b.indexOf(u), e, u));
 }
-/* Joue la carte hi de la main sur la case vide t. */
+/* Où une carte peut se poser : un héros sur une case libre ; un sort n'importe où (v177). */
+const chCanAt = (S, id, t) => t >= 0 && t < CHT.length && (!chCard(id).hero || chFree(S, t));
+const chTiles = (S, id) => (chCard(id).hero ? chEmpty(S) : CHT.map((x, t) => t));
+/* Joue la carte hi de la main sur la case t. */
 function chPlay(S, pi, hi, t) {
-  const p = S.p[pi], id = p.hand[hi]; if (!id || p.b[t]) return false;
+  const p = S.p[pi], id = p.hand[hi]; if (!id || !chCanAt(S, id, t)) return false;
   const d = chCard(id), cost = chCost(S, pi, id), m = chHM(p, id); if (cost > p.nrg) return false;
   p.hand.splice(hi, 1); p.nrg -= cost; p.played++; chHMdel(p, id);
   if (!S.sim) { S.last = { pi, id }; S.mn[pi][id] = 1; S.sts[pi][d.hero ? 'hero' : 'obj']++; }   // pour les récompenses : cartes jouées, héros qui gagnent de l'expérience
   if (d.hero) chPut(S, pi, id, t, m ? m.f || 0 : 0, 1);
-  else { p.b[t] = { sp: id, uid: ++S.uid }; chFx(S, pi, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null)); }
+  else { (S.spl = S.spl || []).push({ s: pi, sp: id, t, uid: ++S.uid }); chFx(S, pi, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null)); }
   return true;
 }
 function chMove(S, pi, from, to) {
   const b = S.p[pi].b, u = b[from];
-  if (!chHero(u) || !u.kw.mob || u.mv || u.frz > 0 || b[to]) return false;
-  b[to] = u; b[from] = null; u.mv = 1; chFx(S, pi, to, 'in'); return true;
+  if (!chHero(u) || !u.kw.mob || u.mv || u.frz > 0 || !(to >= 0 && to < CHT.length) || !chFree(S, to)) return false;
+  b[to] = u; b[from] = null; u.mv = 1; chFx(S, pi, to, 'in');
+  if (!S.sim && S.sts && S.sts[pi]) S.sts[pi].mobmv = (S.sts[pi].mobmv || 0) + 1;   // quêtes : héros Mobile déplacés
+  return true;
 }
-/* Fin de manche : effets de fin de manche, brûlures, charge, effets d'après la charge, puis manche suivante. */
+/* Fin de manche : effets de fin de manche et brûlures. À la dernière manche, le décompte final (S.fin) ;
+   sinon les effets d'après la manche, le terrain, les artéfacts, puis la manche suivante. Pas de décompte entre-temps (v177). */
 function chEndRound(S) {
   const order = [S.first, 1 - S.first];
   const run = w => order.forEach(pi => chUnits(S, pi).forEach(({ u }) => u.fx.filter(e => e.w === w).forEach(e => { const i = S.p[pi].b.indexOf(u); if (i >= 0) chDo(S, pi, i, e, u); })));
   run('fin');
   [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f = Math.max(0, u.f - u.brn); chFx(S, pi, i, 'brn', chMinus(u.brn)); } }));
-  const P = chPerm(S);
-  const T = chT(S), k2 = T.last2 && S.r === CH_ROUNDS ? 2 : 1;
-  [0, 1].forEach(pi => { const g = chRate(S, pi, P, true).map(v => v * k2); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
+  const T = chT(S);
+  if (S.r >= CH_ROUNDS) {
+    S.fin = chRes(S); S.spl = [];
+    S.fin.lead.forEach((w, a) => chFx(S, w < 0 ? 0 : w, -1 - a, w < 0 ? 'drn' : 'win', w < 0 ? '=' : '★'));
+    S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return;
+  }
   run('post');
   if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
-  chGearCharge(S);   // v172 : objets et artéfacts qui agissent après la charge
-  if (T.fin || k2 > 1 || (S.r < CH_ROUNDS && (T.nrg || T.draw))) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
-  [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
+  chGearCharge(S);   // bonus de faction et artéfacts qui agissent en fin de manche
+  if (T.fin || T.nrg || T.draw) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
+  S.spl = [];   // les sorts s'effacent
+  [0, 1].forEach(pi => S.p[pi].b.forEach(u => { if (!u) return; if (u.frz > 0) u.frz--; u.mv = 0; }));
   S.r++;
-  if (S.r > CH_ROUNDS) { S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return; }
-  // Celui qui mène au score commence la manche ; égalité : au hasard.
+  // Celui qui mène (si la partie finissait maintenant) révèle en premier ; égalité : au hasard.
   const lead = chScore(S, 0) - chScore(S, 1);
   S.first = lead > 0 ? 0 : lead < 0 ? 1 : chRi(S, 2); S.done = [0, 0]; S.pl = [[], []]; S.ph = 'plan'; S.tie = lead === 0 ? 1 : 0;
   S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax + (T.nrg || 0); p.nx = 0; p.played = 0; chDraw(S, p, 1 + (T.draw || 0)); });
@@ -766,15 +844,15 @@ function chRec(S, pi, a) {
   const u = p.b[a.f]; if (!chMove(S, pi, a.f, a.t)) return false;
   S.pl[pi].push({ k: 'mv', id: u.id, u: u.uid, f: a.f, t: a.t }); return true;
 }
-/* Rejoue un coup noté sur la vraie partie. Sa case a pu être prise entre-temps (héros repoussé) : la carte va sur une case voisine libre.
-   Une carte volée entre-temps, ou un héros retiré ou gelé : le coup est perdu (la carte reste en main, l'énergie aussi). */
+/* Rejoue un coup noté sur la vraie partie. Un héros dont la case a été prise entre-temps (l'autre joueur y a posé le sien)
+   va sur la case libre la plus proche. Une carte volée entre-temps, ou un héros retiré ou gelé : le coup est perdu (la carte reste en main, l'énergie aussi). */
 function chApply(S, pi, a) {
   const p = S.p[pi];
   if (!a || !p) return false;
   if (a.k === 'play') {
     const hi = p.hand.indexOf(a.id); if (hi < 0) return false;
     let t = a.t;
-    if (p.b[t]) { const r = chCard(a.id).r, n = j => [0, 1].filter(x => CHD[j][x] <= r).length; t = CHN[t].filter(j => !p.b[j]).sort((x, y) => n(y) - n(x))[0]; if (t == null) return false; }
+    if (!chCanAt(S, a.id, t)) { const r = chCard(a.id).r, n = j => CHD[j].filter(x => x <= r).length; t = chEmpty(S).sort((x, y) => CHDT[a.t][x] - CHDT[a.t][y] || n(y) - n(x) || x - y)[0]; if (t == null) return false; }
     return chPlay(S, pi, hi, t);
   }
   let f = p.b.findIndex(u => chHero(u) && u.uid === a.u);
@@ -792,43 +870,58 @@ function chAiPlan(S, pi, lvl) {
   return C.pl[pi];
 }
 
-/* ---------- IA : elle essaie chaque carte sur chaque case et garde le meilleur coup ---------- */
+/* ---------- IA (v177) : elle essaie chaque carte sur chaque case et garde le meilleur coup ----------
+   Elle estime le décompte final : la charge de chaque camp sur chaque accumulateur à la fin de la dernière manche
+   (brûlures, gel et effets de fin de manche compris). Gagner un accumulateur compte bien plus que les points. */
 function chFinVal(S, pi, P, R) {
   let v = 0;
   chUnits(S, pi).forEach(({ u, i }) => u.fx.forEach(e => {
-    if (e.w !== 'fin') return;
-    const n = e.n == null ? 1 : e.n, k = R + 1;
-    if (e.a === 'chg' || e.a === 'drn') v += n * k * (/s$/.test(e.t) ? 2 : 1);
+    if (e.w !== 'fin' && e.w !== 'post') return;
+    const n = e.n == null ? 1 : e.n, k = e.w === 'fin' ? R + 1 : R;
+    if (!k) return;
+    if (e.a === 'chg' || e.a === 'drn') v += n * k * (/s$/.test(e.t) ? 2 : 1) * 0.8;
     else if (e.a === 'pow' && e.t === 'self') v += n * chReach(S, pi, i, P).length * k;
     else if (e.a === 'pow') v += Math.abs(n) * k * (e.t === 'adj' ? CHN[i].filter(j => chHero(S.p[pi].b[j])).length : 1);
     else if (e.a === 'frz') v += 2 * k;
     else if (e.a === 'brn') v += k;
     else if (e.a === 'nrg1') v += 1.5 * n * R;
+    else if (e.a === 'kill' && e.t === 'self') v -= chF(S, pi, i, P) * chReach(S, pi, i, P).length;
     else v += 1;
   }));
   return v;
 }
-function chFut(S, pi, P) {
-  let t = 0;
-  chUnits(S, pi).forEach(({ u, i }) => { if (u.frz > 1) return; t += Math.max(0, chF(S, pi, i, P) - u.brn * 1.5) * chReach(S, pi, i, P).length; });
-  return t;
+/* Charge de ce camp sur chaque accumulateur au décompte final, s'il ne se passait plus rien d'autre. */
+function chProj(S, pi, P, R) {
+  const g = S.p[pi].acc.slice();
+  chUnits(S, pi).forEach(({ u, i }) => {
+    if (u.frz > R) return;   // encore gelé au décompte
+    const f = Math.max(0, chF(S, pi, i, P) - u.brn * (R + 1));
+    chReach(S, pi, i, P).forEach(a => (g[a] += f));
+  });
+  return g;
 }
 /* Ce que valent les modifications de la main (force gagnée, coût baissé). */
 function chHandVal(S, pi) { const p = S.p[pi]; let v = 0; p.hand.forEach(id => { const m = chHM(p, id); if (m) v += (m.f || 0) * 0.5 - (m.c || 0) * 0.9; }); return v; }
 function chEval(S, pi) {
-  const q = 1 - pi, P = chPerm(S), R = Math.max(0, CH_ROUNDS - S.r), tot = g => g[0] + g[1];
-  let v = chScore(S, pi) - chScore(S, q) + tot(chRate(S, pi, P, 1)) - tot(chRate(S, q, P, 1)) + (chFut(S, pi, P) - chFut(S, q, P)) * R;
-  v += chFinVal(S, pi, P, R) - chFinVal(S, q, P, R);
+  const q = 1 - pi, P = chPerm(S), R = Math.max(0, CH_ROUNDS - S.r), sum = g => g.reduce((x, y) => x + y, 0);
+  const m = chProj(S, pi, P, R), o = chProj(S, q, P, R), sc = 2.5 + 1.6 * R;
+  let v = 0;
+  for (let a = 0; a < CH_NA; a++) v += 12 * Math.tanh((m[a] - o[a]) / sc);
+  v += 0.35 * (sum(m) - sum(o));
+  v += 0.6 * (chFinVal(S, pi, P, R) - chFinVal(S, q, P, R));
   v += chHandVal(S, pi) - chHandVal(S, q) + 0.15 * (S.p[pi].deck.length - S.p[q].deck.length);
   v += 0.6 * (S.p[pi].hand.length - S.p[q].hand.length) + 1.2 * (S.p[pi].nx - S.p[q].nx) + 1.2 * R * (S.p[pi].nmax - S.p[q].nmax);
   return v;
 }
+/* Un sort dont aucun effet ne dépend de sa case : une seule case à essayer. */
+const CH_TDEP = new Set(['face', 'faceN', 'row', 'adj', 'adjbest', 'acc', 'accs', 'accE', 'accEs']);
+const chSpTiles = (S, id) => (chCard(id).fx.some(e => CH_TDEP.has(e.t) || e.a === 'sum' || e.a === 'rez' || e.q === 'center' || e.q === 'adj') ? CHT.map((x, t) => t) : [CH_MID]);
 function chOpts(S, pi) {
-  const p = S.p[pi], base = chEval(S, pi), out = [], seen = {}, empty = chEmpty(S, pi);
+  const p = S.p[pi], base = chEval(S, pi), out = [], seen = {}, empty = chEmpty(S);
   p.hand.forEach((id, hi) => {
     if (seen[id] || chCost(S, pi, id) > p.nrg) return; seen[id] = 1;
     const cost = chCost(S, pi, id);
-    empty.forEach(t => { const C = chClone(S); chPlay(C, pi, hi, t); const dn = C.p[pi].nrg - (p.nrg - cost); out.push({ k: 'play', hi, t, v: chEval(C, pi) - base + (dn > 0 && p.hand.length > 1 ? dn * 1.5 : 0), C }); });
+    (chCard(id).hero ? empty : chSpTiles(S, id)).forEach(t => { const C = chClone(S); if (!chPlay(C, pi, hi, t)) return; const dn = C.p[pi].nrg - (p.nrg - cost); out.push({ k: 'play', hi, t, v: chEval(C, pi) - base + (dn > 0 && p.hand.length > 1 ? dn * 1.5 : 0), C }); });
   });
   p.b.forEach((u, f) => { if (chHero(u) && u.kw.mob && !u.mv && !(u.frz > 0)) empty.forEach(t => { const C = chClone(S); chMove(C, pi, f, t); out.push({ k: 'mv', f, t, v: chEval(C, pi) - base - 0.5, C }); }); });
   return out.sort((a, b) => b.v - a.v);
@@ -859,11 +952,11 @@ cardHTML = function (id, o) {
 /* Fiche d'un héros (collection) : ce qu'il fait en partie. */
 function chSheetHTML(id) {
   const d = chCard(id), kw = [];
-  if (d.kw.mob) kw.push('<b>Mobile</b> : une fois par manche, il peut changer de case (glisse-le sur une case vide).');
+  if (d.kw.mob) kw.push('<b>Mobile</b> : une fois par manche, il peut changer de case (glisse-le sur une case libre).');
   return `<h3 class="sub">En partie</h3>
     <div class="chsh"><span><small>Coût</small><b>${d.cost}</b></span><span><small>Force</small><b>${d.f}</b></span><span><small>Portée</small><b>${d.r}</b></span></div>
     <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}
-    <p class="muted">La force charge les accumulateurs à portée ; la portée dit jusqu’où (1 : les deux plus proches).</p>`;
+    <p class="muted">Au décompte final, sa force compte sur chaque accumulateur à portée ; la portée dit à combien de cases (1 : il doit toucher l’accumulateur).</p>`;
 }
 /* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
 function chCardHTML(id, o) {
@@ -877,12 +970,14 @@ function chCardHTML(id, o) {
   if (d.kw.mob) h = h.replace(/(<\/(div|button)>)\s*$/, `<i class="ch-mobb" title="Mobile : se déplace une fois par manche">${icon('speed')}</i>$1`);
   return h;
 }
-/* pv : aperçu d'un coup (voir chSetPv). S est alors la partie après le coup, pv.S0 celle d'avant. */
-function chTileHTML(S, s, i, P, hint, pv, fd) {
-  const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
-  let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
-  if (pv && s === 0 && i === pv.i) cls += ' pvt';
-  const old = pv ? pv.S0.p[s].b[i] : null;
+/* pv : aperçu d'un coup (voir chSetPv). S est alors la partie après le coup, pv.S0 celle d'avant.
+   v177 : un seul plateau. Une case porte un héros de l'un ou l'autre camp (o0 : le tien, o1 : celui d'en face), plus les sorts de la manche.
+   fd : une carte posée là attend sa révélation (0 : la tienne, 1 : celle d'en face). */
+function chTileHTML(S, i, P, hint, pv, fd) {
+  const t = CHT[i], at = chAt(S, i), s = at ? at[0] : 0, u = at ? at[1] : null, cx = t.X / 2 + 0.5, ry = t.y;
+  let inner = '<span class="ch-in"></span>', cls = Math.min(...CHD[i]) === 1 ? ' near' : '';
+  if (pv && i === pv.i) cls += ' pvt';
+  const old = pv ? chAt(pv.S0, i) : null, sps = (S.spl || []).filter(x => x.t === i);
   if (chHero(u)) {
     const c = CARDS[u.id], f = chF(S, s, i, P), r = chRange(S, s, i, P), dl = f - u.f0, mv = s === 0 && chMovable(S, i);
     const pvc = [];
@@ -900,48 +995,55 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
         if (j0 !== i) cls += ' pvnew';
       }
     }
-    cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
-    inner += `<span class="ch-fig">${figure(heroArt(c, 1, s === 0 ? undefined : 0))}</span><i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
+    cls += ' hero o' + s + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
+    inner += `<span class="ch-fig">${figure(heroArt(c, 1, s === 0 ? undefined : 0))}</span><i class="ch-r">${'◆'.repeat(Math.min(r, 5))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
-      <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
-  } else if (u && u.sp) { cls += ' spl' + (pv && !(old && old.uid === u.uid) ? ' pvnew' : ''); inner += `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; }
-  else if (pv && chHero(old) && !S.p[s].b.some(v => v && v.uid === old.uid)) {   // retiré du terrain par le coup
-    cls += ' hero pvgone';
-    inner += `<span class="ch-fig">${figure(heroArt(CARDS[old.id], 1, s === 0 ? undefined : 0))}</span><i class="ch-x">✖</i>`;
+      <i class="ch-st">${chIco(u)}</i>${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case libre">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
+    if (fd != null) inner += `<i class="ch-fdb o${fd}"></i>`;   // une carte cachée attend aussi sur cette case
   }
-  else if (fd) { cls += ' fd'; inner += '<span class="ch-back"></span>'; }   // carte posée, pas encore révélée
-  else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
+  else if (pv && old && chHero(old[1]) && ![0, 1].some(k => pv.T.p[k].b.some(v => v && v.uid === old[1].uid))) {   // retiré du plateau par le coup
+    cls += ' hero pvgone o' + old[0];
+    inner += `<span class="ch-fig">${figure(heroArt(CARDS[old[1].id], 1, old[0] === 0 ? undefined : 0))}</span><i class="ch-x">✖</i>`;
+  }
+  else if (fd != null) { cls += ' fd o' + fd; inner += '<span class="ch-back"></span>'; }
+  if (sps.length) {   // sorts joués sur cette case cette manche (sur un héros : une pastille dans le coin)
+    const x = sps[sps.length - 1];
+    cls += ' spl so' + x.s + (chHero(u) ? ' spo' : '') + (pv && !(pv.S0.spl || []).some(y => y.uid === x.uid) ? ' pvnew' : '');
+    inner += `<span class="ch-spl">${icon(CARDS[x.sp].icon || 'star')}</span>`;
+  }
+  if (hint != null && fd == null) { cls += /^\+0$/.test(hint) ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint${chHero(u) ? ' sm' : ''}">${hint}</em>`; }
   if (!u) { const T = chT(S); if (T.tile && T.tile(i)) { cls += ' tb'; inner += `<i class="ch-tb">${icon(T.i)}</i>`; } }   // cases favorisées par le terrain
-  return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : ''}">${inner}</button>`;
+  return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) + (s === 1 ? ' (adverse)' : '') : ''}">${inner}</button>`;
 }
 /* ---------- Aperçu d'un coup : on le joue sur une copie de la partie, puis on compare ---------- */
 function chTry(S, k, a, i) {   // k 'card' : a = place dans la main ; k 'mv' : a = case de départ
   const T = chClone(S);
   return (k === 'card' ? chPlay(T, 0, a, i) : chMove(T, 0, a, i)) ? T : null;
 }
-/* Ce que le coup change à la prochaine charge, pour chaque camp (charge immédiate comprise). */
+/* Ce que le coup change au décompte, si la partie finissait maintenant : les points de chaque camp, et l'écart d'accumulateurs gagnés (dw). */
 function chSwing(S, T) {
-  const P0 = chPerm(S), P1 = chPerm(T), sum = g => g[0] + g[1];
-  const side = pi => sum(chRate(T, pi, P1, true)) - sum(chRate(S, pi, P0, true)) + chScore(T, pi) - chScore(S, pi);
-  const me = side(0), foe = side(1);
-  return { me, foe, net: me - foe };
+  const A = chRes(S), B = chRes(T), me = B.pts[0] - A.pts[0], foe = B.pts[1] - A.pts[1];
+  return { me, foe, net: me - foe, dw: (B.w[0] - B.w[1]) - (A.w[0] - A.w[1]), B };
 }
 const chSigned = n => n > 0 ? '+' + n : n < 0 ? chMinus(n) : '+0';
 const chPick = () => CHU.sel >= 0 ? ['card', CHU.sel] : CHU.mv >= 0 ? ['mv', CHU.mv] : null;
-/* Les cases où le coup choisi peut aller, avec ce qu'il rapporte (pour toi, moins pour l'adversaire). */
+/* Le coup choisi peut-il aller sur la case i ? Un héros : une case libre ; un sort : n'importe où. */
+const chPickOk = (S, k, i) => (k[0] === 'card' ? !!S.p[0].hand[k[1]] && chCanAt(S, S.p[0].hand[k[1]], i) : chFree(S, i));
+/* Les cases où le coup choisi peut aller, avec ce qu'il rapporte (tes points moins ceux de l'adversaire ; ★ : un accumulateur de plus pour toi). */
 function chHints(S) {
   const h = {}, k = chPick();
   if (!chMy(S) || !k) return h;
   if (k[0] === 'card' && (!S.p[0].hand[k[1]] || chCost(S, 0, S.p[0].hand[k[1]]) > S.p[0].nrg)) return h;
-  chEmpty(S, 0).forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) h[i] = chSigned(chSwing(S, T).net); });
+  const tiles = k[0] === 'card' ? chTiles(S, S.p[0].hand[k[1]]) : chEmpty(S);
+  tiles.forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) { const w = chSwing(S, T); h[i] = chSigned(w.net) + (w.dw > 0 ? '★' : ''); } });
   return h;
 }
-/* Case visée (survol à la souris, ou carte glissée au-dessus) : le terrain montre la partie après le coup. */
+/* Case visée (survol à la souris, ou carte glissée au-dessus) : le plateau montre la partie après le coup. */
 function chSetPv(i) {
   const S = CH, k = chPick(), cur = CHU.pv && CHU.pv.S0 === S ? CHU.pv.i : -1;
   if (i === cur) return;
   CHU.pv = null;
-  if (i >= 0 && k && chMy(S) && !S.p[0].b[i]) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, k, T, P0: chPerm(S) }; }
+  if (i >= 0 && k && chMy(S) && chPickOk(S, k, i)) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, k, T, P0: chPerm(S) }; }
   chRedraw();
 }
 function chPvText(pv) {
@@ -950,18 +1052,23 @@ function chPvText(pv) {
   const extra = [], dn = tm.nrg - (me.nrg - cost), dh = tm.hand.length - (me.hand.length - (card ? 1 : 0));
   if (dn > 0) extra.push(`+${dn} énergie`);
   if (dh > 0) extra.push(`pioche ${dh}`);
-  const gone = [0, 1].reduce((n, s) => n + chUnits(S, s).filter(({ u }) => !T.p[s].b.some(v => v && v.uid === u.uid)).length, 0);
+  const gone = [0, 1].reduce((n, s) => n + chUnits(S, s).filter(({ u }) => ![0, 1].some(k => T.p[k].b.some(v => v && v.uid === u.uid))).length, 0);
   if (gone) extra.push(`${gone} héros retiré${gone > 1 ? 's' : ''}`);
-  return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${extra.length ? ' · ' + extra.join(', ') : ''}`;
+  return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe} · accumulateurs ${sw.B.w[0]} à ${sw.B.w[1]}${extra.length ? ' · ' + extra.join(', ') : ''}`;
 }
-function chBoardHTML(S, s, pv) {
-  const p = S.p[s], P = chPerm(S), g = chRate(S, s, P, true), H = s === 0 && !pv ? chHints(S) : {}, g0 = pv ? chRate(pv.S0, s, pv.P0, true) : null, FD = chFdTiles(s);
-  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i]));
-  const accs = [0, 1].map(a => {
-    const d = pv ? p.acc[a] + g[a] - pv.S0.p[s].acc[a] - g0[a] : 0;
-    return `<div class="ch-acc a${a}${p.acc[a] < 0 ? ' neg' : ''}" data-s="${s}" data-a="${a}" title="Accumulateur : ${chNum(p.acc[a])} de charge, +${g[a]} à la fin de la manche"><b>${chNum(p.acc[a])}</b><small>+${g[a]}</small>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
+/* Le plateau : 25 cases et 4 accumulateurs. Sur chaque accumulateur, ta charge (en bas, dorée) et celle de l'adversaire (en haut, rouge),
+   si la partie finissait maintenant ; le bord dit qui l'emporterait. */
+function chBoardHTML(S, pv) {
+  const P = chPerm(S), H = !pv ? chHints(S) : {}, FD = chFdTiles(), R = S.fin || chRes(S, P), R0 = pv ? chRes(pv.S0, pv.P0) : null;
+  const tiles = CHT.map((t, i) => chTileHTML(S, i, P, H[i], pv, FD[i]));
+  const accs = CH_ACC.map((A, a) => {
+    const m = R.t[0][a], o = R.t[1][a], w = R.lead[a], d = pv ? (m - o) - (R0.t[0][a] - R0.t[1][a]) : 0;
+    const who = w === 0 ? 'tu l’emportes' : w === 1 ? esc(S.p[1].name) + ' l’emporte' : 'égalité';
+    return `<div class="ch-acc a${a} ${w === 0 ? 'w0' : w === 1 ? 'w1' : 'wt'}${S.fin ? ' fin' : ''}" data-a="${a}" style="--ay:${A.y}" title="Accumulateur : ${chNum(m)} pour toi, ${chNum(o)} pour ${esc(S.p[1].name)} (${who})">
+      <b class="ao">${chNum(o)}</b><b class="am">${chNum(m)}</b>${w >= 0 ? `<i class="ch-crown">${icon('crown')}</i>` : ''}${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
   });
-  return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${accs.join('')}</div>`;
+  const fc = k => (FACTIONS[S.p[k].fac] || FACTIONS.neutre).c;
+  return `<div class="ch-b${pv ? ' pv' : ''}" style="--fc0:${fc(0)};--fc1:${fc(1)}">${tiles.join('')}${accs.join('')}</div>`;
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S);
@@ -991,7 +1098,7 @@ SCR.charge = el => {
       <button class="btn primary" data-act="chgo">C’est moi, ${esc(me.name)} : jouer</button><button class="btn small alt" data-act="chmenu">Menu</button></div></div>`;
     return;
   }
-  const nc = foe.hand.length;
+  const nc = foe.hand.length, RS = S.fin || chRes(S);
   const fTurn = !S.over && (plan ? true : rv && M.cur === 1), mTurn = !S.over && (plan ? !S.done[0] : rv && M.cur === 0);
   const showHand = !loc || (plan && !S.done[0]);
   /* v176 : en haut les deux joueurs (toi à gauche, l'adversaire à droite) et la manche au milieu ; puis les terrains et la main ;
@@ -1000,13 +1107,12 @@ SCR.charge = el => {
     <div class="ch-main">
       <div class="ch-field">
         <div class="ch-hd">
-          <div class="ch-pl me${mTurn ? ' turn' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
+          <div class="ch-pl me${mTurn ? ' turn' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Accumulateurs que tu gagnerais si la partie finissait maintenant (puis tes points)">${RS.w[0]}<small>${chNum(RS.pts[0])} pts</small></b></div>
           <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
-          <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
+          <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Accumulateurs que gagnerait ${esc(foe.name)} (puis ses points)">${RS.w[1]}<small>${chNum(RS.pts[1])} pts</small></b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
         </div>
-        ${chBoardHTML(V, 1, pv)}
+        ${chBoardHTML(V, pv)}
         <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : rv && S.last ? `<span class="ch-pvbox rv">${chStatus(S)}</span>` : ''}</div>
-        ${chBoardHTML(V, 0, pv)}
         <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
       <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, me.hand.length) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div>
@@ -1030,9 +1136,9 @@ function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
   S.fx.splice(0).forEach((f, k) => {
     if (f.j === -8) { chAmbBurst(); return; }
-    const host = f.j === -9 ? SCREEN.querySelector(f.s === 0 ? '.ch-pl.me' : '.ch-pl.foe') : f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-s="${f.s}"][data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b.s${f.s} .ch-t[data-i="${f.j}"]`);
+    const host = f.j === -9 ? SCREEN.querySelector(f.s === 0 ? '.ch-pl.me' : '.ch-pl.foe') : f.j < 0 ? SCREEN.querySelector(`.ch-acc[data-a="${-1 - f.j}"]`) : SCREEN.querySelector(`.ch-b .ch-t[data-i="${f.j}"]`);
     if (!host) return;
-    const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = Math.min(k, 6) * 0.06 + 's';
+    const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k + ' fs' + f.s; x.textContent = f.t || ''; x.style.animationDelay = Math.min(k, 6) * 0.06 + 's';
     host.appendChild(x); setTimeout(() => x.remove(), 1400);
   });
 }
@@ -1065,6 +1171,8 @@ function chView(S, v) {
     ['p', 'done', 'pl', 'mn', 'sts'].forEach(k => Array.isArray(T[k]) && T[k].reverse());
     T.first = 1 - T.first; if (T.last) T.last.pi = 1 - T.last.pi; if (T.win != null) T.win = 1 - T.win;
     (T.fx || []).forEach(f => (f.s = 1 - f.s));
+    (T.spl || []).forEach(x => (x.s = 1 - x.s));
+    if (T.fin) { ['t', 'w', 'pts'].forEach(k => T.fin[k].reverse()); T.fin.lead = T.fin.lead.map(x => (x < 0 ? x : 1 - x)); }
   }
   if (CHM) T.cfg = CHM.cfg;
   return T;
@@ -1090,20 +1198,20 @@ function chPlanView() {
 }
 /* Voyance : un héros (non réduit au silence) du camp pi qui laisse voir les cases prises en face pendant la préparation. */
 const chSees = (S, pi) => S.p[pi].b.some(u => chHero(u) && u.kw && u.kw.vis);
-/* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
-function chFdTiles(s) {
+/* Cases où une carte attend sa révélation, face cachée : { case: camp de l'écran } (v177 : un seul plateau). */
+function chFdTiles() {
   const M = CHM, S = CH, out = {}; if (!M || !S) return out;
   if (S.ph === 'rev') {   // révélation : tes cartes à venir restent visibles (face cachée) ; celles de l'adversaire n'apparaissent qu'une fois révélées (sauf Voyance)
-    if (s === 1 && !chSees(S, 0)) return out;
-    (M.q || []).forEach(([pi, a]) => { if (a.k === 'play' && (pi === M.vr ? 0 : 1) === s) out[a.t] = 1; }); return out; }
-  if (S.ph !== 'plan' || s !== 1 || CHU.pass) return out;
+    const see = chSees(S, 0);
+    (M.q || []).forEach(([pi, a]) => { const s = pi === M.vr ? 0 : 1; if (a.k === 'play' && (s === 0 || see) && !(a.t in out)) out[a.t] = s; }); return out; }
+  if (S.ph !== 'plan' || CHU.pass) return out;
   if (!chSees(S, 0)) return out;   // règle de l'utilisateur : on ne voit les cases prises par l'adversaire qu'avec un héros à Voyance
   const fp = M.pl[1 - M.v]; if (!fp) return out;
   const n = M.mode === 'ai' ? Math.min(fp.length, Math.floor((Date.now() - M.aiT0) / 900)) : fp.length;
   fp.slice(0, n).forEach(a => { if (a.k === 'play') out[a.t] = 1; });
   return out;
 }
-const chFdKey = () => Object.keys(chFdTiles(1)).join(',');
+const chFdKey = () => Object.keys(chFdTiles()).join(',');
 /* Mode auto : l'IA prépare ta manche à ta place, coup par coup. */
 function chAutoGo() { CHU.busy = 1; CHU.sel = -1; CHU.mv = -1; CHU.pv = null; CHU.aiT = Date.now(); const S = CH; setTimeout(() => chAutoNext(S), 700); chRedraw(); }
 function chAutoNext(S) {
@@ -1154,7 +1262,7 @@ function chRevStep() {
   CH = chView(S, M.vr); S.fx = [];
   if (M.mode === 'net' && typeof cnSync === 'function') cnSync();
   M.stage = S.over ? 'end' : 'gap'; CHU.aiT = Date.now();
-  if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 1700); }
+  if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3600); const R = CH.fin; if (R) toast(`Décompte final : accumulateurs ${R.w[0]} à ${R.w[1]}, points ${chNum(R.pts[0])} à ${chNum(R.pts[1])}`); }
   else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH) { toast(chFirstMsg(CH)); chRoundSay(CH); } } }, 1800);
   SFX.play('buff'); chRedraw();
 }
@@ -1201,7 +1309,9 @@ function chStart(cfg) {
   if (cfg.S) CHM.S = cfg.S;   // en ligne : la partie préparée par l'hôte
   else {
     const sd = cfg.sides.map((s, i) => ({ name: i === 0 && mode === 'ai' ? 'Toi' : s.name, fac: s.fac || (i === 0 ? info.fac : chFacOf(s.chefId, s.deck)), ai: mode === 'ai' && i === 1 ? (s.ai === 1 ? 1 : 2) : 0, deck: (s.deck || info.deck).slice(),
-      eq: mode === 'ai' ? chEqOf(s.lo) : {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '' }));   // v172 : objets et artéfact, contre l'IA seulement
+      chef: CHEFS[s.chefId] ? s.chefId : '', nofb: s.fb === '',
+      imp: mode === 'ai' && Array.isArray(s.imp) ? s.imp.filter(x => CH_IMP[x]) : [], tr: mode === 'ai' && s.tr ? s.tr : {},   // patrouille : implants et entraînement
+      eq: {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '' }));   // v177 : plus d'objets de héros (mis de côté) ; l'artéfact du chef reste, contre l'IA seulement
     CHM.S = chNew(sd, cfg.terr || info.terr);
     if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
   }
@@ -1213,46 +1323,52 @@ function chStart(cfg) {
 }
 /* Récompenses : on prête au calcul habituel (settle) un combat résumé, puis on remet B à zéro. */
 function chSettle(S) {
-  const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b, st = Object.assign({ hero: 0, obj: 0, moves: 0, sup: 0, power: 0, kills: 0 }, (S.sts || [])[0] || {});
-  const pa = Math.max(0, a), pb = Math.max(0, b), foePct = Math.round(pb / Math.max(1, pa + pb) * 100);   // patrouille : la part de l'adversaire compte comme les dégâts reçus par ton chef
+  const R = S.fin || chRes(S), a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b, st = Object.assign({ hero: 0, obj: 0, moves: 0, sup: 0, power: 0, kills: 0 }, (S.sts || [])[0] || {});
+  st.accs = S.forfeit ? 0 : R.w[0]; st.sweep = !S.forfeit && R.w[0] === CH_NA ? 1 : 0;   // quêtes : accumulateurs gagnés, grand chelem
+  const pa = Math.max(0, R.pts[0]), pb = Math.max(0, R.pts[1]), foePct = Math.round(pb / Math.max(1, pa + pb) * 100);   // patrouille : la part de l'adversaire dans les points compte comme les dégâts reçus
   B = { mode: S.cfg.mode, me: 0, winner: win ? 0 : 1, info: S.cfg.info, st: [st, st], why: '', vic: '', sim: null, round: S.r, done: 1, over: 1, seen: [(S.mn || [])[0] || {}],
     p: [{ board: [], lo: {}, lv: 0, chef: { hp0: 100, maxHp: 100, hp: 100 - foePct } }, { board: [], lo: {}, lv: 0, chef: { hp0: 100, maxHp: 100, hp: 100 } }] };
   let r;
   try { r = settle(); } finally { B = null; }
-  r.title = S.forfeit ? 'Abandon' : win ? 'Victoire !' : a === b ? 'Égalité' : 'Défaite';
-  r.sub = (S.forfeit ? 'Tu as quitté la partie. ' : S.left ? 'Ton adversaire a quitté le duel. ' : `Charge finale : ${chNum(a)} à ${chNum(b)}${a === b ? ' : une égalité ne suffit pas' : ''}. `) + (r.sub || '');
+  // Les titres propres à un mode (« Épreuve terminée ! », « Quartier libéré ! »…) restent ; seuls les titres par défaut changent.
+  if (!r.title || r.title === 'Victoire !' || r.title === 'Défaite') r.title = S.forfeit ? 'Abandon' : win ? 'Victoire !' : a === b ? 'Égalité' : 'Défaite';
+  const sc = `Accumulateurs : ${R.w[0]} à ${R.w[1]} · points : ${chNum(R.pts[0])} à ${chNum(R.pts[1])}`;
+  const why = R.w[0] === R.w[1] ? (R.pts[0] === R.pts[1] ? ' : égalité parfaite, elle ne suffit pas' : ' : à égalité d’accumulateurs, les points départagent') : '';
+  r.sub = (S.forfeit ? 'Tu as quitté la partie. ' : S.left ? 'Ton adversaire a quitté le duel. ' : `${sc}${why}. `) + (r.sub || '');
   if (!win) r.tip = chTip(S);
-  if (S.cfg.info.kind === 'local') { r.title = a === b ? 'Égalité' : `Victoire de ${S.p[a > b ? 0 : 1].name}`; r.sub = `Charge finale : ${chNum(a)} à ${chNum(b)}. La revanche se lance depuis l’écran Duel.`; r.tip = ''; }
+  if (S.cfg.info.kind === 'local') { r.title = a === b ? 'Égalité' : `Victoire de ${S.p[a > b ? 0 : 1].name}`; r.sub = `${sc}. La revanche se lance depuis l’écran Duel.`; r.tip = ''; }
   return r;
 }
 function chTip(S) {
-  const me = S.p[0], foe = S.p[1], heroes = me.b.filter(chHero).length;
-  if (heroes <= 3) return 'Pose plus de héros : chaque case remplie charge tes accumulateurs à chaque fin de manche. Un héros posé tôt rapporte plusieurs fois.';
-  if (me.acc[0] <= 0 || me.acc[1] <= 0) return 'Un de tes accumulateurs est resté vide : les deux comptent. La case centrale de ta ligne du milieu atteint les deux dès la portée 2.';
-  if (foe.acc[0] + foe.acc[1] > (me.acc[0] + me.acc[1]) * 1.4) return 'Gêne l’adversaire : les sorts qui baissent la force, gèlent ou vident ses accumulateurs font perdre des points chaque manche.';
-  return pick(['Les cases proches d’un accumulateur (bord doré) l’atteignent même avec une petite portée.',
-    'Un héros Mobile peut changer de case une fois par manche : rapproche-le de l’accumulateur qui en a besoin.',
-    'Garde de l’énergie pour la dernière manche : un gros héros posé là charge tout de suite, avant la fin.']);
+  const R = S.fin || chRes(S), heroes = S.p[0].b.filter(chHero).length;
+  if (heroes <= 3) return 'Pose plus de héros : seuls ceux qui sont sur le plateau à la fin de la dernière manche comptent au décompte.';
+  if (R.w[0] < R.w[1] && R.pts[0] >= R.pts[1]) return 'Tu avais assez de charge, mais mal répartie : mieux vaut gagner de peu trois accumulateurs que d’en écraser deux. Ne gaspille pas ta force là où tu mènes déjà.';
+  if (R.w[0] === R.w[1]) return 'À égalité d’accumulateurs, les points départagent : un héros qui atteint plusieurs accumulateurs compte sur chacun.';
+  return pick(['Regarde les accumulateurs avant de poser : la couronne dit qui l’emporterait si la partie finissait maintenant.',
+    'La case centrale du plateau est à 3 cases des quatre accumulateurs : un héros de portée 3 les atteint tous.',
+    'Un sort se pose n’importe où, même sur un héros : pose un sort qui vise « le plus proche » directement sur le héros adverse à gêner.',
+    'Garde de l’énergie pour la dernière manche : l’adversaire ne pourra plus répondre à un gros héros posé là.']);
 }
 const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden></i>
-  <p><b>But :</b> avoir le plus de points après ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases. Un accumulateur que l’adversaire vide peut passer en négatif.</p>
+  <p><b>But :</b> gagner le plus d’accumulateurs. Le plateau, commun aux deux joueurs, compte 25 cases et 4 accumulateurs (aux deux bouts de la 2e et de l’avant-dernière rangée). Un seul décompte, à la fin de la ${CH_ROUNDS}e manche : chaque accumulateur va au joueur qui y a le plus de charge. À égalité d’accumulateurs, le plus de points gagne (toute sa charge additionnée).</p>
+  <p><b>Charge :</b> sur un accumulateur, la force de tes héros qui l’atteignent (la portée compte les cases jusqu’à lui), plus la charge que tes cartes y ont mise (ou que l’adversaire t’a retirée). Chaque accumulateur montre ta charge en bas (dorée) et celle de l’adversaire en haut (rouge), si la partie finissait maintenant ; la couronne dit qui l’emporterait.</p>
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche (${CH_HANDMAX} en main au plus : main pleine, pas de pioche). <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
-  <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
-  <p><b>Héros :</b> un coût, une force et une portée (◆). À la fin de chaque manche, chaque accumulateur se charge de la force de tes héros qui l’atteignent : la portée compte les cases jusqu’à lui. La case centrale atteint les deux accumulateurs dès la portée 2. Un héros qui atteint les deux charge les deux.</p>
-  <p><b>Sorts :</b> un sort se pose sur une case vide. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
-  <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche (le chrono, au milieu à droite) : touche-le quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu ⋮ (en haut à droite) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
-  <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène au score (au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Si la case d’une carte a été prise entre-temps, elle se pose sur une case voisine libre ; une carte volée entre-temps reste chez son voleur.</p>
-  <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
-  <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (avant la charge), Après la charge, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
-  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
-  <p><b>États :</b> Gelé : il ne charge pas à la prochaine fin de manche. Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
-  <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (au milieu, à gauche) pour la relire. Les cases favorisées portent son icône.</p>
+  <p><b>Jouer :</b> glisse un héros sur n’importe quelle case libre du plateau, un sort sur n’importe quelle case, même occupée. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case libre une fois par manche.</p>
+  <p><b>Héros :</b> un coût, une force et une portée (◆). Les tiens ont le bord de la couleur de ta faction, ceux de l’adversaire un bord rouge. Un héros qui atteint plusieurs accumulateurs compte sur chacun : la case centrale les atteint tous dès la portée 3.</p>
+  <p><b>Sorts :</b> un sort agit depuis sa case, puis s’efface à la fin de la manche. « Le plus proche » : le héros adverse le moins loin de la case (celui qui est dessus s’il y en a un ; à égalité, le plus fort). « Sur la case et autour » : la case et les 6 qui la touchent.</p>
+  <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche : touche Fin du tour (en bas à droite) quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu (en bas à gauche) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
+  <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le plateau à ce moment-là. Si la case d’un héros a été prise entre-temps, il se pose sur la case libre la plus proche ; une carte volée entre-temps reste chez son voleur.</p>
+  <p><b>À côté :</b> les héros « à côté » d’un autre sont sur les cases qui touchent la sienne. Un effet qui vise « le héros adverse le plus proche » prend celui qui est le moins de cases loin.</p>
+  <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche, Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
+  <p><b>Sur le plateau :</b> la force est verte quand elle dépasse celle de la carte, jaune quand elle est plus basse, avec l’écart à côté. Bord doré : Bouclier. Bleu : Gelé. Orange : Brûlure.</p>
+  <p><b>États :</b> Gelé : il ne compte pas tant qu’il est gelé (le gel fond à la fin de la manche ; gelé à la dernière manche, il manque le décompte). Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
+  <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
   <h3 class="sub">Conseils</h3>
-  <p>• Regarde les chiffres sur les cases avant de poser : c’est ce que le coup te rapporte, effets compris. Garde le doigt sur une case pour voir la partie après le coup.</p>
-  <p>• La case centrale atteint les deux accumulateurs dès la portée 2 : places-y tes héros les plus forts.</p>
-  <p>• Celui qui mène révèle en premier : l’autre profite de la révélation, ses effets « en face » touchent les héros qui viennent d’arriver. Quand tu es mené, garde un sort qui gêne pour la fin.</p>
-  <p>• Un coup raté ? ↶ Annuler le reprend tant que tu n’as pas touché le chrono (centre droit) pour finir ton tour.</p>
+  <p>• Regarde les chiffres sur les cases avant de poser : c’est ce que le coup change à l’écart de points (★ : un accumulateur de plus pour toi). Garde le doigt sur une case pour voir la partie après le coup.</p>
+  <p>• Mieux vaut gagner de peu trois accumulateurs que d’en écraser deux : ne gaspille pas ta force là où tu mènes déjà.</p>
+  <p>• Celui qui mène révèle en premier : l’autre profite de la révélation, ses effets touchent les héros qui viennent d’arriver. Quand tu es mené, garde un sort qui gêne pour la fin.</p>
+  <p>• Un coup raté ? ↶ Annuler le reprend tant que tu n’as pas touché Fin du tour.</p>
   <div class="row"><button class="btn primary" data-act="close">Compris</button></div>`;
 
 /* ---------- Agrandir une carte ---------- */
@@ -1263,26 +1379,26 @@ function chZoom(html, btns, note) {
 }
 function chZoomHand(hi) {
   const S = CH, id = S.p[0].hand[hi]; if (!id) return;
-  const ok = chMy(S) && chCost(S, 0, id) <= S.p[0].nrg && chEmpty(S, 0).length;
+  const ok = chMy(S) && chCost(S, 0, id) <= S.p[0].nrg && chTiles(S, id).length;
   chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id) }), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
 }
 function chZoomUnit(s, i) {
-  const S = CH, u = S.p[s].b[i]; if (!u) return;
-  if (u.sp) { chZoom(chCardHTML(u.sp, { act: 'close' }), '', 'Ce sort s’efface à la fin de la manche.'); return; }
+  const S = CH, u = S.p[s].b[i], sp = (S.spl || []).filter(x => x.t === i).pop();
+  if (!chHero(u)) { if (sp) chZoom(chCardHTML(sp.sp, { act: 'close' }), '', `${sp.s === 0 ? 'Ton sort' : 'Sort adverse'} : il s’efface à la fin de la manche.`); return; }
   const P = chPerm(S), f = chF(S, s, i, P), r = chRange(S, s, i, P), txt = chText({ hero: 1, fx: u.fx, kw: u.kw });
-  const st = [s === 1 ? 'Héros adverse' : '', u.tok ? 'Invoqué' : '', f !== u.f0 ? `Force ${f} (carte : ${u.f0}, ${f > u.f0 ? '+' + (f - u.f0) : chMinus(f - u.f0)})` : '', u.eqn ? `${u.eqn} objet${u.eqn > 1 ? 's' : ''} équipé${u.eqn > 1 ? 's' : ''}` : '', u.sv > 0 ? `Survolté : encore ${u.sv} force à perdre` : '', u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', `Atteint ${['aucun accumulateur', 'un accumulateur', 'les deux accumulateurs'][chReach(S, s, i, P).length]}`].filter(Boolean).join(' · ');
-  const mv = s === 0 && chMovable(S, i) && chEmpty(S, 0).length;
+  const st = [s === 1 ? 'Héros adverse' : '', u.tok ? 'Invoqué' : '', f !== u.f0 ? `Force ${f} (carte : ${u.f0}, ${f > u.f0 ? '+' + (f - u.f0) : chMinus(f - u.f0)})` : '', u.sv > 0 ? `Survolté : encore ${u.sv} force à perdre` : '', u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', (n => `Atteint ${n ? n + ' accumulateur' + (n > 1 ? 's' : '') : 'aucun accumulateur'}`)(chReach(S, s, i, P).length), sp ? `Sort posé ici : ${esc(CARDS[sp.sp].name)}` : ''].filter(Boolean).join(' · ');
+  const mv = s === 0 && chMovable(S, i) && chEmpty(S).length;
   chZoom(chCardHTML(u.id, { act: 'close', f, r, txt: txt || '<i>Pas d’effet.</i>' }), mv ? `<button class="btn primary" data-act="chmvpick" data-i="${i}">Déplacer</button>` : '', st);
 }
 
-/* ---------- Glisser-déposer : une carte de la main, ou un héros Mobile, vers une case vide ---------- */
+/* ---------- Glisser-déposer : une carte de la main, ou un héros Mobile, vers une case du plateau ---------- */
 let CHDRAG = null;
 const chNoClick = () => CHU.drop && Date.now() - CHU.drop < 400;
 function chDragOver(x, y) {
-  const el = document.elementFromPoint(x, y), t0 = el && el.closest('.ch-b.s0 .ch-t');
+  const el = document.elementFromPoint(x, y), t0 = el && el.closest('.ch-b .ch-t');
   const i = t0 && (t0.classList.contains('pick') || t0.classList.contains('pvt')) ? +t0.dataset.i : -1;
   chSetPv(i);   // aperçu du coup sur cette case (le terrain est redessiné)
-  const t = i >= 0 ? SCREEN.querySelector(`.ch-b.s0 .ch-t[data-i="${i}"]`) : null;
+  const t = i >= 0 ? SCREEN.querySelector(`.ch-b .ch-t[data-i="${i}"]`) : null;
   SCREEN.querySelectorAll('.ch-t.over').forEach(e => e.classList.remove('over'));
   if (t) t.classList.add('over');
   return t;
@@ -1290,7 +1406,7 @@ function chDragOver(x, y) {
 document.addEventListener('pointerdown', e => {
   if (CHDRAG) chDragKill();   // un nouveau toucher : le glisser précédent est fini, même si son « doigt levé » s'est perdu
   if (CUR !== 'charge' || !CH || e.button > 0 || !MODAL.hidden) return;
-  const card = e.target.closest('.ch-hand .card[data-hi]'), tile = e.target.closest('.ch-b.s0 .ch-t.mob');
+  const card = e.target.closest('.ch-hand .card[data-hi]'), tile = e.target.closest('.ch-b .ch-t.mob');
   if (card) CHDRAG = { k: 'card', hi: +card.dataset.hi, x: e.clientX, y: e.clientY, el: card };
   else if (tile) CHDRAG = { k: 'mv', from: +tile.dataset.i, x: e.clientX, y: e.clientY, el: tile };
 });
@@ -1321,7 +1437,7 @@ function chDragEnd(e, cancel) {
   const S = CH;
   const i = t ? +t.dataset.i : -1;
   CHU.pv = null;
-  if (i >= 0 && chMy(S) && !S.p[0].b[i]) {
+  if (i >= 0 && chMy(S) && chPickOk(S, D.k === 'card' ? ['card', D.hi] : ['mv', D.from], i)) {
     chSnap();
     if (D.k === 'card') { if (chRec(S, 0, { k: 'play', hi: D.hi, t: i })) SFX.play('card'); else CHU.undo.pop(); }
     else if (chRec(S, 0, { k: 'mv', f: D.from, t: i })) SFX.play('click'); else CHU.undo.pop();
@@ -1365,13 +1481,14 @@ ACT.chpick = el => { closeModal(); CHU.sel = +el.dataset.hi; CHU.mv = -1; chRedr
 ACT.chmvpick = el => { closeModal(); CHU.mv = +el.dataset.i; CHU.sel = -1; chRedraw(); };
 ACT.chtile = el => {
   const S = CH; if (!S || chNoClick()) return;
-  const s = +el.dataset.s, i = +el.dataset.i, u = S.p[s].b[i];
-  if (chMy(S) && s === 0 && !u && CHU.sel >= 0) {
+  const i = +el.dataset.i, at = chAt(S, i);
+  // v177 : un héros se pose sur une case libre, un sort n'importe où (même sur un héros) ; un héros Mobile va sur une case libre.
+  if (chMy(S) && CHU.sel >= 0 && chPickOk(S, ['card', CHU.sel], i)) {
     if (chCost(S, 0, S.p[0].hand[CHU.sel]) > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
     CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'play', hi: CHU.sel, t: i })) CHU.undo.pop(); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
   }
-  if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'mv', f: CHU.mv, t: i })) CHU.undo.pop(); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
-  if (u) { chZoomUnit(s, i); return; }
+  if (chMy(S) && CHU.mv >= 0 && chFree(S, i)) { CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'mv', f: CHU.mv, t: i })) CHU.undo.pop(); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
+  if (at || (S.spl || []).some(x => x.t === i)) { chZoomUnit(at ? at[0] : 0, i); return; }
   if (CHU.sel >= 0 || CHU.mv >= 0) { CHU.sel = -1; CHU.mv = -1; CHU.pv = null; chRedraw(); }
 };
 ACT.chend = () => { if (!chMy(CH)) return; SFX.play('click'); chDone(); };
@@ -1430,7 +1547,7 @@ ACT.chundo = () => {
 /* Survol à la souris d'une case quand une carte est choisie : aperçu du coup. */
 document.addEventListener('pointerover', e => {
   if (CUR !== 'charge' || CHDRAG || e.pointerType !== 'mouse' || !CH || !chMy(CH) || !chPick() || !MODAL.hidden) return;
-  const t = e.target.closest('.ch-b.s0 .ch-t');
+  const t = e.target.closest('.ch-b .ch-t');
   chSetPv(t && (t.classList.contains('pick') || t.classList.contains('pvt')) ? +t.dataset.i : -1);
 });
 
@@ -1500,7 +1617,7 @@ function chSay(s, who, txt, delay) {
   setTimeout(() => {
     if (CHM !== M || CUR !== 'charge' || !CH) return;
     // v176 : l'adversaire parle sous son portrait (en haut à droite) ; toi, depuis le bas de ton terrain, au-dessus de ta main.
-    const bar = SCREEN.querySelector(s === 0 ? '.ch-b.s0' : '.ch-pl.foe'); if (!bar) return;
+    const bar = SCREEN.querySelector(s === 0 ? '.ch-b' : '.ch-pl.foe'); if (!bar) return;
     const r = bar.getBoundingClientRect();
     document.querySelectorAll('.ch-say.s' + s).forEach(x => x.remove());
     const x = document.createElement('div');
@@ -1530,3 +1647,18 @@ function chRoundSay(S) {
   const lead = a > b ? 0 : 1, s = Math.random() < 0.5 ? lead : 1 - lead, w = chSpeaker(S, s, 1);
   chSay(s, w, chPickL(CH_SAY[w.f][s === lead ? 'l' : 'b']), 600);
 }
+/* v177 : les 3 cartes les plus chères d'un deck adverse, en pastilles (fenêtres avant une partie solo). */
+const soloTop = deck => [...new Set(deck || [])].filter(id => CARDS[id]).sort((a, b) => chCard(b).cost - chCard(a).cost || (chCard(b).f || 0) - (chCard(a).f || 0)).slice(0, 3)
+  .map(id => `<span class="pill" style="--tc:${(FACTIONS[CARDS[id].f] || {}).c || '#888'}">${esc(CARDS[id].name)} · ${chCard(id).cost}</span>`).join('');
+/* v177 : le style de chaque faction, dit en mode Charge (plus d'ATQ, d'Armure ni de types). */
+const CH_FSTYLE = {
+  foudre: 'Vitesse et force brute : des héros qui arrivent forts, tout de suite.',
+  acier: 'Boucliers et héros solides, durs à faire reculer.',
+  psy: 'Contrôle : voler, défausser, fouiller le deck adverse.',
+  neon: 'Énergie en plus, drones et sabotage.',
+  brasier: 'Brûlure : les héros adverses fondent manche après manche.',
+  givre: 'Gel et patience : des accumulateurs chargés d’avance.',
+  meute: 'Petits héros en nombre, qui se renforcent ensemble.',
+  celeste: 'Soins et protection : tes héros retrouvent leur force.',
+};
+for (const f in CH_FSTYLE) if (FACTIONS[f]) FACTIONS[f].d = CH_FSTYLE[f];

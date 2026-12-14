@@ -24,24 +24,25 @@ function pshuffle(run, a) { for (let i = a.length - 1; i > 0; i--) { const j = p
 const nodeSeed = (run, a, r, c) => hashStr(run.seed + ':' + a + ':' + r + ':' + c);
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
-/* ---------- Implants : bonus permanents pour la run, cumulables ---------- */
+/* ---------- Implants : bonus permanents pour la run, cumulables ----------
+   v177 : en partie, leurs effets sont ceux du mode Charge (CH_IMP dans charge.js, même texte que d) ; start/turn/enter ne servent plus. */
 const IMPLANTS = {
-  reacteur: { n: 'Réacteur de poche', icon: 'bolt', d: 'Ton Énergie maximale gagne +1 dès ton premier tour.', turn: (G, i) => { const s = B.p[i]; if (B.round === 1 && s.emax < E_CAP) { s.emax++; G.energy(i, 1); } } },   // au 1er tour : l'Énergie de départ de la grille ne l'efface plus
-  batterie: { n: 'Batterie d’Onde', icon: 'hex', d: 'Ta Surcharge commence chaque combat à 50 %.', start: (G, i) => { B.p[i].sg = Math.max(B.p[i].sg, 50); } },
-  turbo: { n: 'Turbo', icon: 'speed', d: 'Tes héros de 3 Énergie ou moins arrivent avec Célérité.', enter: (G, i, k, u) => { if (CARDS[u.id].cost <= 3) G.kw(u, 'c'); } },
-  blindage: { n: 'Plaques de blindage', icon: 'wall', d: 'Tes héros arrivent avec 8 Armure.', enter: (G, i, k, u) => G.ar(u, k(8)) },
-  adrenaline: { n: 'Adrénaline', icon: 'up', d: 'Tes héros arrivent avec +2 ATQ.', enter: (G, i, k, u) => G.stat(u, 2) },
-  nanobots: { n: 'Nanobots', icon: 'plus', d: 'Début de tour : tes héros se soignent de 5 PV.', turn: (G, i, k) => G.allies(i).forEach(u => G.heal(u, k(5))) },
-  tourelle: { n: 'Tourelle', icon: 'target', d: 'Début de tour : 6 dégâts à un ennemi au hasard.', turn: (G, i, k) => { const t = G.rnd(G.enemies(i)); if (t) G.hurt(t, k(6), 'neutre'); } },
-  egide: { n: 'Égide portative', icon: 'shield', d: 'Ton chef commence chaque combat avec 20 Armure.', start: (G, i, k) => { G.chef(i).ar += k(20); } },
-  sacoche: { n: 'Sacoche', icon: 'cards', d: 'Tu commences chaque combat avec une carte de plus.', start: (G, i) => G.draw(i, 1) },
-  escorte: { n: 'Drone d’escorte', icon: 'hex', d: 'Un Drone t’accompagne au début de chaque combat.', start: (G, i) => G.sum(i, 'drone') },
-  braise: { n: 'Cœur de braise', icon: 'flame', rep: 60, d: 'Début de tour : 3 Brûlure à tous les héros adverses.', turn: (G, i, k) => G.foes(i).forEach(t => G.brn(t, k(3))) },
-  noyau: { n: 'Noyau de givre', icon: 'snow', rep: 130, d: 'Quand un de tes héros arrive, il Gèle un héros adverse au hasard.', enter: (G, i) => { const t = G.rnd(G.foes(i)); if (t) G.frz(t, 1); } },
-  champ: { n: 'Projecteur de champ', icon: 'hex', rep: 220, d: 'Tes héros de 4 Énergie ou plus arrivent avec Champ de force.', enter: (G, i, k, u) => { if (CARDS[u.id].cost >= 4) G.kw(u, 's'); } },
-  fureur: { n: 'Fureur', icon: 'fist', rep: 330, d: 'Début de tour : un de tes héros au hasard devient Survolté.', turn: (G, i) => { const u = G.rnd(G.allies(i)); if (u) G.up(u, 2); } },
-  sangfroid: { n: 'Sang-froid', icon: 'heart', rep: 460, d: 'Début de tour : ton chef se soigne de 4 PV.', turn: (G, i, k) => G.heal(G.chef(i), k(4)) },
-  aimant: { n: 'Aimant à Onde', icon: 'echo', rep: 620, d: 'Début de tour : ta Surcharge gagne 8 %.', turn: (G, i) => charge(i, 8) },
+  reacteur: { n: 'Réacteur de poche', icon: 'bolt', d: 'Énergie +1 à la première manche.', turn: (G, i) => { const s = B.p[i]; if (B.round === 1 && s.emax < E_CAP) { s.emax++; G.energy(i, 1); } } },   // au 1er tour : l'Énergie de départ de la grille ne l'efface plus
+  batterie: { n: 'Batterie d’Onde', icon: 'hex', d: 'Tu commences la partie avec 1 charge sur chaque accumulateur.', start: (G, i) => { B.p[i].sg = Math.max(B.p[i].sg, 50); } },
+  turbo: { n: 'Turbo', icon: 'speed', d: 'Tes héros qui coûtent 3 ou moins arrivent avec +1 force.', enter: (G, i, k, u) => { if (CARDS[u.id].cost <= 3) G.kw(u, 'c'); } },
+  blindage: { n: 'Plaques de blindage', icon: 'wall', d: 'Ton premier héros de chaque manche arrive avec Bouclier.', enter: (G, i, k, u) => G.ar(u, k(8)) },
+  adrenaline: { n: 'Adrénaline', icon: 'up', d: 'Tes deux premiers héros de la partie arrivent avec +2 force.', enter: (G, i, k, u) => G.stat(u, 2) },
+  nanobots: { n: 'Nanobots', icon: 'plus', d: 'À la fin de chaque manche (sauf la dernière), tes héros affaiblis récupèrent 1 force.', turn: (G, i, k) => G.allies(i).forEach(u => G.heal(u, k(5))) },
+  tourelle: { n: 'Tourelle', icon: 'target', d: 'À la fin de chaque manche (sauf la dernière), −1 force à un héros adverse au hasard.', turn: (G, i, k) => { const t = G.rnd(G.enemies(i)); if (t) G.hurt(t, k(6), 'neutre'); } },
+  egide: { n: 'Égide portative', icon: 'shield', d: 'Tes deux premiers héros de la partie arrivent avec Bouclier.', start: (G, i, k) => { G.chef(i).ar += k(20); } },
+  sacoche: { n: 'Sacoche', icon: 'cards', d: 'Tu commences la partie avec une carte de plus.', start: (G, i) => G.draw(i, 1) },
+  escorte: { n: 'Drone d’escorte', icon: 'hex', d: 'Tu pioches une carte de plus à la 2e manche.', start: (G, i) => G.sum(i, 'drone') },
+  braise: { n: 'Cœur de braise', icon: 'flame', rep: 60, d: 'À la fin de chaque manche (sauf la dernière), brûle un héros adverse au hasard.', turn: (G, i, k) => G.foes(i).forEach(t => G.brn(t, k(3))) },
+  noyau: { n: 'Noyau de givre', icon: 'snow', rep: 130, d: 'À la fin de l’avant-dernière manche, gèle un héros adverse au hasard pendant la dernière (il manque le décompte).', enter: (G, i) => { const t = G.rnd(G.foes(i)); if (t) G.frz(t, 1); } },
+  champ: { n: 'Projecteur de champ', icon: 'hex', rep: 220, d: 'Tes héros qui coûtent 4 ou plus arrivent avec Bouclier.', enter: (G, i, k, u) => { if (CARDS[u.id].cost >= 4) G.kw(u, 's'); } },
+  fureur: { n: 'Fureur', icon: 'fist', rep: 330, d: 'À la fin de chaque manche (sauf la dernière), +1 force à un de tes héros au hasard.', turn: (G, i) => { const u = G.rnd(G.allies(i)); if (u) G.up(u, 2); } },
+  sangfroid: { n: 'Sang-froid', icon: 'heart', rep: 460, d: 'Après une victoire, ta patrouille perd moitié moins de PV.', turn: (G, i, k) => G.heal(G.chef(i), k(4)) },
+  aimant: { n: 'Aimant à Onde', icon: 'echo', rep: 620, d: 'À la fin de chaque manche (sauf la dernière), +1 charge pour toi sur un accumulateur au hasard.', turn: (G, i) => charge(i, 8) },
 };
 const impOpen = id => !IMPLANTS[id].rep || patMeta().rep >= IMPLANTS[id].rep;
 
@@ -162,7 +163,7 @@ function patFight(run, row, col) {
 function patSides(run, E) {
   const bdeck = patBattleDeck(run), ch = CHEFS[E.chef];
   return [
-    { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, rec: 1, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, art: '' },
+    { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, rec: 1, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, tr: run.lv || {}, art: '' },   // v177 : implants et entraînement agissent en mode Charge
     { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv, null, false, aiItOf(E.lv, 2)), art: E.art },
   ];
 }
@@ -173,7 +174,7 @@ function patrolSettle(r, win, info) {
   run.fight = null;
   run.turns += B.round;
   if (!win) { patEnd(run, false, r); return; }
-  run.hp = clamp(run.hp - Math.round(chefDmg(0) / 100 * run.maxHp * PAT_LOSS), 1, run.maxHp);   // jauge de dégâts remplie : autant de PV de patrouille perdus (en partie)
+  run.hp = clamp(run.hp - Math.round(chefDmg(0) / 100 * run.maxHp * PAT_LOSS * (run.imp.includes('sangfroid') ? 0.5 : 1)), 1, run.maxHp);   // part des points de l'adversaire : autant de PV de patrouille perdus (en partie ; Sang-froid : moitié moins)
   const patch = patHeal(run, run.maxHp * PAT_DIF.win);
   run.row = info.pr; run.col = info.pc; run.floors++; run.map[info.pr][info.pc].done = 1;
   const t = info.pt, fer = t === 'b' ? 70 : t === 'e' ? 40 : 16 + prn(run, 10);
@@ -187,10 +188,10 @@ function patrolSettle(r, win, info) {
     run.pend = { fer, cards: patOffer(run, 3, 15), imps: patImpOffer(run, 3), pick: 1 };
     run.act++; run.row = -1; run.col = -1; run.map = patMap(run, run.act);
     r.title = 'Quartier libéré !';
-    r.sub = `Le boss des ${PAT_ACTS[run.act - 1].n} est tombé. Ton chef récupère ${healed} PV. Prochain quartier : ${PAT_ACTS[run.act].n}.`;
+    r.sub = `Le boss des ${PAT_ACTS[run.act - 1].n} est tombé. Ta patrouille récupère ${healed} PV. Prochain quartier : ${PAT_ACTS[run.act].n}.`;
   } else {
     run.pend = { fer, cards: patOffer(run, 3, t === 'e' ? 12 : 0), imps: t === 'e' ? patImpOffer(run, 1) : [], pick: 0 };
-    r.sub = `${t === 'e' ? 'Élite vaincue' : 'Victoire'} : +${fer} Ferraille. Ton chef souffle un peu (+${patch} PV) et repart avec ${run.hp} PV sur ${run.maxHp}.`;
+    r.sub = `${t === 'e' ? 'Élite vaincue' : 'Victoire'} : +${fer} Ferraille. Ta patrouille souffle un peu (+${patch} PV) et repart avec ${run.hp} PV sur ${run.maxHp}.`;
   }
   save();
 }
@@ -210,7 +211,7 @@ function patEnd(run, won, r, quit) {
   r.sh = (r.sh || 0) + run.floors * 6 + run.bosses * 30 + (won ? 100 : 0);
   r.bo = (r.bo || 0) + (won ? 2 : run.bosses >= 2 ? 1 : 0);
   r.title = won ? 'Patrouille réussie !' : 'Patrouille terminée';
-  r.sub = `${won ? 'Les trois quartiers sont libérés.' : quit ? `Tu rentres à la base depuis ${PAT_ACTS[run.act].n}.` : `Ton chef tombe dans ${PAT_ACTS[run.act].n}.`} ${run.floors} étape${run.floors > 1 ? 's' : ''}, ${run.bosses} boss. Score : ${score}. Réputation +${rep}.`;
+  r.sub = `${won ? 'Les trois quartiers sont libérés.' : quit ? `Tu rentres à la base depuis ${PAT_ACTS[run.act].n}.` : `Ta patrouille s’arrête dans ${PAT_ACTS[run.act].n}.`} ${run.floors} étape${run.floors > 1 ? 's' : ''}, ${run.bosses} boss. Score : ${score}. Réputation +${rep}.`;
   r.unlock = [unl, newImp.length ? 'Nouvel implant dans la réserve : ' + newImp.map(id => IMPLANTS[id].n).join(', ') + '.' : ''].filter(Boolean).join(' ');
   if (run.daily) {
     P.dd[run.daily] = { s: score, f: run.f, won: won ? 1 : 0, fl: run.floors };
@@ -234,7 +235,7 @@ const PAT_EV = [
   { id: 'distrib', n: 'Distributeur piraté', who: 'casseur', t: 'Un distributeur crache de la Ferraille à qui sait le frapper au bon endroit.',
     ch: [['Le frapper', '+35 Ferraille', run => { run.fer += 35; return '+35 Ferraille.'; }], ['Le réparer', 'soigne 10 PV', run => `Le quartier te remercie : +${patHeal(run, 10)} PV.`]] },
   { id: 'dojo', n: 'Dojo de nuit', who: 'rempart', t: 'Un vieux dojo reste ouvert toute la nuit. Le maître t’attend.',
-    ch: [['Entraîner un héros', '+5 niveaux pour la run', run => { run.pick = 'train'; return ''; }], ['Méditer', 'soigne 15 PV', run => `+${patHeal(run, 15)} PV.`]] },
+    ch: [['Entraîner un héros', '+1 force pour la run', run => { run.pick = 'train'; return ''; }], ['Méditer', 'soigne 15 PV', run => `+${patHeal(run, 15)} PV.`]] },
   { id: 'ruelle', n: 'Ruelle piégée', who: 'spectrec', t: 'Une sacoche brille au fond d’une ruelle bien trop calme.',
     ch: [['Fouiller', '1 chance sur 2 : +60 Ferraille, sinon −15 PV', run => { if (prng(run) < 0.5) { run.fer += 60; return 'Jackpot : +60 Ferraille.'; } patHurt(run, 15); return 'Un piège ! −15 PV.'; }], ['Contourner', 'sans risque', () => 'Mieux vaut être prudent.']] },
   { id: 'mentor', n: 'Le Mentor', who: 'onirys', t: '« Un bon deck, c’est surtout ce qu’on décide d’en retirer. »',
@@ -302,13 +303,13 @@ function patLobby(el, P) {
   const locked = Object.keys(IMPLANTS).filter(id => !impOpen(id));
   el.innerHTML = `<div class="page patrol">
     <h2 class="caption">Patrouille de nuit</h2>
-    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ton chef se gardent d’un combat à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
+    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ta patrouille se gardent d’un combat à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
     <div class="pgrid">
       <div class="panel pbox">
         <h3>Patrouille libre</h3>
         <div class="row wrap"><span class="lbl">Faction</span>${facs().map(f => `<button class="pill${f === fac ? ' on' : ''}" data-act="patfac" data-f="${f}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n}</button>`).join('')}</div>
         <div class="row wrap"><span class="lbl">Alerte</span>${Array.from({ length: P.alert + 1 }, (_, a) => `<button class="pill${a === PAT_UI.al ? ' on' : ''}" data-act="patal" data-a="${a}">${a}</button>`).join('')}</div>
-        <p class="muted">${PAT_UI.al ? `Alerte ${PAT_UI.al} : ennemis de plus haut niveau (+${PAT_UI.al}), plus de PV (+${PAT_UI.al * 5} %), ton chef a ${PAT.HP - 2 * PAT_UI.al} PV.` : 'Termine une patrouille pour débloquer le niveau d’Alerte suivant.'}</p>
+        <p class="muted">${PAT_UI.al ? `Alerte ${PAT_UI.al} : ennemis aux decks plus rares et mieux armés, ta patrouille a ${PAT.HP - 2 * PAT_UI.al} PV.` : 'Termine une patrouille pour débloquer le niveau d’Alerte suivant.'}</p>
         <button class="btn primary big" data-act="patstart">Partir en patrouille</button>
       </div>
       <div class="panel pbox daily" style="--hc:${FACTIONS[df].c}">
@@ -335,7 +336,7 @@ const impBig = id => `<span class="impart">${implantSVG(id)}</span>${rarStars(im
 /* ---------- Fenêtres : récompenses, événements, marchand, planque, choix de carte ---------- */
 function deckPickHTML(run, kind) {
   const ids = [...new Set(run.deck)].filter(id => kind !== 'train' || CARDS[id].type === 'hero');
-  const t = kind === 'train' ? 'Entraîne un héros : +5 niveaux pour toute la run' : 'Retire une carte de ton deck';
+  const t = kind === 'train' ? 'Entraîne un héros : +1 force pour toute la run' : 'Retire une carte de ton deck';
   return `${mhead(t)}<div class="cards small">${ids.map(id => cardHTML(id, { act: 'patpick', lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, attr: ` data-k="${kind}"`, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`;
 }
 function patPendOpen() {
@@ -376,7 +377,7 @@ function shopHTML(run, node) {
     <div class="cards small">${s.cards.map((x, j) => x.sold ? '<div class="sold">Vendu</div>' : `<div class="shopc">${cardHTML(x.id, { lv: CARDS[x.id].type === 'hero' ? heroLv(run, x.id) : 1 })}<button class="btn small${can(x.p) ? ' primary' : ''}" data-act="patbuy" data-k="c" data-j="${j}"${can(x.p) ? '' : ' disabled'}>${icon('coin')}${x.p}</button></div>`).join('')}</div>
     <div class="impgrid">
       ${s.imp ? `<div class="impcard art r${impRar(s.imp)}">${impBig(s.imp)}<button class="btn small${can(110) ? ' primary' : ''}" data-act="patbuy" data-k="i"${can(110) ? '' : ' disabled'}>${icon('coin')}110</button></div>` : ''}
-      ${s.heal ? `<div class="impcard">${icon('plus')}<b>Trousse de soins</b><span>Soigne ${Math.round(run.maxHp * 0.3)} PV à ton chef.</span><button class="btn small${can(45) ? ' primary' : ''}" data-act="patbuy" data-k="h"${can(45) ? '' : ' disabled'}>${icon('coin')}45</button></div>` : ''}
+      ${s.heal ? `<div class="impcard">${icon('plus')}<b>Trousse de soins</b><span>Soigne ${Math.round(run.maxHp * 0.3)} PV à ta patrouille.</span><button class="btn small${can(45) ? ' primary' : ''}" data-act="patbuy" data-k="h"${can(45) ? '' : ' disabled'}>${icon('coin')}45</button></div>` : ''}
       ${s.rem ? `<div class="impcard">${icon('blade')}<b>Retrait</b><span>Retire une carte de ton deck.</span><button class="btn small${can(60) ? ' primary' : ''}" data-act="patbuy" data-k="r"${can(60) ? '' : ' disabled'}>${icon('coin')}60</button></div>` : ''}
     </div>
     <div class="row center"><button class="btn primary" data-act="close">Partir</button></div>`;
@@ -386,7 +387,7 @@ function restHTML(run) {
   return `${mhead('La Planque')}<p class="narr">Un toit, une porte qui ferme, quelques heures de calme. Une seule action avant de repartir.</p>
     <div class="impgrid">
       <button class="impcard" data-act="patrest" data-k="h">${icon('plus')}<b>Se reposer</b><span>Soigne ${h} PV (${run.hp} / ${run.maxHp}).</span></button>
-      <button class="impcard" data-act="patrest" data-k="t">${icon('up')}<b>S’entraîner</b><span>Un héros gagne +5 niveaux pour toute la run.</span></button>
+      <button class="impcard" data-act="patrest" data-k="t">${icon('up')}<b>S’entraîner</b><span>Un héros arrive avec +1 force pendant toute la run.</span></button>
     </div>`;
 }
 function eventHTML(run, ev) {
@@ -437,9 +438,10 @@ Object.assign(ACT, {
     if (n.t === 'f' || n.t === 'e' || n.t === 'b') {
       const E = patEnemy(run, n.t, r, c), ch = CHEFS[E.chef];
       openModal(`${mhead(NODE[n.t].n + ' · ' + PAT_ACTS[run.act].n)}${talkHTML(ch.art, ch.n, E.say)}
-        <p>Ennemis de niveau <b>${E.lv}</b> · jauge du chef : <b>${Math.round(kOf(E.lv)(E.hp) * GT.chef)}</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}. Tes héros sont au niveau ${heroLv(run, '')} (plus leur entraînement).</p>
-        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}. Une victoire en coûte selon la jauge de dégâts de ton chef ; une défaite termine la patrouille.</p>
-        <button class="btn primary big" data-act="patfight" data-r="${r}" data-c="${c}">Au combat !</button>`, true);
+        <p>${(f => FACTIONS[f] ? `Faction : <b>${FACTIONS[f].n}</b> · ` : '')(typeof chFacOf === 'function' ? chFacOf(E.chef, E.deck) : '')}IA : <b>Vétéran</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}.</p>
+        <div class="row"><span class="lbl">Ses cartes fortes</span>${typeof soloTop === 'function' ? soloTop(E.deck) : ''}</div>
+        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}. Après une victoire, tu en perds selon la part des points marqués par l’adversaire ; une défaite termine la patrouille.</p>
+        <button class="btn primary big" data-act="patfight" data-r="${r}" data-c="${c}">Jouer !</button>`, true);
       return;
     }
     patEnter(run, r, c);
@@ -459,7 +461,7 @@ Object.assign(ACT, {
   patdeck: () => {
     const run = runOf(); if (!run) return;
     const ids = [...new Set(run.deck)].sort((a, b) => cCost(CARDS[a]) - cCost(CARDS[b]));
-    openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes. Une seule carte de chaque. En combat, quand ton deck est vide, les cartes déjà jouées sont remélangées.</p><div class="cards small">${ids.map(id => cardHTML(id, { lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
+    openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes. Une seule carte de chaque. En partie, tu pioches dans ce deck : quand il est vide, tu ne pioches plus.</p><div class="cards small">${ids.map(id => cardHTML(id, { lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
   },
   patquit: () => openModal(`${mhead('Abandonner la patrouille ?')}<p>La run s’arrête ici. Tu gardes la Réputation et les récompenses de ce que tu as déjà fait.</p><div class="row center"><button class="btn" data-act="close">Continuer la patrouille</button><button class="btn primary" data-act="patquitok">Abandonner</button></div>`, true),
   patquitok: () => {
@@ -469,7 +471,7 @@ Object.assign(ACT, {
   },
   patpick: el => {
     const run = runOf(), id = el.dataset.id, k = el.dataset.k; if (!run || run.pick !== k || !run.deck.includes(id)) return;
-    if (k === 'train') { run.lv[id] = (run.lv[id] || 0) + 5; toast(`${CARDS[id].name} : +5 niveaux.`); }
+    if (k === 'train') { run.lv[id] = (run.lv[id] || 0) + 5; toast(`${CARDS[id].name} : +1 force pour la run.`); }
     else { if (run.deck.length <= 6) { toast('Ton deck doit garder au moins 6 cartes.'); return; } run.deck.splice(run.deck.indexOf(id), 1); toast(CARDS[id].name + ' quitte ton deck.'); }
     run.pick = null; save(); SFX.play('buff'); closeModal(); draw();
   },
