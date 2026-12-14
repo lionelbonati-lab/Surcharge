@@ -3103,13 +3103,14 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .talk.solo .talkname { font: 1.6rem Bangers, sans-serif; letter-spacing: .04em; }
 /* v194 : décompte d'un accumulateur */
 .ch-acc[data-act] { cursor: pointer; }
-.ch-acct table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-weight: 700; }
-.ch-acct td { padding: 5px 6px; border-bottom: 2px dashed rgba(0, 0, 0, .18); }
-.ch-acct td small { font-weight: 500; opacity: .75; }
-.ch-acct td.n { text-align: right; font: 1.25rem Bangers, sans-serif; letter-spacing: .03em; color: #1a8f3c; white-space: nowrap; }
-.ch-acct td.n.neg { color: #d22; }
-.ch-acct tr.tot td { border-bottom: 0; border-top: 3px solid #111; font-size: 1.1rem; }
-.ch-acct tr.tot td.n { color: #111; font-size: 1.6rem; }
+.ch-accpop { position: fixed; z-index: 70; min-width: 120px; max-width: min(62vw, 240px); background: #fffdf3; color: #111; border: 3px solid #111; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0, 0, 0, .55); padding: 4px 10px; font: 700 13px/1.25 system-ui, sans-serif; animation: chAccPop .16s ease-out; }
+.ch-accpop p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; padding: 3px 0; border-bottom: 1.5px dashed rgba(0, 0, 0, .18); }
+.ch-accpop p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-accpop b { font: 1.15rem 'SC Chiffres', Bangers, sans-serif; letter-spacing: .02em; color: #1a8f3c; }
+.ch-accpop b.neg { color: #d22; }
+.ch-accpop p.tot { border-bottom: 0; border-top: 2.5px solid #111; margin-top: 2px; }
+.ch-accpop p.tot b { color: #111; font-size: 1.4rem; }
+@keyframes chAccPop { from { opacity: 0; transform: scale(.85); } }
 .ch-f.neg { color: #ff5a4a; }
 /* v194 : pendant l'aperçu, les chiffres des autres cases restent, atténués */
 .ch-b.pv .ch-t:not(.pvt) .ch-hint { opacity: .45; }

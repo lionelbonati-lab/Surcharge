@@ -1770,26 +1770,26 @@ ACT.chquityes = () => {
   chEndGame();
 };
 ACT.chcard = el => { if (!CH || chNoClick()) return; chZoomHand(+el.dataset.hi); };
-/* v194 (demande de l'utilisateur) : toucher un accumulateur montre son décompte : sa réserve, puis la force de chaque héros qui l'atteint. */
+/* v194 (demande de l'utilisateur) : toucher un accumulateur montre ce qui compte dans sa somme.
+   v195 : juste les lignes, dans une petite bulle à côté de l'accumulateur (pas de titre ni d'explication). */
 ACT.chacc = el => {
   const S = CH; if (!S || chNoClick()) return;
-  const s = +el.dataset.s, a = +el.dataset.a, p = S.p[s], P = chPerm(S), tot = chAccNow(S, s, P)[a];
+  const s = +el.dataset.s, a = +el.dataset.a, P = chPerm(S), tot = chAccNow(S, s, P)[a];
   const rows = [];
-  chUnits(S, s).forEach(({ u, i }) => { if (!chReach(S, s, i, P).includes(a)) return; const f = chF(S, s, i, P); rows.push({ n: (CARDS[u.id] || {}).name || u.id, f, frz: u.frz > 0, i }); });
+  chUnits(S, s).forEach(({ u, i }) => { if (chReach(S, s, i, P).includes(a)) rows.push({ n: (CARDS[u.id] || {}).name || u.id, f: chF(S, s, i, P), i }); });
   rows.sort((x, y) => y.f - x.f || x.i - y.i);
-  const base = tot - rows.reduce((t, r) => t + r.f, 0);   // réserve : la charge déjà gagnée ou perdue (sorts, effets)
-  const side = s === 0 ? 'ton accumulateur ' + (a ? 'de droite' : 'de gauche') : 'l’accumulateur ' + (a ? 'de droite' : 'de gauche') + ' de ' + esc(p.name);
-  SFX.play('click');
-  openModal(`${mhead('Décompte')}<div class="ch-acct">
-    <p class="muted">${S.over ? 'Décompte final de ' : 'Si la partie finissait maintenant, '}${side}${S.over ? '' : ' aurait'} :</p>
-    <table><tbody>
-      <tr><td>Réserve <small>(charge déjà gagnée ou perdue : sorts, effets)</small></td><td class="n">${chNum(base)}</td></tr>
-      ${rows.map(r => `<tr><td>${esc(r.n)}${r.frz ? ' <small>(gelé)</small>' : ''}</td><td class="n${r.f < 0 ? ' neg' : ''}">${r.f < 0 ? chMinus(r.f) : '+' + r.f}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">Aucun héros ne l’atteint.</td></tr>'}
-      <tr class="tot"><td>Total</td><td class="n">${chNum(tot)}</td></tr>
-    </tbody></table>
-    <p class="muted">Les points d’un camp : la somme de ses deux accumulateurs. Un héros compte sur chaque accumulateur à sa portée ; une force négative en retire.</p>
-  </div>`, true);
+  const base = tot - rows.reduce((t, r) => t + r.f, 0);   // réserve : la charge déjà gagnée ou perdue (sorts, effets, manches passées)
+  const line = (n, v, c) => `<p${c ? ` class="${c}"` : ''}><span>${n}</span><b class="${v < 0 ? 'neg' : ''}">${c === 'tot' ? chNum(v) : v < 0 ? chMinus(v) : '+' + v}</b></p>`;
+  chAccPopKill(); SFX.play('click');
+  const x = document.createElement('div'); x.className = 'ch-accpop s' + s;
+  x.innerHTML = (base ? line('Réserve', base) : '') + rows.map(r => line(esc(r.n), r.f)).join('') + line('=', tot, 'tot');
+  document.body.appendChild(x);
+  const r = el.getBoundingClientRect(), w = x.offsetWidth, h = x.offsetHeight;
+  x.style.left = Math.round(a === 0 ? Math.min(innerWidth - w - 6, r.right + 8) : Math.max(6, r.left - w - 8)) + 'px';
+  x.style.top = Math.round(Math.max(6, Math.min(innerHeight - h - 6, r.top + r.height / 2 - h / 2))) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', chAccPopKill, { once: true, capture: true }), 0);
 };
+function chAccPopKill() { document.querySelectorAll('.ch-accpop').forEach(x => x.remove()); }
 ACT.chpick = el => { closeModal(); CHU.sel = +el.dataset.hi; CHU.mv = -1; chRedraw(); };
 ACT.chmvpick = el => { closeModal(); CHU.mv = +el.dataset.i; CHU.sel = -1; chRedraw(); };
 ACT.chtile = el => {
