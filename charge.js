@@ -1128,7 +1128,8 @@ SCR.charge = el => {
 /* Portrait rond du chef d'un camp, avec son artéfact en pastille. */
 function chAvHTML(S, pi) {
   const p = S.p[pi], F = FACTIONS[p.fac] || FACTIONS.neutre || {};
-  const av = typeof avatarHTML === 'function' && F.chef && CHEFS[F.chef] ? avatarHTML(F.chef, 'ch-av') : typeof facLogo === 'function' ? facLogo(p.fac, 'ch-logo') : '';
+  const ck = p.chef && CHEFS[p.chef] ? p.chef : F.chef;   // v177 : le vrai adversaire (méchant de l'histoire, champion d'épreuve), sinon le chef de la faction
+  const av = typeof avatarHTML === 'function' && ck && CHEFS[ck] ? avatarHTML(ck, 'ch-av') : typeof facLogo === 'function' ? facLogo(p.fac, 'ch-logo') : '';
   return `<span class="ch-avw" style="--hc:${F.c || '#888'}">${av}${chArtChip(S, pi)}</span>`;
 }
 /* Petits textes animés sur les cases et les accumulateurs touchés. */
