@@ -2245,12 +2245,12 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -75%) rotate(-4deg); opacity: .93; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }
 .ch-ghost .card { font-size: var(--cs); }
 .ch-ghost.unit { width: 80px; height: 92px; background: #2a2f44; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.ch-fx { position: absolute; left: 50%; top: 42%; z-index: 7; pointer-events: none; white-space: nowrap; font: calc(var(--hw) * .24) 'SC Chiffres', Bangers, cursive; font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 6px #000; opacity: 0; animation: chfx 1.15s ease-out forwards; }
+.ch-fx { position: absolute; left: 50%; top: 42%; z-index: 7; pointer-events: none; white-space: nowrap; font: calc(var(--hw) * .24) 'SC Chiffres', Bangers, cursive; font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 6px #000; opacity: 0; animation: chfx 1.6s ease-out forwards; }
 .ch-fx.k-dn, .ch-fx.k-kill, .ch-fx.k-drn { color: #ff8a7a; } .ch-fx.k-up, .ch-fx.k-chg { color: #7dff9b; } .ch-fx.k-frz { color: #9fe0ff; } .ch-fx.k-brn { color: #ffb347; } .ch-fx.k-shd { color: #ffd21f; }
 .ch-fx.k-in, .ch-fx.k-sp { inset: 0; left: 0; top: 0; background: radial-gradient(circle, rgba(255, 255, 255, .75), transparent 70%); animation-name: chin; }
 .ch-acc .ch-fx { top: -10%; color: #111; text-shadow: 0 0 4px #fff, 0 0 8px #fff; font-size: calc(var(--hw) * .3); }
 .ch-acc .ch-fx.k-drn { color: #c0161f; }
-@keyframes chfx { 0% { opacity: 0; transform: translate(-50%, -10%) scale(.6); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
+@keyframes chfx { 0% { opacity: 0; transform: translate(-50%, -10%) scale(.6); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 70% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
 @keyframes chin { 0% { opacity: .9; } 100% { opacity: 0; } }
 /* Écran large : le terrain à gauche, la main à droite. */
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
@@ -3153,3 +3153,53 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-sum.sh { justify-content: flex-start; margin: 10px 0 6px; }
 .ch-sum.sh figcaption { color: inherit; }
 .ch-sum.sh figcaption b { color: #e8392f; }
+
+/* ---------- v207 — Ordinateur ----------
+   Les menus grandissent avec la fenêtre : zoom de #app (--uiz, calculé par uiZoom() dans ui.js ; 1 sur téléphone, tablette, en partie et sur le titre).
+   Sous zoom, 100vw compte aussi le zoom : on le divise pour garder la largeur réelle de la fenêtre. */
+#app { zoom: var(--uiz, 1); max-width: min(1200px, calc(100vw / var(--uiz, 1))); }
+.fab-l { left: max(12px, calc(50vw / var(--uiz, 1) - 588px)); } .fab-r { right: max(12px, calc(50vw / var(--uiz, 1) - 588px)); }
+/* La partie en plein écran : le terrain grandit avec la hauteur de la fenêtre, la main passe à droite sur deux rangées de 3 cartes plus grandes. */
+@media (min-width: 1100px) and (min-aspect-ratio: 5/4) {
+  #app:has(> #screen.s-charge) { max-width: none; }
+  .chg { --pw: clamp(420px, 31vw, 680px);
+    --hw: min(250px, calc((100dvh - 14px - 52px * var(--chz, 1)) / 5.77), calc((100vw - var(--pw) - 64px) / 4.3));
+    --cs: clamp(6.2px, min(calc((100dvh - 150px) / 2 / 22.5), calc((var(--pw) - 28px) / 3 / 15.6)), 14px); }
+  .chg > .ch-main { gap: 28px; }
+  .ch-panel { width: var(--pw); max-width: var(--pw); }
+  .ch-panel .ch-hand { flex-wrap: wrap; justify-content: center; align-content: flex-end; gap: 12px 8px; }
+  .ch-panel .ch-hand .card + .card { margin-left: 0; }
+  /* Les bandeaux (joueurs, manche, énergie, fin du tour) et les fenêtres ouvertes en partie grandissent aussi (--chz). */
+  .ch-hd, .ch-bot { zoom: var(--chz, 1); max-width: none; }
+  #screen.s-charge ~ #modal { zoom: var(--chz, 1); }
+}
+/* Les messages brefs (hors de #app) suivent la même échelle. */
+.toast { font-size: calc(1rem * max(var(--uiz, 1), var(--chz, 1))); }
+
+/* ---------- v207 — Effets des sorts plus visibles ----------
+   Plus grands (ils débordent de la case), plus longs, cernés de noir pour ressortir sur un plateau clair ;
+   la case touchée s'allume dans la couleur du sort et une onde part du point d'impact. */
+.ch-th { filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9)); }
+.ch-th > b, .ch-th::before, .ch-th::after { animation-duration: 1.3s; }
+.th-bolt > b, .th-bolt::after { animation-duration: .85s; }
+.th-psy > b, .th-psy::after, .th-smoke > b { animation-duration: 1.6s; }
+.ch-th.src { transform: none; }
+.ch-th.src > b, .ch-th.src::before, .ch-th.src::after { animation-duration: .85s; }
+.ch-th > u { position: absolute; display: block; opacity: 0; }
+.ch-th > u.hx { left: calc(var(--tw) * -.5); top: calc(var(--thh) * -.5); width: var(--tw); height: var(--thh); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: radial-gradient(circle, #fff 0, var(--c) 60%); animation: thhex 1.3s ease-out var(--d) both; }
+.ch-th > u.rg { left: calc(var(--tw) * -.5); top: calc(var(--tw) * -.5); width: var(--tw); height: var(--tw); box-sizing: border-box; border-radius: 50%; border: 5px solid var(--c);
+  box-shadow: 0 0 0 2px #16131f, inset 0 0 0 2px #16131f, 0 0 16px var(--c); animation: thwave 1s ease-out var(--d) both; }
+.ch-th.src > u.rg { animation-duration: .7s; }
+@keyframes thhex { 0% { opacity: 0; } 12% { opacity: .85; } 45% { opacity: .5; } 100% { opacity: 0; } }
+@keyframes thwave { 0% { opacity: 0; transform: scale(.25); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(1.75); } }
+/* Les traits fins s'épaississent : lame (deux entailles croisées), étincelles, éclairs, boule d'énergie. */
+.th-slash::before { top: calc(var(--R) * -.13); height: calc(var(--R) * .26); box-shadow: 0 0 10px #fff, 0 0 20px #9fd0ff; }
+.th-slash::after { left: calc(var(--R) * -1.2); top: calc(var(--R) * -.13); width: calc(var(--R) * 2.4); height: calc(var(--R) * .26); border-radius: 50%; background: linear-gradient(90deg, transparent, #fff 40%, #fff 60%, transparent);
+  box-shadow: 0 0 10px #fff, 0 0 20px #9fd0ff; transform: rotate(32deg) scaleX(0); animation-name: thslash2; animation-timing-function: ease-out; animation-delay: calc(var(--d) + .22s); }
+@keyframes thslash2 { 0% { opacity: 1; transform: rotate(32deg) scaleX(0); } 40% { opacity: 1; transform: rotate(32deg) scaleX(1); } 100% { opacity: 0; transform: rotate(32deg) scaleX(1); } }
+.th-steel > b, .th-shield > b { left: -3px; width: 6px; }
+.ch-th polyline.g, .ch-zap polyline.g { stroke-width: 10; opacity: .9; }
+.ch-th polyline.c, .ch-zap polyline.c { stroke-width: 4; }
+.ch-zap { height: 36px; margin-top: -18px; animation-duration: .7s; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9)); }
+.ch-shot { width: var(--sw, 16px); height: var(--sw, 16px); box-shadow: 0 0 0 2px rgba(22, 19, 31, .85), 0 0 12px var(--c), 0 0 26px var(--c); }

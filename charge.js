@@ -1379,11 +1379,11 @@ const chMid = el => { const a = el.classList.contains('ch-pl') ? el.querySelecto
 /* La boule d'énergie : de la case qui lance l'effet à sa cible. */
 function chShot(L, a, b, col, d) {
   const A = chMid(a), B = chMid(b), o = document.createElement('i');
-  o.className = 'ch-shot'; o.style.cssText = `left:${A.x}px;top:${A.y}px;--c:${col}`; L.appendChild(o);
+  o.className = 'ch-shot'; o.style.cssText = `left:${A.x}px;top:${A.y}px;--c:${col};--sw:${Math.round(Math.max(18, Math.min(B.w, A.w, 220) * .24))}px`; L.appendChild(o);
   const tr = (x, y, k) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${k})`;
   if (o.animate) o.animate([{ transform: tr(0, 0, .3), opacity: 0 }, { transform: tr(0, 0, 1), opacity: 1, offset: .18 }, { transform: tr(B.x - A.x, B.y - A.y, .75), opacity: 1 }],
-    { duration: 340, delay: d * 1000, easing: 'cubic-bezier(.45,0,.7,.5)', fill: 'both' });
-  setTimeout(() => o.remove(), d * 1000 + 360);
+    { duration: 500, delay: d * 1000, easing: 'cubic-bezier(.45,0,.7,.5)', fill: 'both' });   // v207 : la boule se voit partir (0,5 s au lieu de 0,34)
+  setTimeout(() => o.remove(), d * 1000 + 530);
 }
 /* ---------- v189 (demande de l'utilisateur) : un effet visuel par sort ----------
    Chaque sort a un thème (éclairs, flammes, glace, ondes psy, pixels néon, acier, bouclier, lumière, griffes, explosion, rayon,
@@ -1416,12 +1416,13 @@ function chBoltSVG(h) {
 function chZap(L, a, b, d) {
   const A = chMid(a), B = chMid(b), dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), o = document.createElement('i');
   o.className = 'ch-zap'; o.style.cssText = `left:${A.x}px;top:${A.y}px;width:${len}px;transform:rotate(${Math.atan2(dy, dx)}rad);--d:${d}s`;
-  o.innerHTML = chBoltSVG(1); L.appendChild(o); setTimeout(() => o.remove(), d * 1000 + 700);
+  o.innerHTML = chBoltSVG(1); L.appendChild(o); setTimeout(() => o.remove(), d * 1000 + 950);
 }
 function chThVis(L, host, th, d, src) {
-  const M = chMid(host), x = document.createElement('i'), w = Math.max(M.w, 34) * (src ? .9 : 1), R = (a, b) => a + Math.random() * (b - a);
+  // v207 : effets plus grands (ils débordent de la case), et la case touchée s'allume dans la couleur du sort
+  const M = chMid(host), x = document.createElement('i'), tw = Math.max(M.w, 34), w = tw * (src ? 1.05 : 1.4), R = (a, b) => a + Math.random() * (b - a);
   // v190 : src : la case d'où part le sort (une charge qui s'allume) ; sinon l'impact sur la cible
-  x.className = `ch-th th-${th}${src ? ' src' : ''}`; x.style.cssText = `left:${M.x}px;top:${M.y}px;--w:${w.toFixed(1)}px;--d:${d}s;--c:${CH_THC[th] || '#fff'}`;
+  x.className = `ch-th th-${th}${src ? ' src' : ''}`; x.style.cssText = `left:${M.x}px;top:${M.y}px;--w:${w.toFixed(1)}px;--tw:${tw.toFixed(1)}px;--thh:${(host.getBoundingClientRect().height || tw).toFixed(1)}px;--d:${d}s;--c:${CH_THC[th] || '#fff'}`;
   const add = (n, f) => { for (let k = 0; k < n; k++) { const b = document.createElement('b'); b.style.cssText = f(k, n); x.appendChild(b); if (th === 'bolt') b.innerHTML = chBoltSVG(); } };
   switch (th) {
     case 'bolt': add(src ? 4 : 6, (k, n) => `--a:${Math.round(k * 360 / n + R(-18, 18))}deg;--k:${k};--s:${R(.75, 1.15).toFixed(2)}`); break;   // des éclairs qui jaillissent du point touché
@@ -1436,7 +1437,8 @@ function chThVis(L, host, th, d, src) {
   }
   if (th === 'holy') [...x.children].forEach(b => { b.textContent = '✦'; });
   if (th === 'heal') [...x.children].forEach(b => { b.textContent = '✚'; });
-  L.appendChild(x); setTimeout(() => x.remove(), (d + 1.9) * 1000);
+  x.insertAdjacentHTML('afterbegin', (host.classList.contains('ch-t') ? '<u class="hx"></u>' : '') + '<u class="rg"></u>');
+  L.appendChild(x); setTimeout(() => x.remove(), (d + 2.7) * 1000);
 }
 /* Le visuel d'un effet sur sa case (ou son accumulateur, ou l'avatar du joueur). */
 function chVis(L, host, v, f, d) {
@@ -1464,16 +1466,19 @@ function chShowFx() {
   if (!list.length) return;
   const flow = list.some(f => f.k === 'flow'), L = chFxLayer();
   let shots = 0, snd = '';
+  // v207 : à la révélation, la carte se retourne d'abord (0,6 s) ; ses effets ne partent qu'ensuite, pour qu'on les voie.
+  const rv0 = S.ph === 'rev' && CHU.flip && Date.now() - CHU.flip.t < 300 && !CH_RM ? 0.6 : 0;
   list.forEach((f, k) => {
     if (f.j === -8) { chAmbBurst(); return; }
     const host = chHostOf(f.s, f.j); if (!host) return;
     const v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
     let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
+    if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
-    if (src && src !== host && !CH_RM) { if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); d += 0.32; shots++; }
+    if (src && src !== host && !CH_RM) { if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); d += 0.46; shots++; }
     if (f.k !== 'flow') {
       const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = d + 's';
-      host.appendChild(x); setTimeout(() => x.remove(), (d + 1.4) * 1000);
+      host.appendChild(x); setTimeout(() => x.remove(), (d + 1.8) * 1000);
     }
     const th = f.th && !CH_RM ? f.th : '';
     if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
@@ -1593,7 +1598,7 @@ function chReveal() {
   Object.assign(CHU, { busy: 1, pass: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0 });
   chDragKill(); if (!MODAL.hidden && MODAL.querySelector('.chzoom')) closeModal();
   CH = chView(S, M.vr);
-  CHU.aiT = Date.now(); CHU.flip = null; setTimeout(chRevStep, M.q.length ? 1300 : 400);
+  CHU.aiT = Date.now(); CHU.flip = null; setTimeout(chRevStep, M.q.length ? 1600 : 400);
   SFX.play('draw'); chRedraw();
   if (!M.q.length) toast('Personne n’a joué cette manche');   // règle de l'utilisateur (v183) : plus de texte de révélation
 }
@@ -1613,7 +1618,9 @@ function chRevStep() {
       CHU.flip = { s: !hero && chSpFoe(st[1].id) ? 1 - sp : sp, i: j >= 0 ? j : st[1].t, t: Date.now(), f: S.p[pi].fac };
     }
     M.cur = st[0] === M.vr ? 0 : 1;
-    CHU.aiT = Date.now(); setTimeout(chRevStep, ok ? 950 : 60);
+    // v207 : la révélation prend son temps (retournement, puis effets) : 2,4 à 3,2 s pour une carte à effets, 1,5 s pour une carte seule, 0,95 s pour un déplacement.
+    const nfx = S.fx.filter(f => f.k !== 'flow').length;
+    CHU.aiT = Date.now(); setTimeout(chRevStep, !ok ? 60 : nfx > 1 ? Math.min(2400 + (nfx - 2) * 120, 3200) : st[1].k === 'play' ? 1500 : 950);
     CH = chView(S, M.vr); S.fx = [];
     if (ok) SFX.play(st[1].k === 'play' ? 'card' : 'click');
     chRedraw(); return;
@@ -1624,7 +1631,7 @@ function chRevStep() {
   if (M.mode === 'net' && typeof cnSync === 'function') cnSync();
   M.stage = S.over ? 'end' : 'gap'; CHU.aiT = Date.now();
   if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH) { toast(chFirstMsg(CH)); chRoundSay(CH); } } }, 1800);
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH) { toast(chFirstMsg(CH)); chRoundSay(CH); } } }, 2400);   // v207 : 2,4 s pour voir le décompte de la manche
   SFX.play('buff'); chRedraw();
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
@@ -2072,3 +2079,19 @@ const CH_FSTYLE = {
   celeste: 'Soins et protection : tes héros retrouvent leur force.',
 };
 for (const f in CH_FSTYLE) if (FACTIONS[f]) FACTIONS[f].d = CH_FSTYLE[f];
+
+/* v207 — Clavier (ordinateur) : les touches 1 à 6 choisissent une carte de la main (il reste à cliquer sa case ; la même touche la repose ;
+   une carte trop chère s'ouvre en grand), Espace ou Entrée finit le tour. */
+document.addEventListener('keydown', e => {
+  if (CUR !== 'charge' || !MODAL.hidden || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+  let el = null;
+  if (/^[1-6]$/.test(e.key)) {
+    const hi = +e.key - 1; el = document.querySelector(`#screen .ch-hand .card[data-hi="${hi}"]`);
+    if (el && !el.classList.contains('no') && CH && chMy(CH)) { e.preventDefault(); SFX.play('click'); CHU.sel = CHU.sel === hi ? -1 : hi; CHU.mv = -1; chRedraw(); return; }
+  }
+  else if (e.key === ' ' || e.key === 'Enter') { if (tag === 'BUTTON' || tag === 'A') return; el = document.querySelector('#screen .ch-bot [data-act="chend"]'); }
+  if (!el) return;
+  e.preventDefault(); el.click();
+});

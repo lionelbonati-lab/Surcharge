@@ -123,6 +123,9 @@ const ILLUS_CUT = {
   'tacticien-variante': 'tacticien-variante-detoure.png', 'ouvrefaille-variante': 'ouvrefaille-variante-detoure.png',
   'chasseuse-variante': 'chasseuse-variante-detoure.png', 'brouilleur-variante': 'brouilleur-variante-detoure.png',
   'titan-variante': 'titan-variante-detoure.png', 'forteresse-variante': 'forteresse-variante-detoure.png', 'bastion-variante': 'bastion-variante-detoure.png', 'medic-variante': 'medic-variante-detoure.png',
+  // v207 : 8 nouvelles variantes dessinées
+  'medecin-variante': 'medecin-variante-detoure.png', 'robomedic-variante': 'robomedic-variante-detoure.png', 'mercenaire-variante': 'mercenaire-variante-detoure.png', 'vaillant-variante': 'vaillant-variante-detoure.png',
+  'bonhomme-variante': 'bonhomme-variante-detoure.png', 'enclume-variante': 'enclume-variante-detoure.png', 'coach-variante': 'coach-variante-detoure.png', 'sentinelle-variante': 'sentinelle-variante-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
@@ -177,6 +180,9 @@ const ILLUS_HEAD = {
   'chasseuse-variante': [0.474, 0.101, 1.53], 'brouilleur-variante': [0.470, 0.457, 1.20],
   // v206 (demande de l'utilisateur : Ouvre-Faille trop basse sur sa carte)
   ouvrefaille: [0.505, 0.158, 1.65], 'ouvrefaille-variante': [0.495, 0.170, 1.65],
+  // v207 : 8 nouvelles variantes dessinées (même pose que la version normale, la tête suit le nouveau cadrage)
+  'medecin-variante': [0.595, 0.133, 1.86], 'robomedic-variante': [0.510, 0.372, 1.35], 'mercenaire-variante': [0.551, 0.218, 1.50], 'vaillant-variante': [0.379, 0.320, 1.65],
+  'bonhomme-variante': [0.490, 0.100, 1.70], 'enclume-variante': [0.588, 0.144, 1.85], 'coach-variante': [0.557, 0.111, 1.75], 'sentinelle-variante': [0.549, 0.100, 1.69],
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
@@ -255,4 +261,21 @@ const ILLUS_CHEF = {
   'v_refletc': 'chef-v_refletc.png', 'v_refletf': 'chef-v_refletf.png',
   'v_reine-cauchemar': 'chef-v_reine-cauchemar.png', 'v_sentinelleonde': 'chef-v_sentinelleonde.png',
   'v_sirene': 'chef-v_sirene.png', 'v_titanonde': 'chef-v_titanonde.png', 'v_traqueuse': 'chef-v_traqueuse.png',
+  // v207 : les 34 nouveaux chefs et méchants
+  syncope: 'chef-syncope.png', jumelles: 'chef-jumelles.png', soldat: 'chef-soldat.png',
+ entropie: 'chef-entropie.png', frimas: 'chef-frimas.png',
+  duo: 'chef-duo.png', champion: 'chef-champion.png', marionnette: 'chef-marionnette.png',
+  forge: 'chef-forge.png', omega: 'chef-omega.png', 'v_braconnier': 'chef-v_braconnier.png', 'v_louvegarou': 'chef-v_louvegarou.png',
+  'v_druidesse': 'chef-v_druidesse.png', 'v_roicrocs': 'chef-v_roicrocs.png', 'v_inquisiteur': 'chef-v_inquisiteur.png', 'v_harpie': 'chef-v_harpie.png',
+  'v_golemnuage': 'chef-v_golemnuage.png', 'v_archonte': 'chef-v_archonte.png', 'v_ratking': 'chef-v_ratking.png', 'v_toxine': 'chef-v_toxine.png',
+  'v_egoutier': 'chef-v_egoutier.png', 'v_hydre': 'chef-v_hydre.png', 'v_cosmonaute': 'chef-v_cosmonaute.png', 'v_ia': 'chef-v_ia.png',
+  'v_xeno': 'chef-v_xeno.png', 'v_amiral': 'chef-v_amiral.png', 'v_nomade': 'chef-v_nomade.png', 'v_scorpion': 'chef-v_scorpion.png',
+  'v_mirage': 'chef-v_mirage.png', 'v_pharaon': 'chef-v_pharaon.png', 'v_gardiennuit': 'chef-v_gardiennuit.png', 'v_momie': 'chef-v_momie.png',
+  'v_tableau': 'chef-v_tableau.png', 'v_conservateur': 'chef-v_conservateur.png',
+};
+/* v207 — Portrait rond d'un chef dont la tête n'est pas en haut au milieu de son image (créatures, robots) :
+   [x de la tête, y de la tête (fractions de l'image), largeur de l'image en % du portrait]. Sans entrée : le cadrage habituel. */
+const ILLUS_CHEF_AV = {
+  'v_louvegarou': [0.31, 0.57, 230], 'v_xeno': [0.30, 0.60, 190], 'v_scorpion': [0.49, 0.66, 230], 'v_ia': [0.49, 0.22, 290],
+  'v_hydre': [0.47, 0.245, 270], 'v_golemnuage': [0.52, 0.16, 290], forge: [0.49, 0.17, 290], entropie: [0.47, 0.20, 290],
 };

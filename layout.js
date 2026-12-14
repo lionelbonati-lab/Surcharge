@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 206;
+const LAY_V = 207;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -25,7 +25,9 @@ document.addEventListener('pointerup', e => { if (e.pointerType === 'touch') fsT
 /* ---------- Petites pièces communes ---------- */
 const avatarHTML = (chef, cls) => {
   const src = typeof ILLUS_CHEF !== 'undefined' && ILLUS_CHEF[chef];
-  return `<span class="avatar${cls ? ' ' + cls : ''}">${src ? `<img src="illus/${src}" alt="" decoding="async">` : CHEFS[chef] ? figure(CHEFS[chef].art) : ''}</span>`;
+  const a = src && typeof ILLUS_CHEF_AV !== 'undefined' && ILLUS_CHEF_AV[chef];   // v207 : tête ailleurs qu'en haut au milieu (créatures, robots)
+  const st = a ? ` style="width:${a[2]}%;left:${(50 - a[0] * a[2]).toFixed(1)}%;top:${(50 - a[1] * a[2] * 1.5).toFixed(1)}%;transform:none"` : '';
+  return `<span class="avatar${cls ? ' ' + cls : ''}">${src ? `<img src="illus/${src}" alt="" decoding="async"${st}>` : CHEFS[chef] ? figure(CHEFS[chef].art) : ''}</span>`;
 };
 /* Boîte d'un deck : le dos de carte aux couleurs de la faction, son logo, le portrait de son chef. */
 const deckBoxHTML = f => {
@@ -371,7 +373,10 @@ Object.assign(ACT, {
   document.addEventListener('pointermove', e => { if (el0 && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, true);
   ['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, stop, true));
   document.addEventListener('click', e => { if (fired && Date.now() - fired < 700) { fired = 0; e.stopPropagation(); e.preventDefault(); } }, true);
-  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-lp]')) e.preventDefault(); });
+  // v207 : à la souris, le clic droit fait comme l'appui long (zoom de la carte, fiche du héros…).
+  document.addEventListener('contextmenu', e => { const el = e.target.closest && e.target.closest('[data-lp]'); if (!el) return; e.preventDefault();
+    if (fired && Date.now() - fired < 1500) return;   // au doigt, l'appui long a déjà agi (le téléphone envoie aussi un clic droit)
+    stop(); const f = ACT[el.dataset.lp]; if (f) f(el); });
 })();
 
 /* ---------- Écran de chargement : une grande illustration, le logo et la barre de progression. ---------- */

@@ -389,8 +389,19 @@ function go(name, arg) {
   if (typeof SFX !== 'undefined') SFX.music(name === 'charge' || name === 'battle' ? 'battle' : 'menu');   // musique : partie ou menus
   closeModal(); SCREEN.scrollTop = 0; draw();
 }
+/* v207 — Ordinateur : sur un écran large en paysage, les menus grandissent avec la fenêtre (zoom de #app ; 1 sur téléphone et tablette).
+   La partie et l'écran titre gardent leur propre mise en page, déjà calculée sur la taille de l'écran. */
+function uiZoom() {
+  const w = innerWidth, h = innerHeight, wide = w >= 1100 && w / h >= 1.25, own = CUR === 'charge' || CUR === 'battle';
+  const z = own || !wide ? 1 : Math.max(1, Math.min(w / 1280, h / 760, 1.8));
+  const zc = wide && CUR === 'charge' ? Math.max(1, Math.min(w / 1366, h / 768, 1.9)) : 1;   // en partie : les bandeaux et les fenêtres seulement
+  document.documentElement.style.setProperty('--uiz', z.toFixed(3));
+  document.documentElement.style.setProperty('--chz', zc.toFixed(3));
+}
+addEventListener('resize', uiZoom);
 function draw() {
   const top = SCREEN.scrollTop;
+  uiZoom();
   drawHud();
   SCREEN.className = 's-' + CUR;
   if (CUR !== 'charge' && typeof chAmbOff === 'function') chAmbOff();   // le fond animé des terrains ne sert qu'en partie
