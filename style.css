@@ -2901,3 +2901,22 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ch-vx.v-brk::after { background: radial-gradient(circle, rgba(255, 255, 255, .9) 0, rgba(127, 243, 255, .5) 30%, transparent 65%); }
 .ch-vx.v-brk > b { --ps: calc(var(--w) * .13); border-radius: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: rgba(190, 252, 255, .85); box-shadow: none; animation-name: chdebris; animation-duration: .8s; }
 @media (prefers-reduced-motion: reduce) { .ch-shd { animation: none; } }
+
+/* v183 — Portée : pendant la révélation, un cercle jaune autour de chaque héros révélé, de rayon 0,25 + 0,9 × portée (en largeurs de case) :
+   il englobe exactement les accumulateurs que le héros atteint. Le dernier révélé brille et s'ouvre ; tous disparaissent après la révélation. */
+.ch-rng { --R: calc(var(--hw) * var(--rr, 1)); position: absolute; left: calc(var(--hw) * (var(--cx) + .15) - var(--R)); top: calc(var(--hh) * (.75 * var(--ry) + .5) - var(--R));
+  width: calc(var(--R) * 2); height: calc(var(--R) * 2); box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(255, 210, 31, .5); box-shadow: 0 0 6px rgba(255, 210, 31, .3); pointer-events: none; }
+.ch-rng.now { border: 3px solid #ffd21f; background: radial-gradient(circle, rgba(255, 210, 31, 0) 72%, rgba(255, 210, 31, .16) 100%); box-shadow: 0 0 12px rgba(255, 210, 31, .75), inset 0 0 10px rgba(255, 210, 31, .3);
+  animation: chrngin .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes chrngin { 0% { transform: scale(.15); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.ch-aura.au-p { --au: 127, 243, 255; } .ch-aura.au-r { --au: 70, 140, 255; }
+@media (prefers-reduced-motion: reduce) { .ch-rng.now { animation: none; } }
+
+/* v183 — Téléphone (portrait) : le terrain prend toute la largeur de l'écran (ses hexagones et ses accumulateurs vont d'un bord à l'autre,
+   la marge invisible de la boîte déborde) ; la main se réduit un peu pour lui laisser la hauteur (carte de 6,2 px d'em au plus, 5,2 au moins).
+   Si l'écran est trop court même avec la plus petite main, le terrain se réduit à son tour. */
+@media (max-width: 759px), (max-aspect-ratio: 1/1) {
+  .chg { --hwf: min(124px, calc((100vw - 4px) / 4.16)); --cs: clamp(5.2px, calc((100dvh - var(--hwf) * 5.77 - 134px) / 21.5), 6.2px);
+    --hw: min(var(--hwf), calc((100dvh - var(--cs) * 21.5 - 134px) / 5.77)); }
+  .ch-field > .ch-b { align-self: center; }
+}

@@ -1051,11 +1051,22 @@ function chPvText(pv) {
   return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${extra.length ? ' · ' + extra.join(', ') : ''}`;
 }
 /* v180 : les auras. Un héros à effet Permanent porte un cercle qui pulse, de la taille de ce qu'il touche : sa case (lui seul),
-   ses voisins, ou tout ton camp. Vert : il renforce les tiens · rouge : il affaiblit l'adversaire · or : il protège · bleu : portée.
+   ses voisins, ou tout ton camp. Vert : il renforce les tiens · rouge : il affaiblit l'adversaire · cyan : il protège · bleu : portée.
+   v183 : pendant la révélation, chaque héros révélé porte un cercle jaune, sa portée : il englobe les accumulateurs qu'il atteint.
+   Le dernier révélé brille. Ces cercles disparaissent après la révélation ; seules les auras restent.
    Une aura qui vise l'adversaire marque aussi, en pointillé, les héros adverses qu'elle touche. La pulsation garde sa cadence
    d'un affichage à l'autre (délai négatif tiré de l'horloge). */
-function chAuraHTML(S, s) {
+function chAuraHTML(S, s, P) {
   const out = [], ph = `animation-delay:-${(Date.now() % 2000) / 1000}s`;
+  const rv = S.ph === 'rev' && !S.over && CHM && CHM.rvu;
+  if (rv && rv.length) {
+    P = P || chPerm(S); const last = rv[rv.length - 1], dl = `animation-delay:-${(Date.now() - (CHU.rvT || 0)) / 1000}s`;
+    chUnits(S, s).forEach(({ u, i }) => {
+      if (!rv.includes(u.uid)) return;
+      const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5, r = chRange(S, s, i, P), now = u.uid === last;
+      out.push(`<i class="ch-rng${now ? ' now' : ''}" style="--cx:${cx};--ry:${ry};--rr:${Math.max(.5, .25 + .9 * r)};${now ? dl : ''}"></i>`);
+    });
+  }
   const ring = (i, cls) => { const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5; out.push(`<i class="ch-aura ${cls}" style="--cx:${cx};--ry:${ry};${ph}"></i>`); };
   const col = e => e.a === 'prot' ? 'au-p' : e.a === 'rng' ? 'au-r' : (e.n || 0) < 0 ? 'au-m' : 'au-b';
   chUnits(S, s).forEach(({ u, i }) => {
@@ -1077,7 +1088,7 @@ function chBoardHTML(S, s, pv) {
     const v = n[a], d = pv ? v - n0[a] : 0;
     return `<div class="ch-acc a${a}${v < 0 ? ' neg' : ''}${S.over ? ' fin' : ''}" data-s="${s}" data-a="${a}" title="Accumulateur : ${chNum(v)} de charge ${S.over ? 'au décompte final' : 'si la partie finissait maintenant'}"><b>${chNum(v)}</b>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
   });
-  return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${chAuraHTML(S, s)}${accs.join('')}</div>`;
+  return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${chAuraHTML(S, s, P)}${accs.join('')}</div>`;
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S);
@@ -1121,7 +1132,7 @@ SCR.charge = el => {
           <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
         </div>
         ${chBoardHTML(V, 1, pv)}
-        <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : rv && S.last ? `<span class="ch-pvbox rv">${chStatus(S)}</span>` : ''}</div>
+        <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : ''}</div>
         ${chBoardHTML(V, 0, pv)}
         <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
@@ -1245,7 +1256,7 @@ function chView(S, v) {
 function chPlanStart() {
   const M = CHM; if (!M) return;
   const S = M.S;
-  S.fx = []; M.pl = [null, null]; M.dn = [0, 0]; M.q = null; M.cur = -1; M.stage = 'plan';
+  S.fx = []; M.pl = [null, null]; M.dn = [0, 0]; M.q = null; M.cur = -1; M.stage = 'plan'; M.rvu = null;
   Object.assign(CHU, { busy: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0, tLast: 0, fdK: '' });
   if (M.mode === 'ai') { M.pl[1] = chAiPlan(S, 1, S.p[1].ai || 2); M.dn[1] = 1; M.aiT0 = Date.now(); }
   if (M.mode === 'local') { M.v = 0; CHU.pass = 1; }
@@ -1299,22 +1310,25 @@ function chDone() {
 function chReveal() {
   const M = CHM, S = M.S;
   S.pl = [M.pl[0] || [], M.pl[1] || []]; S.ph = 'rev'; S.fx = []; S.last = null;
-  M.q = chQueue(S); M.vr = M.mode === 'local' ? 0 : M.v; M.stage = 'rev'; M.cur = -1;
+  M.q = chQueue(S); M.vr = M.mode === 'local' ? 0 : M.v; M.stage = 'rev'; M.cur = -1; M.rvu = [];
   Object.assign(CHU, { busy: 1, pass: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0 });
   chDragKill(); if (!MODAL.hidden && MODAL.querySelector('.chzoom')) closeModal();
   CH = chView(S, M.vr);
   CHU.aiT = Date.now(); setTimeout(chRevStep, M.q.length ? 1000 : 400);
   SFX.play('draw'); chRedraw();
-  const f = CH.first, who = M.mode === 'local' || f === 1 ? CH.p[f].name : '';
-  toast(!M.q.length ? 'Personne n’a joué cette manche' : who ? `Révélation : ${who} d’abord` : 'Révélation : tes cartes d’abord');
+  if (!M.q.length) toast('Personne n’a joué cette manche');   // règle de l'utilisateur (v183) : plus de texte de révélation
 }
 /* Un coup de la révélation ; après le dernier, la fin de manche. */
 function chRevStep() {
   const M = CHM; if (!M || M.stage !== 'rev' || !M.q) return;
   const S = M.S, st = M.q.shift();
   if (st) {
-    S.fx = [];
+    S.fx = []; const u0 = S.uid;
     const ok = chApply(S, st[0], st[1]);
+    if (ok && st[1].k === 'play' && S.last) {   // le héros qui vient d'être révélé : son cercle de portée
+      const nu = S.p[st[0]].b.find(u => u && !u.sp && u.uid > u0 && u.id === S.last.id);
+      if (nu) { (M.rvu = M.rvu || []).push(nu.uid); CHU.rvT = Date.now(); }
+    }
     M.cur = st[0] === M.vr ? 0 : 1;
     CHU.aiT = Date.now(); setTimeout(chRevStep, ok ? 950 : 60);
     CH = chView(S, M.vr); S.fx = [];
@@ -1420,7 +1434,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
-  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, dorée, elle protège.</p>
+  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Pendant la révélation, un <b>cercle jaune</b> autour de chaque héros révélé montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. Il disparaît après la révélation ; seules les auras restent.</p>
   <p><b>États :</b> Gelé : il ne compte pas tant qu’il est gelé (gelé à la dernière manche, il manque le décompte). Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
