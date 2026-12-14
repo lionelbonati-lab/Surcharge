@@ -10,7 +10,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const HAND_MAX = 8, BOARD_MAX = 4, E_CAP = 6, E_HARD = 10, DECK_SIZE = 20, SUDDEN = 14, POWER_COST = 2;
+const HAND_MAX = 8, BOARD_MAX = 4, E_CAP = 6, E_HARD = 10, DECK_SIZE = 14, SUDDEN = 14, POWER_COST = 2;
 
 let B = null;   // combat en cours
 let LOG = [];   // événements visuels produits depuis le dernier affichage

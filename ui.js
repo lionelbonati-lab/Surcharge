@@ -25,6 +25,7 @@ function repair() {
     const all = META.decks[f].filter(id => CARDS[id]), one = [...new Set(all)];
     META.decks[f] = one;
     if (one.length < all.length) { META.decks[f] = autoFill(f); REPAIRED = 1; }
+    if (META.decks[f].length > DECK_SIZE) { META.decks[f] = trimDeck(META.decks[f]); REPAIRED = 1; }   // v185 : decks de 14 cartes
   }
   if (META.fac && !FACTIONS[META.fac]) META.fac = PLAYABLE[0];
   if (typeof gearFix === 'function' && gearFix()) REPAIRED = 1;   // objets et artéfacts : exemplaires, ancienne sauvegarde (gear.js)
@@ -155,9 +156,22 @@ function grantDeck(deck) { for (const id of new Set(deck)) if (!owned(id)) addCo
 /* Les decks écrits avec des doubles (départ, IA, histoire) gardent une carte de chacune et sont complétés avec d'autres cartes
    de leurs factions (la principale d'abord, puis les autres, puis les neutres ; les plus courantes et les moins chères d'abord),
    en gardant leur part de héros. top : rareté la plus haute admise pour compléter. */
+/* v185 : decks de 14 cartes. Un deck trop long garde sa part de héros et l'allure de sa courbe de coût
+   (on garde des cartes réparties du moins cher au plus cher, dans chaque type). */
+function trimDeck(d) {
+  if (d.length <= DECK_SIZE) return d;
+  const isH = id => CARDS[id].type === 'hero', hs = d.filter(isH), os = d.filter(id => !isH(id));
+  const nh = Math.min(hs.length, Math.max(DECK_SIZE - os.length, Math.round(DECK_SIZE * hs.length / d.length)));
+  const pick = (l, k) => {
+    const s = l.slice().sort((a, b) => CARDS[a].cost - CARDS[b].cost || a.localeCompare(b));
+    if (k >= s.length) return s; if (k <= 0) return []; if (k === 1) return [s[s.length >> 1]];
+    return Array.from({ length: k }, (_, i) => s[Math.round(i * (s.length - 1) / (k - 1))]);
+  };
+  return [...pick(hs, nh), ...pick(os, DECK_SIZE - nh)];
+}
 function soloDeck(deck, top) {
   const out = [...new Set(deck)].filter(id => CARDS[id]);
-  if (out.length >= DECK_SIZE) return out.slice(0, DECK_SIZE);
+  if (out.length >= DECK_SIZE) return trimDeck(out);
   const rk = { C: 0, R: 1, E: 2, L: 3, M: 4, X: 5 }, lim = rk[top || 'E'], n = {};
   deck.forEach(id => { const f = CARDS[id] && CARDS[id].f; if (f) n[f] = (n[f] || 0) + 1; });
   const main = Object.keys(n).filter(f => f !== 'neutre').sort((a, b) => n[b] - n[a])[0] || 'neutre';

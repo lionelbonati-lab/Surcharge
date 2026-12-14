@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 184;
+const LAY_V = 185;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -36,7 +36,11 @@ const deckBoxHTML = f => {
 const miniHTML = (id, o) => {
   o = o || {}; const c = CARDS[id], hero = c.type === 'hero';
   let art = '';
-  if (hero) { const a = Object.assign(heroArt(c, hlv(id)), { cut: 1 }); art = figure(a); }
+  if (hero) {
+    const a = Object.assign(heroArt(c, hlv(id)), { cut: 1 }); art = figure(a);
+    // v185 : un héros détouré sans repère de tête reçoit la tête estimée sur sa silhouette (comme sur le terrain).
+    if (/figcut/.test(art) && !/--hy/.test(art) && typeof chHeadEst === 'function') { const src = (/src="([^"]+)"/.exec(art) || [])[1], st = src ? chHeadEst(src) : ''; if (st) art = art.replace(/<img /, `<img style="${st}" `); }
+  }
   else art = typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id) ? `<img class="mi-img" src="illus/sort-${id}.jpg" alt="" loading="lazy">` : icon(c.icon || 'star');
   const fond = hero && typeof ILLUS_FOND !== 'undefined' && ILLUS_FOND[c.rar] ? ` style="background-image:url('illus/${ILLUS_FOND[c.rar]}')"` : '';
   const tag = o.act ? 'button' : 'span';

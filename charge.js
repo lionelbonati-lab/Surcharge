@@ -972,6 +972,8 @@ function chHeadEst(src) {
   im.onload = () => {
     const v = CH_HEAD[src] = chHeadCalc(im); if (!v) return;
     document.querySelectorAll('.ch-b .ch-fig').forEach(el => { const i = el.querySelector('img.figcut'); if (i && i.getAttribute('src') === src) el.setAttribute('style', v); });
+    // v185 : aussi les miniatures du deck (le style va sur l'image : la case garde son fond)
+    document.querySelectorAll('.mi-art img.figcut').forEach(i => { if (i.getAttribute('src') === src && !/--hy/.test(i.getAttribute('style') || '')) v.split(';').forEach(p => { const k = p.split(':'); if (k[1]) i.style.setProperty(k[0].trim(), k[1].trim()); }); });
   };
   im.src = src; return '';
 }
