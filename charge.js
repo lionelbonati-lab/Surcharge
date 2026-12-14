@@ -994,26 +994,37 @@ SCR.charge = el => {
   const nc = foe.hand.length;
   const fTurn = !S.over && (plan ? true : rv && M.cur === 1), mTurn = !S.over && (plan ? !S.done[0] : rv && M.cur === 0);
   const showHand = !loc || (plan && !S.done[0]);
+  /* v176 : en haut les deux joueurs (toi à gauche, l'adversaire à droite) et la manche au milieu ; puis les terrains et la main ;
+     en bas le menu, ta réserve d'énergie et le bouton de fin du tour avec son chrono. */
   el.innerHTML = `<div class="chg"${bg}>
     <div class="ch-main">
       <div class="ch-field">
-        <div class="ch-pl foe${fTurn ? ' turn' : ''}">${logo(foe.fac)}${chArtChip(S, 1)}<span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>
-          <b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">⋮</button></div>
-        ${chBoardHTML(V, 1, pv)}
-        <div class="ch-cen">
+        <div class="ch-hd">
+          <div class="ch-pl me${mTurn ? ' turn' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
           <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
-          ${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : rv && S.last ? `<span class="ch-pvbox rv">${chStatus(S)}</span>` : ''}
-          ${chTimeHTML(S)}
+          <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
         </div>
+        ${chBoardHTML(V, 1, pv)}
+        <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : rv && S.last ? `<span class="ch-pvbox rv">${chStatus(S)}</span>` : ''}</div>
         ${chBoardHTML(V, 0, pv)}
-        <div class="ch-pl me${mTurn ? ' turn' : ''}">${logo(me.fac)}${chArtChip(S, 0)}<span class="ch-nrg" title="Ton énergie">${icon('bolt')}<b>${me.nrg}</b></span><span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} dans le deck</small></span>
-          ${undo ? `<button class="btn small chundo" data-act="chundo" title="Reprendre ton dernier coup">↶ Annuler</button>` : ''}<b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
         <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
-      <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, me.hand.length) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div></div>
+      <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, me.hand.length) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div>
+        <div class="ch-bot">
+          <span class="ch-bl"><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">${icon(ICONS.menu ? 'menu' : 'cards')}</button>${undo ? `<button class="ch-undo chundo" data-act="chundo" title="Reprendre ton dernier coup" aria-label="Annuler ton dernier coup">↶</button>` : ''}</span>
+          <span class="ch-orb${me.nrg > 0 ? '' : ' z'}" title="Ton énergie" aria-label="Ton énergie : ${me.nrg}">${icon('bolt')}<b>${me.nrg}</b></span>
+          <span class="ch-br">${chTimeHTML(S)}</span>
+        </div>
+      </div>
     </div>
   </div>`;
 };
+/* Portrait rond du chef d'un camp, avec son artéfact en pastille. */
+function chAvHTML(S, pi) {
+  const p = S.p[pi], F = FACTIONS[p.fac] || FACTIONS.neutre || {};
+  const av = typeof avatarHTML === 'function' && F.chef && CHEFS[F.chef] ? avatarHTML(F.chef, 'ch-av') : typeof facLogo === 'function' ? facLogo(p.fac, 'ch-logo') : '';
+  return `<span class="ch-avw" style="--hc:${F.c || '#888'}">${av}${chArtChip(S, pi)}</span>`;
+}
 /* Petits textes animés sur les cases et les accumulateurs touchés. */
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
@@ -1376,10 +1387,11 @@ const chAutoOn = () => !!META.chAuto && !!CHM && CHM.mode !== 'local';
 /* Centre droit : le temps qu'il te reste ; le toucher termine ta préparation. Ensuite il attend l'adversaire, puis la révélation ; en mode auto : l'arrêter. */
 function chTimeHTML(S) {
   if (S.over) return '';
-  if (chAutoOn() && S.ph === 'plan' && !S.done[0]) return `<button class="ch-time auto" data-act="chauto" aria-label="Arrêter le mode auto"><b>A<small>Auto</small></b></button>`;
-  if (!chMy(S)) { const rv = S.ph === 'rev'; return `<span class="ch-time wait" aria-label="${rv ? 'Révélation' : 'En attente'}"><b><span class="ch-dots"><i></i><i></i><i></i></span><small>${rv ? 'Révèle' : S.done[0] ? 'Prêt' : '…'}</small></b></span>`; }
+  // v176 : un bouton large en bas à droite ; l'anneau du chrono est à sa gauche.
+  if (chAutoOn() && S.ph === 'plan' && !S.done[0]) return `<button class="ch-time auto" data-act="chauto" aria-label="Arrêter le mode auto"><i class="ch-ring"><span class="ch-n">A</span></i><em>Auto<small>Toucher : arrêter</small></em></button>`;
+  if (!chMy(S)) { const rv = S.ph === 'rev'; return `<span class="ch-time wait" aria-label="${rv ? 'Révélation' : 'En attente'}"><i class="ch-ring"><span class="ch-dots"><i></i><i></i><i></i></span></i><em>${rv ? 'Révélation' : S.done[0] ? 'Prêt' : 'Patience'}<small>${rv ? 'les cartes se dévoilent' : S.done[0] ? 'en attente' : 'un instant'}</small></em></span>`; }
   const s = chTimeLeft();
-  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend" style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour"><b><span class="ch-n">${Math.ceil(s)}</span><small>Fin</small></b></button>`;
+  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend" style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour"><i class="ch-ring"><span class="ch-n">${Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
 }
 setInterval(() => {
   // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ta préparation.
@@ -1487,14 +1499,15 @@ function chSay(s, who, txt, delay) {
   const M = CHM;
   setTimeout(() => {
     if (CHM !== M || CUR !== 'charge' || !CH) return;
-    const bar = SCREEN.querySelector(s === 0 ? '.ch-pl.me' : '.ch-pl.foe'); if (!bar) return;
+    // v176 : l'adversaire parle sous son portrait (en haut à droite) ; toi, depuis le bas de ton terrain, au-dessus de ta main.
+    const bar = SCREEN.querySelector(s === 0 ? '.ch-b.s0' : '.ch-pl.foe'); if (!bar) return;
     const r = bar.getBoundingClientRect();
     document.querySelectorAll('.ch-say.s' + s).forEach(x => x.remove());
     const x = document.createElement('div');
     x.className = 'ch-say s' + s; x.setAttribute('role', 'status');
     x.style.setProperty('--tc', (FACTIONS[who.f] || {}).c || '#fff');
-    x.style.left = Math.max(6, r.left + 34) + 'px';
-    if (s === 0) x.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; else x.style.top = Math.round(r.bottom + 8) + 'px';
+    if (s === 0) { x.style.left = Math.max(6, r.left + 34) + 'px'; x.style.bottom = Math.round(innerHeight - r.bottom + 6) + 'px'; }
+    else { x.style.right = Math.max(6, Math.round(innerWidth - r.right + 4)) + 'px'; x.style.top = Math.round(r.bottom + 8) + 'px'; }
     x.innerHTML = `<b>${esc(who.n)}</b>« ${esc(txt)} »`;
     document.body.appendChild(x);
     setTimeout(() => x.remove(), 3600);
