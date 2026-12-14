@@ -582,7 +582,8 @@ const chSpR = id => {
 };
 /* Les cases d'un camp dans le rayon d'un sort posé sur la case i. */
 const chZone = (R, i) => CHT.map((t, j) => (!R ? 0 : R.k === 'n' ? CHDD[i][j] <= R.r : R.k === 'row' ? t.y === CHT[i].y : R.k === 'all' ? 1 : 0) ? 1 : 0);
-const chSpRTxt = R => !R || !R.k ? '' : R.k === 'n' ? String(R.r) : R.k === 'row' ? 'L' : '∞';
+// v202 (règle de l'utilisateur) : le rayon affiché compte les cases comme la portée d'un héros : 1 = sa case seule, 2 = sa case et ses voisines.
+const chSpRTxt = R => !R || !R.k ? '' : R.k === 'n' ? String(R.r + 1) : R.k === 'row' ? 'L' : '∞';
 /* v190 (règle de l'utilisateur) : une carte n'agit qu'une fois révélée. S.pd[pi] : les cartes que le camp pi a posées en attente pendant
    sa préparation ({ id, t, s : camp où elle est posée (0 : le sien), c : énergie payée, f : force prévue d'un héros }). */
 const chPd = (S, pi) => (S.pd && S.pd[pi]) || [];
@@ -1221,7 +1222,7 @@ function chPvText(pv) {
   if (dh > 0) extra.push(`pioche ${dh}`);
   const gone = [0, 1].reduce((n, s) => n + chUnits(B, s).filter(({ u }) => !T.p[s].b.some(v => v && v.uid === u.uid)).length, 0);
   if (gone) extra.push(`${gone} héros retiré${gone > 1 ? 's' : ''}`);
-  const R = pv.id ? chSpR(pv.id) : null, rt = R && R.k ? ` · rayon : ${R.k === 'n' ? (R.r ? '1 (sa case et ses voisines)' : '0 (sa case)') : R.k === 'row' ? 'sa ligne' : 'tout le camp'}` : '';
+  const R = pv.id ? chSpR(pv.id) : null, rt = R && R.k ? ` · rayon : ${R.k === 'n' ? (R.r ? '2 (sa case et ses voisines)' : '1 (sa case)') : R.k === 'row' ? 'sa ligne' : 'tout le camp'}` : '';
   return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${rt}${extra.length ? ' · ' + extra.join(', ') : ''}`;
 }
 /* v180 : les auras. Un héros à effet Permanent porte un cercle qui pulse, de la taille de ce qu'il touche : sa case (lui seul),
@@ -1694,7 +1695,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche (${CH_HANDMAX} en main au plus : main pleine, pas de pioche). <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
   <p><b>Jouer :</b> glisse un héros sur une case vide de ton camp, un sort sur n’importe quelle case de son camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche. <b>Une carte n’agit qu’une fois révélée :</b> pendant ta préparation, la carte posée reste <b>en attente</b> (sablier) ; ni ses effets, ni sa charge, ni sa Voyance ne comptent avant la révélation.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆) : la portée compte les cases jusqu’à un accumulateur. La case centrale atteint les deux accumulateurs dès la portée 2 ; un héros qui atteint les deux compte sur les deux. Pendant la partie, chaque accumulateur affiche sa charge si la partie finissait maintenant.</p>
-  <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> ; les autres (défense, soin, énergie, pioche…) sur n’importe quelle case de <b>ton camp</b>. Chaque sort a un <b>rayon d’action</b> (◎ sur sa carte) autour de sa case. 0 : il vise un seul héros, celui de sa case (case vide : rien). 1 : sa case, les cases qui la touchent et l’accumulateur qui la borde. L : toute la ligne de sa case. ∞ : tout le camp. Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
+  <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> ; les autres (défense, soin, énergie, pioche…) sur n’importe quelle case de <b>ton camp</b>. Chaque sort a un <b>rayon d’action</b> (◎ sur sa carte) autour de sa case. 1 : il vise un seul héros, celui de sa case (case vide : rien). 2 : sa case, les cases qui la touchent et l’accumulateur qui la borde. L : toute la ligne de sa case. ∞ : tout le camp. Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
   <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche : touche <b>Fin du tour</b> (en bas à droite) quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu (en bas à gauche) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
