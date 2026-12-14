@@ -122,6 +122,7 @@ const ILLUS_CUT = {
   matrice: 'matrice-detoure.png', drone: 'drone-detoure.png',
   'tacticien-variante': 'tacticien-variante-detoure.png', 'ouvrefaille-variante': 'ouvrefaille-variante-detoure.png',
   'chasseuse-variante': 'chasseuse-variante-detoure.png', 'brouilleur-variante': 'brouilleur-variante-detoure.png',
+  'titan-variante': 'titan-variante-detoure.png', 'forteresse-variante': 'forteresse-variante-detoure.png', 'bastion-variante': 'bastion-variante-detoure.png', 'medic-variante': 'medic-variante-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
@@ -171,6 +172,9 @@ const ILLUS_HEAD = {
   // v200 : nouvelles images seulement (les cartes déjà validées ne bougent pas)
   vaillant: [0.380, 0.320, 1.65], solaris: [0.498, 0.125, 1.75], matrice: [0.492, 0.130, 1.60],
   poisson: [0.570, 0.370, 1.35], braise: [0.300, 0.570, 1.35], drone: [0.474, 0.170, 1.55],
+  // v204 : nouvelles variantes, réglées comme leur héros normal (même pose)
+  'titan-variante': [0.539, 0.176, 1.85], 'forteresse-variante': [0.500, 0.089, 1.65], 'bastion-variante': [0.502, 0.276, 1.65], 'medic-variante': [0.543, 0.101, 1.71],
+  'chasseuse-variante': [0.474, 0.101, 1.53], 'brouilleur-variante': [0.470, 0.457, 1.20],
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
