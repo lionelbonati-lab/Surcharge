@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 207;
+const LAY_V = 208;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -416,3 +416,66 @@ Object.assign(ACT, {
   setTimeout(tick, 40);
 })();
 drawNav();
+
+/* ---------- v208 — Accueil sur ordinateur (demande de l'utilisateur : « on a de la place, c'est trop copié du téléphone ») ----------
+   Sur un écran large, l'accueil devient un tableau de bord en trois colonnes : ton équipe et le bouton Jouer à gauche,
+   l'affiche et les modes de jeu au centre, les quêtes du jour, la saison et les récompenses à droite.
+   La navigation passe en colonne à gauche (feuille de style). Sur téléphone, rien ne change. */
+const uiWide = () => innerWidth >= 1100 && innerWidth / innerHeight >= 1.25;
+let HUBW = null;
+const hubPhone = SCR.hub;
+SCR.hub = el => {
+  HUBW = uiWide();
+  if (!HUBW) return hubPhone(el);
+  const F = FACTIONS[META.fac], qr = qready(), L = hubFeats(), S = SEASONS[seasonIdx()];
+  if (HUBF >= L.length) HUBF = 0;
+  const ft = L[HUBF], done = STORY.filter(s => META.done[s.id]).length, run = runOf();
+  const qst = (k, q) => qPer(k).c[q.id] ? 2 : pqv(k, q) >= q.g ? 0 : 1;
+  const qrow = (k, q) => { const v = pqv(k, q), s = qst(k, q);
+    return `<button class="hd-q${s === 2 ? ' done' : s === 0 ? ' ready' : ''}" data-act="go" data-to="quests"><b>${q.n}</b><small>${s === 2 ? 'Récupérée ✓' : s === 0 ? 'À récupérer' : Math.min(v, q.g) + ' / ' + q.g}</small><span class="track"><i style="width:${Math.min(100, v / q.g * 100)}%"></i></span></button>`; };
+  const tile = (to, ic, t, d, b) => `<button class="hd-tile" data-act="go" data-to="${to}">${icon(ic)}<span><b>${t}</b><small>${d}</small></span>${b ? `<i class="badge">${b}</i>` : ''}</button>`;
+  const rb = typeof rewBadge === 'function' ? rewBadge() : 0, tr = META.cnt.trials || 0;
+  el.innerHTML = `<div class="hubd" style="--hc:${F.c}">
+    <header class="hd-top">
+      <button class="hd-me" data-act="go" data-to="ach" title="Tes titres">${avatarHTML(F.chef, 'hx-av')}<span><b>${esc(myName())}</b><small>${esc(myTitle())}</small></span></button>
+      <span class="hd-sp"></span>
+      <button class="hx-cur hx-money" data-act="money" title="Tes monnaies : Volts et Ohms"><span>${icon('volt')}<b>${META.sh}</b></span><span>${ohmI()}<b>${META.ohm || 0}</b></span></button>
+      <button class="hx-cur" data-act="go" data-to="boosters" title="Boosters">${icon('cards')}<b>${META.bo}</b></button>
+      <button class="hx-ic hx-q" data-act="go" data-to="quests" aria-label="Quêtes">${icon('target')}<span>Quêtes</span>${qr ? `<i class="badge">${qr}</i>` : ''}</button>
+      <button class="hx-ic" data-act="settings" aria-label="Réglages">${icon('gear')}</button>
+    </header>
+    <section class="hd-team" aria-label="Ton équipe">
+      <div class="hd-chef">${figure(CHEFS[F.chef].art)}</div>
+      <h3>${esc(F.n)}</h3>
+      <div class="hd-deck">
+        <button class="hx-deck" data-act="go" data-to="dpick" aria-label="Choisir un deck">${deckBoxHTML(META.fac)}<small>Changer de deck</small></button>
+        <button class="hx-lv" data-act="go" data-to="deck" data-arg="${META.fac}" title="Niveau du deck : modifier le deck"><span class="hx-hex"><b>${deckLv(META.fac)}</b></span><small>Niveau · modifier</small></button>
+      </div>
+      <button class="hx-go" data-act="playai"><b>Jouer</b><small>Duel contre l’IA · ${DU.lvl === 1 ? 'Recrue' : 'Vétéran'}</small></button>
+    </section>
+    <section class="hd-mid">
+      <div class="hx-feat k-${ft.k}"${ft.bg ? ` style="background-image:linear-gradient(180deg, rgba(20,14,40,.15), rgba(20,14,40,.75)), url('${ft.bg}')"` : ''}>
+        ${ft.art || ''}
+        <div class="hx-ft"><span class="hx-tag">${ft.tag}</span><h2>${ft.t}</h2><p>${ft.d}</p><button class="btn primary" data-act="go" data-to="${ft.to}">${ft.b}</button></div>
+        ${L.length > 1 ? `<div class="hx-dots">${L.map((x, i) => `<button class="${i === HUBF ? 'on' : ''}" data-act="hubf" data-f="${i}" aria-label="${esc(x.tag)}"></button>`).join('')}</div>` : ''}
+      </div>
+      <div class="hd-tiles">
+        ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} parties`)}
+        ${tile('patrol', 'eye', 'Patrouille de nuit', run ? `En cours · ${run.hp} PV` : `Réputation ${patMeta().rep}`, patBadge())}
+        ${tile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Sans fin · ${tr} cycle${tr > 1 ? 's' : ''}` : 'Après le chapitre 1')}
+        ${tile('duel', 'blade', 'Duel', 'Contre l’IA ou en ligne')}
+      </div>
+    </section>
+    <aside class="hd-side">
+      <div class="hd-box"><h3>Quêtes du jour<small>nouvelles dans ${untilTxt(msToMidnight())}</small></h3>${DAILYQ.slice().sort((a, b) => qst('d', a) - qst('d', b)).slice(0, 3).map(q => qrow('d', q)).join('')}</div>
+      <div class="hd-box"><h3>Quêtes de la semaine<small>jusqu’à lundi</small></h3>${WEEKLYQ.slice().sort((a, b) => qst('w', a) - qst('w', b)).slice(0, 3).map(q => qrow('w', q)).join('')}</div>
+      <div class="hd-box"><h3>Saison<small>${esc(S.n)}</small></h3><p>${META.seas[S.key] ? `Tes ${S.cards.length} cartes de ${monthName(S.key)} sont dans ta collection.` : `${S.cards.length} cartes de ${monthName(S.key)} t’attendent, une par faction.`}</p><button class="btn small${META.seas[S.key] ? '' : ' primary'}" data-act="go" data-to="season">${META.seas[S.key] ? 'Voir la saison' : 'Récupérer'}</button></div>
+      <div class="hd-links">
+        ${tile('boosters', 'cards', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun en réserve', META.bo || '')}
+        ${tile('rewards', 'star', 'Récompenses', rb ? `${rb} à récupérer` : 'Tout est récupéré')}
+      </div>
+    </aside>
+  </div>`;
+  setTimeout(() => { achCheck(); loginPop(); }, 500);
+};
+addEventListener('resize', () => { if (CUR === 'hub' && HUBW !== null && uiWide() !== HUBW) draw(); });
