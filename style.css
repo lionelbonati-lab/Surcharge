@@ -3089,3 +3089,10 @@ details.fold[open] > .it-list { margin-top: 6px; }
 @keyframes chcdin { from { opacity: 0; } }
 @keyframes chcdout { to { opacity: 0; transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .ch-cd, .ch-cdn, .ch-cdi { animation: none !important; } }
+/* v192 : recharge et achat d'Ohms */
+.linkb { display: inline; padding: 0; background: none; border: 0; box-shadow: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.ohm-next { margin-left: auto; font: 600 .78rem var(--font-body, inherit); opacity: .8; }
+.ohm-buy { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.ohm-buy .btn { display: inline-flex; align-items: center; gap: 4px; }
+.ohm-buy .btn .ico { width: 16px; height: 16px; }
+.money-why { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: #fff3c4; border: 2px solid #111; color: #111; text-align: center; }

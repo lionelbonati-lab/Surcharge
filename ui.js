@@ -285,10 +285,22 @@ const msToMidnight = () => { const d = new Date(), t = new Date(d); t.setHours(2
 const msToMonday = () => { const d = new Date(), t = new Date(d); t.setHours(24, 0, 0, 0); t.setDate(t.getDate() + 6 - (d.getDay() + 6) % 7); return t - d; };
 /* Les Ohms (v191) : payer une épreuve ou une patrouille de nuit. */
 const ohmI = () => '<i class="ohm-i" aria-hidden="true">Ω</i>';
+/* v192 : recharge de 1 Ohm par heure jusqu'au plafond (META.ohmT : l'heure à partir de laquelle la prochaine recharge se compte). */
+function ohmSync() {
+  const now = Date.now(), o = META.ohm || 0;
+  if (!META.ohmT || o >= OHM.cap) { META.ohmT = now; return false; }
+  const n = Math.floor((now - META.ohmT) / OHM.hour); if (n <= 0) return false;
+  META.ohm = Math.min(OHM.cap, o + n); META.ohmT = META.ohm >= OHM.cap ? now : META.ohmT + n * OHM.hour;
+  return true;
+}
+const ohmNextTxt = () => (META.ohm || 0) >= OHM.cap ? 'plein' : `+1 dans ${untilTxt(META.ohmT + OHM.hour - Date.now())}`;
 function ohmPay(n, what) {
-  if ((META.ohm || 0) < n) { SFX.play('nope'); toast(`Il te faut ${n} Ohms pour ${what} (tu en as ${META.ohm || 0}). Gagne-en avec les quêtes journalières et hebdomadaires.`); return false; }
+  ohmSync();
+  if ((META.ohm || 0) < n) { SFX.play('nope'); ACT.money(null, `Il te faut <b>${n} Ohms</b> pour ${what} : tu en as ${META.ohm || 0}.`); return false; }
+  if (META.ohm >= OHM.cap) META.ohmT = Date.now();   // on repasse sous le plafond : la recharge repart de maintenant
   META.ohm -= n; return true;
 }
+setInterval(() => { if (ohmSync()) { save(); if (['hub', 'trials', 'patrol', 'quests'].includes(CUR) && MODAL.hidden) draw(); } }, 30000);
 
 /* ---------- Petits morceaux d'affichage ---------- */
 const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal');
@@ -395,6 +407,7 @@ function draw() {
   SCREEN.scrollTop = top;
 }
 function drawHud() {
+  if (typeof ohmSync === 'function' && ohmSync()) save();
   if (CUR === 'title' || CUR === 'battle' || CUR === 'charge' || CUR === 'result' || (CUR === 'pick' && !META.fac)) { HUD.hidden = true; return; }
   HUD.hidden = false;
   const F = FACTIONS[META.fac] || FACTIONS.foudre;
@@ -759,7 +772,7 @@ SCR.quests = el => {
     ${qs.some(q => META.claimed[q.id]) ? `<details class="fold" data-k="q-done"${OPENK['q-done'] ? ' open' : ''}><summary class="fsum">Quêtes récupérées (${qs.filter(q => META.claimed[q.id]).length})</summary>${qs.filter(q => META.claimed[q.id]).map(q => row(q.id, q.n, q.d, qval(q), q.g, reward(q), 1)).join('')}</details>` : ''}`;
   } else {
     const k = QTAB, o = qPer(k), st = q => o.c[q.id] ? 2 : pqv(k, q) >= q.g ? 0 : 1;
-    body = `<p class="narr">${k === 'd' ? `Nouvelles quêtes dans <b>${untilTxt(msToMidnight())}</b>.` : `Nouvelles quêtes lundi, dans <b>${untilTxt(msToMonday())}</b>.`} Elles rapportent les ${ohmI()} <b>Ohms</b> : une partie d’épreuve en coûte ${OHM.trial}, une patrouille de nuit ${OHM.patrol}.</p>
+    body = `<p class="narr">${k === 'd' ? `Nouvelles quêtes dans <b>${untilTxt(msToMidnight())}</b>.` : `Nouvelles quêtes lundi, dans <b>${untilTxt(msToMonday())}</b>.`} Elles rapportent des ${ohmI()} <b>Ohms</b> en plus de la recharge (+1 par heure) : une partie d’épreuve en coûte ${OHM.trial}, une patrouille de nuit ${OHM.patrol}.</p>
     ${QPER[k].slice().sort((a, b) => st(a) - st(b)).map(q => row(q.id, q.n, q.d, pqv(k, q), q.g, reward(q), o.c[q.id])).join('')}`;
   }
   el.innerHTML = `<div class="page quests">
@@ -770,12 +783,25 @@ SCR.quests = el => {
 };
 ACT.qtab = el => { QTAB = el.dataset.k; SFX.play('click'); draw(); };
 /* Les monnaies (v191) : un seul bouton sur l'accueil, qui les explique. */
-ACT.money = () => {
-  SFX.play('click');
+ACT.money = (el, why) => {
+  if (!why) SFX.play('click');
+  ohmSync();
   openModal(`${mhead('Tes monnaies')}<div class="money">
-    <div class="panel"><h3>${icon('volt')} Volts · ${META.sh}</h3><p>Ils font progresser tes héros et recrutent de nouvelles factions. Tu en gagnes à chaque partie, avec les quêtes et la récompense du jour.</p></div>
-    <div class="panel"><h3>${ohmI()} Ohms · ${META.ohm || 0}</h3><p>Ta résistance : une partie d’<b>épreuve</b> coûte ${OHM.trial} Ohms, une <b>patrouille de nuit</b> ${OHM.patrol} Ohms. Tu en gagnes avec les quêtes journalières et hebdomadaires.</p></div>
+    ${why ? `<p class="money-why">${why}</p>` : ''}
+    <div class="panel"><h3>${ohmI()} Ohms · ${META.ohm || 0}<small class="ohm-next">${ohmNextTxt()}</small></h3>
+      <p>Ta résistance : une partie d’<b>épreuve</b> coûte ${OHM.trial} Ohms, une <b>patrouille de nuit</b> ${OHM.patrol} Ohms. Ils se rechargent seuls : <b>+1 par heure</b>, jusqu’à ${OHM.cap}. Les quêtes journalières et hebdomadaires en donnent aussi, même au-delà.</p>
+      <div class="ohm-buy">${OHM.buy.map(([n, c]) => `<button class="btn${META.sh >= c ? ' primary' : ''}" data-act="ohmbuy" data-n="${n}"${META.sh >= c ? '' : ' disabled'}>+${n} ${ohmI()} · ${icon('volt')}${c} Volts</button>`).join('')}</div></div>
+    <div class="panel"><h3>${icon('volt')} Volts · ${META.sh}</h3><p>Ils font progresser tes héros, recrutent de nouvelles factions et achètent des Ohms. Tu en gagnes à chaque partie, avec les quêtes et la récompense du jour.</p></div>
   </div>`, true);
+};
+ACT.ohmbuy = el => {
+  const P = OHM.buy.find(([n]) => n === +el.dataset.n); if (!P) return;
+  const [n, c] = P;
+  if (META.sh < c) { SFX.play('nope'); toast(`Il te faut ${c} Volts.`); return; }
+  META.sh -= c; META.ohm = (META.ohm || 0) + n; if (META.ohm >= OHM.cap) META.ohmT = Date.now();
+  save(); SFX.play('coin'); toast(`+${n} Ohm${n > 1 ? 's' : ''} !`);
+  drawHud(); if (CUR === 'hub' || CUR === 'trials' || CUR === 'patrol') draw();
+  ACT.money(null, '');
 };
 SCR.season = el => {
   const i = seasonIdx(), S = SEASONS[i], nx = SEASONS[i + 1], got = META.seas[S.key];

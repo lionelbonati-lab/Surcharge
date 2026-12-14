@@ -400,5 +400,7 @@ const WEEKLYQ = [
   { id: 'wq_hero', n: 'Recruteur', d: 'Joue 40 héros cette semaine.', k: 'play_hero', g: 40, sh: 100, oh: 5 },
 ];
 /* v191 : les Ohms, la monnaie de résistance : une partie d'épreuve ou une patrouille de nuit en coûte. */
-const OHM = { start: 10, trial: 2, patrol: 4 };
+/* v192 (demande de l'utilisateur) : ils se rechargent seuls, 1 par heure jusqu'au plafond, pour qu'un joueur de 5 minutes par jour progresse ;
+   les quêtes et l'achat en Volts peuvent dépasser le plafond. */
+const OHM = { start: 10, cap: 10, hour: 3600000, trial: 2, patrol: 4, buy: [[1, 10], [5, 45]] };   // buy : [Ohms, prix en Volts]
 const ONO = ['PAF !', 'VLAN !', 'BOUM !', 'CRAC !', 'TCHAK !', 'BING !', 'ZBAM !'];

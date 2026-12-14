@@ -36,7 +36,7 @@ SCR.trials = el => {
   el.innerHTML = `<div class="page">
     <h2 class="caption">Épreuves de faction</h2>
     <p class="narr">Chaque faction a son épreuve : ${TRIAL_N} parties contre ses champions, la dernière contre un boss. Termine-la et elle recommence, plus dure : des decks plus rares, puis des artéfacts. Elle ne s’arrête jamais.</p>
-    <p class="ohm-line">${ohmI()} Une partie d’épreuve coûte <b>${OHM.trial} Ohms</b>, gagnée ou perdue. Tu en as <b>${META.ohm || 0}</b> : les quêtes journalières et hebdomadaires en rapportent.</p>
+    <p class="ohm-line">${ohmI()} Une partie d’épreuve coûte <b>${OHM.trial} Ohms</b>, gagnée ou perdue. Tu en as <b>${META.ohm || 0}</b> (${ohmNextTxt()}) · <button class="linkb" data-act="money">en avoir plus</button></p>
     <div class="trials">${PLAYABLE.map(f => {
       const t = trialOf(f), F = trialFight(f, t.c, t.i), ch = CHEFS[F.chef];
       return `<div class="panel trial" style="--hc:${FACTIONS[f].c}">
@@ -60,7 +60,7 @@ ACT.trialfight = el => {
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(x => `<button class="pill${META.fac === x ? ' on' : ''}" data-act="trialfac" data-f="${x}" data-id="${f}" style="--tc:${FACTIONS[x].c}">${FACTIONS[x].n}</button>`).join('')}</div>
       <p class="muted">Récompense : ${F.sh} Volts${F.b ? ` et ${F.b} booster${F.b > 1 ? 's' : ''}` : ''}.</p>
       <button class="btn primary big" data-act="trialgo" data-id="${f}">Jouer ! · ${ohmI()} ${OHM.trial}</button>
-      <p class="muted center">Tu as ${META.ohm || 0} Ohms.</p></div>`, true);
+      <p class="muted center">Tu as ${META.ohm || 0} Ohms (${ohmNextTxt()}).</p></div>`, true);
 };
 ACT.trialfac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.trialfight(el); };
 ACT.trialgo = el => {
