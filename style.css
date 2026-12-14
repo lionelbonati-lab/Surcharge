@@ -2920,3 +2920,7 @@ details.fold[open] > .it-list { margin-top: 6px; }
     --hw: min(var(--hwf), calc((100dvh - var(--cs) * 21.5 - 134px) / 5.77)); }
   .ch-field > .ch-b { align-self: center; }
 }
+
+/* v184 — Un sort révélé montre son image sur sa case (hexagone de l'image, bord violet du sort). */
+.ch-spa { position: absolute; inset: 3px; z-index: 1; background: #2a1a44 50% 50% / cover no-repeat; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.ch-t.pvnew .ch-spa { animation: chpv .7s infinite alternate; }

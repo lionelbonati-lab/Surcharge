@@ -351,8 +351,8 @@ function chArtRound(S, pi) {
 function chGearCharge(S) {
   [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => {
     const e = u.it; if (!e) return;
-    if (e.g) { u.f += e.g; chFx(S, pi, i, 'up', '+' + e.g); }
-    if (e.h && u.f < u.fa) { const n = Math.min(e.h, u.fa - u.f); u.f += n; chFx(S, pi, i, 'up', '+' + n); }
+    if (e.g && !(u.frz > 0)) { u.f += e.g; chFx(S, pi, i, 'up', '+' + e.g); }
+    if (e.h && u.f < u.fa && !(u.frz > 0)) { const n = Math.min(e.h, u.fa - u.f); u.f += n; chFx(S, pi, i, 'up', '+' + n); }
     if (u.sv > 0) { u.sv--; if (u.f > 0) { u.f--; chFx(S, pi, i, 'dn', '−1'); } }
     if (e.b && !u.shd) u.shd = 1;
   }));
@@ -558,17 +558,19 @@ const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return Math.max(0,
 const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
 function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
 
-/* Effets permanents : force, portée et protection ajoutées à chaque case. */
+/* Effets permanents : force, portée et protection ajoutées à chaque case.
+   v184 (Gel) : un héros gelé n'émet plus ses effets Permanents et ne reçoit plus de force en plus (les malus le touchent toujours). */
+const chFrz = (S, s, j) => { const u = S.p[s].b[j]; return !!(u && u.frz > 0); };
 function chPerm(S) {
   const m = [0, 1].map(() => Array.from({ length: 11 }, () => ({ pow: 0, rng: 0, prot: 0 })));
-  const each = fn => [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => u.fx.forEach(e => e.w === 'perm' && fn(pi, i, u, e))));
+  const each = fn => [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => !(u.frz > 0) && u.fx.forEach(e => e.w === 'perm' && fn(pi, i, u, e))));
   each((pi, i, u, e) => { if (e.a === 'prot') chPermT(S, pi, i, e).forEach(([s, j]) => (m[s][j].prot = 1)); });
   each((pi, i, u, e) => {
-    if (e.a === 'pow') { const k = e.m === 'adj' ? CHN[i].filter(j => chHero(S.p[pi].b[j])).length : e.m === 'dead' ? S.kills : 1; chPermT(S, pi, i, e).forEach(([s, j]) => { if (s !== pi && m[s][j].prot) return; m[s][j].pow += e.n * k; }); }
+    if (e.a === 'pow') { const k = e.m === 'adj' ? CHN[i].filter(j => chHero(S.p[pi].b[j])).length : e.m === 'dead' ? S.kills : 1; chPermT(S, pi, i, e).forEach(([s, j]) => { if (s !== pi && m[s][j].prot) return; if (e.n * k > 0 && chFrz(S, s, j)) return; m[s][j].pow += e.n * k; }); }
     else if (e.a === 'rng') chPermT(S, pi, i, e).forEach(([s, j]) => (m[s][j].rng += e.n));
   });
   const T = chT(S);
-  if (T.pow || T.rng) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.pow) m[pi][i].pow += T.pow(S, pi, i, u); if (T.rng) m[pi][i].rng += T.rng; }));
+  if (T.pow || T.rng) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.pow) { const v = T.pow(S, pi, i, u); if (!(v > 0 && u.frz > 0)) m[pi][i].pow += v; } if (T.rng) m[pi][i].rng += T.rng; }));
   return m;
 }
 function chPermT(S, pi, i, e) {
@@ -704,12 +706,14 @@ function chHit(S, pi, i, e, me, s, j) {
   }
   if (e.q === 'frz' && !(u.frz > 0)) return;
   const meAt = me ? S.p[pi].b.indexOf(me) : -1;
+  // v184 (Gel) : un héros gelé ne gagne pas de force.
+  if (u.frz > 0 && ((e.a === 'pow' && n > 0) || e.a === 'dbl')) { chFx(S, s, j, 'frz', 'Gelé'); return; }
   switch (e.a) {
     case 'pow': { const k = e.m === 'adj' ? CHN[i].filter(x => chHero(S.p[pi].b[x])).length : e.m === 'dead' ? S.kills : 1; u.f = Math.max(0, u.f + n * k); chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
     case 'dbl': { const f = chF(S, s, j); u.f += f; chFx(S, s, j, 'up', '×2', 'dbl'); break; }
-    case 'set': u.f = n; chFx(S, s, j, 'dn', '=' + n, 'set'); break;
+    case 'set': u.f = u.frz > 0 ? Math.min(u.f, n) : n; chFx(S, s, j, 'dn', '=' + n, 'set'); break;
     case 'kill': if (!e.n || chF(S, s, j) <= e.n) chKill(S, s, j); break;
-    case 'eat': { const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f, 'eat'); } break; }
+    case 'eat': { const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0 && !(me.frz > 0)) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f, 'eat'); } break; }
     case 'frz': u.frz = Math.max(u.frz, n); chFx(S, s, j, 'frz', 'Gelé'); break;
     case 'brn': u.brn += n; chFx(S, s, j, 'brn', 'Brûlure'); break;
     case 'shd': u.shd = 1; chFx(S, s, j, 'shd', 'Bouclier'); break;
@@ -720,7 +724,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'rtn': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok && S.p[s].hand.length < CH_HANDMAX) S.p[s].hand.push(u.id); chFx(S, s, j, 'dn', 'Renvoyé', 'warp'); } break;
     case 'rtd': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok) { const dk = S.p[s].deck; dk.splice(chRi(S, dk.length + 1), 0, u.id); } chFx(S, s, j, 'dn', 'Au deck', 'warp'); } break;
     case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄', 'swap'); chFx(S, pi, meAt, 'up', '⇄', 'swap'); } break;
-    case 'cpy': if (me && meAt >= 0) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f, 'copy'); } break;
+    case 'cpy': if (me && meAt >= 0 && !(me.frz > 0)) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f, 'copy'); } break;
     case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) chKill(S, s, j); else if (d > a) chKill(S, pi, meAt); } break;
     case 'prc': u.shd = 0; u.f = Math.max(0, u.f - n); chFx(S, s, j, 'dn', chMinus(n), 'prc'); break;
     case 'rng': u.rb += n; chFx(S, s, j, 'up', '+' + n + ' portée', 'rng'); break;
@@ -793,7 +797,8 @@ function chMove(S, pi, from, to) {
    terrain, artéfacts et implants, puis la manche suivante. Pas de charge entre-temps. */
 function chEndRound(S) {
   const order = [S.first, 1 - S.first];
-  const run = w => order.forEach(pi => chUnits(S, pi).forEach(({ u }) => u.fx.filter(e => e.w === w).forEach(e => { const i = S.p[pi].b.indexOf(u); if (i >= 0) chDo(S, pi, i, e, u); })));
+  // v184 (Gel) : les effets de Fin de manche d'un héros gelé ne se déclenchent pas.
+  const run = w => order.forEach(pi => chUnits(S, pi).forEach(({ u }) => u.fx.filter(e => e.w === w).forEach(e => { const i = S.p[pi].b.indexOf(u); if (i >= 0 && !(w === 'fin' && u.frz > 0)) chDo(S, pi, i, e, u); })));
   run('fin');
   [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f = Math.max(0, u.f - u.brn); chFx(S, pi, i, 'brn', chMinus(u.brn)); } }));
   const T = chT(S);
@@ -806,7 +811,7 @@ function chEndRound(S) {
     S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return;
   }
   run('post');
-  if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
+  if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.fin > 0 && u.frz > 0) return; const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
   chGearCharge(S);   // bonus de faction, artéfacts et implants qui agissent en fin de manche
   if (T.fin || T.nrg || T.draw) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
   [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
@@ -859,7 +864,8 @@ function chFinVal(S, pi, P, R) {
   let v = 0;
   chUnits(S, pi).forEach(({ u, i }) => u.fx.forEach(e => {
     if (e.w !== 'fin') return;
-    const n = e.n == null ? 1 : e.n, k = R + 1;
+    const n = e.n == null ? 1 : e.n, k = Math.max(0, R + 1 - (u.frz || 0));   // v184 : gelé, il ne déclenche rien tant que le gel dure
+    if (!k) return;
     if (e.a === 'chg' || e.a === 'drn') v += n * k * (/s$/.test(e.t) ? 2 : 1);
     else if (e.a === 'pow' && e.t === 'self') v += n * chReach(S, pi, i, P).length * k;
     else if (e.a === 'pow') v += Math.abs(n) * k * (e.t === 'adj' ? CHN[i].filter(j => chHero(S.p[pi].b[j])).length : 1);
@@ -1000,7 +1006,10 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
     inner += `${chFigHTML(c, s === 0 ? undefined : 0)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
-  } else if (u && u.sp) { cls += ' spl' + (pv && !(old && old.uid === u.uid) ? ' pvnew' : ''); inner += `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`; }
+  } else if (u && u.sp) {   // v184 : un sort révélé montre son image sur sa case
+    cls += ' spl' + (pv && !(old && old.uid === u.uid) ? ' pvnew' : '');
+    inner += typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(u.sp) ? `<span class="ch-spa" style="background-image:url('illus/sort-${u.sp}.jpg')"></span>` : `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`;
+  }
   else if (pv && chHero(old) && !S.p[s].b.some(v => v && v.uid === old.uid)) {   // retiré du terrain par le coup
     cls += ' hero pvgone';
     inner += `${chFigHTML(CARDS[old.id], s === 0 ? undefined : 0)}<i class="ch-x">✖</i>`;
@@ -1070,12 +1079,12 @@ function chAuraHTML(S, s, P) {
   const ring = (i, cls) => { const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5; out.push(`<i class="ch-aura ${cls}" style="--cx:${cx};--ry:${ry};${ph}"></i>`); };
   const col = e => e.a === 'prot' ? 'au-p' : e.a === 'rng' ? 'au-r' : (e.n || 0) < 0 ? 'au-m' : 'au-b';
   chUnits(S, s).forEach(({ u, i }) => {
-    const e = u.fx.find(x => x.w === 'perm'); if (!e) return;
+    const e = !(u.frz > 0) && u.fx.find(x => x.w === 'perm'); if (!e) return;   // v184 : gelé, son aura s'éteint
     const foe = e.t === 'face' || e.t === 'foes';
     ring(i, col(e) + ' ' + (e.t === 'self' || foe ? 'r0' : e.t === 'adj' ? 'r1' : 'r2'));
   });
   chUnits(S, 1 - s).forEach(({ u, i }) => {
-    const e = u.fx.find(x => x.w === 'perm' && (x.t === 'face' || x.t === 'foes')); if (!e) return;
+    const e = !(u.frz > 0) && u.fx.find(x => x.w === 'perm' && (x.t === 'face' || x.t === 'foes')); if (!e) return;
     chPermT(S, 1 - s, i, e).forEach(([z, j]) => z === s && ring(j, col(e) + ' r0 tgt'));
   });
   return out.length ? `<div class="ch-auras">${out.join('')}</div>` : '';
@@ -1276,9 +1285,7 @@ const chSees = (S, pi) => S.p[pi].b.some(u => chHero(u) && u.kw && u.kw.vis);
 /* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
 function chFdTiles(s) {
   const M = CHM, S = CH, out = {}; if (!M || !S) return out;
-  if (S.ph === 'rev') {   // révélation : tes cartes à venir restent visibles (face cachée) ; celles de l'adversaire n'apparaissent qu'une fois révélées (sauf Voyance)
-    if (s === 1 && !chSees(S, 0)) return out;
-    (M.q || []).forEach(([pi, a]) => { if (a.k === 'play' && (pi === M.vr ? 0 : 1) === s) out[a.t] = 1; }); return out; }
+  if (S.ph === 'rev') return out;   // règle de l'utilisateur (v184) : pendant la révélation, plus de carte face cachée sur les cases
   if (S.ph !== 'plan' || s !== 1 || CHU.pass) return out;
   if (!chSees(S, 0)) return out;   // règle de l'utilisateur : on ne voit les cases prises par l'adversaire qu'avec un héros à Voyance
   const fp = M.pl[1 - M.v]; if (!fp) return out;
@@ -1435,7 +1442,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Pendant la révélation, un <b>cercle jaune</b> autour de chaque héros révélé montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. Il disparaît après la révélation ; seules les auras restent.</p>
-  <p><b>États :</b> Gelé : il ne compte pas tant qu’il est gelé (gelé à la dernière manche, il manque le décompte). Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
+  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; encore gelé au décompte final, il ne compte pas. Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
   <h3 class="sub">Conseils</h3>
