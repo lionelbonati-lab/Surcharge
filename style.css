@@ -2946,3 +2946,11 @@ details.fold[open] > .it-list { margin-top: 6px; }
 /* v187 — La grille de cartes « .cards.mini » ne doit rien prendre des anciennes miniatures « .mini » (format 5:7, contenu coupé) :
    sa hauteur suit ses cartes, dans la collection comme dans la partie deck. */
 .cards.mini { aspect-ratio: auto; height: auto; overflow: visible; }
+
+/* v188 — Un sort posé sur un héros : son image passe sur la case puis s'efface (le héros reste visible). Aperçu : elle reste. */
+.ch-spa.ov { z-index: 6; opacity: 0; pointer-events: none; animation: chspov 2.4s ease-out both; }
+.ch-spa.ov.hold { opacity: .72; animation: none; }
+@keyframes chspov { 0% { opacity: 0; transform: scale(1.25); } 12% { opacity: .95; transform: scale(1); } 55% { opacity: .85; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ch-spa.ov { animation-duration: .01s; } }
+.ch-b .ch-t.hero.pick { --bd: #ffd21f; }
+.ch-t.hero .ch-hint { z-index: 7; }

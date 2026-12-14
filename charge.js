@@ -4,7 +4,8 @@
    chaque accumulateur reçoit la force des héros qui l'atteignent (distance en cases ≤ portée), en plus de la charge
    que les cartes y ont mise ou retirée. Tes points, c'est la charge de tes deux accumulateurs. 6 manches,
    énergie = numéro de la manche. Les cartes agissent par leurs effets.
-   Un sort se pose sur une case vide : il agit depuis cette case, puis s'efface à la fin de la manche. */
+   v188 (règle de l'utilisateur) : un sort se pose sur n'importe quelle case, même occupée : un sort d'attaque dans le camp adverse,
+   les autres (défense, soin, énergie…) dans le tien. Il agit depuis cette case, puis s'efface à la fin de la manche. */
 const CH_ROUNDS = 6, CH_HAND0 = 3, CH_HANDMAX = 6, CH_NMAX = 6, CH_TURN_S = 40, CH_TURN_UP = 10;   // temps pour préparer sa manche : 40 s à la première, 10 s de plus à chaque manche
 const chTurnS = S => CH_TURN_S + CH_TURN_UP * (Math.min(CH_ROUNDS, (S && S.r) || 1) - 1);
 
@@ -79,7 +80,7 @@ const CHX = {
   tisseuse: '6 8 2|arr push foes', neant: '6 9 2|arr rtn row',
   // Jetons (invoqués)
   drone: '1 1 1|', braise: '1 1 1|', poisson: '1 1 1|', otage: '1 1 1|',
-  // Sorts : posés sur une case vide, ils agissent depuis elle
+  // Sorts : posés sur une case (attaque : camp adverse ; les autres : ton camp), ils agissent depuis elle
   plastron: '1|arr shd adj', blindage: '2|arr shd adj;arr pow adj 1', aimantation: '2|arr push face', rivets: '3|arr pow row -2',
   cocktail: '2|arr brn face 2', essence: '2|arr pow burning -2', lanceflammes: '3|arr brn face 1;arr pow face -2', napalm: '3|arr brn row 1',
   feubrousse: '4|arr brn foes 1', firestorm: '5|arr pow row -3;arr brn row 1', pluiecendres: '5|arr brn foes 1;arr pow foes -1',
@@ -132,6 +133,14 @@ const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la manche
 const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
 function chTgt(t, sp) {
   const m = /^rnd(\d)$/.exec(t);
+  // v188 : un sort d'attaque se pose sur la case adverse qu'il vise
+  const V = sp && {
+    face: ['le héros visé', 'au héros visé', 'du héros visé'],
+    faceN: ['le héros visé et ses voisins', 'au héros visé et à ses voisins', 'du héros visé et de ses voisins', 1],
+    row: ['les héros adverses de la ligne visée', 'aux héros adverses de la ligne visée', 'des héros adverses de la ligne visée', 1],
+    accE: ['l’accumulateur adverse le plus proche', 'à l’accumulateur adverse le plus proche', 'de l’accumulateur adverse le plus proche'],
+  }[t];
+  if (V) return { o: V[0], d: V[1], g: V[2], pl: V[3] || 0 };
   if (m) return { o: `${m[1]} héros adverses au hasard`, d: `à ${m[1]} héros adverses au hasard`, g: `de ${m[1]} héros adverses au hasard`, pl: 1 };
   const T = {
     face: ['le héros en face', 'au héros en face', 'du héros en face'],
@@ -523,6 +532,11 @@ const chRnd = S => ((S.seed = (S.seed * 1103515245 + 12345) & 0x7fffffff) / 0x80
 const chRi = (S, n) => Math.floor(chRnd(S) * n);
 const chClone = S => { const C = JSON.parse(JSON.stringify(S)); C.fx = []; C.sim = 1; return C; };
 const chHero = u => !!u && !u.sp;
+/* v188 : un sort d'attaque vise l'adversaire (ses héros, ses accumulateurs, sa main ou son deck) : il se pose dans le camp adverse.
+   Les autres sorts (défense, soin, énergie, pioche…) se posent dans ton camp. Dans les deux cas, sur n'importe quelle case. */
+const CH_FOE_T = /^(face|faceN|row|foes|strong|weak|rnd\d?|burning|accE|accEs|foe)$/;
+const chSpFoe = id => { const d = chCard(id); return !d.hero && d.fx.some(e => CH_FOE_T.test(e.t || '') || e.a === 'thf' || e.a === 'pick'); };
+const chSpls = (S, s, i) => (S.p[s].spl || []).filter(x => x.t === i);   // les sorts posés sur la case i du camp s
 /* v179 : un seul décompte, à la fin de la dernière manche. Pendant la partie, un accumulateur se lit « si la partie finissait
    maintenant » : sa réserve (la charge que les cartes y ont mise ou retirée) plus la force des héros qui l'atteignent (hors gelés).
    Partie finie : la réserve contient déjà le décompte final. */
@@ -661,9 +675,9 @@ function chCond(S, pi, i, q) {
 const chFx = (S, s, j, k, t, v) => { if (!S.sim) S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null }); };
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
-function chDo(S, pi, i, e, me) {
+function chDo(S, pi, i, e, me, src) {
   if ((S.depth = (S.depth || 0) + 1) > 40) { S.depth--; return; }
-  const src0 = S.src; if (!S.sim) S.src = [pi, i];   // v180 : d'où part l'effet (pour son projectile)
+  const src0 = S.src; if (!S.sim) S.src = src || [pi, i];   // src : la vraie case d'un sort posé dans le camp adverse   // v180 : d'où part l'effet (pour son projectile)
   try {
     const p = S.p[pi], q = 1 - pi, n = e.n == null ? 1 : e.n;
     if (e.q && e.q !== 'frz' && !chCond(S, pi, i, e.q)) return;
@@ -785,14 +799,19 @@ function chPut(S, pi, id, t, fb, hand) {
   const u = chUnit(S, id); if (fb) u.f = Math.max(0, u.f + fb); if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
   u.fx.filter(e => e.w === 'arr').forEach(e => S.p[pi].b.includes(u) && chDo(S, pi, S.p[pi].b.indexOf(u), e, u));
 }
-/* Joue la carte hi de la main sur la case vide t. */
+/* Joue la carte hi de la main sur la case t : un héros sur une case vide de ton camp, un sort sur n'importe quelle case de son camp (v188). */
 function chPlay(S, pi, hi, t) {
-  const p = S.p[pi], id = p.hand[hi]; if (!id || p.b[t]) return false;
-  const d = chCard(id), cost = chCost(S, pi, id), m = chHM(p, id); if (cost > p.nrg) return false;
+  const p = S.p[pi], id = p.hand[hi]; if (!id || !Number.isInteger(t) || t < 0 || t >= CHT.length) return false;
+  const d = chCard(id); if (d.hero && p.b[t]) return false;
+  const cost = chCost(S, pi, id), m = chHM(p, id); if (cost > p.nrg) return false;
   p.hand.splice(hi, 1); p.nrg -= cost; p.played++; chHMdel(p, id);
   if (!S.sim) { S.last = { pi, id }; S.mn[pi][id] = 1; S.sts[pi][d.hero ? 'hero' : 'obj']++; }   // pour les récompenses : cartes jouées, héros qui gagnent de l'expérience
   if (d.hero) chPut(S, pi, id, t, m ? m.f || 0 : 0, 1);
-  else { p.b[t] = { sp: id, uid: ++S.uid }; chFx(S, pi, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null)); }
+  else {   // v188 : le sort ne prend pas la case ; il est noté dans le camp où il est posé (own : posé par le joueur de ce camp)
+    const sd = chSpFoe(id) ? 1 - pi : pi, o = S.p[sd];
+    (o.spl = o.spl || []).push({ id, t, uid: ++S.uid, own: sd === pi ? 1 : 0 });
+    chFx(S, sd, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null, [sd, t]));
+  }
   return true;
 }
 function chMove(S, pi, from, to) {
@@ -817,14 +836,14 @@ function chEndRound(S) {
     // v180 : au décompte, l'énergie de chaque héros file vers les accumulateurs qu'il atteint.
     if (!S.sim) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (!(u.frz > 0)) chReach(S, pi, i, P).forEach(a => S.fx.push({ s: pi, j: -1 - a, k: 'flow', t: '', v: 'flow', o: [pi, i] })); }));
     [0, 1].forEach(pi => { const g = chRate(S, pi, P, true); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
-    [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (u && u.sp) S.p[pi].b[i] = null; }));
+    [0, 1].forEach(pi => { S.p[pi].b.forEach((u, i) => { if (u && u.sp) S.p[pi].b[i] = null; }); S.p[pi].spl = []; });
     S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return;
   }
   run('post');
   if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.fin > 0 && u.frz > 0) return; const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
   chGearCharge(S);   // bonus de faction, artéfacts et implants qui agissent en fin de manche
   if (T.fin || T.nrg || T.draw) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
-  [0, 1].forEach(pi => S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }));
+  [0, 1].forEach(pi => { S.p[pi].spl = []; S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }); });
   S.r++;
   // Celui qui mène (si la partie finissait maintenant) révèle en premier ; égalité : au hasard.
   const lead = chScore(S, 0) - chScore(S, 1);
@@ -851,7 +870,7 @@ function chApply(S, pi, a) {
   if (a.k === 'play') {
     const hi = p.hand.indexOf(a.id); if (hi < 0) return false;
     let t = a.t;
-    if (p.b[t]) { const r = chCard(a.id).r, n = j => [0, 1].filter(x => CHD[j][x] <= r).length; t = CHN[t].filter(j => !p.b[j]).sort((x, y) => n(y) - n(x))[0]; if (t == null) return false; }
+    if (chCard(a.id).hero && p.b[t]) { const r = chCard(a.id).r, n = j => [0, 1].filter(x => CHD[j][x] <= r).length; t = CHN[t].filter(j => !p.b[j]).sort((x, y) => n(y) - n(x))[0]; if (t == null) return false; }
     return chPlay(S, pi, hi, t);
   }
   let f = p.b.findIndex(u => chHero(u) && u.uid === a.u);
@@ -907,8 +926,8 @@ function chOpts(S, pi) {
   const p = S.p[pi], base = chEval(S, pi), out = [], seen = {}, empty = chEmpty(S, pi);
   p.hand.forEach((id, hi) => {
     if (seen[id] || chCost(S, pi, id) > p.nrg) return; seen[id] = 1;
-    const cost = chCost(S, pi, id);
-    empty.forEach(t => { const C = chClone(S); chPlay(C, pi, hi, t); const dn = C.p[pi].nrg - (p.nrg - cost); out.push({ k: 'play', hi, t, v: chEval(C, pi) - base + (dn > 0 && p.hand.length > 1 ? dn * 1.5 : 0), C }); });
+    const cost = chCost(S, pi, id), tl = chCard(id).hero ? empty : CHT.map((_, t) => t);   // v188 : un sort peut viser chaque case de son camp
+    tl.forEach(t => { const C = chClone(S); chPlay(C, pi, hi, t); const dn = C.p[pi].nrg - (p.nrg - cost); out.push({ k: 'play', hi, t, v: chEval(C, pi) - base + (dn > 0 && p.hand.length > 1 ? dn * 1.5 : 0), C }); });
   });
   p.b.forEach((u, f) => { if (chHero(u) && u.kw.mob && !u.mv && !(u.frz > 0)) empty.forEach(t => { const C = chClone(S); chMove(C, pi, f, t); out.push({ k: 'mv', f, t, v: chEval(C, pi) - base - 0.5, C }); }); });
   return out.sort((a, b) => b.v - a.v);
@@ -995,8 +1014,9 @@ function chFigHTML(c, sk) {
 function chTileHTML(S, s, i, P, hint, pv, fd) {
   const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
   let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '';
-  if (pv && s === 0 && i === pv.i) cls += ' pvt';
-  const old = pv ? pv.S0.p[s].b[i] : null;
+  if (pv && s === (pv.s || 0) && i === pv.i) cls += ' pvt';
+  const old = pv ? pv.S0.p[s].b[i] : null, spl = chSpls(S, s, i);
+  if (hint != null && chHero(u)) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }   // v188 : un sort peut viser une case occupée
   if (chHero(u)) {
     const c = CARDS[u.id], f = chF(S, s, i, P), r = chRange(S, s, i, P), dl = f - u.f0, mv = s === 0 && chMovable(S, i);
     const pvc = [];
@@ -1018,6 +1038,14 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
     inner += `${chFigHTML(c, s === 0 ? undefined : 0)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
+    if (spl.length) {   // v188 : un sort posé sur ce héros : son image passe sur la case, puis s'efface
+      const x = spl[spl.length - 1], T0 = CHU.spT || (CHU.spT = {}), t0 = T0[x.uid] || (T0[x.uid] = Date.now()), keep = pv && !(pv.S0.p[s].spl || []).some(y => y.uid === x.uid);
+      inner += `<span class="ch-spa ov${keep ? ' hold' : ''}" style="background-image:url('${chSpImg(x.id)}');animation-delay:-${((Date.now() - t0) / 1000).toFixed(2)}s"></span>`;
+    }
+  } else if (!u && spl.length) {   // v188 : un sort sur une case vide : son image reste jusqu'à la fin de la manche
+    const x = spl[spl.length - 1];
+    cls += ' spl' + (pv && !(pv.S0.p[s].spl || []).some(y => y.uid === x.uid) ? ' pvnew' : '');
+    inner += typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(x.id) ? `<span class="ch-spa" style="background-image:url('illus/sort-${x.id}.jpg')"></span>` : `<span class="ch-spl">${icon(CARDS[x.id].icon || 'star')}</span>`;
   } else if (u && u.sp) {   // v184 : un sort révélé montre son image sur sa case
     cls += ' spl' + (pv && !(old && old.uid === u.uid) ? ' pvnew' : '');
     inner += typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(u.sp) ? `<span class="ch-spa" style="background-image:url('illus/sort-${u.sp}.jpg')"></span>` : `<span class="ch-spl">${icon(CARDS[u.sp].icon || 'star')}</span>`;
@@ -1030,6 +1058,13 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
   else if (hint != null) { cls += hint === '+0' ? ' pick z' : ' pick'; if (hint) inner += `<em class="ch-hint">${hint}</em>`; }
   if (!u) { const T = chT(S); if (T.tile && T.tile(i)) { cls += ' tb'; inner += `<i class="ch-tb">${icon(T.i)}</i>`; } }   // cases favorisées par le terrain
   return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : ''}">${inner}</button>`;
+}
+const chSpImg = id => typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id) ? `illus/sort-${id}.jpg` : '';
+/* v188 : où peut aller la carte hi de ta main ? Un héros : camp 0, case vide. Un sort : son camp (1 pour une attaque), toute case. */
+const chCardSide = (S, hi) => { const id = S.p[0].hand[hi]; return id && !chCard(id).hero && chSpFoe(id) ? 1 : 0; };
+function chCanDrop(S, hi, s, i) {
+  const id = S.p[0].hand[hi]; if (!id || i < 0 || i >= CHT.length) return false;
+  return chCard(id).hero ? s === 0 && !S.p[0].b[i] : s === chCardSide(S, hi);
 }
 /* ---------- Aperçu d'un coup : on le joue sur une copie de la partie, puis on compare ---------- */
 function chTry(S, k, a, i) {   // k 'card' : a = place dans la main ; k 'mv' : a = case de départ
@@ -1047,18 +1082,22 @@ const chSigned = n => n > 0 ? '+' + n : n < 0 ? chMinus(n) : '+0';
 const chPick = () => CHU.sel >= 0 ? ['card', CHU.sel] : CHU.mv >= 0 ? ['mv', CHU.mv] : null;
 /* Les cases où le coup choisi peut aller, avec ce qu'il rapporte (pour toi, moins pour l'adversaire). */
 function chHints(S) {
-  const h = {}, k = chPick();
+  const h = { s: 0 }, k = chPick();
   if (!chMy(S) || !k) return h;
   if (k[0] === 'card' && (!S.p[0].hand[k[1]] || chCost(S, 0, S.p[0].hand[k[1]]) > S.p[0].nrg)) return h;
-  chEmpty(S, 0).forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) h[i] = chSigned(chSwing(S, T).net); });
+  const sp = k[0] === 'card' && !chCard(S.p[0].hand[k[1]]).hero;   // v188 : un sort vise toutes les cases de son camp
+  if (sp) h.s = chCardSide(S, k[1]);
+  (sp ? CHT.map((_, i) => i) : chEmpty(S, 0)).forEach(i => { const T = chTry(S, k[0], k[1], i); if (T) h[i] = chSigned(chSwing(S, T).net); });
   return h;
 }
 /* Case visée (survol à la souris, ou carte glissée au-dessus) : le terrain montre la partie après le coup. */
-function chSetPv(i) {
-  const S = CH, k = chPick(), cur = CHU.pv && CHU.pv.S0 === S ? CHU.pv.i : -1;
-  if (i === cur) return;
+function chSetPv(i, s) {
+  s = s || 0;
+  const S = CH, k = chPick(), cur = CHU.pv && CHU.pv.S0 === S ? CHU.pv.i + ':' + (CHU.pv.s || 0) : '-1:0';
+  if (i + ':' + (i < 0 ? 0 : s) === cur) return;
   CHU.pv = null;
-  if (i >= 0 && k && chMy(S) && !chAutoOn() && !S.p[0].b[i]) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, k, T, P0: chPerm(S) }; }   // v187 : pas d'aperçu en mode auto
+  const ok = i >= 0 && k && (k[0] === 'card' ? chCanDrop(S, k[1], s, i) : s === 0 && !S.p[0].b[i]);
+  if (ok && chMy(S) && !chAutoOn()) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, s, k, T, P0: chPerm(S) }; }   // v187 : pas d'aperçu en mode auto
   chRedraw();
 }
 function chPvText(pv) {
@@ -1102,7 +1141,7 @@ function chAuraHTML(S, s, P) {
   return out.length ? `<div class="ch-auras">${out.join('')}</div>` : '';
 }
 function chBoardHTML(S, s, pv) {
-  const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H = s === 0 && !pv ? chHints(S) : {}, n0 = pv ? chAccNow(pv.S0, s, pv.P0) : null, FD = chFdTiles(s);
+  const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H0 = !pv ? chHints(S) : {}, H = H0.s === s ? H0 : {}, n0 = pv ? chAccNow(pv.S0, s, pv.P0) : null, FD = chFdTiles(s);
   const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i]));
   // v179 : la charge de chaque accumulateur si la partie finissait maintenant (décompte final une fois la partie finie).
   const accs = [0, 1].map(a => {
@@ -1302,7 +1341,7 @@ function chFdTiles(s) {
   if (!chSees(S, 0)) return out;   // règle de l'utilisateur : on ne voit les cases prises par l'adversaire qu'avec un héros à Voyance
   const fp = M.pl[1 - M.v]; if (!fp) return out;
   const n = M.mode === 'ai' ? Math.min(fp.length, Math.floor((Date.now() - M.aiT0) / 900)) : fp.length;
-  fp.slice(0, n).forEach(a => { if (a.k === 'play') out[a.t] = 1; });
+  fp.slice(0, n).forEach(a => { if (a.k === 'play' && !chSpFoe(a.id)) out[a.t] = 1; });   // v188 : un sort d'attaque adverse est dans ton camp : il reste caché
   return out;
 }
 const chFdKey = () => Object.keys(chFdTiles(1)).join(',');
@@ -1446,9 +1485,9 @@ function chTip(S) {
 const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden></i>
   <p><b>But :</b> avoir le plus de points à la fin des ${CH_ROUNDS} manches. Tes points, c’est la charge de tes deux accumulateurs, au bout de ta ligne de 3 cases. Un seul décompte, à la fin de la dernière manche : chaque accumulateur reçoit la force de tes héros qui l’atteignent, en plus de la charge que les cartes y ont mise ou retirée. Un accumulateur que l’adversaire vide peut passer en négatif.</p>
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche (${CH_HANDMAX} en main au plus : main pleine, pas de pioche). <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
-  <p><b>Jouer :</b> glisse une carte sur une case vide de ton camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
+  <p><b>Jouer :</b> glisse un héros sur une case vide de ton camp, un sort sur n’importe quelle case de son camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆) : la portée compte les cases jusqu’à un accumulateur. La case centrale atteint les deux accumulateurs dès la portée 2 ; un héros qui atteint les deux compte sur les deux. Pendant la partie, chaque accumulateur affiche sa charge si la partie finissait maintenant.</p>
-  <p><b>Sorts :</b> un sort se pose sur une case vide de ton camp. Il agit depuis elle (« en face » : la case adverse d’en face ; « voisins » : les cases qui la touchent), puis il s’efface à la fin de la manche.</p>
+  <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> : il touche le héros visé (case vide : le plus proche sur la même ligne), sa ligne ou l’accumulateur adverse le plus proche. Les autres sorts (défense, soin, énergie, pioche…) se posent sur n’importe quelle case de <b>ton camp</b> (« voisins » : les cases qui la touchent). Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
   <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche : touche <b>Fin du tour</b> (en bas à droite) quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu (en bas à gauche) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
@@ -1476,7 +1515,8 @@ function chZoomHand(hi) {
   chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id) }), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
 }
 function chZoomUnit(s, i) {
-  const S = CH, u = S.p[s].b[i]; if (!u) return;
+  const S = CH, u = S.p[s].b[i];
+  if (!u) { const x = chSpls(S, s, i).pop(); if (x) chZoom(chCardHTML(x.id, { act: 'close' }), '', 'Ce sort s’efface à la fin de la manche.'); return; }
   if (u.sp) { chZoom(chCardHTML(u.sp, { act: 'close' }), '', 'Ce sort s’efface à la fin de la manche.'); return; }
   const P = chPerm(S), f = chF(S, s, i, P), r = chRange(S, s, i, P), txt = chText({ hero: 1, fx: u.fx, kw: u.kw });
   const st = [s === 1 ? 'Héros adverse' : '', u.tok ? 'Invoqué' : '', f !== u.f0 ? `Force ${f} (carte : ${u.f0}, ${f > u.f0 ? '+' + (f - u.f0) : chMinus(f - u.f0)})` : '', u.sv > 0 ? `Survolté : encore ${u.sv} force à perdre` : '', u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', `Atteint ${['aucun accumulateur', 'un accumulateur', 'les deux accumulateurs'][chReach(S, s, i, P).length]}`].filter(Boolean).join(' · ');
@@ -1488,10 +1528,10 @@ function chZoomUnit(s, i) {
 let CHDRAG = null;
 const chNoClick = () => CHU.drop && Date.now() - CHU.drop < 400;
 function chDragOver(x, y) {
-  const el = document.elementFromPoint(x, y), t0 = el && el.closest('.ch-b.s0 .ch-t');
-  const i = t0 && (t0.classList.contains('pick') || t0.classList.contains('pvt')) ? +t0.dataset.i : -1;
-  chSetPv(i);   // aperçu du coup sur cette case (le terrain est redessiné)
-  const t = i >= 0 ? SCREEN.querySelector(`.ch-b.s0 .ch-t[data-i="${i}"]`) : null;
+  const el = document.elementFromPoint(x, y), t0 = el && el.closest('.ch-b .ch-t');   // v188 : un sort d'attaque se lâche dans le camp adverse
+  const ok = t0 && (t0.classList.contains('pick') || t0.classList.contains('pvt')), i = ok ? +t0.dataset.i : -1, s = ok ? +t0.dataset.s : 0;
+  chSetPv(i, s);   // aperçu du coup sur cette case (le terrain est redessiné)
+  const t = i >= 0 ? SCREEN.querySelector(`.ch-b.s${s} .ch-t[data-i="${i}"]`) : null;
   SCREEN.querySelectorAll('.ch-t.over').forEach(e => e.classList.remove('over'));
   if (t) t.classList.add('over');
   return t;
@@ -1528,9 +1568,9 @@ function chDragEnd(e, cancel) {
   const t = cancel || CUR !== 'charge' ? null : chDragOver(e.clientX, e.clientY);
   chDragKill(); CHU.drop = Date.now();
   const S = CH;
-  const i = t ? +t.dataset.i : -1;
+  const i = t ? +t.dataset.i : -1, s = t ? +t.dataset.s : 0;
   CHU.pv = null;
-  if (i >= 0 && chMy(S) && !S.p[0].b[i]) {
+  if (i >= 0 && chMy(S) && (D.k === 'card' ? chCanDrop(S, D.hi, s, i) : s === 0 && !S.p[0].b[i])) {
     chSnap();
     if (D.k === 'card') { if (chRec(S, 0, { k: 'play', hi: D.hi, t: i })) SFX.play('card'); else CHU.undo.pop(); }
     else if (chRec(S, 0, { k: 'mv', f: D.from, t: i })) SFX.play('click'); else CHU.undo.pop();
@@ -1575,12 +1615,12 @@ ACT.chmvpick = el => { closeModal(); CHU.mv = +el.dataset.i; CHU.sel = -1; chRed
 ACT.chtile = el => {
   const S = CH; if (!S || chNoClick()) return;
   const s = +el.dataset.s, i = +el.dataset.i, u = S.p[s].b[i];
-  if (chMy(S) && s === 0 && !u && CHU.sel >= 0) {
+  if (chMy(S) && CHU.sel >= 0 && chCanDrop(S, CHU.sel, s, i)) {   // v188 : un sort se pose aussi sur une case occupée, ou chez l'adversaire
     if (chCost(S, 0, S.p[0].hand[CHU.sel]) > S.p[0].nrg) { toast('Pas assez d’énergie.'); SFX.play('nope'); return; }
     CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'play', hi: CHU.sel, t: i })) CHU.undo.pop(); SFX.play('card'); CHU.sel = -1; chRedraw(); return;
   }
   if (chMy(S) && s === 0 && !u && CHU.mv >= 0) { CHU.pv = null; chSnap(); if (!chRec(S, 0, { k: 'mv', f: CHU.mv, t: i })) CHU.undo.pop(); SFX.play('click'); CHU.mv = -1; chRedraw(); return; }
-  if (u) { chZoomUnit(s, i); return; }
+  if (u || chSpls(S, s, i).length) { chZoomUnit(s, i); return; }
   if (CHU.sel >= 0 || CHU.mv >= 0) { CHU.sel = -1; CHU.mv = -1; CHU.pv = null; chRedraw(); }
 };
 ACT.chend = () => { if (!chMy(CH)) return; SFX.play('click'); chDone(); };
