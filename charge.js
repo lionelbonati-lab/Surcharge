@@ -23,82 +23,88 @@ const CHDD = CHT.map((_, a) => { const d = CHT.map(() => 99), q = [a]; d[a] = 0;
    Effet : « quand action cible [nombre] [xmultiplicateur] [?condition] ». Quand : arr (Arrivée), fin (Fin de manche),
    post (après la manche), perm (Permanent), die (quand il est détruit), ally (quand un allié est détruit),
    anyd (quand un héros est détruit). kw : mots-clés (shd Bouclier, imm Inébranlable, gar Garde, mob Mobile, elus Insaisissable). */
+/* v209 (demande de l'utilisateur : « pouvoirs trop répétitifs, trouver des combos et des archétypes, des cartes qui travaillent ensemble ») :
+   chaque faction a un archétype, avec des cartes qui le lancent et des cartes qui en profitent.
+   Acier : Boucliers (xshd, shielded, shb) · Brasier : Brûlure à entretenir (fbrn, xbrn, burning ; une brûlure s'éteint par manche)
+   Céleste : soins et sorts (heal, spl, xsp) · Foudre : héros Mobiles (mvs, mv, xmob) · Givre : Gel (ffrz, xfrz, frozen)
+   Meute : le nombre (join, xallies, toks) · Néon : vol de charge (vol) · Psy : repousser et main adverse (psh, xfhand).
+   Réglé sur des parties IA contre IA (zz_harness.js, non publié) : chaque faction entre 40 et 55 % de victoires, à 2 points près en moyenne (avant : de 25 à 80 %). */
 const CHX = {
   // Acier : protéger, tenir, faire bloc
-  recrue: '1 3 1|kw shd', forgeron: '2 4 1|arr hpow self 1', medic: '2 2 2|fin pow weakA 1', bonhomme: '2 5 1|kw imm',
-  armurier: '2 2 2|arr drawS self 1', riveteuse: '2 3 2|arr prc face 2', ferrailleur: '2 4 1|ally pow self 2', soudeuse: '2 2 2|arr shd adj',
-  bouclier: '3 6 1|kw shd;arr shd adj', enclume: '3 5 1|arr pow face -3', coach: '3 3 2|perm pow adj 1', sentinelle: '4 7 1|fin pow face -1',
-  commandant: '4 5 1|perm pow self 1 xadj', blindor: '4 7 1|kw shd;fin shd self', vaillant: '5 9 1|die back self', titan: '6 10 1|kw imm;perm pow adj 2',
-  forteresse: '6 11 1|kw imm;arr shd allies', bastion: '6 10 1|arr pow face -3;arr push face', atlas: '6 12 1|perm pow allies 1', airain: '6 14 1|kw imm;fin pow self 1',
+  recrue: '1 3 1|kw shd', forgeron: '2 4 1|arr hpow self 1', medic: '2 3 2|fin shd weakA', bonhomme: '2 6 1|kw imm',
+  armurier: '2 3 2|arr drawS self 1', riveteuse: '2 4 2|arr prc face 2', ferrailleur: '2 4 1|shb pow self 2', soudeuse: '2 3 2|arr shd adj',
+  bouclier: '3 6 1|kw gar shd', enclume: '3 5 1|arr pow face -2 xshd', coach: '3 4 2|perm pow shielded 2', sentinelle: '4 8 1|fin pow face -1',
+  commandant: '4 5 1|perm pow self 2 xshd', blindor: '4 8 1|kw shd;fin shd self', vaillant: '5 10 1|die back self', titan: '6 11 1|kw imm;perm pow adj 2',
+  forteresse: '6 12 1|kw imm;arr shd allies', bastion: '6 11 1|kw mob shd;arr shd adj', atlas: '6 13 1|perm pow allies 1', airain: '6 12 1|kw imm;arr pow self 2 xshd',
   // Brasier : brûler, exploser, renaître
-  allumette: '1 2 1|arr brn face 1', cracheuse: '2 2 2|arr brn row 1', boxeur: '2 4 1|arr pow face -2', flammejumelle: '2 3 1|arr sum flammejumelle 1 2',
-  petard: '2 6 1|post kill self;die pow face -3', salamandre: '2 3 1|fin brn face 1', cracheur: '2 3 1|arr brn face 2', pyromane: '2 4 1|arr pow burning -2',
-  brasero: '3 6 1|fin pow adj 1', flambeur: '3 6 1|arr dbl self ?behind', feudejoie: '3 2 2|perm pow adj 2', fondeuse: '3 5 1|arr pow face -2;arr mill foe 2',
-  artificiere: '4 5 2|arr brn rnd3 1', cendre: '4 5 2|arr brn face 1;die rez self 3', ameardente: '5 8 1|fin pow self 1;fin brn face 1', golem: '6 11 1|perm pow face -2',
+  allumette: '1 2 1|arr brn face 2', cracheuse: '2 2 2|arr brn row 1', boxeur: '2 4 1|arr pow face -4 ?brn', flammejumelle: '2 3 1|arr sum flammejumelle 1 2',
+  petard: '2 6 1|post kill self;die pow face -3', salamandre: '2 3 1|fin brn face 1', cracheur: '2 3 1|arr brn face 2', pyromane: '2 2 1|fbrn pow self 1',
+  brasero: '3 4 1|fin brn burning 1', flambeur: '3 6 1|arr dbl self ?behind', feudejoie: '3 2 2|perm pow adj 2', fondeuse: '3 5 1|arr pow face -2;arr mill foe 2',
+  artificiere: '4 5 2|arr brn rnd3 1', cendre: '4 5 2|arr brn face 1;die rez self 3', ameardente: '5 7 1|perm pow self 1 xbrn;fin brn face 1', golem: '6 11 1|perm pow burning -2',
   magma: '6 12 1|kw imm;arr brn face 2', solaris: '6 10 2|arr brn foes 1', supernova: '6 12 2|arr pow foes -2;arr pow allies -1', phenix: '6 11 1|die rez self',
-  volcanis: '6 11 2|arr pow row -3;arr brn row 1',
+  volcanis: '6 11 2|arr brn row 1;arr kill burning 4',
   // Céleste : soigner, bénir, ramener
-  novice: '1 1 2|arr pow adj 1', gardienlum: '2 5 1|kw shd', ange: '2 1 2|perm prot adj', paladin: '3 5 1|arr pow face -2;arr shd self',
-  pretresse: '3 2 2|arr pow allies 1;fin cln allies', templier: '3 5 1|kw shd;perm pow adj 1', archange: '4 5 2|arr pow strong -4', oracleaube: '4 3 2|arr draw self 2',
-  seraphin: '5 7 2|perm rng adj 1', jugement: '5 5 2|arr kill strong', lumiere: '6 8 2|perm pow allies 2', valkyrie: '6 9 1|arr rez dead',
-  astreaube: '6 10 2|arr chg accs 5;perm pow allies 1',
+  novice: '1 2 2|spl pow self 1', gardienlum: '2 5 1|kw shd;heal pow self 1', ange: '2 2 2|perm prot adj', paladin: '3 6 1|arr pow face -2;arr cln adj',
+  pretresse: '3 3 2|arr cln allies;heal pow it 1', templier: '3 6 1|kw shd;perm pow adj 1', archange: '4 6 2|spl pow strong -2', oracleaube: '4 4 2|arr drawS self 2',
+  seraphin: '5 8 2|perm rng adj 1', jugement: '5 5 2|arr kill strong', lumiere: '6 8 2|perm pow allies 2', valkyrie: '6 9 1|arr rez dead',
+  astreaube: '6 11 2|arr chg accs 2 xsp',
   // Foudre : vitesse, énergie, accumulateurs
-  coursier: '1 2 1|kw mob', fusible: '1 2 1|die drn accE 4', etincelle: '2 2 2|arr drn accE 3', ohm: '2 3 1|kw mob;arr pow face -1',
-  farceuse: '2 3 1|arr push face', etincelante: '2 2 2|fin drn accE 1', voltige: '3 6 1|kw mob', dynamo: '3 3 2|fin chg acc 2',
-  aurore: '3 4 2|arr pow self 3 ?first', paratonnerre: '3 7 1|kw gar', generatrice: '3 2 2|arr hcost self -1;fin nrg1 self 1', arcvolt: '3 4 2|arr pow face -2;arr drn accE 2',
-  foudroyeur: '4 5 2|arr pow row -2', recordwoman: '4 7 1|kw mob;fin pow self 1', tempete: '5 8 1|arr chg accs 3', flash: '5 7 1|kw mob;arr pow foes -1',
-  magnetar: '5 5 2|perm pow both 2', zenith: '6 9 2|arr dbl self ?center', tempestaire: '6 9 2|arr pow rnd4 -2', apex: '6 11 1|kw mob;arr pow face -4',
-  tonnerre: '6 10 2|arr drn accEs 5;arr pow face -3',
+  coursier: '1 2 1|kw mob;mvs pow self 1', fusible: '1 2 1|die drn accE 4', etincelle: '2 3 2|arr drn accE 3', ohm: '2 3 1|kw mob;mvs pow face -1',
+  farceuse: '2 3 1|arr push face', etincelante: '2 2 2|mv drn accE 1', voltige: '3 6 1|kw mob;mvs pow self 2', dynamo: '3 3 2|fin chg acc 2',
+  aurore: '3 4 2|arr pow self 3 ?first', paratonnerre: '3 8 1|kw gar', generatrice: '3 3 2|arr hcost self -1;fin nrg1 self 1', arcvolt: '3 5 2|arr pow face -2;arr drn accE 2',
+  foudroyeur: '4 5 2|arr pow row -2', recordwoman: '4 7 1|kw mob;perm pow self 1 xmob', tempete: '5 7 1|arr chg accs 3;arr mob adj', flash: '5 7 1|kw mob;arr pow foes -1',
+  magnetar: '5 5 2|perm pow both 2', zenith: '6 10 2|arr dbl self ?center', tempestaire: '6 9 2|arr pow rnd4 -2', apex: '6 11 1|kw mob;arr pow face -2 xmob',
+  tonnerre: '6 10 2|arr drn accEs 4;arr pow face -3',
   // Givre : geler, ralentir, durer
-  flocon: '1 1 2|arr frz face', lutin: '1 1 2|arr drawS self 1;arr mill self 1', bucheron: '2 4 1|arr kill face ?frz', patineuse: '2 2 1|kw mob;arr frz face',
-  glaconfarceur: '2 2 2|arr frz rnd2', sentinellegel: '2 5 1|fin pow face -1', lamegivre: '2 4 1|arr pow face -2', glacier: '3 7 1|kw imm',
-  brisegivre: '3 5 1|arr push face;arr frz face', cryo: '4 4 2|arr frz row', dameblanche: '4 5 2|arr frz strong;arr pow strong -2', coeurgivre: '4 5 2|arr frz face 2',
-  yeti: '4 8 1|arr pow row -1', iceberg: '5 7 1|kw imm;fin pow self 2', sorciereneige: '5 4 2|arr hcost foe 1;fin frz face', reinehiver: '6 8 2|perm pow allies 1;arr frz face',
-  reineglace: '6 8 2|arr frz row;perm pow adj 1', permafrost: '6 12 1|kw imm;perm pow face -3', hiverneur: '6 10 2|arr frz row;arr pow foes -1', zeroabs: '6 8 2|arr frz foes',
+  flocon: '1 2 2|arr frz face', lutin: '1 2 2|arr drawS self 1', bucheron: '2 4 1|arr kill face ?frz', patineuse: '2 3 1|kw mob;ffrz pow self 2',
+  glaconfarceur: '2 3 2|arr frz rnd2', sentinellegel: '2 5 1|fin pow frozen -1', lamegivre: '2 4 1|arr pow face -2;arr pow face -2 ?frz', glacier: '3 6 1|kw imm;arr frz face',
+  brisegivre: '3 6 1|arr pow frozen -3', cryo: '4 6 2|arr frz row', dameblanche: '4 5 2|arr frz strong;arr pow strong -3', coeurgivre: '4 5 2|arr frz face;ffrz pow it -2',
+  yeti: '4 7 1|perm pow self 2 xfrz', iceberg: '5 9 1|kw imm;fin pow self 2', sorciereneige: '5 6 2|arr hcost foe 1;fin frz face', reinehiver: '6 9 2|arr frz faceN;arr kill frozen 5',
+  reineglace: '6 10 2|arr frz row;perm pow adj 1', permafrost: '6 12 1|kw imm;perm pow frozen -3', hiverneur: '6 10 2|arr frz row;arr pow frozen -3', zeroabs: '6 9 2|arr frz foes;arr pow frozen -1',
   // Meute : le nombre, grandir ensemble
-  louveteau: '1 1 1|fin pow self 1 ?adj', hyene: '1 2 1|arr pow face -1', chacal: '1 1 1|anyd pow self 2', loupgris: '2 3 1|perm pow self 1 xadj',
-  faucon: '2 2 2|arr kill weak 2', ours: '3 7 1|kw shd', chamane: '3 2 2|arr sum louveteau 2', alpha: '4 6 1|perm pow adj 2',
-  tigredents: '5 7 1|arr kill face 5', lycan: '5 6 1|fin dbl self ?last', mammouth: '6 10 1|arr pow allies 2', fenrir: '6 8 1|arr eat face',
-  behemoth: '6 12 1|arr kill row 4',
+  louveteau: '1 2 1|fin pow self 1 ?adj', hyene: '1 1 1|join pow self 1', chacal: '1 2 1|anyd pow self 2', loupgris: '2 4 1|perm pow self 1 xadj',
+  faucon: '2 3 2|arr kill weak 2', ours: '3 7 1|perm pow toks 2', chamane: '3 3 2|arr sum louveteau 2', alpha: '4 5 1|perm pow self 1 xallies',
+  tigredents: '5 8 1|arr kill face 5', lycan: '5 7 1|fin dbl self ?last', mammouth: '6 9 1|arr sum louveteau 2;arr pow allies 1', fenrir: '6 9 1|arr eat face',
+  behemoth: '6 12 1|arr kill row 5',
   // Néon : voler, pirater, casser
-  voyou: '1 1 1|perm pow self 1 xadj', glitch: '1 1 1|arr swp face', hackeuse: '2 2 2|kw vis;arr sil face', guirlande: '2 3 2|die pow face -2',
-  receleur: '2 3 1|arr vol accE 2', coureuse: '2 4 1|kw mob', casseur: '3 4 1|arr kill face 3', pyro: '3 3 2|arr brn row 1;arr mill foe 1',
+  voyou: '1 1 1|arr vol accE 1', glitch: '1 1 1|arr swp face', hackeuse: '2 2 2|kw vis;arr sil face', guirlande: '2 3 2|die pow face -2',
+  receleur: '2 2 1|vol pow self 2', coureuse: '2 3 1|kw mob;mvs vol accE 1', casseur: '3 4 1|arr kill face 3', pyro: '3 3 2|arr brn row 1;arr mill foe 1',
   clown: '3 3 1|arr push row', hologramme: '3 2 2|kw gar shd', amplificateur: '3 1 2|arr dbl adjbest', cameleon: '3 1 1|arr cpy face',
-  pirate: '3 4 2|arr vol accE 3', hacktiviste: '3 3 2|arr sil strong', sniper: '4 4 2|arr pow strong -5', fossoyeur: '4 5 1|arr pow self 2 xdead',
-  mecha: '5 9 1|kw gar shd', essaim: '5 3 2|arr sum drone 3 2', demolisseur: '5 6 1|arr kill face', baronr: '6 9 1|arr sil row',
-  matrice: '6 7 2|arr pow allies 2;arr cln allies', binaire: '6 9 2|arr vol accEs 4',
+  pirate: '3 2 2|fin vol accE 1;vol pow self 1', hacktiviste: '4 4 2|arr sil strong', sniper: '4 4 2|arr pow strong -4', fossoyeur: '4 5 1|arr pow self 2 xdead',
+  mecha: '5 8 1|kw gar shd', essaim: '5 3 2|arr sum drone 3 2', demolisseur: '5 6 1|arr kill face', baronr: '6 9 1|arr sil row',
+  matrice: '6 7 2|arr pow allies 2;arr cln allies', binaire: '6 9 2|arr vol accEs 3',
   // Neutres
   medecin: '2 3 2|fin cln adj', robomedic: '2 2 2|perm pow adj 1', brouilleur: '2 2 2|arr sil face', mercenaire: '3 7 1|arr nrg1 self -1',
-  kamikaze: '3 2 1|arr kill face;arr kill self', ombre: '3 5 1|kw elus', chasseurprime: '3 4 2|arr pow strong -3', spectre: '4 2 1|arr stl face 4',
-  voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|kw vis;arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '5 8 1|fin pow self 1',
+  kamikaze: '3 2 1|arr kill face;arr kill self', ombre: '3 4 1|kw elus;fin pow self 1 ?alone', chasseurprime: '3 4 2|arr pow strong -3', spectre: '4 2 1|arr stl face 4',
+  voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|kw vis;arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '3 4 1|spl pow self 2',
   colosse: '5 9 1|arr duel face', chasseuse: '5 4 2|arr kill strong 8', origine: '6 8 3|perm rng allies 1', firmament: '6 10 3|arr pow foes -2',
   eternite: '6 12 1|perm prot allies',
   // Psy : déplacer, endormir, renvoyer, posséder
-  apprentie: '1 1 2|arr push face', oracle: '2 3 2|kw vis;arr draw self 1', insomnie: '2 3 2|arr pow face -2;arr hpow foe -1', somnambule: '2 3 2|kw mob',
-  marchand: '3 2 2|arr frz faceN', cauchemar: '3 5 1|arr push face;arr pow face -1', exorciste: '3 3 2|arr sil face;arr cln adj', mentaliste: '3 3 2|arr dis foe 1;arr pow faceN -1',
-  miroir: '4 4 2|arr rtn face', cupidon: '4 3 2|arr stl weak', brumeuse: '4 3 2|arr shd allies', hypno: '5 4 2|fin frz strong',
-  reveur: '6 8 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pow foes -1;arr pick foe 1', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 6 2|arr stl strong',
-  tisseuse: '6 8 2|arr push foes', neant: '6 9 2|arr rtn row',
+  apprentie: '1 2 2|arr push face', oracle: '2 4 2|kw vis;arr draw self 1', insomnie: '2 4 2|arr pow face -2;arr hpow foe -1', somnambule: '2 3 2|kw mob;psh pow self 2',
+  marchand: '3 3 2|arr frz faceN', cauchemar: '3 4 1|arr push face;psh pow it -2', exorciste: '3 4 2|arr sil face;arr cln adj', mentaliste: '3 4 2|arr dis foe 1;arr pow faceN -1',
+  miroir: '4 5 2|arr rtn face', cupidon: '4 4 2|arr stl weak', brumeuse: '4 5 2|arr shd allies', hypno: '5 6 2|fin frz strong',
+  reveur: '6 9 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pick foe 1;perm pow self 1 xfhand', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 7 2|arr stl strong',
+  tisseuse: '6 9 2|arr push foes', neant: '6 9 2|arr rtn row',
   // Jetons (invoqués)
   drone: '1 1 1|', braise: '1 1 1|', poisson: '1 1 1|', otage: '1 1 1|',
   // Sorts : posés sur une case (attaque : camp adverse ; les autres : ton camp), ils agissent depuis elle
-  plastron: '1|arr shd adj', blindage: '2|arr shd adj;arr pow adj 1', aimantation: '2|arr push face', rivets: '3|arr pow row -2',
-  cocktail: '2|arr brn face 2', essence: '2|arr pow burning -2', lanceflammes: '3|arr brn face 1;arr pow face -2', napalm: '3|arr brn row 1',
-  feubrousse: '4|arr brn foes 1', firestorm: '5|arr pow row -3;arr brn row 1', pluiecendres: '5|arr brn foes 1;arr pow foes -1',
+  plastron: '1|arr shd adj', blindage: '2|arr shd adj;arr pow adj 2', aimantation: '1|arr push face', rivets: '3|arr pow faceN -1 xshd',
+  cocktail: '2|arr brn face 2', essence: '3|arr pow burning -3', lanceflammes: '3|arr brn face 1;arr pow face -2', napalm: '3|arr brn row 1',
+  feubrousse: '4|arr brn foes 1', firestorm: '5|arr pow row -3;arr brn row 1', pluiecendres: '5|arr kill burning 5',
   eaubenite: '1|arr cln adj;arr pow adj 1', aube: '3|arr pow allies 1;arr hpow self 1', gracedivine: '3|arr rez dead', sanctuaire: '4|arr shd allies',
   survolt: '1|arr nrg1 self 2', arc: '2|arr pow face -3', chaineeclair: '3|arr pow row -2', giboulee: '4|arr frz rnd2;arr pow rnd2 -1',
   bobine: '4|arr chg acc 5', orage: '4|arr drn accE 5',
-  congel: '2|arr frz face 2', igloo: '2|arr shd adj', grele: '3|arr pow rnd3 -1', banquise: '3|arr frz faceN', verglas: '3|arr frz row',
-  morsurefroid: '3|arr frz face;arr pow face -2', eredeglace: '5|arr frz foes', blizzard: '5|arr frz row;arr pow row -1',
-  odeursang: '1|arr pow adjbest 2', pistage: '2|arr pow weak -3', hurlelune: '2|arr pow allies 1', appelmeute: '3|arr sum louveteau 2',
-  potdevin: '0|arr nrg1 self 1', surtension: '1|arr pow adjbest 2', contrebande: '2|arr pick foe 2', virus: '2|arr sil face;arr hcost foe 1', piratage: '3|arr stl face 3',
+  congel: '1|arr frz face 2', igloo: '2|arr shd adj;arr draw self 1', grele: '2|arr pow rnd3 -1', banquise: '2|arr frz faceN', verglas: '2|arr frz row',
+  morsurefroid: '2|arr frz face;arr pow face -2', eredeglace: '4|arr frz foes', blizzard: '3|arr pow frozen -3',
+  odeursang: '1|arr pow adjbest 2', pistage: '2|arr pow weak -3', hurlelune: '1|arr pow allies 1', appelmeute: '2|arr sum louveteau 2',
+  potdevin: '0|arr nrg1 self 1', surtension: '2|arr vol accE 2', contrebande: '2|arr pick foe 2', virus: '2|arr sil face;arr hcost foe 1', piratage: '3|arr stl face 3',
   serum: '1|arr cln adj', remontant: '1|arr pow adj 1', adrenaline: '1|arr pow adjbest 2;arr cln adjbest', kitsurvie: '1|arr shd adj;arr cln adj',
-  grappin: '2|arr draw self 2', gants: '2|arr pow adjbest 3', lunette: '2|arr rng adjbest 1', gilet: '2|arr shd adj;arr pow adj 1', fumigene: '2|arr frz face',
+  grappin: '2|arr mob adjbest;arr draw self 1', gants: '2|arr pow adjbest 3', lunette: '2|arr rng adjbest 1', gilet: '2|arr shd adj;arr pow adj 1', fumigene: '2|arr frz face',
   katana: '2|arr pow adjbest 4', blaster: '2|arr pow face -4', leurre: '2|arr sum drone 1 1 gar', grenade: '3|arr pow faceN -2', reacteur: '3|arr nrgmax self 1',
   ondechoc: '3|arr push faceN', generateur: '3|arr shd allies', bouclierplasma: '3|arr shd adj;arr pow adj 2', champneutre: '3|arr sil row',
   bombefrag: '4|arr pow faceN -3', omega: '5|arr dbl adjbest', frappeorbitale: '6|arr kill face;arr pow faceN -3',
-  migraine: '1|arr pow face -2', amnesie: '2|arr sil face', troumemoire: '2|arr rtd face 3', labyrinthe: '3|arr push face;arr frz face',
-  cauchemareveille: '3|arr pow faceN -2', emprise: '4|arr stl face 5', poissonavril: '4|arr sil face;arr set face 1',
+  migraine: '1|arr pow face -2', amnesie: '2|arr sil face', troumemoire: '2|arr rtd face 5', labyrinthe: '3|arr push face;arr frz face',
+  cauchemareveille: '3|arr pow faceN -2;arr push faceN', emprise: '4|arr stl face 5', poissonavril: '3|arr sil face;arr set face 1',
 };
 
 /* Lecture d'une carte (mise en cache). Une carte absente du tableau reçoit une conversion par défaut, selon son rôle. */
@@ -134,7 +140,11 @@ function chCard(id) {
 }
 
 /* ---------- Texte des cartes, écrit à partir des effets ---------- */
-const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la manche', perm: 'Permanent', die: 'Détruit', ally: 'Allié détruit', anyd: 'Héros détruit' };
+const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la manche', perm: 'Permanent', die: 'Détruit', ally: 'Allié détruit', anyd: 'Héros détruit',
+  /* v209 : les déclencheurs d'archétype. Ils réagissent à ce que font tes autres cartes : c'est ce qui fait travailler un deck ensemble. */
+  join: 'Allié arrivé', mvs: 'Déplacement', mv: 'Allié déplacé', heal: 'Allié soigné', shb: 'Bouclier allié brisé', spl: 'Sort joué', ffrz: 'Adverse gelé', fbrn: 'Adverse brûlé', psh: 'Adverse repoussé', vol: 'Charge volée' };
+const CH_TRG = new Set(['join', 'mvs', 'mv', 'heal', 'shb', 'spl', 'ffrz', 'fbrn', 'psh', 'vol']);
+const CH_MULT = { adj: ' par voisin', dead: ' par héros détruit depuis le début de la partie', shd: ' par Bouclier allié', brn: ' par héros adverse brûlé', frz: ' par héros adverse gelé', allies: ' par autre héros allié', tok: ' par invoqué allié', mob: ' par héros Mobile allié', hand: ' par carte dans ta main', fhand: ' par carte dans la main adverse', sp: ' par sort que tu as joué' };
 const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
 function chTgt(t, sp) {
   const m = /^rnd(\d)$/.exec(t);
@@ -159,6 +169,11 @@ function chTgt(t, sp) {
     weak: ['le héros adverse le plus faible', 'au héros adverse le plus faible', 'du héros adverse le plus faible'],
     rnd: ['un héros adverse au hasard', 'à un héros adverse au hasard', 'd’un héros adverse au hasard'],
     burning: ['les héros adverses brûlés', 'aux héros adverses brûlés', 'des héros adverses brûlés', 1],
+    frozen: ['les héros adverses gelés', 'aux héros adverses gelés', 'des héros adverses gelés', 1],
+    shielded: ['tes héros avec Bouclier', 'à tes héros avec Bouclier', 'de tes héros avec Bouclier', 1],
+    toks: ['tes invoqués', 'à tes invoqués', 'de tes invoqués', 1],
+    mobs: ['tes héros Mobiles', 'à tes héros Mobiles', 'de tes héros Mobiles', 1],
+    it: ['ce héros', 'à ce héros', 'de ce héros'],
     adj: sp ? ['tes héros voisins', 'à tes héros voisins', 'de tes héros voisins', 1] : ['ses voisins', 'à ses voisins', 'de ses voisins', 1],
     adjbest: sp ? ['ton héros voisin le plus fort', 'à ton héros voisin le plus fort', 'de ton héros voisin le plus fort'] : ['son voisin le plus fort', 'à son voisin le plus fort', 'de son voisin le plus fort'],
     allies: sp ? ['tes héros', 'à tes héros', 'de tes héros', 1] : ['tes autres héros', 'à tes autres héros', 'de tes autres héros', 1],
@@ -175,7 +190,7 @@ function chTgt(t, sp) {
 const chMinus = n => '−' + Math.abs(n);
 function chPhrase(e, sp) {
   const T = chTgt(e.t, sp), n = e.n == null ? 1 : e.n, self = e.t === 'self', pl = T.pl;
-  const mult = e.m === 'adj' ? ' par voisin' : e.m === 'dead' ? ' par héros détruit depuis le début de la partie' : '';
+  const mult = CH_MULT[e.m] || '';
   const lim = (v, plural) => (v ? (plural ? ` qui ont ${v} force ou moins` : ` s’il a ${v} force ou moins`) : '');
   switch (e.a) {
     case 'pow': return self ? (n > 0 ? `gagne +${n} force${mult}` : `perd ${-n} force`) : `${n > 0 ? '+' + n : chMinus(n)} force ${T.d}${mult}`;
@@ -183,8 +198,9 @@ function chPhrase(e, sp) {
     case 'set': return `${T.o} passe à ${n} force`;
     case 'kill': return self ? 'se détruit' : `détruit ${T.o}${lim(e.n, pl)}`;
     case 'eat': return `détruit ${T.o} et gagne sa force`;
-    case 'frz': return `gèle ${T.o}${n > 1 ? ` pendant ${n} manches` : ''}`;
-    case 'brn': return `brûle ${T.o}${n > 1 ? ` ${n} fois` : ''}`;
+    case 'frz': return e.t === 'frozen' ? 'les héros adverses gelés restent gelés' : `gèle ${T.o}${n > 1 ? ` pendant ${n} manches` : ''}`;
+    case 'brn': return e.t === 'burning' ? 'brûle une fois de plus les héros adverses déjà brûlés' : `brûle ${T.o}${n > 1 ? ` ${n} fois` : ''}`;
+    case 'mob': return `donne Mobile ${T.d}`;
     case 'shd': return self ? 'regagne Bouclier' : `donne Bouclier ${T.d}`;
     case 'cln': return `soigne ${T.o}`;
     case 'push': return `repousse ${T.o} loin des accumulateurs`;
@@ -198,7 +214,7 @@ function chPhrase(e, sp) {
     case 'prc': return `retire le Bouclier ${T.g}, puis ${chMinus(n)} force`;
     case 'drn': return `vide ${n} charge ${T.g}`;
     case 'vol': return `vole ${n} charge ${T.d}`;
-    case 'chg': return `+${n} charge ${T.d}`;
+    case 'chg': return `+${n} charge ${T.d}${mult}`;
     case 'draw': return `pioche ${n} carte${n > 1 ? 's' : ''}`;
     case 'drawS': return `pioche ${n > 1 ? n + ' sorts' : 'un sort'} de ton deck`;
     case 'nrg': return `+${n} énergie pour cette manche`;
@@ -225,13 +241,17 @@ function chPron(e, ph, T) {
   const pl = T.pl;
   if (e.a === 'pow' || e.a === 'chg' || e.a === 'rng') return ph.replace(' ' + T.d, '');
   if (e.a === 'shd') return (pl ? 'leur' : 'lui') + ' donne Bouclier';
+  if (e.a === 'mob') return (pl ? 'leur' : 'lui') + ' donne Mobile';
   if (e.a === 'set') return (pl ? 'ils passent' : 'il passe') + ph.slice(ph.indexOf(' passe') + 6);
   if (e.a === 'dbl') return 'double ' + (pl ? 'leur' : 'sa') + ' force';
   const i = ph.indexOf(' ' + T.o); if (i < 0) return ph;
   const v = ph.slice(0, i);
   return (pl ? 'les ' : /^[aeéèiouh]/i.test(v) ? 'l’' : 'le ') + v + ph.slice(i + 1 + T.o.length);
 }
-const CH_COND = { adj: 's’il a un voisin', behind: 'si tu es mené', first: 'si c’est ta première carte de la manche', center: 's’il est posé sur la case centrale', last: 'à la dernière manche', frz: 's’il est gelé' };
+const CH_COND = { adj: 's’il a un voisin', behind: 'si tu es mené', first: 'si c’est ta première carte de la manche', center: 's’il est posé sur la case centrale', last: 'à la dernière manche', frz: 's’il est gelé',
+  brn: 's’il est brûlé', alone: 's’il n’a aucun voisin' };
+/* v209 : conditions qui portent sur la cible (les autres portent sur le héros qui agit ou sur ton camp). */
+const CH_TQ = { frz: u => u.frz > 0, brn: u => u.brn > 0 };
 function chText(d) {
   const sp = !d.hero, parts = [];
   Object.keys(d.kw || {}).forEach(k => CH_KW[k] && parts.push(`<b>${CH_KW[k][0]}</b>`));
@@ -563,7 +583,7 @@ const chClone = S => { const C = JSON.parse(JSON.stringify(S)); C.fx = []; C.sim
 const chHero = u => !!u && !u.sp;
 /* v188 : un sort d'attaque vise l'adversaire (ses héros, ses accumulateurs, sa main ou son deck) : il se pose dans le camp adverse.
    Les autres sorts (défense, soin, énergie, pioche…) se posent dans ton camp. Dans les deux cas, sur n'importe quelle case. */
-const CH_FOE_T = /^(face|faceN|row|foes|strong|weak|rnd\d?|burning|accE|accEs|foe)$/;
+const CH_FOE_T = /^(face|faceN|row|foes|strong|weak|rnd\d?|burning|frozen|accE|accEs|foe)$/;
 const chSpFoe = id => { const d = chCard(id); return !d.hero && d.fx.some(e => CH_FOE_T.test(e.t || '') || e.a === 'thf' || e.a === 'pick'); };
 const chSpls = (S, s, i) => (S.p[s].spl || []).filter(x => x.t === i);   // les sorts posés sur la case i du camp s
 /* v193 (règle de l'utilisateur) : chaque sort a un RAYON D'ACTION autour de sa case, écrit sur sa carte et montré pendant l'aperçu
@@ -572,7 +592,7 @@ const chSpls = (S, s, i) => (S.p[s].spl || []).filter(x => x.t === i);   // les 
    Un sort de ligne agit sur toute la ligne de sa case (L) ; v203 (règle de l'utilisateur : pas de rayon infini) : un sort qui vise
    plusieurs héros d'un camp (tous, le plus fort, au hasard…) a le rayon 4 : sa case et les cases à 3 pas ou moins ;
    un sort qui agit sur ta main, ton deck ou ton énergie n'a pas de rayon. */
-const CH_ZT = /^(face|faceN|adj|adjbest|acc|accE)$/, CH_AT = /^(foes|allies|strong|weak|weakA|burning|rnd\d?|accEs|accs|dead)$/;
+const CH_ZT = /^(face|faceN|adj|adjbest|acc|accE)$/, CH_AT = /^(foes|allies|strong|weak|weakA|burning|frozen|shielded|toks|mobs|rnd\d?|accEs|accs|dead)$/;
 const CH_ONE = /^(face|adjbest)$/;   // un seul héros : rayon 0
 const chSpR = id => {
   const d = chCard(id); if (d.hero) return null;
@@ -645,7 +665,7 @@ function chPerm(S) {
   const each = fn => [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => !(u.frz > 0) && u.fx.forEach(e => e.w === 'perm' && fn(pi, i, u, e))));
   each((pi, i, u, e) => { if (e.a === 'prot') chPermT(S, pi, i, e).forEach(([s, j]) => (m[s][j].prot = 1)); });
   each((pi, i, u, e) => {
-    if (e.a === 'pow') { const k = e.m === 'adj' ? CHN[i].filter(j => chHero(S.p[pi].b[j])).length : e.m === 'dead' ? S.kills : 1; chPermT(S, pi, i, e).forEach(([s, j]) => { if (s !== pi && m[s][j].prot) return; if (e.n * k > 0 && chFrz(S, s, j)) return; m[s][j].pow += e.n * k; }); }
+    if (e.a === 'pow') { const k = chMul(S, pi, i, e); chPermT(S, pi, i, e).forEach(([s, j]) => { if (s !== pi && m[s][j].prot) return; if (e.n * k > 0 && chFrz(S, s, j)) return; m[s][j].pow += e.n * k; }); }
     else if (e.a === 'rng') chPermT(S, pi, i, e).forEach(([s, j]) => (m[s][j].rng += e.n));
   });
   const T = chT(S);
@@ -661,8 +681,42 @@ function chPermT(S, pi, i, e) {
     case 'both': return chUnits(S, pi).filter(o => CHD[o.i][0] <= o.u.r + o.u.rb && CHD[o.i][1] <= o.u.r + o.u.rb).map(o => [pi, o.i]);
     case 'face': { const j = chFace(S, pi, i); return j >= 0 ? [[q, j]] : []; }
     case 'foes': return chUnits(S, q).map(o => [q, o.i]);
+    case 'frozen': return chUnits(S, q).filter(o => o.u.frz > 0).map(o => [q, o.i]);
+    case 'burning': return chUnits(S, q).filter(o => o.u.brn > 0).map(o => [q, o.i]);
+    case 'shielded': return chUnits(S, pi).filter(o => o.u.shd).map(o => [pi, o.i]);
+    case 'toks': return chUnits(S, pi).filter(o => o.u.tok).map(o => [pi, o.i]);
+    case 'mobs': return chUnits(S, pi).filter(o => o.u.kw.mob).map(o => [pi, o.i]);
   }
   return [];
+}
+/* v209 : le multiplicateur d'un effet (« par voisin », « par héros adverse gelé »…), compté au moment où l'effet agit. */
+function chMul(S, pi, i, e) {
+  if (!e.m) return 1;
+  const p = S.p[pi], q = 1 - pi;
+  switch (e.m) {
+    case 'adj': return CHN[i].filter(j => chHero(p.b[j])).length;
+    case 'dead': return S.kills;
+    case 'shd': return chUnits(S, pi).filter(o => o.u.shd).length;
+    case 'brn': return chUnits(S, q).filter(o => o.u.brn > 0).length;
+    case 'frz': return chUnits(S, q).filter(o => o.u.frz > 0).length;
+    case 'allies': return chUnits(S, pi).filter(o => o.i !== i).length;
+    case 'tok': return chUnits(S, pi).filter(o => o.u.tok).length;
+    case 'mob': return chUnits(S, pi).filter(o => o.u.kw.mob).length;
+    case 'hand': return p.hand.length;
+    case 'fhand': return S.p[q].hand.length;
+    case 'sp': return p.spn || 0;
+  }
+  return 1;
+}
+/* v209 : déclencheurs d'archétype. Chaque héros du camp pi qui porte un effet « w » le joue ; ctx : la case du héros concerné
+   (celui qui arrive, qui est soigné, gelé, repoussé…), que l'effet peut viser avec la cible « it ». Un héros gelé ne réagit pas. */
+function chTrig(S, pi, w, ctx, except) {
+  const c0 = S.ctx;
+  chUnits(S, pi).forEach(({ u }) => {
+    if (u === except || u.frz > 0) return;
+    u.fx.filter(e => e.w === w).forEach(e => { const i = S.p[pi].b.indexOf(u); if (i < 0) return; S.ctx = ctx || null; chDo(S, pi, i, e, u); });
+  });
+  S.ctx = c0;
 }
 /* v194 (règle de l'utilisateur) : la force d'un héros peut être négative ; elle retire alors de la charge aux accumulateurs qu'il atteint. */
 const chF = (S, pi, i, P) => { const u = S.p[pi].b[i]; if (!chHero(u)) return 0; P = P || chPerm(S); return u.f + P[pi][i].pow; };
@@ -711,6 +765,11 @@ function chTargets(S, pi, i, e, R) {
     case 'row': foes.filter(o => CHT[o.i].y === CHT[i].y).forEach(o => out.push([q, o.i])); break;
     case 'foes': foes.forEach(o => out.push([q, o.i])); break;
     case 'burning': foes.filter(o => o.u.brn > 0).forEach(o => out.push([q, o.i])); break;
+    case 'frozen': foes.filter(o => o.u.frz > 0).forEach(o => out.push([q, o.i])); break;
+    case 'shielded': U(pi).filter(o => o.u.shd).forEach(o => out.push([pi, o.i])); break;
+    case 'toks': U(pi).filter(o => o.u.tok).forEach(o => out.push([pi, o.i])); break;
+    case 'mobs': U(pi).filter(o => o.u.kw.mob).forEach(o => out.push([pi, o.i])); break;
+    case 'it': if (S.ctx && chHero(S.p[S.ctx[0]].b[S.ctx[1]])) out.push(S.ctx.slice()); break;
     case 'strong': case 'weak': {
       if (!pickable.length) break;
       const s = pickable.map(o => ({ i: o.i, f: chF(S, q, o.i, P) })).sort((a, b) => (e.t === 'strong' ? b.f - a.f : a.f - b.f) || a.i - b.i);
@@ -734,6 +793,7 @@ function chCond(S, pi, i, q) {
     case 'first': return p.played === 1;
     case 'center': return i === CH_MID;
     case 'last': return S.r === CH_ROUNDS;
+    case 'alone': return !CHN[i].some(j => chHero(p.b[j]));
   }
   return true;
 }
@@ -747,7 +807,7 @@ function chDo(S, pi, i, e, me, src) {
   const src0 = S.src; if (!S.sim) S.src = src || [pi, i];   // src : la vraie case d'un sort posé dans le camp adverse   // v180 : d'où part l'effet (pour son projectile)
   try {
     const p = S.p[pi], q = 1 - pi, n = e.n == null ? 1 : e.n;
-    if (e.q && e.q !== 'frz' && !chCond(S, pi, i, e.q)) return;
+    if (e.q && !CH_TQ[e.q] && !chCond(S, pi, i, e.q)) return;
     switch (e.a) {
       case 'draw': case 'drawS': { const h = p.hand.length; chDraw(S, p, n, e.a === 'drawS' ? 'S' : undefined); const k = p.hand.length - h; if (k) chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); return; }
       case 'nrg': p.nrg += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
@@ -762,7 +822,7 @@ function chDo(S, pi, i, e, me, src) {
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
       case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) { p.hand.push(me.id); const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); } return;   // revenu en main : il n'est plus parmi les détruits
       case 'rez':
-        if (e.t === 'dead') { const id = p.dead.pop(); if (!id) return; const t = chBestTile(S, pi, chCard(id), i); if (t < 0) { p.dead.push(id); return; } p.b[t] = chUnit(S, id); chFx(S, pi, t, 'in'); }
+        if (e.t === 'dead') { const id = p.dead.pop(); if (!id) return; const t = chBestTile(S, pi, chCard(id), i); if (t < 0) { p.dead.push(id); return; } p.b[t] = chUnit(S, id); chFx(S, pi, t, 'in'); chTrig(S, pi, 'join', [pi, t], p.b[t]); }
         else if (me && !me.rz && !p.b[i]) { const u = chUnit(S, me.id, { f: e.n || undefined }); u.rz = 1; p.b[i] = u; const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); chFx(S, pi, i, 'in', '↺'); }
         return;
       case 'port': {
@@ -776,12 +836,14 @@ function chDo(S, pi, i, e, me, src) {
         let as = all ? [0, 1] : [chNear(i)];
         if (!all && R && R.k === 'n') { const l = [0, 1].filter(a => CHD[i][a] <= R.r); if (!l.length) return; if (l.length === 1) as = l; }   // v190 : un sort charge ou vide l'accumulateur à sa portée
         if (as[0] < 0) as = [acc[0] >= acc[1] ? (e.a === 'chg' ? 1 : 0) : (e.a === 'chg' ? 0 : 1)];
+        const nn = n * chMul(S, pi, i, e);   // v209 : « +1 charge par héros Mobile allié »
         as.forEach(a => {
-          if (e.a === 'chg') { acc[a] += n; chFx(S, pi, -1 - a, 'chg', '+' + n); return; }
-          const v = n; acc[a] -= v;   // un accumulateur peut passer en négatif
+          if (e.a === 'chg') { if (nn) { acc[a] += nn; chFx(S, pi, -1 - a, 'chg', '+' + nn); } return; }
+          const v = nn; acc[a] -= v;   // un accumulateur peut passer en négatif
           chFx(S, q, -1 - a, 'drn', chMinus(v));
           if (e.a === 'vol' && v) { p.acc[a] += v; const so = S.src; S.src = [q, -1 - a]; chFx(S, pi, -1 - a, 'chg', '+' + v, 'vol'); S.src = so; }
         });
+        if (e.a === 'vol' && nn) chTrig(S, pi, 'vol', null);
         return;
       }
     }
@@ -791,25 +853,26 @@ function chDo(S, pi, i, e, me, src) {
 function chHit(S, pi, i, e, me, s, j) {
   const b = S.p[s].b, u = b[j]; if (!chHero(u)) return;
   const n = e.n == null ? 1 : e.n;
+  if (CH_TQ[e.q] && !CH_TQ[e.q](u)) return;   // v209 : la condition sur la cible se lit avant son Bouclier
   if (s !== pi && CH_HOST.has(e.a) && !(e.a === 'pow' && n > 0)) {
     if (chPerm(S)[s][j].prot) { chFx(S, s, j, 'shd', 'Protégé', 'blk'); return; }
     if (u.kw.imm && CH_IMMA.has(e.a)) { chFx(S, s, j, 'shd', 'Inébranlable', 'blk'); return; }
-    if (u.shd && e.a !== 'prc') { u.shd = 0; chFx(S, s, j, 'shd', 'Bouclier', 'brk'); return; }
+    if (u.shd && e.a !== 'prc') { u.shd = 0; chFx(S, s, j, 'shd', 'Bouclier', 'brk'); chTrig(S, s, 'shb', [s, j], u); return; }
   }
-  if (e.q === 'frz' && !(u.frz > 0)) return;
   const meAt = me ? S.p[pi].b.indexOf(me) : -1;
   // v184 (Gel) : un héros gelé ne gagne pas de force.
   if (u.frz > 0 && ((e.a === 'pow' && n > 0) || e.a === 'dbl')) { chFx(S, s, j, 'frz', 'Gelé'); return; }
   switch (e.a) {
-    case 'pow': { const k = e.m === 'adj' ? CHN[i].filter(x => chHero(S.p[pi].b[x])).length : e.m === 'dead' ? S.kills : 1; u.f += n * k; chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
+    case 'pow': { const k = chMul(S, pi, i, e); if (!k) break; u.f += n * k; chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
     case 'dbl': { const f = chF(S, s, j); u.f += f; chFx(S, s, j, 'up', '×2', 'dbl'); break; }
     case 'set': u.f = u.frz > 0 ? Math.min(u.f, n) : n; chFx(S, s, j, 'dn', '=' + n, 'set'); break;
     case 'kill': if (!e.n || chF(S, s, j) <= e.n) chKill(S, s, j); break;
     case 'eat': { const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0 && !(me.frz > 0)) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f, 'eat'); } break; }
-    case 'frz': u.frz = Math.max(u.frz, n); chFx(S, s, j, 'frz', 'Gelé'); break;
-    case 'brn': u.brn += n; chFx(S, s, j, 'brn', 'Brûlure'); break;
+    case 'frz': { const was = u.frz > 0; u.frz = Math.max(u.frz, n); chFx(S, s, j, 'frz', 'Gelé'); if (s !== pi && !was) chTrig(S, pi, 'ffrz', [s, j]); break; }   // « Adverse gelé » : quand il le devient
+    case 'brn': u.brn += n; chFx(S, s, j, 'brn', 'Brûlure'); if (s !== pi) chTrig(S, pi, 'fbrn', [s, j]); break;
     case 'shd': u.shd = 1; chFx(S, s, j, 'shd', 'Bouclier'); break;
-    case 'cln': u.frz = 0; u.brn = 0; u.f = Math.max(u.f, u.f0); chFx(S, s, j, 'up', 'Soin', 'heal'); break;
+    case 'mob': u.kw.mob = 1; chFx(S, s, j, 'up', 'Mobile', 'move'); break;
+    case 'cln': u.frz = 0; u.brn = 0; u.f = Math.max(u.f, u.f0); chFx(S, s, j, 'up', 'Soin', 'heal'); chTrig(S, s, 'heal', [s, j], u); break;   // « Allié soigné » : un autre de tes héros
     case 'push': chPush(S, s, j); break;
     case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence', 'sil'); break;
     case 'stl': if (!e.n || chF(S, s, j) <= e.n) chSteal(S, s, j, pi); break;
@@ -818,7 +881,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄', 'swap'); chFx(S, pi, meAt, 'up', '⇄', 'swap'); } break;
     case 'cpy': if (me && meAt >= 0 && !(me.frz > 0)) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f, 'copy'); } break;
     case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) chKill(S, s, j); else if (d > a) chKill(S, pi, meAt); } break;
-    case 'prc': u.shd = 0; u.f -= n; chFx(S, s, j, 'dn', chMinus(n), 'prc'); break;
+    case 'prc': { const had = u.shd; u.shd = 0; u.f -= n; chFx(S, s, j, 'dn', chMinus(n), 'prc'); if (had) chTrig(S, s, 'shb', [s, j], u); break; }
     case 'rng': u.rb += n; chFx(S, s, j, 'up', '+' + n + ' portée', 'rng'); break;
   }
 }
@@ -839,6 +902,7 @@ function chPush(S, s, j) {
   CHN[j].forEach(k => { if (!b[k] && cnt(k) < bc) { bc = cnt(k); best = k; } });
   if (best < 0) return;
   b[best] = u; b[j] = null; chFx(S, s, best, 'dn', 'Repoussé', 'push');
+  chTrig(S, 1 - s, 'psh', [s, best]);
 }
 /* La meilleure case vide pour un héros : celle d'où il atteint le plus d'accumulateurs, la plus proche de near. */
 function chBestTile(S, pi, d, near) {
@@ -860,12 +924,14 @@ function chSummon(S, pi, i, id, n, f, kw) {
     if (!cands.length) return;
     const t = cands.sort((a, c) => [0, 1].filter(x => CHD[c][x] <= d.r).length - [0, 1].filter(x => CHD[a][x] <= d.r).length || a - c)[0];
     b[t] = chUnit(S, id, { tok: 1, f: f || undefined, kw: kw ? { [kw]: 1 } : undefined }); chFx(S, pi, t, 'in');
+    chTrig(S, pi, 'join', [pi, t], b[t]);
   }
 }
 /* Pose un héros (ses effets d'Arrivée s'appliquent). */
 function chPut(S, pi, id, t, fb, hand) {
   const u = chUnit(S, id); if (fb) u.f += fb; if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
   u.fx.filter(e => e.w === 'arr').forEach(e => S.p[pi].b.includes(u) && chDo(S, pi, S.p[pi].b.indexOf(u), e, u));
+  if (S.p[pi].b.includes(u)) chTrig(S, pi, 'join', [pi, S.p[pi].b.indexOf(u)], u);   // v209 : ses alliés réagissent à son arrivée
 }
 /* Joue la carte hi de la main sur la case t : un héros sur une case vide de ton camp, un sort sur n'importe quelle case de son camp (v188). */
 function chPlay(S, pi, hi, t) {
@@ -879,7 +945,9 @@ function chPlay(S, pi, hi, t) {
     const sd = chSpFoe(id) ? 1 - pi : pi, o = S.p[sd];
     (o.spl = o.spl || []).push({ id, t, uid: ++S.uid, own: sd === pi ? 1 : 0 });
     const R = chSpR(id);
+    p.spn = (p.spn || 0) + 1;   // v209 : sorts joués depuis le début de la partie
     S.th = chSpTheme(id); chFx(S, sd, t, 'sp'); d.fx.forEach(e => { S.spr = R; chDo(S, pi, t, e, null, [sd, t]); }); delete S.th; delete S.spr;   // v189 : chaque sort a son effet visuel ; v190 : sa portée
+    chTrig(S, pi, 'spl', null);
   }
   return true;
 }
@@ -888,6 +956,8 @@ function chMove(S, pi, from, to) {
   if (!chHero(u) || !u.kw.mob || u.mv || u.frz > 0 || b[to]) return false;
   b[to] = u; b[from] = null; u.mv = 1; chFx(S, pi, to, 'in', '', 'move');
   if (!S.sim && S.sts && S.sts[pi]) S.sts[pi].mobmv = (S.sts[pi].mobmv || 0) + 1;   // quêtes : héros Mobiles déplacés
+  u.fx.filter(e => e.w === 'mvs').forEach(e => { const i = b.indexOf(u); if (i >= 0) chDo(S, pi, i, e, u); });   // v209 : « Déplacement » (lui) puis « Allié déplacé » (les autres)
+  if (b.indexOf(u) >= 0) chTrig(S, pi, 'mv', [pi, b.indexOf(u)], u);
   return true;
 }
 /* Fin de manche (v179) : effets de fin de manche, brûlures. À la dernière manche, le décompte final : chaque accumulateur
@@ -898,7 +968,7 @@ function chEndRound(S) {
   // v184 (Gel) : les effets de Fin de manche d'un héros gelé ne se déclenchent pas.
   const run = w => order.forEach(pi => chUnits(S, pi).forEach(({ u }) => u.fx.filter(e => e.w === w).forEach(e => { const i = S.p[pi].b.indexOf(u); if (i >= 0 && !(w === 'fin' && u.frz > 0)) chDo(S, pi, i, e, u); })));
   run('fin');
-  [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f -= u.brn; chFx(S, pi, i, 'brn', chMinus(u.brn)); } }));
+  [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f -= u.brn; chFx(S, pi, i, 'brn', chMinus(u.brn)); u.brn--; } }));   // v209 : une brûlure s'éteint à chaque manche (à entretenir)
   const T = chT(S);
   if (S.r >= CH_ROUNDS) {
     const P = chPerm(S);
@@ -972,6 +1042,7 @@ function chAiPlan(S, pi, lvl) {
 function chFinVal(S, pi, P, R) {
   let v = 0;
   chUnits(S, pi).forEach(({ u, i }) => u.fx.forEach(e => {
+    if (CH_TRG.has(e.w) && !(u.frz > 0)) { v += 0.9 * Math.min(R, 3); return; }   // v209 : un héros qui réagit vaut pour les manches qui restent
     if (e.w !== 'fin') return;
     const n = e.n == null ? 1 : e.n, k = Math.max(0, R + 1 - (u.frz || 0));   // v184 : gelé, il ne déclenche rien tant que le gel dure
     if (!k) return;
@@ -989,7 +1060,7 @@ function chFinVal(S, pi, P, R) {
    (moins les brûlures à venir) sur chaque accumulateur qu'ils atteignent ; v193 : un héros gelé compte aussi. */
 function chProj(S, pi, P, R) {
   let t = S.p[pi].acc[0] + S.p[pi].acc[1];
-  chUnits(S, pi).forEach(({ u, i }) => { t += (chF(S, pi, i, P) - u.brn * (R + 1)) * chReach(S, pi, i, P).length; });
+  chUnits(S, pi).forEach(({ u, i }) => { let burn = 0; for (let k = 0; k <= R && k < u.brn; k++) burn += u.brn - k; t += (chF(S, pi, i, P) - burn) * chReach(S, pi, i, P).length; });
   return t;
 }
 /* Ce que valent les modifications de la main (force gagnée, coût baissé). */
@@ -1270,11 +1341,11 @@ function chAuraHTML(S, s, P, pv) {
   const col = e => e.a === 'prot' ? 'au-p' : e.a === 'rng' ? 'au-r' : (e.n || 0) < 0 ? 'au-m' : 'au-b';
   chUnits(S, s).forEach(({ u, i }) => {
     const e = !(u.frz > 0) && u.fx.find(x => x.w === 'perm'); if (!e) return;   // v184 : gelé, son aura s'éteint
-    const foe = e.t === 'face' || e.t === 'foes';
+    const foe = e.t === 'face' || e.t === 'foes' || e.t === 'frozen' || e.t === 'burning';
     ring(i, col(e) + ' ' + (e.t === 'self' || foe ? 'r0' : e.t === 'adj' ? 'r1' : 'r2'));
   });
   chUnits(S, 1 - s).forEach(({ u, i }) => {
-    const e = !(u.frz > 0) && u.fx.find(x => x.w === 'perm' && (x.t === 'face' || x.t === 'foes')); if (!e) return;
+    const e = !(u.frz > 0) && u.fx.find(x => x.w === 'perm' && (x.t === 'face' || x.t === 'foes' || x.t === 'frozen' || x.t === 'burning')); if (!e) return;
     chPermT(S, 1 - s, i, e).forEach(([z, j]) => z === s && ring(j, col(e) + ' r0 tgt'));
   });
   return out.length ? `<div class="ch-auras">${out.join('')}</div>` : '';
@@ -1727,7 +1798,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Un fin <b>cercle jaune</b> autour de chaque héros montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. <b>Mode auto :</b> appui long sur le bouton « Fin du tour ». Il disparaît après la révélation ; seules les auras restent.</p>
-  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; au décompte final, il compte quand même, avec la force qu’il a. Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
+  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; au décompte final, il compte quand même, avec la force qu’il a. Brûlure : il perd 1 force par brûlure à chaque fin de manche, puis une brûlure s’éteint (à entretenir). Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
   <h3 class="sub">Conseils</h3>
@@ -2069,14 +2140,14 @@ const soloTop = deck => [...new Set(deck || [])].filter(id => CARDS[id]).sort((a
   .map(id => `<span class="pill" style="--tc:${(FACTIONS[CARDS[id].f] || {}).c || '#888'}">${esc(CARDS[id].name)} · ${chCard(id).cost}</span>`).join('');
 /* v177 : le style de chaque faction, dit en mode Charge (plus d'ATQ, d'Armure ni de types). */
 const CH_FSTYLE = {
-  foudre: 'Vitesse et force brute : des héros qui arrivent forts, tout de suite.',
-  acier: 'Boucliers et héros solides, durs à faire reculer.',
-  psy: 'Contrôle : voler, défausser, fouiller le deck adverse.',
-  neon: 'Énergie en plus, drones et sabotage.',
-  brasier: 'Brûlure : les héros adverses fondent manche après manche.',
-  givre: 'Gel et patience : des accumulateurs chargés d’avance.',
-  meute: 'Petits héros en nombre, qui se renforcent ensemble.',
-  celeste: 'Soins et protection : tes héros retrouvent leur force.',
+  foudre: 'Héros Mobiles : chaque déplacement rapporte, et les accumulateurs se chargent en direct.',
+  acier: 'Boucliers : tes héros en tirent leur force, qu’ils tiennent ou qu’ils cassent.',
+  psy: 'Contrôle : repousser, endormir, renvoyer en main, et en profiter.',
+  neon: 'Vol de charge, silence et sabotage : ce que tu voles te renforce.',
+  brasier: 'Brûlure : à entretenir et à attiser, pour des héros adverses qui fondent.',
+  givre: 'Gel : geler d’abord, frapper les héros gelés ensuite.',
+  meute: 'Le nombre : invoqués et petits héros qui grandissent à chaque arrivée.',
+  celeste: 'Soins et sorts : chaque soin, chaque sort joué renforce tes héros.',
 };
 for (const f in CH_FSTYLE) if (FACTIONS[f]) FACTIONS[f].d = CH_FSTYLE[f];
 
