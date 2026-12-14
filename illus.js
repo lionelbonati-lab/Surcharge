@@ -183,6 +183,18 @@ const ILLUS_HEAD = {
   // v207 : 8 nouvelles variantes dessinées (même pose que la version normale, la tête suit le nouveau cadrage)
   'medecin-variante': [0.595, 0.133, 1.86], 'robomedic-variante': [0.510, 0.372, 1.35], 'mercenaire-variante': [0.551, 0.218, 1.50], 'vaillant-variante': [0.379, 0.320, 1.65],
   'bonhomme-variante': [0.490, 0.100, 1.70], 'enclume-variante': [0.588, 0.144, 1.85], 'coach-variante': [0.557, 0.111, 1.75], 'sentinelle-variante': [0.549, 0.100, 1.69],
+  // v210 : repères des 56 images qui n'en avaient pas (demande de l'utilisateur : « plusieurs héros sont mal centrés »).
+  // Sans repère, la carte posait l'image au milieu sans viser la tête. Point visé : entre les yeux (le museau pour les bêtes).
+  ameardente: [0.503, 0.174, 1.75], astreaube: [0.500, 0.185, 1.75], 'astreaube-variante': [0.500, 0.185, 1.75], baronr: [0.523, 0.257, 1.75], behemoth: [0.290, 0.420, 1.35], 'behemoth-variante': [0.350, 0.440, 1.35],
+  binaire: [0.500, 0.183, 1.75], 'binaire-variante': [0.500, 0.185, 1.75], cendre: [0.510, 0.127, 1.75], clown: [0.461, 0.210, 1.75], coeurgivre: [0.503, 0.161, 1.75], cupidon: [0.487, 0.227, 1.75],
+  demolisseur: [0.500, 0.156, 1.55], fenrir: [0.305, 0.435, 1.35], flammejumelle: [0.476, 0.256, 1.60], fondeuse: [0.463, 0.227, 1.75], fossoyeur: [0.510, 0.125, 1.75], glaconfarceur: [0.598, 0.415, 1.30],
+  hiverneur: [0.538, 0.152, 1.75], 'hiverneur-variante': [0.538, 0.147, 1.75], jugement: [0.497, 0.213, 1.75], 'jugement-variante': [0.490, 0.210, 1.75], lumiere: [0.500, 0.157, 1.75], 'lumiere-variante': [0.500, 0.161, 1.75],
+  lycan: [0.518, 0.195, 1.55], magma: [0.495, 0.158, 1.35], neant: [0.500, 0.202, 1.75], 'neant-variante': [0.500, 0.190, 1.75], oracleaube: [0.553, 0.196, 1.75], 'oracleaube-variante': [0.559, 0.180, 1.75],
+  permafrost: [0.506, 0.307, 1.35], petard: [0.599, 0.219, 1.75], phenix: [0.500, 0.203, 1.75], 'phenix-variante': [0.500, 0.203, 1.75], psyche: [0.505, 0.217, 1.75], 'psyche-variante': [0.505, 0.219, 1.75],
+  reinehiver: [0.500, 0.222, 1.75], 'reinehiver-variante': [0.500, 0.225, 1.75], reveur: [0.500, 0.245, 1.75], 'reveur-variante': [0.500, 0.245, 1.75], sibylle: [0.515, 0.198, 1.75], 'sibylle-variante': [0.515, 0.195, 1.75],
+  sorciereneige: [0.527, 0.238, 1.75], supernova: [0.505, 0.185, 1.75], 'supernova-variante': [0.500, 0.185, 1.75], tacticien: [0.490, 0.152, 1.75], 'tacticien-variante': [0.433, 0.152, 1.75], tigredents: [0.355, 0.442, 1.35],
+  tisseuse: [0.523, 0.187, 1.75], 'tisseuse-variante': [0.535, 0.187, 1.75], valkyrie: [0.490, 0.208, 1.75], 'valkyrie-variante': [0.493, 0.208, 1.75], volcanis: [0.500, 0.187, 1.75], 'volcanis-variante': [0.500, 0.181, 1.75],
+  zeroabs: [0.511, 0.187, 1.75], 'zeroabs-variante': [0.498, 0.187, 1.75],
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
