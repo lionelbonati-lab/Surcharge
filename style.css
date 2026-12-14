@@ -2954,3 +2954,75 @@ details.fold[open] > .it-list { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .ch-spa.ov { animation-duration: .01s; } }
 .ch-b .ch-t.hero.pick { --bd: #ffd21f; }
 .ch-t.hero .ch-hint { z-index: 7; }
+
+/* ---------- v189 — Un effet visuel par sort (thèmes) ---------- */
+.ch-th { --R: calc(var(--w) * .5); position: absolute; width: 0; height: 0; pointer-events: none; }
+.ch-th > b, .ch-th::before, .ch-th::after { position: absolute; display: block; opacity: 0; animation-fill-mode: both; animation-delay: calc(var(--d) + var(--k, 0) * .05s); }
+.ch-th::before, .ch-th::after { content: ''; }
+/* Éclairs : ils tombent du ciel sur la case, avec un flash. */
+.th-bolt > b { left: calc(var(--x) * var(--R) - var(--R) * .2); top: calc(var(--R) * -2.6); width: calc(var(--R) * .4); height: calc(var(--R) * 2.75); transform: rotate(var(--r)); transform-origin: 50% 100%; animation: thbolt .6s linear; animation-delay: calc(var(--d) + var(--k) * .07s); }
+.th-bolt.big > b { top: calc(var(--R) * -3.4); height: calc(var(--R) * 3.55); }
+.ch-th svg, .ch-zap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ch-th polyline, .ch-zap polyline { fill: none; stroke-linejoin: miter; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ch-th polyline.g, .ch-zap polyline.g { stroke: #ffe14a; stroke-width: 7; opacity: .75; filter: drop-shadow(0 0 5px #ffd21f); }
+.ch-th polyline.c, .ch-zap polyline.c { stroke: #fff; stroke-width: 2.5; }
+@keyframes thbolt { 0% { opacity: 0; } 8% { opacity: 1; } 22% { opacity: .15; } 32% { opacity: 1; } 62% { opacity: .9; } 100% { opacity: 0; } }
+.th-bolt::after { left: calc(var(--R) * -1.1); top: calc(var(--R) * -1.1); width: calc(var(--R) * 2.2); height: calc(var(--R) * 2.2); border-radius: 50%; background: radial-gradient(circle, #fff 0, #ffe14a 30%, transparent 68%); animation: thflash .5s ease-out; animation-delay: calc(var(--d) + .05s); }
+@keyframes thflash { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.15); } }
+.ch-zap { position: absolute; height: 22px; margin-top: -11px; transform-origin: 0 50%; pointer-events: none; opacity: 0; animation: thbolt .45s linear var(--d) both; }
+/* Flammes qui montent. */
+.th-fire > b { left: calc(var(--x) * var(--R) * 1.4 - var(--R) * .17 * var(--s)); top: calc(var(--R) * -.05); width: calc(var(--R) * .34 * var(--s)); height: calc(var(--R) * .6 * var(--s)); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(ellipse at 50% 72%, #fff6a0 0, #ffb020 34%, #ff4a10 68%, transparent 72%); filter: blur(.4px); animation: thfire .95s ease-out; }
+@keyframes thfire { 0% { opacity: 0; transform: translateY(0) scale(.35); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--R) * -1.35)) scale(1.05, 1.45); } }
+.th-fire::after { left: calc(var(--R) * -1); top: calc(var(--R) * -.6); width: calc(var(--R) * 2); height: calc(var(--R) * 1.6); border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 140, 30, .75), transparent 70%); animation: thflash .8s ease-out; animation-delay: var(--d); }
+/* Glace : des éclats qui jaillissent, un anneau de givre. */
+.th-ice > b { left: calc(var(--R) * -.09); top: calc(var(--R) * -.32 * var(--s)); width: calc(var(--R) * .18); height: calc(var(--R) * .64 * var(--s)); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(#fff, #bfeeff 45%, #4aa8ff); animation: thburst .8s cubic-bezier(.2, .8, .3, 1); }
+@keyframes thburst { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--R) * -1.25)) scale(1); } }
+.th-ice::after { left: calc(var(--R) * -1); top: calc(var(--R) * -1); width: calc(var(--R) * 2); height: calc(var(--R) * 2); border-radius: 50%; border: 3px solid #dff6ff; box-shadow: 0 0 12px #9fe0ff, inset 0 0 14px rgba(159, 224, 255, .7); animation: thring .7s ease-out; animation-delay: var(--d); }
+@keyframes thring { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+/* Psy : des ondes qui tournent et s'élargissent. */
+.th-psy > b { left: calc(var(--R) * -1); top: calc(var(--R) * -1); width: calc(var(--R) * 2); height: calc(var(--R) * 2); box-sizing: border-box; border-radius: 50%; border: 3px dashed #d27bff; box-shadow: 0 0 10px #c060ff, inset 0 0 8px #ff7ae0; animation: thpsy 1s ease-out; animation-delay: calc(var(--d) + var(--k) * .18s); }
+@keyframes thpsy { 0% { opacity: 0; transform: scale(.15) rotate(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5) rotate(120deg); } }
+.th-psy::after { left: calc(var(--R) * -.8); top: calc(var(--R) * -.8); width: calc(var(--R) * 1.6); height: calc(var(--R) * 1.6); border-radius: 50%; background: conic-gradient(from 0deg, transparent, rgba(192, 96, 255, .75), transparent 40%, rgba(255, 122, 224, .6), transparent 75%); animation: thspin 1s ease-out; animation-delay: var(--d); }
+@keyframes thspin { 0% { opacity: 0; transform: rotate(0) scale(.4); } 30% { opacity: .9; } 100% { opacity: 0; transform: rotate(-300deg) scale(1.1); } }
+/* Néon : des pixels qui grésillent, des lignes de balayage. */
+.th-cyber > b { left: calc(var(--x) * var(--R) - var(--R) * .08); top: calc(var(--y) * var(--R) - var(--R) * .08); width: calc(var(--R) * .16); height: calc(var(--R) * .16); background: var(--c2); box-shadow: 0 0 6px var(--c2); animation: thcyb .75s steps(5); animation-delay: calc(var(--d) + var(--k) * .03s); }
+@keyframes thcyb { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; transform: translate(4px, -2px); } 40% { opacity: .3; transform: translate(-3px, 1px); } 60% { opacity: 1; transform: translate(2px, 3px); } 100% { opacity: 0; transform: translate(0, 0); } }
+.th-cyber::after { left: calc(var(--R) * -1); top: calc(var(--R) * -1); width: calc(var(--R) * 2); height: calc(var(--R) * 2); background: repeating-linear-gradient(0deg, rgba(63, 240, 255, .55) 0 2px, transparent 2px 7px); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); animation: thscan .6s steps(4); animation-delay: var(--d); }
+@keyframes thscan { 0% { opacity: 0; transform: translateY(-20%); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(20%); } }
+/* Acier (et bouclier d'énergie) : une plaque hexagonale qui claque, des étincelles. */
+.th-steel::before, .th-shield::before { left: calc(var(--R) * -.95); top: calc(var(--R) * -.95); width: calc(var(--R) * 1.9); height: calc(var(--R) * 1.9); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  background: linear-gradient(135deg, #f6f8fc, #9aa3b5 42%, #eef1f6 52%, #6b7486); animation: thplate .75s ease-out; animation-delay: var(--d); }
+.th-shield::before { background: radial-gradient(circle, rgba(127, 243, 255, .1) 35%, rgba(127, 243, 255, .75) 100%); box-shadow: inset 0 0 0 3px #7ff3ff; }
+@keyframes thplate { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+.th-steel > b, .th-shield > b { left: -1px; top: calc(var(--R) * -.2); width: 3px; height: calc(var(--R) * .4 * var(--s)); border-radius: 2px; background: linear-gradient(#fff, #ffd21f); box-shadow: 0 0 4px #ffd21f; animation: thburst .55s ease-out; animation-delay: calc(var(--d) + .12s); }
+.th-shield > b { background: linear-gradient(#fff, #7ff3ff); box-shadow: 0 0 4px #7ff3ff; }
+/* Lumière : un rayon venu d'en haut, des étincelles dorées. */
+.th-holy::before { left: calc(var(--R) * -.45); top: calc(var(--R) * -4.2); width: calc(var(--R) * .9); height: calc(var(--R) * 5); background: linear-gradient(transparent, rgba(255, 240, 180, .85) 62%, #fff 86%, transparent); filter: blur(2px); animation: thbeam .85s ease-out; animation-delay: var(--d); transform-origin: 50% 100%; }
+@keyframes thbeam { 0% { opacity: 0; transform: scaleX(.2); } 25% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(.6); } }
+.th-holy > b, .th-heal > b { left: calc(var(--x) * var(--R) * 1.3 - var(--R) * .15); top: 0; font: 900 calc(var(--R) * .34 * var(--s)) / 1 sans-serif; color: #fff3b0; text-shadow: 0 0 6px #ffd21f, 0 0 2px #000; animation: thrise 1s ease-out; animation-delay: calc(var(--d) + .15s + var(--k) * .06s); }
+.th-heal > b { color: #b8ffcf; text-shadow: 0 0 6px #2ee07a, 0 0 2px #000; animation-delay: calc(var(--d) + var(--k) * .07s); }
+@keyframes thrise { 0% { opacity: 0; transform: translateY(0) scale(.5); } 25% { opacity: 1; transform: translateY(calc(var(--R) * -.3)) scale(1); } 100% { opacity: 0; transform: translateY(calc(var(--R) * -1.3)) scale(.9); } }
+.th-heal::after { left: calc(var(--R) * -1); top: calc(var(--R) * -1); width: calc(var(--R) * 2); height: calc(var(--R) * 2); border-radius: 50%; background: radial-gradient(circle, rgba(125, 255, 155, .7), transparent 68%); animation: thflash .8s ease-out; animation-delay: var(--d); }
+/* Griffes : trois entailles. */
+.th-beast > b { left: calc(var(--R) * (-.5 + var(--k) * .36)); top: calc(var(--R) * -.95); width: calc(var(--R) * .13); height: calc(var(--R) * 1.9); border-radius: 50%; background: linear-gradient(#fff, #ff5a3a 60%, #b81d1d); box-shadow: 0 0 6px #ff3a3a; transform-origin: 50% 0; animation: thclaw .65s ease-out; animation-delay: calc(var(--d) + var(--k) * .07s); }
+@keyframes thclaw { 0% { opacity: 1; transform: rotate(28deg) scaleY(0); } 35% { opacity: 1; transform: rotate(28deg) scaleY(1); } 100% { opacity: 0; transform: rotate(28deg) scaleY(1); } }
+/* Explosion (et fumée) : une étoile de feu, des bouffées. */
+.th-blast::before { left: calc(var(--R) * -1.1); top: calc(var(--R) * -1.1); width: calc(var(--R) * 2.2); height: calc(var(--R) * 2.2); clip-path: polygon(50% 0, 61% 33%, 98% 20%, 70% 50%, 98% 80%, 61% 67%, 50% 100%, 39% 67%, 2% 80%, 30% 50%, 2% 20%, 39% 33%); background: radial-gradient(circle, #fff 0, #ffe14a 25%, #ff7a1f 55%, #d0201a 80%); animation: thboom .6s ease-out; animation-delay: var(--d); }
+@keyframes thboom { 0% { opacity: 0; transform: scale(.2) rotate(0); } 25% { opacity: 1; transform: scale(1) rotate(10deg); } 100% { opacity: 0; transform: scale(1.25) rotate(18deg); } }
+.th-blast > b, .th-smoke > b { left: calc(var(--R) * -.25 * var(--s)); top: calc(var(--R) * -.25 * var(--s)); width: calc(var(--R) * .5 * var(--s)); height: calc(var(--R) * .5 * var(--s)); border-radius: 50%; background: radial-gradient(circle, rgba(210, 210, 220, .9), rgba(120, 120, 135, .55) 60%, transparent 72%); animation: thpuff 1s ease-out; animation-delay: calc(var(--d) + .12s); }
+.th-smoke > b { animation-duration: 1.5s; animation-delay: calc(var(--d) + var(--k) * .06s); }
+@keyframes thpuff { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--R) * -1)) scale(1.7); } }
+/* Rayon : une colonne d'énergie tombe d'en haut de l'écran. */
+.th-beam::before { left: calc(var(--R) * -.32); top: -100vh; width: calc(var(--R) * .64); height: calc(100vh + var(--R) * .2); background: linear-gradient(transparent, rgba(255, 90, 58, .75) 70%, #fff 97%); box-shadow: 0 0 14px #ff5a3a; animation: thbeam .7s ease-out; animation-delay: var(--d); transform-origin: 50% 100%; }
+.th-beam::after { left: calc(var(--R) * -1); top: calc(var(--R) * -1); width: calc(var(--R) * 2); height: calc(var(--R) * 2); border-radius: 50%; background: radial-gradient(circle, #fff 0, #ff8a5a 35%, transparent 68%); animation: thflash .55s ease-out; animation-delay: calc(var(--d) + .2s); }
+/* Pièces : elles sautent et retombent. */
+.th-coins > b { left: calc(var(--x) * var(--R) * 1.3 - var(--R) * .14); top: calc(var(--R) * -.14); width: calc(var(--R) * .28 * var(--s)); height: calc(var(--R) * .28 * var(--s)); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff7c0, #ffd21f 45%, #c98a00); border: 2px solid #8a5a00; animation: thcoin .9s cubic-bezier(.3, 0, .7, 1); animation-delay: calc(var(--d) + var(--k) * .05s); }
+@keyframes thcoin { 0% { opacity: 0; transform: translateY(0) scaleX(1); } 15% { opacity: 1; } 45% { transform: translateY(calc(var(--R) * -1.1)) scaleX(.3); } 100% { opacity: 0; transform: translateY(calc(var(--R) * -.2)) scaleX(1); } }
+/* Lame : une entaille blanche. Viseur : une mire qui se resserre. */
+.th-slash::before { left: calc(var(--R) * -1.2); top: calc(var(--R) * -.06); width: calc(var(--R) * 2.4); height: calc(var(--R) * .12); border-radius: 50%; background: linear-gradient(90deg, transparent, #fff 40%, #fff 60%, transparent); box-shadow: 0 0 8px #fff; transform: rotate(-32deg) scaleX(0); animation: thslash .5s ease-out; animation-delay: var(--d); }
+@keyframes thslash { 0% { opacity: 1; transform: rotate(-32deg) scaleX(0); } 40% { opacity: 1; transform: rotate(-32deg) scaleX(1); } 100% { opacity: 0; transform: rotate(-32deg) scaleX(1); } }
+.th-target::before { left: calc(var(--R) * -.8); top: calc(var(--R) * -.8); width: calc(var(--R) * 1.6); height: calc(var(--R) * 1.6); box-sizing: border-box; border-radius: 50%; border: 3px solid #ff4a3a;
+  background: linear-gradient(#ff4a3a, #ff4a3a) 50% 0 / 3px 30% no-repeat, linear-gradient(#ff4a3a, #ff4a3a) 50% 100% / 3px 30% no-repeat, linear-gradient(#ff4a3a, #ff4a3a) 0 50% / 30% 3px no-repeat, linear-gradient(#ff4a3a, #ff4a3a) 100% 50% / 30% 3px no-repeat; animation: thaim .8s ease-out; animation-delay: var(--d); }
+@keyframes thaim { 0% { opacity: 0; transform: scale(2.2) rotate(-45deg); } 45% { opacity: 1; transform: scale(1) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(.9); } }
+.ch-th.big::after { animation-duration: .9s; }
+@media (prefers-reduced-motion: reduce) { .ch-th, .ch-zap { display: none; } }

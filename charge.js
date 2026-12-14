@@ -672,7 +672,7 @@ function chCond(S, pi, i, q) {
   return true;
 }
 /* v180 : chaque effet affiché note aussi son visuel (v) et la case du héros ou du sort qui l'a lancé (o), d'où part un projectile. */
-const chFx = (S, s, j, k, t, v) => { if (!S.sim) S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null }); };
+const chFx = (S, s, j, k, t, v) => { if (!S.sim) S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '' }); };   // th (v189) : le thème du sort qui agit
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
 function chDo(S, pi, i, e, me, src) {
@@ -810,7 +810,7 @@ function chPlay(S, pi, hi, t) {
   else {   // v188 : le sort ne prend pas la case ; il est noté dans le camp où il est posé (own : posé par le joueur de ce camp)
     const sd = chSpFoe(id) ? 1 - pi : pi, o = S.p[sd];
     (o.spl = o.spl || []).push({ id, t, uid: ++S.uid, own: sd === pi ? 1 : 0 });
-    chFx(S, sd, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null, [sd, t]));
+    S.th = chSpTheme(id); chFx(S, sd, t, 'sp'); d.fx.forEach(e => chDo(S, pi, t, e, null, [sd, t])); delete S.th;   // v189 : chaque sort a son effet visuel
   }
   return true;
 }
@@ -1243,6 +1243,58 @@ function chShot(L, a, b, col, d) {
     { duration: 340, delay: d * 1000, easing: 'cubic-bezier(.45,0,.7,.5)', fill: 'both' });
   setTimeout(() => o.remove(), d * 1000 + 360);
 }
+/* ---------- v189 (demande de l'utilisateur) : un effet visuel par sort ----------
+   Chaque sort a un thème (éclairs, flammes, glace, ondes psy, pixels néon, acier, bouclier, lumière, griffes, explosion, rayon,
+   soin, fumée, pièces, lame, viseur) : il se joue en grand sur la case où le sort est posé, puis sur chaque cible ; le projectile
+   prend la couleur du thème (un arc électrique pour la foudre). Un sort sans thème prend celui de sa faction. */
+const CH_SPTH = {
+  arc: 'bolt', survolt: 'bolt', bobine: 'bolt', orage: 'bolt', chaineeclair: 'bolt', surtension: 'bolt', gants: 'bolt', reacteur: 'bolt',
+  giboulee: 'ice', grele: 'ice', congel: 'ice', igloo: 'ice', banquise: 'ice', verglas: 'ice', eredeglace: 'ice', blizzard: 'ice', morsurefroid: 'ice',
+  cocktail: 'fire', essence: 'fire', firestorm: 'fire', feubrousse: 'fire', lanceflammes: 'fire', napalm: 'fire', pluiecendres: 'fire',
+  migraine: 'psy', emprise: 'psy', amnesie: 'psy', poissonavril: 'psy', labyrinthe: 'psy', cauchemareveille: 'psy', troumemoire: 'psy',
+  potdevin: 'coins', contrebande: 'coins', virus: 'cyber', piratage: 'cyber', leurre: 'cyber',
+  plastron: 'steel', blindage: 'steel', rivets: 'steel', aimantation: 'steel', gilet: 'shield', generateur: 'shield', bouclierplasma: 'shield',
+  eaubenite: 'holy', sanctuaire: 'holy', aube: 'holy', gracedivine: 'holy', omega: 'holy',
+  pistage: 'beast', appelmeute: 'beast', hurlelune: 'beast', odeursang: 'beast',
+  grenade: 'blast', bombefrag: 'blast', ondechoc: 'blast', frappeorbitale: 'beam', blaster: 'beam',
+  serum: 'heal', remontant: 'heal', adrenaline: 'heal', kitsurvie: 'heal', fumigene: 'smoke', katana: 'slash', grappin: 'slash', lunette: 'target',
+};
+const CH_FTH = { foudre: 'bolt', brasier: 'fire', givre: 'ice', psy: 'psy', neon: 'cyber', acier: 'steel', celeste: 'holy', meute: 'beast' };
+const chSpTheme = id => CH_SPTH[id] || CH_FTH[(CARDS[id] || {}).f] || (chSpFoe(id) ? 'blast' : 'heal');
+const CH_THC = { bolt: '#ffe14a', fire: '#ff7a1f', ice: '#9fe0ff', psy: '#c060ff', cyber: '#ff4fd8', steel: '#d8dde8', shield: '#7ff3ff', holy: '#ffe9a0', beast: '#ff4a3a',
+  blast: '#ffb020', beam: '#ff5a3a', heal: '#7dff9b', smoke: '#b8bcc8', coins: '#ffd21f', slash: '#ffffff', target: '#ff4a3a' };
+/* Un éclair en zigzag (SVG), vertical (de haut en bas) ou horizontal. */
+function chBoltSVG(h) {
+  const n = 7, pts = [];
+  for (let k = 0; k <= n; k++) { const t = k / n * 100, o = k === 0 || k === n ? 50 : 50 + (Math.random() * 64 - 32) * (k % 2 ? 1 : -1) * .9; pts.push(h ? `${t.toFixed(1)},${(o / 5).toFixed(1)}` : `${(o * .4).toFixed(1)},${t.toFixed(1)}`); }
+  const p = pts.join(' ');
+  return `<svg viewBox="${h ? '0 0 100 20' : '0 0 40 100'}" preserveAspectRatio="none"><polyline class="g" points="${p}"/><polyline class="c" points="${p}"/></svg>`;
+}
+/* Le projectile de la foudre : un arc électrique de la case du sort à sa cible. */
+function chZap(L, a, b, d) {
+  const A = chMid(a), B = chMid(b), dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy), o = document.createElement('i');
+  o.className = 'ch-zap'; o.style.cssText = `left:${A.x}px;top:${A.y}px;width:${len}px;transform:rotate(${Math.atan2(dy, dx)}rad);--d:${d}s`;
+  o.innerHTML = chBoltSVG(1); L.appendChild(o); setTimeout(() => o.remove(), d * 1000 + 700);
+}
+function chThVis(L, host, th, d, big) {
+  const M = chMid(host), x = document.createElement('i'), w = Math.max(M.w, 34) * (big ? 1.2 : .95), R = (a, b) => a + Math.random() * (b - a);
+  x.className = `ch-th th-${th}${big ? ' big' : ''}`; x.style.cssText = `left:${M.x}px;top:${M.y}px;--w:${w.toFixed(1)}px;--d:${d}s;--c:${CH_THC[th] || '#fff'}`;
+  const add = (n, f) => { for (let k = 0; k < n; k++) { const b = document.createElement('b'); b.style.cssText = f(k, n); x.appendChild(b); if (th === 'bolt') b.innerHTML = chBoltSVG(); } };
+  switch (th) {
+    case 'bolt': add(big ? 4 : 3, k => `--x:${R(-.5, .5).toFixed(2)};--k:${k};--r:${R(-16, 16).toFixed(0)}deg`); break;
+    case 'fire': add(big ? 9 : 7, (k, n) => `--x:${(k / (n - 1) - .5).toFixed(2)};--k:${k};--s:${R(.75, 1.25).toFixed(2)}`); break;
+    case 'ice': case 'steel': case 'shield': add(8, (k, n) => `--a:${Math.round(k * 360 / n + R(-12, 12))}deg;--k:${k};--s:${R(.7, 1.2).toFixed(2)}`); break;
+    case 'psy': add(3, k => `--k:${k}`); break;
+    case 'cyber': add(14, k => `--x:${R(-.95, .95).toFixed(2)};--y:${R(-.95, .95).toFixed(2)};--k:${k};--c2:${k % 2 ? '#ff4fd8' : '#3ff0ff'}`); break;
+    case 'holy': case 'heal': add(6, (k, n) => `--x:${(k / (n - 1) - .5).toFixed(2)};--k:${k};--s:${R(.7, 1.2).toFixed(2)}`); break;
+    case 'beast': add(3, k => `--k:${k}`); break;
+    case 'blast': case 'smoke': add(th === 'smoke' ? 7 : 6, (k, n) => `--a:${Math.round(k * 360 / n + R(-15, 15))}deg;--k:${k};--s:${R(.8, 1.3).toFixed(2)}`); break;
+    case 'coins': add(6, (k, n) => `--x:${(k / (n - 1) - .5).toFixed(2)};--k:${k};--s:${R(.8, 1.2).toFixed(2)}`); break;
+  }
+  if (th === 'holy') [...x.children].forEach(b => { b.textContent = '✦'; });
+  if (th === 'heal') [...x.children].forEach(b => { b.textContent = '✚'; });
+  L.appendChild(x); setTimeout(() => x.remove(), (d + 1.9) * 1000);
+}
 /* Le visuel d'un effet sur sa case (ou son accumulateur, ou l'avatar du joueur). */
 function chVis(L, host, v, f, d) {
   const M = chMid(host), x = document.createElement('i');
@@ -1271,12 +1323,14 @@ function chShowFx() {
     const host = chHostOf(f.s, f.j); if (!host) return;
     const v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
     let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
-    if (src && src !== host && !CH_RM) { chShot(L, src, host, CH_VCOL[v] || '#fff', d); d += 0.32; shots++; }
+    if (src && src !== host && !CH_RM) { if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); d += 0.32; shots++; }
     if (f.k !== 'flow') {
       const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = d + 's';
       host.appendChild(x); setTimeout(() => x.remove(), (d + 1.4) * 1000);
     }
-    if (v) chVis(L, host, v, f, d);
+    const th = f.th && f.j !== -9 && !CH_RM ? f.th : '';
+    if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui, en grand
+    if (th) chThVis(L, host, th, d, f.k === 'sp');
   });
 }
 /* Pendant un glisser, la carte (ou le héros) touchée au départ ne doit pas quitter la page : le téléphone continue
