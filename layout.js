@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 202;
+const LAY_V = 203;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -319,7 +319,7 @@ function dkToggle(f, id) {
 }
 function dkZoomHTML(f, id) {
   const inD = deckOf(f).includes(id), c = CARDS[id];
-  return `<div class="czoom">${cardHTML(id, { act: c.type === 'hero' ? 'sheet' : 'close' })}
+  return `<div class="czoom">${cardHTML(id, { act: c.type === 'hero' ? 'sheet' : 'close' })}${typeof chSumHTML === 'function' ? chSumHTML(id) : ''}
     <div class="row center"><button class="btn${inD ? '' : ' primary'}" data-act="dkzt" data-f="${f}" data-id="${id}">${inD ? 'Retirer du deck' : 'Ajouter au deck'}</button>${c.type === 'hero' ? `<button class="btn alt" data-act="sheet" data-id="${id}">Fiche</button>` : ''}<button class="btn alt" data-act="close">Fermer</button></div></div>`;
 }
 Object.assign(ACT, {

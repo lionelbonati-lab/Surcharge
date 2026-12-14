@@ -569,7 +569,8 @@ const chSpls = (S, s, i) => (S.p[s].spl || []).filter(x => x.t === i);   // les 
 /* v193 (règle de l'utilisateur) : chaque sort a un RAYON D'ACTION autour de sa case, écrit sur sa carte et montré pendant l'aperçu
    (v190 : une portée, trop grande : 2 couvrait presque tout le camp). Rayon 0 : un sort qui vise un seul héros touche celui de sa case,
    et rien si elle est vide. Rayon 1 : un sort de zone touche sa case et les cases qui la touchent, et l'accumulateur qui la borde.
-   Un sort de ligne agit sur toute la ligne de sa case (L) ; un sort qui vise tout un camp (tous, le plus fort, au hasard…) partout (∞) ;
+   Un sort de ligne agit sur toute la ligne de sa case (L) ; v203 (règle de l'utilisateur : pas de rayon infini) : un sort qui vise
+   plusieurs héros d'un camp (tous, le plus fort, au hasard…) a le rayon 4 : sa case et les cases à 3 pas ou moins ;
    un sort qui agit sur ta main, ton deck ou ton énergie n'a pas de rayon. */
 const CH_ZT = /^(face|faceN|adj|adjbest|acc|accE)$/, CH_AT = /^(foes|allies|strong|weak|weakA|burning|rnd\d?|accEs|accs|dead)$/;
 const CH_ONE = /^(face|adjbest)$/;   // un seul héros : rayon 0
@@ -577,13 +578,14 @@ const chSpR = id => {
   const d = chCard(id); if (d.hero) return null;
   if (d.fx.some(e => CH_ZT.test(e.t || '') || e.a === 'sum')) return { k: 'n', r: d.fx.some(e => (CH_ZT.test(e.t || '') && !CH_ONE.test(e.t)) || e.a === 'sum') ? 1 : 0 };
   if (d.fx.some(e => e.t === 'row')) return { k: 'row', r: 0 };
-  if (d.fx.some(e => CH_AT.test(e.t || ''))) return { k: 'all', r: 0 };
+  if (d.fx.some(e => CH_AT.test(e.t || '') && e.t !== 'dead')) return { k: 'n', r: 3, at: 1 };   // v203 : rayon 4 au lieu de ∞
   return { k: '', r: 0 };
 };
 /* Les cases d'un camp dans le rayon d'un sort posé sur la case i. */
 const chZone = (R, i) => CHT.map((t, j) => (!R ? 0 : R.k === 'n' ? CHDD[i][j] <= R.r : R.k === 'row' ? t.y === CHT[i].y : R.k === 'all' ? 1 : 0) ? 1 : 0);
 // v202 (règle de l'utilisateur) : le rayon affiché compte les cases comme la portée d'un héros : 1 = sa case seule, 2 = sa case et ses voisines.
-const chSpRTxt = R => !R || !R.k ? '' : R.k === 'n' ? String(R.r + 1) : R.k === 'row' ? 'L' : '∞';
+const chSpRTxt = R => !R || !R.k ? '' : R.k === 'n' ? String(R.r + 1) : R.k === 'row' ? 'L' : '';
+const chSpRDesc = R => R.k === 'row' ? 'toute la ligne de sa case' : R.k !== 'n' ? 'tout le camp' : !R.r ? 'le héros de sa case seulement' : R.r === 1 ? 'sa case et les cases qui la touchent' : `sa case et les cases à ${R.r} pas ou moins`;
 /* v190 (règle de l'utilisateur) : une carte n'agit qu'une fois révélée. S.pd[pi] : les cartes que le camp pi a posées en attente pendant
    sa préparation ({ id, t, s : camp où elle est posée (0 : le sien), c : énergie payée, f : force prévue d'un héros }). */
 const chPd = (S, pi) => (S.pd && S.pd[pi]) || [];
@@ -688,7 +690,8 @@ function chGuard(S, q, j) { const b = S.p[q].b; if (b[j] && b[j].kw.gar) return 
 /* Cibles d'un effet joué depuis la case i du camp pi. */
 function chTargets(S, pi, i, e, R) {
   const q = 1 - pi, P = chPerm(S), mine = S.p[pi].b, theirs = S.p[q].b, out = [];
-  const foes = chUnits(S, q), pickable = foes.filter(o => !o.u.kw.elus);
+  const inR = j => !(R && R.at) || CHDD[i][j] <= R.r, U = s => chUnits(S, s).filter(o => inR(o.i));   // v203 : un sort de rayon 4 n'atteint que les héros dans son rayon
+  const foes = U(q), pickable = foes.filter(o => !o.u.kw.elus);
   const one = j => j >= 0 && out.push([q, chGuard(S, q, j)]);
   const Z = R && R.k === 'n' && CH_ZT.test(e.t) ? (CH_ONE.test(e.t) ? 0 : R.r) : -1;   // v193 : un sort agit dans son rayon (un seul héros : celui de sa case)
   if (Z >= 0) {
@@ -700,7 +703,7 @@ function chTargets(S, pi, i, e, R) {
     return out;
   }
   const m = /^rnd(\d)$/.exec(e.t);
-  if (m || e.t === 'rnd') { const k = m ? +m[1] : 1; for (let n = 0; n < k; n++) { const l = chUnits(S, q).filter(o => !o.u.kw.elus); if (!l.length) break; one(l[chRi(S, l.length)].i); } return out; }
+  if (m || e.t === 'rnd') { const k = m ? +m[1] : 1; for (let n = 0; n < k; n++) { const l = U(q).filter(o => !o.u.kw.elus); if (!l.length) break; one(l[chRi(S, l.length)].i); } return out; }
   switch (e.t) {
     case 'self': if (chHero(mine[i])) out.push([pi, i]); break;
     case 'face': one(chFace(S, pi, i)); break;
@@ -715,8 +718,8 @@ function chTargets(S, pi, i, e, R) {
     }
     case 'adj': CHN[i].forEach(n => chHero(mine[n]) && out.push([pi, n])); break;
     case 'adjbest': { const l = CHN[i].filter(n => chHero(mine[n])).sort((a, b) => chF(S, pi, b, P) - chF(S, pi, a, P) || a - b); if (l.length) out.push([pi, l[0]]); break; }
-    case 'allies': chUnits(S, pi).forEach(o => o.i !== i && out.push([pi, o.i])); break;
-    case 'weakA': { const l = chUnits(S, pi).sort((a, b) => chF(S, pi, a.i, P) - chF(S, pi, b.i, P) || a.i - b.i); if (l.length) out.push([pi, l[0].i]); break; }
+    case 'allies': U(pi).forEach(o => (R || o.i !== i) && out.push([pi, o.i])); break;   // un sort : tes héros, celui de sa case compris
+    case 'weakA': { const l = U(pi).sort((a, b) => chF(S, pi, a.i, P) - chF(S, pi, b.i, P) || a.i - b.i); if (l.length) out.push([pi, l[0].i]); break; }
   }
   return out;
 }
@@ -1039,7 +1042,7 @@ function chSheetHTML(id) {
   if (d.kw.mob) kw.push('<b>Mobile</b> : une fois par manche, il peut changer de case (glisse-le sur une case vide).');
   return `<h3 class="sub">En partie</h3>
     <div class="chsh"><span><small>Coût</small><b>${d.cost}</b></span><span><small>Force</small><b>${d.f}</b></span><span><small>Portée</small><b>${d.r}</b></span></div>
-    <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}
+    <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}${chSumHTML(id, 'sh')}
     <p class="muted">Au décompte final, sa force compte sur chaque accumulateur à portée ; la portée dit jusqu’où (1 : les deux plus proches).</p>`;
 }
 /* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
@@ -1053,10 +1056,26 @@ function chCardHTML(id, o) {
   h = h.replace(/<span class="c-text[^"]*"><span>[\s\S]*<\/span><\/span>/, `<span class="c-text chtxt${n > 105 ? ' long xl xxl' : n > 78 ? ' long xl' : n > 48 ? ' long' : ''}"><span>${txt || '<i>Pas d’effet.</i>'}</span></span>`);
   if (!d.hero) {   // v193 : le rayon d'action du sort
     const R = chSpR(id), rt = chSpRTxt(R);
-    if (rt) h = h.replace(/<span class="c-text/, `<span class="c-stats n2 chstats sprng"><b class="c-ph" aria-hidden="true"></b><b class="c-spd" title="Rayon d’action : ${R.k === 'n' ? (R.r ? 'sa case et les cases qui la touchent' : 'le héros de sa case seulement') : R.k === 'row' ? 'toute la ligne de sa case' : 'tout le camp'}">${icon('target')}${rt}</b></span><span class="c-text`);
+    if (rt) h = h.replace(/<span class="c-text/, `<span class="c-stats n2 chstats sprng"><b class="c-ph" aria-hidden="true"></b><b class="c-spd" title="Rayon d’action : ${chSpRDesc(R)}">${icon('target')}${rt}</b></span><span class="c-text`);
   }
   if (d.kw.mob) h = h.replace(/(<\/(div|button)>)\s*$/, `<i class="ch-mobb" title="Mobile : se déplace une fois par manche">${icon('speed')}</i>$1`);
   return h;
+}
+/* v203 (demande de l'utilisateur) : la carte qu'un héros ou un sort invoque, montrée sous son aperçu et dans la fiche du héros,
+   avec la force et le mot-clé que l'invocation lui donne. Une carte qui invoque une copie d'elle-même ne se répète pas. */
+function chSumList(id) {
+  if (!CARDS[id]) return [];
+  const out = [];
+  chCard(id).fx.forEach(e => { if (e.a === 'sum' && e.t !== id && CARDS[e.t] && !out.some(x => x.t === e.t && x.n2 === e.n2 && x.k === e.k)) out.push(e); });
+  return out;
+}
+function chSumHTML(id, cls) {
+  const L = chSumList(id); if (!L.length) return '';
+  return `<div class="ch-sum${cls ? ' ' + cls : ''}">${L.map(e => {
+    const d = chCard(e.t), n = e.n || 1, tok = CARDS[e.t].rar === 'T' && /^<b>Invoqué<\/b>/.test(d.txt);
+    const txt = e.k ? chText({ hero: d.hero, fx: d.fx, kw: Object.assign({}, d.kw, { [e.k]: 1 }) }) : tok ? '<b>Invoqué</b> : il compte par sa force.' : d.txt;
+    return `<figure><figcaption>Invoque${n > 1 ? ` <b>×${n}</b>` : ''}</figcaption>${chCardHTML(e.t, { f: e.n2 || d.f, txt })}</figure>`;
+  }).join('')}</div>`;
 }
 /* pv : aperçu d'un coup (voir chSetPv). S est alors la partie après le coup, pv.S0 celle d'avant. */
 /* v181 : cadrage des héros dans les hexagones. Comme sur les cartes et l'ancien plateau, on cale la tête (repère ILLUS_HEAD : position
@@ -1222,7 +1241,7 @@ function chPvText(pv) {
   if (dh > 0) extra.push(`pioche ${dh}`);
   const gone = [0, 1].reduce((n, s) => n + chUnits(B, s).filter(({ u }) => !T.p[s].b.some(v => v && v.uid === u.uid)).length, 0);
   if (gone) extra.push(`${gone} héros retiré${gone > 1 ? 's' : ''}`);
-  const R = pv.id ? chSpR(pv.id) : null, rt = R && R.k ? ` · rayon : ${R.k === 'n' ? (R.r ? '2 (sa case et ses voisines)' : '1 (sa case)') : R.k === 'row' ? 'sa ligne' : 'tout le camp'}` : '';
+  const R = pv.id ? chSpR(pv.id) : null, rt = R && R.k ? ` · rayon : ${chSpRTxt(R)} (${chSpRDesc(R)})` : '';
   return `<b>Aperçu</b> ${esc(CARDS[id].name)} : ${chSigned(sw.me)} pour toi, ${chSigned(sw.foe)} pour ${foe}${rt}${extra.length ? ' · ' + extra.join(', ') : ''}`;
 }
 /* v180 : les auras. Un héros à effet Permanent porte un cercle qui pulse, de la taille de ce qu'il touche : sa case (lui seul),
@@ -1695,7 +1714,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Cartes :</b> tu commences avec ${CH_HAND0} cartes au hasard et tu en pioches 1 par manche (${CH_HANDMAX} en main au plus : main pleine, pas de pioche). <b>Énergie :</b> autant que le numéro de la manche (${CH_NMAX} au plus).</p>
   <p><b>Jouer :</b> glisse un héros sur une case vide de ton camp, un sort sur n’importe quelle case de son camp. Touche une carte ou un héros pour l’agrandir. Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche. <b>Une carte n’agit qu’une fois révélée :</b> pendant ta préparation, la carte posée reste <b>en attente</b> (sablier) ; ni ses effets, ni sa charge, ni sa Voyance ne comptent avant la révélation.</p>
   <p><b>Héros :</b> un coût, une force et une portée (◆) : la portée compte les cases jusqu’à un accumulateur. La case centrale atteint les deux accumulateurs dès la portée 2 ; un héros qui atteint les deux compte sur les deux. Pendant la partie, chaque accumulateur affiche sa charge si la partie finissait maintenant.</p>
-  <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> ; les autres (défense, soin, énergie, pioche…) sur n’importe quelle case de <b>ton camp</b>. Chaque sort a un <b>rayon d’action</b> (◎ sur sa carte) autour de sa case. 1 : il vise un seul héros, celui de sa case (case vide : rien). 2 : sa case, les cases qui la touchent et l’accumulateur qui la borde. L : toute la ligne de sa case. ∞ : tout le camp. Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
+  <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> ; les autres (défense, soin, énergie, pioche…) sur n’importe quelle case de <b>ton camp</b>. Chaque sort a un <b>rayon d’action</b> (◎ sur sa carte) autour de sa case. 1 : il vise un seul héros, celui de sa case (case vide : rien). 2 : sa case, les cases qui la touchent et l’accumulateur qui la borde. 4 : sa case et toutes les cases à 3 pas ou moins. L : toute la ligne de sa case. Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
   <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche : touche <b>Fin du tour</b> (en bas à droite) quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu (en bas à gauche) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
@@ -1720,19 +1739,19 @@ function chZoom(html, btns, note) {
 function chZoomHand(hi) {
   const S = CH, id = S.p[0].hand[hi]; if (!id) return;
   const ok = chMy(S) && chCost(S, 0, id) <= S.p[0].nrg && (!chCard(id).hero || chFree(S, 0).length);
-  chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id) }), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
+  chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id) }) + chSumHTML(id), ok ? `<button class="btn primary" data-act="chpick" data-hi="${hi}">Choisir une case</button>` : '', chMy(S) && !ok ? 'Pas assez d’énergie pour la jouer cette manche.' : '');
 }
 function chZoomUnit(s, i) {
   const S = CH, u = S.p[s].b[i];
   if (!u) {
-    const w = chPdAt(S, 0, s, i).pop(); if (w) { chZoom(chCardHTML(w.id, { act: 'close' }), '', 'En attente : cette carte agira quand elle sera révélée.'); return; }   // v190
+    const w = chPdAt(S, 0, s, i).pop(); if (w) { chZoom(chCardHTML(w.id, { act: 'close' }) + chSumHTML(w.id), '', 'En attente : cette carte agira quand elle sera révélée.'); return; }   // v190
     const x = chSpls(S, s, i).pop(); if (x) chZoom(chCardHTML(x.id, { act: 'close' }), '', 'Ce sort s’efface à la fin de la manche.'); return;
   }
   if (u.sp) { chZoom(chCardHTML(u.sp, { act: 'close' }), '', 'Ce sort s’efface à la fin de la manche.'); return; }
   const P = chPerm(S), f = chF(S, s, i, P), r = chRange(S, s, i, P), txt = chText({ hero: 1, fx: u.fx, kw: u.kw });
   const st = [s === 1 ? 'Héros adverse' : '', u.tok ? 'Invoqué' : '', f !== u.f0 ? `Force ${f} (carte : ${u.f0}, ${f > u.f0 ? '+' + (f - u.f0) : chMinus(f - u.f0)})` : '', u.sv > 0 ? `Survolté : encore ${u.sv} force à perdre` : '', u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', `Atteint ${['aucun accumulateur', 'un accumulateur', 'les deux accumulateurs'][chReach(S, s, i, P).length]}`].filter(Boolean).join(' · ');
   const mv = s === 0 && chMovable(S, i) && chFree(S, 0).length;
-  chZoom(chCardHTML(u.id, { act: 'close', f, r, txt: txt || (u.tok ? chCard(u.id).txt : '') || '<i>Pas d’effet.</i>' }), mv ? `<button class="btn primary" data-act="chmvpick" data-i="${i}">Déplacer</button>` : '', st);
+  chZoom(chCardHTML(u.id, { act: 'close', f, r, txt: txt || (u.tok ? chCard(u.id).txt : '') || '<i>Pas d’effet.</i>' }) + (u.tok ? '' : chSumHTML(u.id)), mv ? `<button class="btn primary" data-act="chmvpick" data-i="${i}">Déplacer</button>` : '', st);
 }
 
 /* ---------- Glisser-déposer : une carte de la main, ou un héros Mobile, vers une case vide ---------- */

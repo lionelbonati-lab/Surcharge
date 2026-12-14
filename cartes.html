@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffd21f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202">
+<link rel="stylesheet" href="style.css?v=203">
 <style>
 html, body { height: auto; min-height: 100%; }
 body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -webkit-user-select: auto; }
@@ -45,6 +45,9 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 .cv-ztop h2 { font: clamp(26px, 5vw, 40px)/1.05 'SC Chiffres', Bangers, cursive; color: #ffd21f; flex: 1; min-width: 0; }
 .cv-zinfo { width: 100%; max-width: 1100px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 14px; opacity: .9; margin: 2px 0 6px; }
 .cv-zinfo b { color: #ffd21f; }
+.cv-zsum { width: 100%; max-width: 1100px; padding: 4px 8px 10px; }
+.cv-zsum:empty { display: none; }
+.cv-zsum .ch-sum .card { font-size: min(11px, calc((100vw - 140px) / 15.4)); }
 .cv-strip { --cs: min(15px, calc((100vw - 60px) / 15.4), calc((100dvh - 230px) / 26)); display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; width: 100%; max-width: 1100px; padding: calc(var(--cs) * 4.4) 8px 10px; }
 .cv-strip > figure { margin: 0 auto; flex: none; scroll-snap-align: center; display: grid; justify-items: center; gap: 8px; }
 .cv-strip figcaption { font: 20px 'SC Chiffres', Bangers, cursive; letter-spacing: .04em; color: #f4f1e8; }
@@ -77,32 +80,33 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
   <div class="cv-ztop"><button class="cv-b" id="zprev" aria-label="Carte précédente">◀</button><h2 id="ztitle"></h2><button class="cv-b" id="znext" aria-label="Carte suivante">▶</button><button class="cv-b" id="zclose">Fermer</button></div>
   <div class="cv-zinfo" id="zinfo"></div>
   <div class="cv-strip" id="zstrip"></div>
+  <div class="cv-zsum" id="zsum"></div>
 </div>
 <div id="app" hidden><header id="hud" hidden></header><main id="screen"></main><div id="splash" hidden></div><div id="modal" hidden></div></div>
 <div id="fx" aria-hidden="true" hidden></div>
-<script src="art.js?v=202"></script>
-<script src="art2.js?v=202"></script>
-<script src="illus.js?v=202"></script>
-<script src="data.js?v=202"></script>
-<script src="faclogo.js?v=202"></script>
-<script src="core.js?v=202"></script>
-<script src="content.js?v=202"></script>
-<script src="content2.js?v=202"></script>
-<script src="content3.js?v=202"></script>
-<script src="content4.js?v=202"></script>
-<script src="content5.js?v=202"></script>
-<script src="content6.js?v=202"></script>
-<script src="powers.js?v=202"></script>
-<script src="powers-psy.js?v=202"></script>
-<script src="powers-neon.js?v=202"></script>
-<script src="powers-brasier.js?v=202"></script>
-<script src="powers-givre.js?v=202"></script>
-<script src="items.js?v=202"></script>
-<script src="items2.js?v=202"></script>
-<script src="ui.js?v=202"></script>
-<script src="itemart.js?v=202"></script>
-<script src="itemart2.js?v=202"></script>
-<script src="charge.js?v=202"></script>
+<script src="art.js?v=203"></script>
+<script src="art2.js?v=203"></script>
+<script src="illus.js?v=203"></script>
+<script src="data.js?v=203"></script>
+<script src="faclogo.js?v=203"></script>
+<script src="core.js?v=203"></script>
+<script src="content.js?v=203"></script>
+<script src="content2.js?v=203"></script>
+<script src="content3.js?v=203"></script>
+<script src="content4.js?v=203"></script>
+<script src="content5.js?v=203"></script>
+<script src="content6.js?v=203"></script>
+<script src="powers.js?v=203"></script>
+<script src="powers-psy.js?v=203"></script>
+<script src="powers-neon.js?v=203"></script>
+<script src="powers-brasier.js?v=203"></script>
+<script src="powers-givre.js?v=203"></script>
+<script src="items.js?v=203"></script>
+<script src="items2.js?v=203"></script>
+<script src="ui.js?v=203"></script>
+<script src="itemart.js?v=203"></script>
+<script src="itemart2.js?v=203"></script>
+<script src="charge.js?v=203"></script>
 <script>
 {
   save = () => {}; if (typeof cloudSoon === 'function') cloudSoon = () => {};
@@ -162,6 +166,7 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
     if (hero) info.push(`<span>Force <b>${d.f}</b></span>`, `<span>Portée <b>${d.r}</b></span>`, `<span>Variante : ${drawn(c) ? 'dessinée' : 'palette ' + ALT_PAL[altIdx(c.id)]}</span>`);
     else info.push('<span>Sort : se pose sur une case vide et s’efface à la fin de la manche</span>');
     $id('zinfo').innerHTML = info.join('');
+    $id('zsum').innerHTML = chSumHTML(c.id);   // v203 : la carte qu'elle invoque
     $id('zstrip').innerHTML = (hero ? FINS : [['Carte', 0]]).map(([label, fin]) => `<figure>${chCardHTML(c.id, { fin })}<figcaption>${label}${hero && fin >= 2 && !drawn(c) ? '<small>illustration recolorée</small>' : ''}</figcaption></figure>`).join('');
     $id('zoom').hidden = false; document.body.style.overflow = 'hidden';
     const cur = $id('zstrip').children[hero ? FINS.findIndex(f => f[1] === F.fin) : 0];

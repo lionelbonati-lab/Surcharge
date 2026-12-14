@@ -668,7 +668,7 @@ const colCard = c => {
 /* Collection : toucher une carte l'agrandit. Un héros a aussi sa fiche (toucher la grande carte, ou le bouton) ; un objet n'en a pas. */
 function zoomHTML(id) {
   const c = CARDS[id], hero = c.type === 'hero', n = owned(id);
-  return `<div class="czoom">${cardHTML(id, { act: hero ? 'sheet' : 'close', cls: n ? '' : 'lockd' })}
+  return `<div class="czoom">${cardHTML(id, { act: hero ? 'sheet' : 'close', cls: n ? '' : 'lockd' })}${typeof chSumHTML === 'function' ? chSumHTML(id) : ''}
     <div class="row center">${hero ? `<button class="btn primary" data-act="sheet" data-id="${id}">Voir la fiche</button>` : ''}<button class="btn alt" data-act="close">Fermer</button></div>
     ${n ? '' : '<p class="muted center">Pas encore dans ta collection.</p>'}</div>`;
 }

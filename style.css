@@ -3142,3 +3142,14 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .card.obj .c-stats.sprng { position: absolute; z-index: 5; left: .85em; right: .85em; bottom: calc(6.8em / 1.5); margin: 0; height: 1.15em; padding: .05em 0 0; color: #fff; background: rgba(22, 19, 31, .84); border: 0; font-size: 1.5em; justify-content: space-around; }
 .card.obj .c-stats.sprng .c-spd { min-width: 0; }
 .card.obj .c-stats.sprng .c-ph { visibility: hidden; }
+/* v203 : la carte invoquée, sous l'aperçu d'une carte (jeu, decks, partie) et dans la fiche du héros */
+.ch-sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 22px; }
+.ch-sum > figure { margin: 0; display: flex; align-items: center; gap: 10px; }
+.ch-sum figcaption { font: 20px/1 'SC Chiffres', Bangers, cursive; letter-spacing: .04em; color: #f4f1e8; text-align: right; }
+.ch-sum figcaption b { display: block; margin-top: 4px; color: #ffd21f; font-size: 1.4em; font-weight: normal; }
+.ch-sum .card { flex: none; font-size: 11px; }
+.czoom:has(> .ch-sum) { gap: 18px; }
+.czoom:has(> .ch-sum) > .card { font-size: min(24px, calc((100vw - 48px) / 15.6), calc((100dvh - 420px) / 22.4)); }
+.ch-sum.sh { justify-content: flex-start; margin: 10px 0 6px; }
+.ch-sum.sh figcaption { color: inherit; }
+.ch-sum.sh figcaption b { color: #e8392f; }
