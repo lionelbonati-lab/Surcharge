@@ -173,8 +173,16 @@ const ILLUS_HEAD = {
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
 /* v194 : implants de la patrouille de nuit dessinés (illus/implants/implant-<id>.png) ; sans image, leur dessin vectoriel. */
 const ILLUS_IMP = {
+  reacteur: 'implant-reacteur.png', batterie: 'implant-batterie.png', turbo: 'implant-turbo.png', blindage: 'implant-blindage.png',
+  adrenaline: 'implant-adrenaline.png', nanobots: 'implant-nanobots.png', tourelle: 'implant-tourelle.png', egide: 'implant-egide.png',
+  sacoche: 'implant-sacoche.png', escorte: 'implant-escorte.png', braise: 'implant-braise.png', noyau: 'implant-noyau.png',
+  champ: 'implant-champ.png', fureur: 'implant-fureur.png', sangfroid: 'implant-sangfroid.png', aimant: 'implant-aimant.png',
+};
+/* v194 : artéfacts des chefs dessinés : type → raretés disponibles (illus/artefacts/<type>-<rareté>.png). */
+const ILLUS_ARTE = {
 };
 const ILLUS_ITEM = {
+  sceptre: 'sceptre.png', armurefeu: 'armurefeu.png', capsule: 'capsule.png', diademe: 'diademe.png',   // v194 : les 4 Mythiques
   ailes: 'ailes.png', amulgarde: 'amulgarde.png', armure: 'armure.png', aureole: 'aureole.png', bague: 'bague.png',
   balistique: 'balistique.png', bandeau: 'bandeau.png', bastion: 'bastion.png', batterie: 'batterie.png',
   blindage: 'blindage.png', bobine: 'bobine.png', boisson: 'boisson.png', bottes: 'bottes.png',
@@ -210,6 +218,7 @@ const ILLUS_SORT = [
 
 /* Personnages non-héros : chefs de faction et méchants (illus/chef-<clé>.png, fond transparent). Clé : celle de CHEFS. */
 const ILLUS_CHEF = {
+  pyro: 'chef-pyro.png', mechav: 'chef-mechav.png', baron: 'chef-baron.png', merc: 'chef-merc.png',   // v194
   fulgur: 'chef-fulgur.png', rempart: 'chef-rempart.png', onirys: 'chef-onirys.png', reine: 'chef-reine.png',
   cendra: 'chef-cendra.png', boreal: 'chef-boreal.png', croc: 'chef-croc.png', aurore: 'chef-aurore.png',
   casseur: 'chef-casseur.png',

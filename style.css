@@ -3111,3 +3111,6 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ch-acct tr.tot td { border-bottom: 0; border-top: 3px solid #111; font-size: 1.1rem; }
 .ch-acct tr.tot td.n { color: #111; font-size: 1.6rem; }
 .ch-f.neg { color: #ff5a4a; }
+/* v194 : pendant l'aperçu, les chiffres des autres cases restent, atténués */
+.ch-b.pv .ch-t:not(.pvt) .ch-hint { opacity: .45; }
+.ch-b.pv .ch-t.pvt .ch-hint { display: none; }

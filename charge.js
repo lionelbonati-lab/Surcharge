@@ -1231,7 +1231,8 @@ function chAuraHTML(S, s, P, pv) {
   return out.length ? `<div class="ch-auras">${out.join('')}</div>` : '';
 }
 function chBoardHTML(S, s, pv) {
-  const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H0 = !pv ? chHints(S) : {}, H = H0.s === s ? H0 : {}, FD = chFdTiles(s);
+  // v194 : les chiffres des cases restent pendant l'aperçu (atténués) : sans eux, les autres cases n'étaient plus jouables et l'aperçu clignotait d'une case à l'autre.
+  const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H0 = chHints(S), H = H0.s === s ? H0 : {}, FD = chFdTiles(s);
   const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i]));
   // v179 : la charge de chaque accumulateur si la partie finissait maintenant (décompte final une fois la partie finie). v190 : sans les cartes en attente.
   const nb = pv ? chAccNow(pv.B, s, pv.PB) : null, nt = pv ? chAccNow(pv.T, s, pv.PT) : null;
@@ -1688,6 +1689,7 @@ const chNoClick = () => CHU.drop && Date.now() - CHU.drop < 400;
 function chDragOver(x, y) {
   const el = document.elementFromPoint(x, y), t0 = el && el.closest('.ch-b .ch-t');   // v188 : un sort d'attaque se lâche dans le camp adverse
   const ok = t0 && (t0.classList.contains('pick') || t0.classList.contains('pvt')), i = ok ? +t0.dataset.i : -1, s = ok ? +t0.dataset.s : 0;
+  if (i < 0 && CHU.pv && el && el.closest('.ch-b') && !t0) return SCREEN.querySelector('.ch-t.over');   // v194 : entre deux cases, l'aperçu reste
   chSetPv(i, s);   // aperçu du coup sur cette case (le terrain est redessiné)
   const t = i >= 0 ? SCREEN.querySelector(`.ch-b.s${s} .ch-t[data-i="${i}"]`) : null;
   SCREEN.querySelectorAll('.ch-t.over').forEach(e => e.classList.remove('over'));

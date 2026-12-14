@@ -234,7 +234,8 @@ function itemBadgeSVG(x) {
   return `<circle cx="50" cy="50" r="42" fill="${c}" ${s4()}/>${ln('M24 34 C28 24 36 18 46 16', '#fff', 4)}<g transform="translate(20 20) scale(2.5)">${glyph}</g>`;
 }
 const itemSVG = x => artSvg(typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x] ? `<image href="illus/items/${ILLUS_ITEM[x]}" x="1" y="1" width="98" height="98"/>` : ITEM_ART[x] || (ITEMS[x] ? itemBadgeSVG(x) : ''));
-const artefactSVG = a => artSvg(ART_ART[a] || '');
+/* v194 : un artéfact dessiné a une image par rareté (illus/artefacts/<type>-<rareté>.png), découpée de sa planche de 6. */
+const artefactSVG = (a, r) => artSvg(typeof ILLUS_ARTE !== 'undefined' && ILLUS_ARTE[a] && ILLUS_ARTE[a].includes(r || 'R') ? `<image href="illus/artefacts/${a}-${r || 'R'}.png" x="1" y="1" width="98" height="98"/>` : ART_ART[a] || '');
 const implantSVG = id => artSvg(typeof ILLUS_IMP !== 'undefined' && ILLUS_IMP[id] ? `<image href="illus/implants/${ILLUS_IMP[id]}" x="1" y="1" width="98" height="98"/>` : IMP_ART[id] || '');
 /* Rareté en étoiles : Commun 1 … Céleste 6. */
 const RAR_N = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 };
@@ -245,7 +246,7 @@ const impRar = id => { const r = (IMPLANTS[id] || {}).rep || 0; return !r ? 'R' 
 /* Ce qu'on peut gagner : k = 'it' (équipement), 'art' (artéfact de chef), 'imp' (implant de patrouille). */
 function lootOf(k, id) {
   if (k === 'imp') { const o = typeof IMPLANTS !== 'undefined' && IMPLANTS[id]; return o && { n: o.n, rar: impRar(id), svg: implantSVG(id), kind: 'implant de patrouille', fx: o.d, lock: !impOpen(id) && o.rep }; }
-  if (k === 'art') { const o = artObj(id); return o && { n: o.n, rar: o.r, svg: artefactSVG(o.a), kind: 'artéfact de chef', fx: o.d }; }   // id : « type:rareté »
+  if (k === 'art') { const o = artObj(id); return o && { n: o.n, rar: o.r, svg: artefactSVG(o.a, o.r), kind: 'artéfact de chef', fx: o.d }; }   // id : « type:rareté »
   return isItem(id) ? { n: ITEMS[id].n, rar: ITEMS[id].rar, svg: itemSVG(id), kind: 'équipement · ' + IT_FAM[ITEMS[id].fam].n, fx: itemText(id) } : null;
 }
 

@@ -188,7 +188,7 @@ SCR.gear = el => {
 
 /* ---------- Armurerie : 9 artéfacts en 6 raretés, achat C et R, assemblage 4 → 1, un artéfact par chef ---------- */
 const ART_AC = { C: '#d8dee6', R: '#5ad1ff', E: '#b98cff', L: '#ffd21f', M: '#ff7a8a', X: '#7fe9ff' };
-const artIc = (a, r) => `<span class="art-ic${typeof ART_ART !== 'undefined' && ART_ART[a] ? ' drawn' : ''}" style="--ac:${ART_AC[r] || ART_AC.C}">${typeof ART_ART !== 'undefined' && ART_ART[a] ? artefactSVG(a) : icon(ARTS[a].icon)}</span>`;
+const artIc = (a, r) => { const dr = (typeof ILLUS_ARTE !== 'undefined' && ILLUS_ARTE[a]) || (typeof ART_ART !== 'undefined' && ART_ART[a]); return `<span class="art-ic${dr ? ' drawn' : ''}" style="--ac:${ART_AC[r] || ART_AC.C}">${dr ? artefactSVG(a, r) : icon(ARTS[a].icon)}</span>`; };
 const chefN = f => CHEFS[FACTIONS[f].chef].n;
 function artRowHTML(a, r) {
   const c = a + ':' + r, n = arN(c), w = arWearers(c), free = n - w.length, p = ART_PRICE[r], j = RAR_ORD.indexOf(r), up = RAR_ORD[j + 1];
