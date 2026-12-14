@@ -137,11 +137,11 @@ function chTgt(t, sp) {
   // v188 : un sort d'attaque se pose sur la case adverse qu'il vise
   const V = sp && {
     face: ['le héros visé', 'au héros visé', 'du héros visé'],
-    faceN: ['les héros adverses dans son rayon', 'aux héros adverses dans son rayon', 'des héros adverses dans son rayon', 1],
+    faceN: ['les héros adverses', 'aux héros adverses', 'des héros adverses', 1],   // v200 (règle de l'utilisateur) : le rayon se lit sur la carte, pas dans le texte
     row: ['les héros adverses de la ligne visée', 'aux héros adverses de la ligne visée', 'des héros adverses de la ligne visée', 1],
-    accE: ['l’accumulateur adverse dans son rayon', 'à l’accumulateur adverse dans son rayon', 'de l’accumulateur adverse dans son rayon'],
-    acc: ['ton accumulateur dans son rayon', 'à ton accumulateur dans son rayon', 'de ton accumulateur dans son rayon'],
-    adj: ['tes héros dans son rayon', 'à tes héros dans son rayon', 'de tes héros dans son rayon', 1],
+    accE: ['l’accumulateur adverse', 'à l’accumulateur adverse', 'de l’accumulateur adverse'],
+    acc: ['ton accumulateur', 'à ton accumulateur', 'de ton accumulateur'],
+    adj: ['tes héros', 'à tes héros', 'de tes héros', 1],
     adjbest: ['ton héros visé', 'à ton héros visé', 'de ton héros visé'],
   }[t];
   if (V) return { o: V[0], d: V[1], g: V[2], pl: V[3] || 0 };
@@ -215,12 +215,28 @@ function chPhrase(e, sp) {
   }
   return e.a;
 }
+/* v200 (règle de l'utilisateur : des textes plus légers) : un effet qui suit un autre sur la même cible ne la répète pas
+   (« Gèle le héros visé, puis −2 force », « Donne Bouclier à tes héros, puis les soigne »). */
+function chPron(e, ph, T) {
+  const pl = T.pl;
+  if (e.a === 'pow' || e.a === 'chg' || e.a === 'rng') return ph.replace(' ' + T.d, '');
+  if (e.a === 'shd') return (pl ? 'leur' : 'lui') + ' donne Bouclier';
+  if (e.a === 'set') return (pl ? 'ils passent' : 'il passe') + ph.slice(ph.indexOf(' passe') + 6);
+  if (e.a === 'dbl') return 'double ' + (pl ? 'leur' : 'sa') + ' force';
+  const i = ph.indexOf(' ' + T.o); if (i < 0) return ph;
+  const v = ph.slice(0, i);
+  return (pl ? 'les ' : /^[aeéèiouh]/i.test(v) ? 'l’' : 'le ') + v + ph.slice(i + 1 + T.o.length);
+}
 const CH_COND = { adj: 's’il a un voisin', behind: 'si tu es mené', first: 'si c’est ta première carte de la manche', center: 's’il est posé sur la case centrale', last: 'à la dernière manche', frz: 's’il est gelé' };
 function chText(d) {
   const sp = !d.hero, parts = [];
   Object.keys(d.kw || {}).forEach(k => CH_KW[k] && parts.push(`<b>${CH_KW[k][0]}</b>`));
   const groups = [];
-  d.fx.forEach(e => { const g = groups.find(x => x.w === e.w); const ph = chPhrase(e, sp) + (e.q ? ' ' + CH_COND[e.q] : ''); if (g) g.l.push(ph); else groups.push({ w: e.w, l: [ph] }); });
+  d.fx.forEach(e => {
+    const g = groups.find(x => x.w === e.w), rep = g && e.t && g.t === e.t && e.t !== 'self' && !/^rnd/.test(e.t);
+    const ph = (rep ? chPron(e, chPhrase(e, sp), chTgt(e.t, sp)) : chPhrase(e, sp)) + (e.q ? ' ' + CH_COND[e.q] : '');
+    if (g) { g.l.push(ph); g.t = e.t; } else groups.push({ w: e.w, l: [ph], t: e.t });
+  });
   const kwTxt = parts.join(', ');
   const fxTxt = groups.map(g => (sp ? '' : `<b>${CH_WHEN[g.w]}</b> : `) + g.l.join(', puis ')).join('. ');
   const all = [kwTxt, fxTxt].filter(Boolean).join('. ');
@@ -1032,7 +1048,7 @@ function chCardHTML(id, o) {
   h = h.replace(/<span class="c-text[^"]*"><span>[\s\S]*<\/span><\/span>/, `<span class="c-text chtxt${n > 105 ? ' long xl xxl' : n > 78 ? ' long xl' : n > 48 ? ' long' : ''}"><span>${txt || '<i>Pas d’effet.</i>'}</span></span>`);
   if (!d.hero) {   // v193 : le rayon d'action du sort
     const R = chSpR(id), rt = chSpRTxt(R);
-    if (rt) h = h.replace(/<span class="c-text/, `<span class="c-stats n1 chstats sprng"><b class="c-spd" title="Rayon d’action : ${R.k === 'n' ? (R.r ? 'sa case et les cases qui la touchent' : 'le héros de sa case seulement') : R.k === 'row' ? 'toute la ligne de sa case' : 'tout le camp'}">${icon('target')}${rt}</b></span><span class="c-text`);
+    if (rt) h = h.replace(/<span class="c-text/, `<span class="c-stats n2 chstats sprng"><b class="c-ph" aria-hidden="true"></b><b class="c-spd" title="Rayon d’action : ${R.k === 'n' ? (R.r ? 'sa case et les cases qui la touchent' : 'le héros de sa case seulement') : R.k === 'row' ? 'toute la ligne de sa case' : 'tout le camp'}">${icon('target')}${rt}</b></span><span class="c-text`);
   }
   if (d.kw.mob) h = h.replace(/(<\/(div|button)>)\s*$/, `<i class="ch-mobb" title="Mobile : se déplace une fois par manche">${icon('speed')}</i>$1`);
   return h;

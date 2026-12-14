@@ -6,16 +6,11 @@
      2. Ajoute une ligne ici : identifiant du héros → nom du fichier.
    La page prompts.html donne l'identifiant, le nom de fichier attendu et le prompt de chaque héros. */
 const ILLUS = {
-  atlas: 'atlas.jpg?3',
-  solaris: 'solaris.jpg',
-  vaillant: 'vaillant.jpg',
-  medic: 'medic.jpg',
-  matrice: 'matrice.jpg',
+  // v200 : vide : tous les héros ont leur image détourée (ILLUS_CUT). Une image avec fond passait devant le détouré en partie.
 };
 
 /* Variantes dessinées (finition rare) : illus/<id>-variante.jpg. Sans image, la Variante recolore l’illustration normale. */
 const ILLUS_ALT = {
-  atlas: 'atlas-variante.jpg',
 };
 
 /* Héros détourés, sans fond (illus/<id>-detoure.png, et <id>-variante-detoure.png pour une variante).
@@ -122,6 +117,11 @@ const ILLUS_CUT = {
   oracleaube: 'oracleaube-detoure.png', 'oracleaube-variante': 'oracleaube-variante-detoure.png',
   jugement: 'jugement-detoure.png', 'jugement-variante': 'jugement-variante-detoure.png',
   sibylle: 'sibylle-detoure.png', 'sibylle-variante': 'sibylle-variante-detoure.png',
+  // v200 : planches de l'utilisateur (héros 1 et 2, variantes 1)
+  poisson: 'poisson-detoure.png', vaillant: 'vaillant-detoure.png', solaris: 'solaris-detoure.png', braise: 'braise-detoure.png',
+  matrice: 'matrice-detoure.png', drone: 'drone-detoure.png',
+  'tacticien-variante': 'tacticien-variante-detoure.png', 'ouvrefaille-variante': 'ouvrefaille-variante-detoure.png',
+  'chasseuse-variante': 'chasseuse-variante-detoure.png', 'brouilleur-variante': 'brouilleur-variante-detoure.png',
 };
 
 /* Fonds de carte par rareté (illus/fond-*.jpg), posés derrière les héros détourés. Clés : X, M, L, E, R, C. */
@@ -168,6 +168,9 @@ const ILLUS_HEAD = {
   sentinelle: [0.499, 0.102, 1.68], seraphin: [0.506, 0.200, 1.85], sniper: [0.369, 0.170, 1.53], somnambule: [0.492, 0.127, 1.53],
   soudeuse: [0.476, 0.126, 1.85], tempestaire: [0.532, 0.122, 1.53], tempete: [0.580, 0.185, 1.53], titan: [0.542, 0.179, 1.85],
   tonnerre: [0.499, 0.203, 1.83], voltige: [0.590, 0.190, 1.54], voyou: [0.500, 0.101, 1.71], zenith: [0.499, 0.132, 1.95],
+  // v200 : nouvelles images seulement (les cartes déjà validées ne bougent pas)
+  vaillant: [0.380, 0.320, 1.65], solaris: [0.498, 0.125, 1.75], matrice: [0.492, 0.130, 1.60],
+  poisson: [0.570, 0.370, 1.35], braise: [0.300, 0.570, 1.35], drone: [0.474, 0.170, 1.55],
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
