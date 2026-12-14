@@ -364,7 +364,7 @@ heroPower('forgeron', {
   pp: 'hammering a glowing weapon on an anvil, lightning crackling along her hammer, sparks flying everywhere',
   n: 'Trempe',
   bio: 'Forgeronne aux Halles de fer, elle battait le métal quand l’Onde a frappé son marteau. Depuis, ce qu’elle forge garde un peu de foudre : une arme trempée par elle frappe bien plus fort.',
-  txt: (k, t) => `Forge l’arme d’un allié (ou la sienne) : +${k(3)} ATQ pour le combat${t >= 1 ? `, +${k(6)} Armure` : ''}.${t >= 2 ? ' Il devient Survolté (1 tour).' : ''}${t >= 3 ? ' Il gagne Double frappe.' : ''}`,
+  txt: (k, t) => `Forge l’arme d’un allié (ou la sienne) : +${k(3)} ATQ pour la partie${t >= 1 ? `, +${k(6)} Armure` : ''}.${t >= 2 ? ' Il devient Survolté (1 tour).' : ''}${t >= 3 ? ' Il gagne Double frappe.' : ''}`,
   up: ['L’allié gagne aussi de l’Armure', 'L’allié devient Survolté', 'L’allié gagne Double frappe'],
   act: {
     k: 's', tg: 'allyUnit', c: 1,

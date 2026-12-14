@@ -119,10 +119,10 @@ STORY.push(
 
 /* ---------- Quêtes ---------- */
 QUESTS.push(
-  { id: 'b2', n: 'Mise à feu', d: 'Remporte 5 combats avec les Incendiaires.', k: 'wins_brasier', g: 5, plv: 'cendra', sh: 40 },
-  { id: 'b3', n: 'Terre brûlée', d: 'Remporte 15 combats avec les Incendiaires.', k: 'wins_brasier', g: 15, plv: 'cendra', sh: 80 },
-  { id: 'g2', n: 'Coup de froid', d: 'Remporte 5 combats avec le Front Polaire.', k: 'wins_givre', g: 5, plv: 'boreal', sh: 40 },
-  { id: 'g3', n: 'Ère glaciaire', d: 'Remporte 15 combats avec le Front Polaire.', k: 'wins_givre', g: 15, plv: 'boreal', sh: 80 },
+  { id: 'b2', n: 'Mise à feu', d: 'Remporte 5 parties avec les Incendiaires.', k: 'wins_brasier', g: 5, plv: 'cendra', sh: 40 },
+  { id: 'b3', n: 'Terre brûlée', d: 'Remporte 15 parties avec les Incendiaires.', k: 'wins_brasier', g: 15, plv: 'cendra', sh: 80 },
+  { id: 'g2', n: 'Coup de froid', d: 'Remporte 5 parties avec le Front Polaire.', k: 'wins_givre', g: 5, plv: 'boreal', sh: 40 },
+  { id: 'g3', n: 'Ère glaciaire', d: 'Remporte 15 parties avec le Front Polaire.', k: 'wins_givre', g: 15, plv: 'boreal', sh: 80 },
   { id: 'st16', n: 'Dégel', d: 'Bats l’Hiver Éternel.', k: 'story:s16', g: 1, sh: 250, b: 2 },
   { id: 'c90', n: 'Archiviste', d: 'Possède 90 cartes différentes.', k: 'col', g: 90, sh: 250, b: 3 },
 );

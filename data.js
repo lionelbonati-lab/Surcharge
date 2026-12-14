@@ -75,7 +75,7 @@ const GLOSS = [
   ['Fin de tour', 'Se déclenche à la fin de chacun de tes tours.'],
   ['Drone', 'Petit héros Néon invoqué, au niveau moyen de ton deck.'],
   ['Énergie', 'Paie les cartes et le pouvoir du chef. +1 par tour, jusqu’à 8.'],
-  ['Surcharge', 'Jauge d’équipe qui se remplit en combat. Pleine, elle libère gratuitement le super-pouvoir de la faction.'],
+  ['Surcharge', 'Jauge d’équipe qui se remplit en partie. Pleine, elle libère gratuitement le super-pouvoir de la faction.'],
   ['Riposte', 'Un héros frappé en mêlée qui reste debout renvoie à l’attaquant 40 % de son ATQ (80 % avec Garde), en coup physique. La distance ne subit jamais de riposte.'],
   ['DÉF', 'Défense physique. Face à une attaque physique, comparée à l’ATQ de l’attaquant : égale, dégâts normaux ; deux fois plus haute, deux tiers des dégâts ; moitié moins haute, un tiers de plus.'],
   ['DSP', 'Défense spéciale. Même calcul que la DÉF, face aux attaques spéciales.'],
@@ -337,7 +337,7 @@ const PRESET = {
 const ACTS = [
   { n: 'Les Docks de Fer', intro: 'Minuit. Les grues grincent et la pègre décharge sa marchandise. Quelqu’un doit s’en mêler.' },
   { n: 'Le Carré d’Or', intro: 'Sous les néons du centre-ville, les mercenaires de la Reine font la loi.' },
-  { n: 'La Tour Zéro', intro: 'Tout en haut, Entropie aspire l’Onde. Dernier étage, dernier combat.' },
+  { n: 'La Tour Zéro', intro: 'Tout en haut, Entropie aspire l’Onde. Dernier étage, dernière partie.' },
 ];
 const STORY = [
   { id: 's1', ch: 1, chef: 'casseur', hp: 38, lv: 1, plv: 1, say: '« T’es perdu, le déguisé ? »', deck: D('voyou*2 hackeuse*2 casseur*2 essaim*2 mercenaire*2 recrue*2 coursier*2 grappin*2 gants*2 serum*2'), rw: { b: 1, sh: 30 } },
@@ -357,18 +357,18 @@ const CHEF_HP = 80;
 
 /* ---------- Quêtes : Volts (XP d'entraînement), boosters, niveaux de pouvoir des chefs ---------- */
 const QUESTS = [
-  { id: 'w1', n: 'Baptême du feu', d: 'Remporte 1 combat.', k: 'wins', g: 1, sh: 30 },
-  { id: 'w5', n: 'Tour de chauffe', d: 'Remporte 5 combats.', k: 'wins', g: 5, sh: 60, b: 1 },
-  { id: 'w20', n: 'Vétéran', d: 'Remporte 20 combats.', k: 'wins', g: 20, sh: 150, b: 2 },
-  { id: 'w50', n: 'Légende urbaine', d: 'Remporte 50 combats.', k: 'wins', g: 50, sh: 300, b: 3 },
-  { id: 'f2', n: 'Avis de tempête', d: 'Remporte 5 combats avec les Survoltés.', k: 'wins_foudre', g: 5, plv: 'fulgur', sh: 40 },
-  { id: 'f3', n: 'L’œil du cyclone', d: 'Remporte 15 combats avec les Survoltés.', k: 'wins_foudre', g: 15, plv: 'fulgur', sh: 80 },
-  { id: 'a2', n: 'Mur porteur', d: 'Remporte 5 combats avec la Garde d’Acier.', k: 'wins_acier', g: 5, plv: 'rempart', sh: 40 },
-  { id: 'a3', n: 'Inébranlable', d: 'Remporte 15 combats avec la Garde d’Acier.', k: 'wins_acier', g: 15, plv: 'rempart', sh: 80 },
-  { id: 'p2', n: 'Mauvais rêves', d: 'Remporte 5 combats avec le Cercle Onirique.', k: 'wins_psy', g: 5, plv: 'onirys', sh: 40 },
-  { id: 'p3', n: 'Folie douce', d: 'Remporte 15 combats avec le Cercle Onirique.', k: 'wins_psy', g: 15, plv: 'onirys', sh: 80 },
-  { id: 'n2', n: 'Affaires louches', d: 'Remporte 5 combats avec le Syndicat Néon.', k: 'wins_neon', g: 5, plv: 'reine', sh: 40, f: 'neon' },
-  { id: 'n3', n: 'Prime time', d: 'Remporte 15 combats avec le Syndicat Néon.', k: 'wins_neon', g: 15, plv: 'reine', sh: 80, f: 'neon' },
+  { id: 'w1', n: 'Baptême du feu', d: 'Remporte 1 partie.', k: 'wins', g: 1, sh: 30 },
+  { id: 'w5', n: 'Tour de chauffe', d: 'Remporte 5 parties.', k: 'wins', g: 5, sh: 60, b: 1 },
+  { id: 'w20', n: 'Vétéran', d: 'Remporte 20 parties.', k: 'wins', g: 20, sh: 150, b: 2 },
+  { id: 'w50', n: 'Légende urbaine', d: 'Remporte 50 parties.', k: 'wins', g: 50, sh: 300, b: 3 },
+  { id: 'f2', n: 'Avis de tempête', d: 'Remporte 5 parties avec les Survoltés.', k: 'wins_foudre', g: 5, plv: 'fulgur', sh: 40 },
+  { id: 'f3', n: 'L’œil du cyclone', d: 'Remporte 15 parties avec les Survoltés.', k: 'wins_foudre', g: 15, plv: 'fulgur', sh: 80 },
+  { id: 'a2', n: 'Mur porteur', d: 'Remporte 5 parties avec la Garde d’Acier.', k: 'wins_acier', g: 5, plv: 'rempart', sh: 40 },
+  { id: 'a3', n: 'Inébranlable', d: 'Remporte 15 parties avec la Garde d’Acier.', k: 'wins_acier', g: 15, plv: 'rempart', sh: 80 },
+  { id: 'p2', n: 'Mauvais rêves', d: 'Remporte 5 parties avec le Cercle Onirique.', k: 'wins_psy', g: 5, plv: 'onirys', sh: 40 },
+  { id: 'p3', n: 'Folie douce', d: 'Remporte 15 parties avec le Cercle Onirique.', k: 'wins_psy', g: 15, plv: 'onirys', sh: 80 },
+  { id: 'n2', n: 'Affaires louches', d: 'Remporte 5 parties avec le Syndicat Néon.', k: 'wins_neon', g: 5, plv: 'reine', sh: 40, f: 'neon' },
+  { id: 'n3', n: 'Prime time', d: 'Remporte 15 parties avec le Syndicat Néon.', k: 'wins_neon', g: 15, plv: 'reine', sh: 80, f: 'neon' },
   { id: 'h50', n: 'Meneur d’équipe', d: 'Joue 50 héros.', k: 'play_hero', g: 50, sh: 50 },
   { id: 'o30', n: 'Apprenti sorcier', d: 'Joue 30 sorts.', k: 'play_obj', g: 30, sh: 50 },
   { id: 'm100', n: 'Centrale électrique', d: 'Gagne 100 accumulateurs au décompte final.', k: 'accs', g: 100, sh: 50 },   // v177 : quêtes du mode Charge
@@ -387,5 +387,5 @@ const QUESTS = [
   { id: 'l25', n: 'Tête d’affiche', d: 'Amène un héros au niveau 25.', k: 'maxlv', g: 25, sh: 200, b: 2 },
   { id: 'l50', n: 'Au sommet', d: 'Amène un héros au niveau 50.', k: 'maxlv', g: 50, sh: 500, b: 3 },
 ];
-const DAILY = { g: 2, sh: 40, d: 'Remporte 2 combats aujourd’hui.' };
+const DAILY = { g: 2, sh: 40, d: 'Remporte 2 parties aujourd’hui.' };
 const ONO = ['PAF !', 'VLAN !', 'BOUM !', 'CRAC !', 'TCHAK !', 'BING !', 'ZBAM !'];

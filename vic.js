@@ -11,7 +11,7 @@ const VIC = {
   mis: { n: 'Mission', d: 'Chaque camp reçoit une mission secrète. La réussir fait gagner tout de suite. Tu ne connais pas celle de l’adversaire.' },
 };
 /* Le civil à protéger : un pion de jeton (jamais dans les decks ni la collection). */
-hero('otage', 'Civil', 'neutre', 'T', 0, 30, 1, 1, 'S', 'neutre', { w: 46, c: '#3f6fb5', hair: '#5a3a22', skin: '#f0c8a0', mouth: 1 }, 'Otage : s’il tombe, son camp perd le combat.');
+hero('otage', 'Civil', 'neutre', 'T', 0, 30, 1, 1, 'S', 'neutre', { w: 46, c: '#3f6fb5', hair: '#5a3a22', skin: '#f0c8a0', mouth: 1 }, 'Otage : s’il tombe, son camp perd la partie.');
 
 function mkHostage(i, k) {
   const hp = Math.round(oldHp(B.p[i].chef) * (k || HOS_K.tour));
@@ -109,7 +109,7 @@ function vicIntro() {
 function vicSub(me, win) {
   if (!B || !B.vic) return '';
   const o = 1 - me, lines = [];
-  if (B.why === 'hos') lines.push(win ? 'L’otage adverse est tombé : victoire !' : 'Ton otage est tombé : le combat est perdu.');
+  if (B.why === 'hos') lines.push(win ? 'L’otage adverse est tombé : victoire !' : 'Ton otage est tombé : la partie est perdue.');
   if (B.why === 'mis') lines.push(win ? `Mission accomplie : ${misTxt(B.ms[me])}` : `L’adversaire a accompli sa mission secrète : ${misTxt(B.ms[o])}`);
   if (B.ms) { if (B.why !== 'mis' || !win) lines.push(`Ta mission, ${misVal(B.ms[me])}/${B.ms[me].g} : ${misTxt(B.ms[me])}`); if (B.why !== 'mis' || win) lines.push(`Mission adverse, ${misVal(B.ms[o])}/${B.ms[o].g} : ${misTxt(B.ms[o])}`); }
   return lines.join(' ');

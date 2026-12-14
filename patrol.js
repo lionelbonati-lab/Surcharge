@@ -12,7 +12,7 @@ const PAT_ACTS = [
   { n: 'La Tour Zéro', c: '#8a3ffc', intro: 'Tout en haut, l’Onde gronde. Plus personne ne recule.' },
 ];
 const NODE = {
-  f: { n: 'Combat', i: 'blade' }, e: { n: 'Élite', i: 'skull' }, '?': { n: 'Événement', i: 'question' },
+  f: { n: 'Partie', i: 'blade' }, e: { n: 'Élite', i: 'skull' }, '?': { n: 'Événement', i: 'question' },
   $: { n: 'Marchand', i: 'coin' }, r: { n: 'Planque', i: 'tent' }, b: { n: 'Boss', i: 'crown' },
 };
 
@@ -170,7 +170,7 @@ function patSides(run, E) {
 function patrolSettle(r, win, info) {
   const P = patMeta(), run = P.run;
   r.back = 'patrol';
-  if (!run || run.seed !== info.seed || run.act !== info.pa || !run.fight || run.fight.row !== info.pr || run.fight.col !== info.pc) { r.sub = 'Combat terminé.'; return; }
+  if (!run || run.seed !== info.seed || run.act !== info.pa || !run.fight || run.fight.row !== info.pr || run.fight.col !== info.pc) { r.sub = 'Partie terminée.'; return; }
   run.fight = null;
   run.turns += B.round;
   if (!win) { patEnd(run, false, r); return; }
@@ -303,7 +303,7 @@ function patLobby(el, P) {
   const locked = Object.keys(IMPLANTS).filter(id => !impOpen(id));
   el.innerHTML = `<div class="page patrol">
     <h2 class="caption">Patrouille de nuit</h2>
-    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ta patrouille se gardent d’un combat à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
+    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ta patrouille se gardent d’une partie à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
     <div class="pgrid">
       <div class="panel pbox">
         <h3>Patrouille libre</h3>

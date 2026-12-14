@@ -159,7 +159,7 @@ const canWalk = u => !!B.grid && alive(u) && mobile(u) && !u.walked && !u.stun &
 const walkCells = u => (hasBond(u) ? freeCells(u.own) : freeCells(u.own).filter(c => { const d = gdist(c, u); return d === 1 || (d === 2 && CARDS[u.id].f === 'foudre'); }));
 function tkWhyNot(i, u) {
   if (!B.grid || !hasTk(u)) return 'Pas de Télékinésie';
-  if (B.over) return 'Le combat est terminé';
+  if (B.over) return 'La partie est terminée';
   if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
   if (u.tk) return 'Télékinésie déjà utilisée ce tour';
   if (B.plan && u.att) return 'Les déplacements se font avant les attaques';
@@ -181,7 +181,7 @@ function telekinesis(i, uid, tuid, x, y) {
 }
 function walkWhyNot(i, u) {
   if (!B.grid) return 'Pas de grille';
-  if (B.over) return 'Le combat est terminé';
+  if (B.over) return 'La partie est terminée';
   if (B.turn !== i || u.own !== i) return 'Ce n’est pas ton tour';
   if (!mobile(u)) return 'Seuls les héros avec Célérité et les Néon (Bond) se déplacent';
   if (u.walked) return 'Déjà déplacé ce tour';
@@ -444,7 +444,7 @@ function whyNot(i, hi) {
   const s = B.p[i], id = s.hand[hi];
   if (!id) return 'Carte introuvable';
   const c = CARDS[id];
-  if (B.over) return 'Le combat est terminé';
+  if (B.over) return 'La partie est terminée';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (costOf(i, id) > s.energy) return 'Pas assez d’Énergie';
   if (c.type === 'hero' && heroCnt(i) >= bmax()) return 'Terrain plein : ' + bmax() + ' héros maximum' + (B.grid ? ' (sans compter les Drones)' : '');
@@ -626,7 +626,7 @@ function moveTargets0(i, u, m) {
   return tv('open', 0) && m.k === 'd' && !m.aoe ? rr.concat([G.chef(1 - i)]) : rr;   // Pont suspendu : les tirs visent aussi le chef
 }
 function moveWhyNot(i, u, m) {
-  if (B.over) return 'Le combat est terminé';
+  if (B.over) return 'La partie est terminée';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (u.sick) return 'Vient d’arriver : il attaquera au prochain tour';
   if (u.stun) return 'Sonné : il passe son tour';
@@ -683,7 +683,7 @@ function useMove(i, uid, mid, tuid) {
 const powerOf = i => POWERS[CHEFS[B.p[i].chefId].pw];
 function powerWhyNot(i) {
   const s = B.p[i], p = powerOf(i);
-  if (B.over) return 'Le combat est terminé';
+  if (B.over) return 'La partie est terminée';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (s.chef.used) return 'Pouvoir déjà utilisé ce tour';
   if (s.energy < pwCost(i)) return 'Il faut ' + pwCost(i) + ' Énergie';
@@ -753,7 +753,7 @@ function charge(i, n) {
 }
 function surgeWhyNot(i) {
   const s = B.p[i], p = surgeOf(i);
-  if (B.over) return 'Le combat est terminé';
+  if (B.over) return 'La partie est terminée';
   if (B.turn !== i) return 'Ce n’est pas ton tour';
   if (s.sg < SURGE_MAX) return `Surcharge à ${s.sg} % : elle se remplit quand tes héros attaquent, mettent K.O. ou tombent.`;
   if (p.ok && !p.ok(G, i)) return 'Aucun héros adverse à frapper';

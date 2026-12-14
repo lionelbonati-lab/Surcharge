@@ -221,7 +221,7 @@ const NEW_ACTS = [
   ['Le Miroir Brisé', 'Un miroir géant s’est brisé dans le centre. De chaque éclat sort un double des héros de la ville.'],
   ['L’Usine à Cauchemars', 'Une usine produit des jouets qui ne dorment jamais. Les enfants de la ville non plus.'],
   ['La Tour de l’Onde', 'Une tour a poussé en une nuit au milieu de la ville. Tout en haut, quelqu’un attend.'],
-  ['Le Cœur de l’Onde', 'Au sommet de la tour, l’Onde elle-même prend forme. Le dernier combat commence.'],
+  ['Le Cœur de l’Onde', 'Au sommet de la tour, l’Onde elle-même prend forme. La dernière partie commence.'],
 ];
 VILLAINS.forEach(([key, n, pw, , , art]) => { CHEFS['v_' + key] = { n, pw, art: Object.assign({ id: key }, art) }; });
 NEW_ACTS.forEach(([n, intro]) => ACTS.push({ n, intro }));
@@ -243,10 +243,10 @@ VILLAINS.forEach(([key, , , facs, say], j) => {
 
 /* ---------- Quêtes ---------- */
 QUESTS.push(
-  { id: 'm2', n: 'Chef de meute', d: 'Remporte 5 combats avec la Meute Sauvage.', k: 'wins_meute', g: 5, plv: 'croc', sh: 40, f: 'meute' },
-  { id: 'm3', n: 'Horde', d: 'Remporte 15 combats avec la Meute Sauvage.', k: 'wins_meute', g: 15, plv: 'croc', sh: 80, f: 'meute' },
-  { id: 'ce2', n: 'Lumière naissante', d: 'Remporte 5 combats avec l’Ordre de l’Aube.', k: 'wins_celeste', g: 5, plv: 'aurore', sh: 40, f: 'celeste' },
-  { id: 'ce3', n: 'Grand jour', d: 'Remporte 15 combats avec l’Ordre de l’Aube.', k: 'wins_celeste', g: 15, plv: 'aurore', sh: 80, f: 'celeste' },
+  { id: 'm2', n: 'Chef de meute', d: 'Remporte 5 parties avec la Meute Sauvage.', k: 'wins_meute', g: 5, plv: 'croc', sh: 40, f: 'meute' },
+  { id: 'm3', n: 'Horde', d: 'Remporte 15 parties avec la Meute Sauvage.', k: 'wins_meute', g: 15, plv: 'croc', sh: 80, f: 'meute' },
+  { id: 'ce2', n: 'Lumière naissante', d: 'Remporte 5 parties avec l’Ordre de l’Aube.', k: 'wins_celeste', g: 5, plv: 'aurore', sh: 40, f: 'celeste' },
+  { id: 'ce3', n: 'Grand jour', d: 'Remporte 15 parties avec l’Ordre de l’Aube.', k: 'wins_celeste', g: 15, plv: 'aurore', sh: 80, f: 'celeste' },
   { id: 'st48', n: 'Briseur de miroirs', d: 'Bats le Maître des Miroirs (fin du chapitre 12).', k: 'story:s48', g: 1, sh: 400, b: 3 },
   { id: 'st28', n: 'Gardien du ciel', d: 'Bats l’Archonte Déchu (fin du chapitre 7).', k: 'story:s28', g: 1, sh: 300, b: 2 },
   { id: 'st60', n: 'Cœur battant', d: 'Bats l’Onde (fin du chapitre 15).', k: 'story:s60', g: 1, sh: 600, b: 5 },

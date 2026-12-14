@@ -27,7 +27,7 @@ Object.assign(ITEMS, {
   couronnetoile: { n: 'Couronne d’Étoiles', rar: 'X', sl: 'tete', icon: 'crown', e: { kw: 'cd', atq: 34, up: 3, pv: 16 }, p: 'a prismatic crystal crown whose spikes end in small glowing stars, cyan pink and gold' },
 });
 Object.assign(IT_FAM, {
-  mobilite: { n: 'Mobilité', icon: 'speed', d: 'Vitesse en combat simultané, puis ATQ et Célérité (certains : PV, Survolté).', l: ['jambieres', 'ressorts', 'patins', 'chevilles', 'bottesonde', 'foulees'] },
+  mobilite: { n: 'Mobilité', icon: 'speed', d: 'Vitesse en partie simultanée, puis ATQ et Célérité (certains : PV, Survolté).', l: ['jambieres', 'ressorts', 'patins', 'chevilles', 'bottesonde', 'foulees'] },
   talisman: { n: 'Talisman', icon: 'star', d: 'PV et DSP (défense spéciale), puis Champ de force (certains : Survolté).', l: ['pendentif', 'bague', 'medaillon', 'amulgarde', 'chaine', 'talisman'] },
   vision: { n: 'Vision', icon: 'eye', d: 'ATQ et Survolté, puis Célérité et Double frappe (certains : PV).', l: ['bandeau', 'lunettes', 'heaume', 'casqueradar', 'diademe', 'couronnetoile'] },
 });

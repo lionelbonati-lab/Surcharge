@@ -2818,3 +2818,5 @@ details.fold[open] > .it-list { margin-top: 6px; }
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) {
   .chg { --hw: min(110px, calc((100dvh - 66px) / 6.35), calc((100vw - 450px) / 4.3)); }
 }
+/* v177 : un héros dont la case a été prise se pose à côté : « Case prise » sur sa nouvelle case. */
+.ch-fx.k-mv { color: #fff; font-size: calc(var(--hw) * .2); top: 18%; }

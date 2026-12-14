@@ -1277,7 +1277,7 @@ const TIPS = [
   { id: 'face', t: 'Au contact', d: 'En mêlée, un héros ne touche qu’un héros exposé de sa colonne ou d’une colonne voisine (ou une Garde à portée), et le défenseur riposte. Place tes cogneurs devant, tes tireurs et tes soutiens derrière.', ok: () => B.p[VIEW].board.length > 0 && B.p[1 - VIEW].board.length > 1 },
   { id: 'powauto', t: 'Pouvoir du chef', d: 'Ton chef lance son pouvoir tout seul quand il vaut le coup, avec l’Énergie qui reste après tes cartes (2 Énergie, une fois par manche). Touche son bouton pour le lire.', ok: () => B.round >= 2 },
   { id: 'surgeauto', t: 'Surcharge d’équipe', d: 'La jauge sous ton chef se remplit quand tes héros attaquent, mettent un adversaire K.O. ou tombent, et avec l’Énergie que tu ne dépenses pas. Pleine, elle part toute seule quand elle vaut le coup.', ok: () => B.p[VIEW].sg >= 30 },
-  { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu du combat, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
+  { id: 'type', t: 'Les types', d: 'Une attaque d’un type fort contre la cible fait plus de dégâts. Le menu de la partie, puis Règles, montre les forces et faiblesses de chaque type.', ok: () => B.round >= 2 },
   { id: 'defauto', t: 'Physique ou spéciale', d: 'Chaque attaque est physique ou spéciale. La DÉF d’un héros freine les attaques physiques, sa DSP les spéciales : tes héros en tiennent compte pour choisir leur cible. Touche un héros pour voir ses deux défenses.', ok: () => B.round >= 2 && B.p[VIEW].board.some(u => u.mv.length) && B.p[1 - VIEW].board.length > 0 },
   { id: 'auto', t: 'Gagner du temps', d: 'Quand tu n’as plus de carte à poser, la manche part toute seule. « Auto » place aussi tes cartes à ta place.', ok: () => B.round >= 3 },
 ];
@@ -1358,7 +1358,7 @@ function settle() {
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   if (B.why === 'dmg') r.sub = terrSub(me) + (r.sub ? ' ' + r.sub : '');   // fin des manches : le score d'abord
   if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why && B.why !== 'dmg' ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
-  if (B.sim && B.sim.idle && B.sim.idle[me] >= 2) r.sub = 'Aucune action pendant les deux premières manches : le combat est perdu. Prépare au moins une action avant la fin du chrono.';
+  if (B.sim && B.sim.idle && B.sim.idle[me] >= 2) r.sub = 'Aucune action pendant les deux premières manches : la partie est perdue. Prépare au moins une action avant la fin du chrono.';
   META.sh += r.sh; META.bo += r.bo;
   // v177 : les objets de héros sont mis de côté : plus d'objet gagné après un combat.
   r.xp = Math.round((20 + 5 * info.oppLv) * (win ? 1 : 0.5) * (info.kind === 'local' ? 0.5 : 1));
@@ -1374,7 +1374,7 @@ function defeatTip(me) {
   const o = 1 - me, cnt = i => { const n = {}; Object.keys(B.p[i].lo || {}).forEach(id => { const t = CARDS[id] && CARDS[id].ty; if (t && TYPES[t]) n[t] = (n[t] || 0) + 1; }); return n; };
   const mn = cnt(me), on = cnt(o), tot = Object.values(mn).reduce((a, b) => a + b, 0) || 1, gap = (B.p[o].lv || 0) - (B.p[me].lv || 0);
   const hit = t => Object.keys(mn).filter(m => TYPES[t].beats.includes(m)), share = t => hit(t).reduce((a, m) => a + mn[m], 0) / tot;
-  if (gap >= 3) return `Les héros adverses avaient ${gap} niveaux de plus que les tiens. Fais-les progresser depuis la Collection, ou gagne de l’expérience dans des combats plus faciles.`;
+  if (gap >= 3) return `Les héros adverses avaient ${gap} niveaux de plus que les tiens. Fais-les progresser depuis la Collection, ou gagne de l’expérience dans des parties plus faciles.`;
   const t = Object.keys(on).filter(x => x !== 'neutre' && on[x] >= 2 && share(x) >= 0.4).sort((a, b) => share(b) * on[b] - share(a) * on[a])[0];   // un type adverse bien présent qui bat une bonne part de ton deck
   if (t) return `Ses héros ${TYPES[t].n} sont forts contre tes héros ${typeNames(hit(t))}. Les types ${typeNames(weakTo(t))} battent les ${TYPES[t].n} : glisse-en dans ton deck.`;
   if (B.sim) return pick(['Tes héros attaquent tout seuls : c’est leur place qui fait la différence. Les cogneurs devant, au contact ; les tireurs et les soutiens derrière eux.',   // Simultané : le joueur ne fait que placer ses cartes
@@ -1509,7 +1509,7 @@ Object.assign(ACT, {
     SEL = { kind: 'surge' }; SFX.play('click'); draw();
   },
   endturn: () => doAct(() => endTurn(VIEW)),
-  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bspeed"><b>Vitesse des combats : ${(SPEEDS[META.spd | 0] || SPEEDS[0])[0]}</b>${(SPEEDS[META.spd | 0] || SPEEDS[0])[2]} Touche pour changer.</button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>${B && B.sim ? 'L’IA place aussi tes cartes (tes héros attaquent toujours seuls).' : 'L’IA joue pour toi.'}</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>${B && B.sim ? 'La manche part seule quand tu n’as plus de carte à poser.' : 'Le tour se termine seul quand plus rien n’est jouable.'}</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>Le combat compte comme une défaite.</button></div>`, true),
+  bmenu: () => openModal(`${mhead('Pause')}<div class="choices"><button class="choice" data-act="help"><b>Règles</b>Types, attaques, mots-clés</button><button class="choice" data-act="bsound"><b>Son : ${SFX.on ? 'activé' : 'coupé'}</b></button><button class="choice" data-act="bspeed"><b>Vitesse des parties : ${(SPEEDS[META.spd | 0] || SPEEDS[0])[0]}</b>${(SPEEDS[META.spd | 0] || SPEEDS[0])[2]} Touche pour changer.</button><button class="choice" data-act="bauto"><b>Mode auto : ${META.auto ? 'activé' : 'coupé'}</b>${B && B.sim ? 'L’IA place aussi tes cartes (tes héros attaquent toujours seuls).' : 'L’IA joue pour toi.'}</button><button class="choice" data-act="baet"><b>Fin de tour automatique : ${META.aet === false ? 'coupée' : 'activée'}</b>${B && B.sim ? 'La manche part seule quand tu n’as plus de carte à poser.' : 'Le tour se termine seul quand plus rien n’est jouable.'}</button>${B && B.mode === 'net' && netAway() ? '<button class="choice" data-act="claimwin"><b>Réclamer la victoire</b>Ton adversaire ne répond plus depuis un moment.</button>' : ''}<button class="choice" data-act="forfeit"><b>Abandonner</b>La partie compte comme une défaite.</button></div>`, true),
   claimwin: () => {
     closeModal();
     if (!B || B.over || CUR !== 'battle' || B.mode !== 'net' || !netAway()) return;

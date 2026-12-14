@@ -368,7 +368,7 @@ function simPlanBegin() {
   clearInterval(SIMU.iv); SIMU.iv = setInterval(simTick, 250);
   SEL = null;
   draw();
-  if (B.round === 2 && B.sim.idle[VIEW]) toast('Attention : sans aucune action à cette manche, tu perds le combat.');
+  if (B.round === 2 && B.sim.idle[VIEW]) toast('Attention : sans aucune action à cette manche, tu perds la partie.');
   simTip();
   autoNext();
 }

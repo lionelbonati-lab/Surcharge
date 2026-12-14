@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 177;
+const LAY_V = 178;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -99,8 +99,8 @@ function hubFeats() {
   if (!META.seas[S.key]) L.push({ k: 'season', tag: 'Saison', t: S.n, d: `Les cartes de ${monthName(S.key)} t’attendent : ${S.cards.length} à récupérer, une par faction.`, b: 'Récupérer', to: 'season',
     art: `<div class="hx-cards">${S.cards.slice(0, 3).map(id => cardHTML(id, { lv: 1 })).join('')}</div>` });
   if (next) L.push({ k: 'story', tag: 'Histoire', t: `Chapitre ${next.ch} · ${ACTS[next.ch - 1].n}`, d: ACTS[next.ch - 1].intro, b: 'Continuer', to: 'story', bg: skyline(next.ch), art: `<div class="hx-fig">${figure(CHEFS[next.chef].art)}</div>` });
-  L.push({ k: 'patrol', tag: 'Patrouille de nuit', t: run ? 'Patrouille en cours' : 'La ronde de la nuit', d: run ? `${PAT_ACTS[run.act].n} · ${run.hp} PV. Reprends ta ronde là où tu l’as laissée.` : 'Traverse la ville de combat en combat, ramasse des reliques et tiens jusqu’au boss.', b: run ? 'Reprendre' : 'Partir', to: 'patrol', bg: skyline(9) });
-  if (trialOpen()) L.push({ k: 'trials', tag: 'Épreuves', t: 'Une épreuve par faction', d: 'Des combats sans fin, de plus en plus durs : jusqu’où tiendras-tu ?', b: 'Voir', to: 'trials', bg: skyline(5) });
+  L.push({ k: 'patrol', tag: 'Patrouille de nuit', t: run ? 'Patrouille en cours' : 'La ronde de la nuit', d: run ? `${PAT_ACTS[run.act].n} · ${run.hp} PV. Reprends ta ronde là où tu l’as laissée.` : 'Traverse la ville de partie en partie, ramasse des reliques et tiens jusqu’au boss.', b: run ? 'Reprendre' : 'Partir', to: 'patrol', bg: skyline(9) });
+  if (trialOpen()) L.push({ k: 'trials', tag: 'Épreuves', t: 'Une épreuve par faction', d: 'Des parties sans fin, de plus en plus durs : jusqu’où tiendras-tu ?', b: 'Voir', to: 'trials', bg: skyline(5) });
   return L;
 }
 SCR.hub = el => {

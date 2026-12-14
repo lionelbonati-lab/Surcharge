@@ -317,8 +317,8 @@ heroPower('medecin', {
   pp: 'army field doctor in a white coat carrying a wounded hero on his shoulder out of the battle, medical bag in his other hand',
   n: 'Évacuation',
   bio: 'Ancien médecin militaire, il a passé la nuit de l’Onde à sortir des blessés des décombres. Il n’a jamais laissé personne sur le terrain, et il ne compte pas commencer.',
-  txt: (k, t) => `Un autre de vos héros qui tombe est évacué : sa carte revient en main (${t >= 2 ? '2 fois' : '1 fois'} par combat${t >= 3 ? ', +1 Énergie' : ''}).${t >= 1 ? ` Fin de tour : soigne ${k(6)} PV au plus blessé.` : ''}`,
-  up: ['Soigne votre héros le plus blessé à chaque fin de tour', 'Deux évacuations par combat', '+1 Énergie à chaque évacuation'],
+  txt: (k, t) => `Un autre de vos héros qui tombe est évacué : sa carte revient en main (${t >= 2 ? '2 fois' : '1 fois'} par partie${t >= 3 ? ', +1 Énergie' : ''}).${t >= 1 ? ` Fin de tour : soigne ${k(6)} PV au plus blessé.` : ''}`,
+  up: ['Soigne votre héros le plus blessé à chaque fin de tour', 'Deux évacuations par partie', '+1 Énergie à chaque évacuation'],
   on: {
     anyDeath: (G, o, dead) => {
       if (dead.own !== o.own || dead === o || CARDS[dead.id].rar === 'T') return;
@@ -406,8 +406,8 @@ heroPower('spectre', {
   pp: 'translucent ghostly figure diving into the body of an enemy hero, the possessed hero eyes glowing cyan as he turns around',
   n: 'Possession',
   bio: 'Un cascadeur disparu pendant l’Onde, revenu sous forme de spectre. Il traverse les murs, les armures… et les corps : celui qu’il possède se bat désormais pour lui.',
-  txt: (k, t) => `${t >= 2 ? 'Deux fois' : 'Une fois'} par combat : possède un héros adverse de coût ${t >= 3 ? 3 : 2} ou moins, qui passe dans votre camp${t >= 1 ? '' : ' avec moitié moins de PV'}.`,
-  up: ['Le héros possédé garde tous ses PV', 'Deux possessions par combat', 'Possède des héros de coût 3'],
+  txt: (k, t) => `${t >= 2 ? 'Deux fois' : 'Une fois'} par partie : possède un héros adverse de coût ${t >= 3 ? 3 : 2} ou moins, qui passe dans votre camp${t >= 1 ? '' : ' avec moitié moins de PV'}.`,
+  up: ['Le héros possédé garde tous ses PV', 'Deux possessions par partie', 'Possède des héros de coût 3'],
   act: {
     k: 's', tg: 'foeUnit', c: 3, tf: (u, t) => CARDS[t.id].cost <= (pwT(u) >= 3 ? 3 : 2),
     ok: (G, u) => (u.pc || 0) < (pwT(u) >= 2 ? 2 : 1), no: 'Plus de possession possible',

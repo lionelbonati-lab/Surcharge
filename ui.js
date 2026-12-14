@@ -409,9 +409,9 @@ SCR.pick = el => {
 /* ---------- Succès et titres ---------- */
 const cardTotal = () => Object.values(CARDS).filter(c => c.rar !== 'T' && released(c)).length;
 const ACH = [
-  { id: 'w1', t: 'Débutant prometteur', d: 'Remporte ton premier combat.', v: () => META.cnt.wins || 0, g: 1 },
-  { id: 'w25', t: 'Vétéran', d: 'Remporte 25 combats.', v: () => META.cnt.wins || 0, g: 25 },
-  { id: 'w100', t: 'Légende de Néo-Lutèce', d: 'Remporte 100 combats.', v: () => META.cnt.wins || 0, g: 100 },
+  { id: 'w1', t: 'Débutant prometteur', d: 'Remporte ta première partie.', v: () => META.cnt.wins || 0, g: 1 },
+  { id: 'w25', t: 'Vétéran', d: 'Remporte 25 parties.', v: () => META.cnt.wins || 0, g: 25 },
+  { id: 'w100', t: 'Légende de Néo-Lutèce', d: 'Remporte 100 parties.', v: () => META.cnt.wins || 0, g: 100 },
   { id: 'k50', t: 'Briseur de héros', d: 'Détruis 50 héros adverses.', v: () => META.cnt.kills || 0, g: 50 },
   { id: 'k500', t: 'Fléau des capes', d: 'Détruis 500 héros adverses.', v: () => META.cnt.kills || 0, g: 500 },
   { id: 'd5', t: 'Duelliste', d: 'Remporte 5 duels contre d’autres joueurs.', v: () => META.cnt.duelwins || 0, g: 5 },
@@ -474,7 +474,7 @@ SCR.modes = el => {
   el.innerHTML = `<div class="page">
     <h2 class="caption">Modes de jeu</h2>
     <div class="tiles modes">
-      ${hubTile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} combats`)}
+      ${hubTile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} parties`)}
       ${hubTile('patrol', 'eye', 'Patrouille de nuit', runOf() ? `En cours · ${PAT_ACTS[runOf().act].n} · ${runOf().hp} PV` : `Roguelite · Réputation ${patMeta().rep}`, patBadge())}
       ${hubTile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
       ${hubTile('duel', 'blade', 'Duel', 'Contre l’IA ou en ligne')}
@@ -692,7 +692,7 @@ SCR.deck = (el, f) => {
   const heroes = deck.filter(id => CARDS[id].type === 'hero').length;
   el.innerHTML = `<div class="page">
     <div class="row">${facLogo(f, 'deck-logo')}<h2 class="caption">Deck · ${FACTIONS[f].n}</h2><span class="hud-fill"></span><button class="btn small primary" data-act="deckauto" data-f="${f}">${icon('spiral')} Deck auto</button><button class="btn small" data-act="deckfill" data-f="${f}"${deck.length >= DECK_SIZE ? ' disabled' : ''}>Compléter</button><button class="btn small alt" data-act="deckreset" data-f="${f}">Deck de base</button></div>
-    <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes, toutes différentes, pour combattre.'}</span></div>
+    <div class="panel deckbar${deck.length === DECK_SIZE ? ' ok' : ''}"><b>${deck.length} / ${DECK_SIZE} cartes</b><span>${heroes} héros · ${deck.length - heroes} objets · niveau moyen ${deck.length ? deckLv(f) : 1}</span><span class="muted">${deck.length === DECK_SIZE ? 'Deck prêt.' : 'Il faut exactement ' + DECK_SIZE + ' cartes, toutes différentes, pour jouer.'}</span></div>
     ${curveHTML(deck)}${fbHTML(f, deck)}
     <h3 class="sub">Dans le deck <small>touche une carte pour la retirer</small></h3>
     <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"` })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
@@ -850,7 +850,7 @@ function helpHTML() {
     ${sec('7. Les terrains', [`Chaque partie se joue sur un terrain tiré au hasard parmi ${terr.length}, avec une règle pour les deux joueurs. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.`, terr.map(t => `${icon(t.i)}<b>${t.n}</b> : ${t.d}`).join('<br>')])}
     ${sec('8. Les modes de jeu', ['<b>Histoire, Épreuves et Patrouille</b> : contre l’IA, chaque adversaire avec son propre deck.', '<b>Duel contre l’IA</b> : tu choisis la faction adverse et la difficulté.', '<b>Duel à deux sur cet appareil</b> : chacun prépare sa manche à son tour. Un écran de passage cache la main de l’autre ; passe l’appareil quand il apparaît. Pas de mode auto.', '<b>Duel en ligne</b> : « Adversaire au hasard » te met en face du premier joueur qui cherche une partie ; ou crée une partie et donne son code à un ami, qui la rejoint avec ce code. Les deux joueurs doivent avoir la même version du jeu. Si ton adversaire quitte la partie, tu gagnes.', 'Abandonner une partie compte comme une défaite.'])}
     ${sec('9. Récompenses et progression', ['Chaque partie rapporte des Volts (plus en cas de victoire) et de l’expérience aux héros <b>entrés en jeu</b>, jusqu’au niveau 50. Le niveau d’un héros ne change ni sa force ni sa portée : en partie, une carte vaut la même chose pour tout le monde.', 'Ta collection garde <b>une seule carte</b> de chaque héros ou sort, et un deck ne contient qu’une fois chaque carte.', `Un héros déjà obtenu, tiré à nouveau dans un booster, donne des <b>éclats du héros</b> (${HS_MUL} fois sa valeur en Volts) : ils ne servent qu’à l’entraîner, lui, et partent avant tes Volts. Un sort déjà obtenu donne des Volts.`])}
-    ${sec('10. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Tes PV de patrouille se gardent d’un combat à l’autre : après une victoire, tu en perds selon les points marqués par l’adversaire. Une défaite termine la patrouille. Planques, marchands et événements t’aident à tenir.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> et des Volts. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
+    ${sec('10. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Tes PV de patrouille se gardent d’une partie à l’autre : après une victoire, tu en perds selon les points marqués par l’adversaire. Une défaite termine la patrouille. Planques, marchands et événements t’aident à tenir.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> et des Volts. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
     ${sec('11. Artéfacts et bonus de faction', ['Contre l’IA (histoire, épreuves, patrouille, duels contre l’IA), le chef de ta faction porte un <b>artéfact</b> de l’Armurerie : charge de départ sur les accumulateurs, énergie ou cartes en plus, Boucliers, cartes chères moins chères… Son icône est à côté de ton portrait : touche-la pour relire son effet. L’IA a aussi les siens, selon son niveau.', `<b>Bonus de faction</b> : un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus (la liste est à l’Armurerie). Il ne dépend que du deck : il vaut dans toutes les parties.`, 'En duel en ligne et à deux, on joue à armes égales : pas d’artéfact (le bonus de faction, lui, compte). Les objets de héros sont mis de côté : ils ne jouent plus en partie.'])}
     </div>`;
 }
@@ -878,7 +878,7 @@ Object.assign(ACT, {
     const o = r && parseSave(r.text);
     if (!o) { openModal(cloudHTML('Aucune partie trouvée avec ce code.'), true); return; }
     PENDING = { o, c };
-    openModal(`${mhead('Reprendre cette partie ?')}<p><b>${esc(o.name || 'Recrue')}</b> · ${FACTIONS[o.fac].n} · ${Object.keys(o.done || {}).length} combats d’histoire gagnés.</p>
+    openModal(`${mhead('Reprendre cette partie ?')}<p><b>${esc(o.name || 'Recrue')}</b> · ${FACTIONS[o.fac].n} · ${Object.keys(o.done || {}).length} parties d’histoire gagnées.</p>
       <p>La partie de cet appareil sera remplacée.</p><div class="row"><button class="btn primary" data-act="cloudapply">Reprendre</button><button class="btn alt" data-act="cloud">Annuler</button></div>`, true);
   },
   cloudapply: () => {
@@ -905,8 +905,8 @@ Object.assign(ACT, {
     }
     if (!META.fac) { applySave(o, { g: 1 }); toast(`Bon retour, ${o.name || 'Recrue'} !`); go('hub'); return; }
     PENDING = { o, g: 1 };
-    openModal(`${mhead('Deux parties trouvées')}<p>Ton compte contient déjà une partie : <b>${esc(o.name || 'Recrue')}</b> · ${FACTIONS[o.fac].n} · ${Object.keys(o.done || {}).length} combats d’histoire gagnés.</p>
-      <p>Cet appareil a la sienne : <b>${esc(META.name || 'Recrue')}</b> · ${FACTIONS[META.fac].n} · ${Object.keys(META.done || {}).length} combats gagnés. Laquelle gardes-tu ? L’autre sera remplacée.</p>
+    openModal(`${mhead('Deux parties trouvées')}<p>Ton compte contient déjà une partie : <b>${esc(o.name || 'Recrue')}</b> · ${FACTIONS[o.fac].n} · ${Object.keys(o.done || {}).length} parties d’histoire gagnées.</p>
+      <p>Cet appareil a la sienne : <b>${esc(META.name || 'Recrue')}</b> · ${FACTIONS[META.fac].n} · ${Object.keys(META.done || {}).length} parties gagnées. Laquelle gardes-tu ? L’autre sera remplacée.</p>
       <div class="row"><button class="btn primary" data-act="cloudapply">Celle du compte</button><button class="btn" data-act="gkeep">Celle de cet appareil</button></div>`, true);
   },
   glogout: async () => { try { await window.SC_CLOUD.gSignOut(); } catch (e) {} META.g = 0; save(); openModal(cloudHTML('Déconnecté. Ta partie reste sur cet appareil et sur ton compte.'), true); if (CUR === 'hub') draw(); },

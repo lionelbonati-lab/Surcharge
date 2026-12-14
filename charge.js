@@ -853,7 +853,9 @@ function chApply(S, pi, a) {
     const hi = p.hand.indexOf(a.id); if (hi < 0) return false;
     let t = a.t;
     if (!chCanAt(S, a.id, t)) { const r = chCard(a.id).r, n = j => CHD[j].filter(x => x <= r).length; t = chEmpty(S).sort((x, y) => CHDT[a.t][x] - CHDT[a.t][y] || n(y) - n(x) || x - y)[0]; if (t == null) return false; }
-    return chPlay(S, pi, hi, t);
+    const ok = chPlay(S, pi, hi, t);
+    if (ok && t !== a.t) chFx(S, pi, t, 'mv', 'Case prise');   // sa case a été prise par l'autre joueur : il se pose à côté
+    return ok;
   }
   let f = p.b.findIndex(u => chHero(u) && u.uid === a.u);
   if (f < 0 && p.b[a.f] && p.b[a.f].id === a.id) f = a.f;

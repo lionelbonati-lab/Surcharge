@@ -1,7 +1,7 @@
 {
   "name": "Surcharge",
   "short_name": "Surcharge",
-  "description": "Jeu de cartes de super-héros : factions, types, attaques et duels.",
+  "description": "Jeu de cartes de super-héros : factions, plateau en hexagones et accumulateurs à charger.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",
