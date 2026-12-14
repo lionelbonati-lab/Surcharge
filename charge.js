@@ -126,6 +126,10 @@ function chCard(id) {
   const [head, body] = s.split('|'), n = head.trim().split(/\s+/).map(Number), p = chParse(body);
   const d = hero ? { id, hero: 1, cost: n[0], f: n[1], r: n[2], fx: p.fx, kw: p.kw } : { id, hero: 0, cost: n[0], f: 0, r: 0, fx: p.fx, kw: {} };
   d.txt = chText(d);
+  if (c.rar === 'T' && !d.txt) {   // v201 : un invoqué dit qui l'invoque
+    const by = Object.keys(CHX).filter(k => CARDS[k] && k !== id && new RegExp('\\bsum ' + id + '\\b').test(CHX[k])).map(k => CARDS[k].name);
+    d.txt = `<b>Invoqué</b>${by.length ? ' par ' + by.join(' et ') : ''}.`;
+  }
   return (CH_CACHE[id] = d);
 }
 
@@ -1025,7 +1029,7 @@ const cardHTML0 = cardHTML;
 cardHTML = function (id, o) {
   o = o || {};
   const c = CARDS[id];
-  if (CUR === 'battle' || !c || c.rar === 'T') return cardHTML0(id, o);
+  if (CUR === 'battle' || !c) return cardHTML0(id, o);   // v201 : les invoqués aussi au format des autres cartes
   return chCardHTML(id, Object.assign({}, o, { own: 1, lv: o.lv || (c.type === 'hero' ? hlv(id) : 1) }));
 };
 /* Fiche d'un héros (collection) : ce qu'il fait en partie. */
@@ -1727,7 +1731,7 @@ function chZoomUnit(s, i) {
   const P = chPerm(S), f = chF(S, s, i, P), r = chRange(S, s, i, P), txt = chText({ hero: 1, fx: u.fx, kw: u.kw });
   const st = [s === 1 ? 'Héros adverse' : '', u.tok ? 'Invoqué' : '', f !== u.f0 ? `Force ${f} (carte : ${u.f0}, ${f > u.f0 ? '+' + (f - u.f0) : chMinus(f - u.f0)})` : '', u.sv > 0 ? `Survolté : encore ${u.sv} force à perdre` : '', u.shd ? 'Bouclier' : '', u.frz > 0 ? `Gelé (${u.frz} manche${u.frz > 1 ? 's' : ''})` : '', u.brn > 0 ? `Brûlure ${u.brn}` : '', u.sil ? 'Réduit au silence' : '', `Atteint ${['aucun accumulateur', 'un accumulateur', 'les deux accumulateurs'][chReach(S, s, i, P).length]}`].filter(Boolean).join(' · ');
   const mv = s === 0 && chMovable(S, i) && chFree(S, 0).length;
-  chZoom(chCardHTML(u.id, { act: 'close', f, r, txt: txt || '<i>Pas d’effet.</i>' }), mv ? `<button class="btn primary" data-act="chmvpick" data-i="${i}">Déplacer</button>` : '', st);
+  chZoom(chCardHTML(u.id, { act: 'close', f, r, txt: txt || (u.tok ? chCard(u.id).txt : '') || '<i>Pas d’effet.</i>' }), mv ? `<button class="btn primary" data-act="chmvpick" data-i="${i}">Déplacer</button>` : '', st);
 }
 
 /* ---------- Glisser-déposer : une carte de la main, ou un héros Mobile, vers une case vide ---------- */
