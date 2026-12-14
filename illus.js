@@ -172,6 +172,23 @@ const ILLUS_HEAD = {
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
 const ILLUS_ITEM = {
+  ailes: 'ailes.png', amulgarde: 'amulgarde.png', armure: 'armure.png', aureole: 'aureole.png', bague: 'bague.png',
+  balistique: 'balistique.png', bandeau: 'bandeau.png', bastion: 'bastion.png', batterie: 'batterie.png',
+  blindage: 'blindage.png', bobine: 'bobine.png', boisson: 'boisson.png', bottes: 'bottes.png',
+  bottesonde: 'bottesonde.png', bouclierp: 'bouclierp.png', bracelets: 'bracelets.png', canon: 'canon.png',
+  cape: 'cape.png', carapace: 'carapace.png', casque: 'casque.png', casqueradar: 'casqueradar.png',
+  ceinture: 'ceinture.png', chaine: 'chaine.png', chevilles: 'chevilles.png', citadelle: 'citadelle.png',
+  cocon: 'cocon.png', coeur: 'coeur.png', combinaison: 'combinaison.png', comete: 'comete.png', couronne: 'couronne.png',
+  couronnetoile: 'couronnetoile.png', cristal: 'cristal.png', cuirasse: 'cuirasse.png', egide: 'egide.png',
+  elixir: 'elixir.png', embleme: 'embleme.png', etoile: 'etoile.png', exo: 'exo.png', foulees: 'foulees.png',
+  gants: 'gants.png', generateur: 'generateur.png', gilet: 'gilet.png', griffes: 'griffes.png', heaume: 'heaume.png',
+  injecteur: 'injecteur.png', jambieres: 'jambieres.png', lame: 'lame.png', larme: 'larme.png', lentille: 'lentille.png',
+  lotus: 'lotus.png', lunette: 'lunette.png', lunettes: 'lunettes.png', marteau: 'marteau.png', masque: 'masque.png',
+  medaillon: 'medaillon.png', noyau: 'noyau.png', patins: 'patins.png', pendentif: 'pendentif.png', photon: 'photon.png',
+  plaques: 'plaques.png', plasma: 'plasma.png', poingacier: 'poingacier.png', prisme: 'prisme.png', radio: 'radio.png',
+  reacteurs: 'reacteurs.png', ressorts: 'ressorts.png', sabres: 'sabres.png', seisme: 'seisme.png', soleil: 'soleil.png',
+  supernova: 'supernova.png', talisman: 'talisman.png', trousse: 'trousse.png', turbine: 'turbine.png',
+  viseur: 'viseur.png',
 };
 
 /* Cartes objets (sorts) illustrées : illus/sort-<id>.jpg (400 px de large, environ 5:4), en fond de la fenêtre de la carte.
@@ -193,4 +210,13 @@ const ILLUS_CHEF = {
   fulgur: 'chef-fulgur.png', rempart: 'chef-rempart.png', onirys: 'chef-onirys.png', reine: 'chef-reine.png',
   cendra: 'chef-cendra.png', boreal: 'chef-boreal.png', croc: 'chef-croc.png', aurore: 'chef-aurore.png',
   casseur: 'chef-casseur.png',
+  'v_architecte': 'chef-v_architecte.png', 'v_archiviste': 'chef-v_archiviste.png', 'v_colosse': 'chef-v_colosse.png',
+  'v_contremaitre': 'chef-v_contremaitre.png', 'v_corsaire': 'chef-v_corsaire.png',
+  'v_croquemitaine': 'chef-v_croquemitaine.png', 'v_echo': 'chef-v_echo.png', 'v_echo1': 'chef-v_echo1.png',
+  'v_entropie2': 'chef-v_entropie2.png', 'v_forgeur': 'chef-v_forgeur.png', 'v_gardienne': 'chef-v_gardienne.png',
+  'v_jumeaux': 'chef-v_jumeaux.png', 'v_miroir': 'chef-v_miroir.png', 'v_onde': 'chef-v_onde.png',
+  'v_phare': 'chef-v_phare.png', 'v_poupee': 'chef-v_poupee.png', 'v_refleta': 'chef-v_refleta.png',
+  'v_refletc': 'chef-v_refletc.png', 'v_refletf': 'chef-v_refletf.png',
+  'v_reine-cauchemar': 'chef-v_reine-cauchemar.png', 'v_sentinelleonde': 'chef-v_sentinelleonde.png',
+  'v_sirene': 'chef-v_sirene.png', 'v_titanonde': 'chef-v_titanonde.png', 'v_traqueuse': 'chef-v_traqueuse.png',
 };

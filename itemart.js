@@ -233,7 +233,7 @@ function itemBadgeSVG(x) {
     : `<path d="${d}" fill="none" stroke="${IK}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
   return `<circle cx="50" cy="50" r="42" fill="${c}" ${s4()}/>${ln('M24 34 C28 24 36 18 46 16', '#fff', 4)}<g transform="translate(20 20) scale(2.5)">${glyph}</g>`;
 }
-const itemSVG = x => artSvg(ITEM_ART[x] || (ITEMS[x] ? itemBadgeSVG(x) : ''));
+const itemSVG = x => artSvg(typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x] ? `<image href="illus/items/${ILLUS_ITEM[x]}" x="1" y="1" width="98" height="98"/>` : ITEM_ART[x] || (ITEMS[x] ? itemBadgeSVG(x) : ''));
 const artefactSVG = a => artSvg(ART_ART[a] || '');
 const implantSVG = id => artSvg(IMP_ART[id] || '');
 /* Rareté en étoiles : Commun 1 … Céleste 6. */
