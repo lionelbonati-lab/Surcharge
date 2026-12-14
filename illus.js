@@ -178,7 +178,7 @@ const ILLUS_IMP = {
   sacoche: 'implant-sacoche.png', escorte: 'implant-escorte.png', braise: 'implant-braise.png', noyau: 'implant-noyau.png',
   champ: 'implant-champ.png', fureur: 'implant-fureur.png', sangfroid: 'implant-sangfroid.png', aimant: 'implant-aimant.png',
 };
-/* v194 : artéfacts des chefs dessinés : type → raretés disponibles (illus/artefacts/<type>-<rareté>.png). */
+/* v197 : artéfacts des chefs dessinés : type → raretés dessinées (bande illus/artefacts/<type>.png : C R E L M X). */
 const ILLUS_ARTE = {
   couronne: 'CRELMX', egide: 'CRELMX', amulette: 'CRELMX', grimoire: 'CRELMX', orbe: 'CRELMX',
   cape: 'CRELMX', etendard: 'CRELMX', gantelet: 'CRELMX', sablier: 'CRELMX',

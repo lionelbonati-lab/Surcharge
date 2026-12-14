@@ -236,7 +236,8 @@ function itemBadgeSVG(x) {
 const itemSVG = x => artSvg(typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x] ? `<image href="illus/items/${ILLUS_ITEM[x]}" x="1" y="1" width="98" height="98"/>` : ITEM_ART[x] || (ITEMS[x] ? itemBadgeSVG(x) : ''));
 /* v194 : un artéfact dessiné a une image par rareté (illus/artefacts/<type>-<rareté>.png), découpée de sa planche de 6. */
 const arteDrawn = (a, r) => typeof ILLUS_ARTE !== 'undefined' && !!ILLUS_ARTE[a] && ILLUS_ARTE[a].includes(r || 'R');   // v197 : une image par rareté
-const artefactSVG = (a, r) => artSvg(arteDrawn(a, r) ? `<image href="illus/artefacts/${a}-${r || 'R'}.png" x="1" y="1" width="98" height="98"/>` : ART_ART[a] || '');
+// v197 : une bande par artéfact (illus/artefacts/<type>.png, 6 cases de 192 px : C R E L M X), découpée ici par la vue de l'image.
+const artefactSVG = (a, r) => artSvg(arteDrawn(a, r) ? `<svg x="1" y="1" width="98" height="98" viewBox="${'CRELMX'.indexOf(r || 'R') * 192} 0 192 192"><image href="illus/artefacts/${a}.png" width="1152" height="192"/></svg>` : ART_ART[a] || '');
 const implantSVG = id => artSvg(typeof ILLUS_IMP !== 'undefined' && ILLUS_IMP[id] ? `<image href="illus/implants/${ILLUS_IMP[id]}" x="1" y="1" width="98" height="98"/>` : IMP_ART[id] || '');
 /* Rareté en étoiles : Commun 1 … Céleste 6. */
 const RAR_N = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 };
