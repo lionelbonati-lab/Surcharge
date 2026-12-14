@@ -37,6 +37,7 @@ async function kickoff() {
 }
 /* Grand portrait d'un chef avec sa bulle, façon case de BD. */
 function talkHTML(art, name, say, right) {
+  if (!say) return `<div class="talk solo${right ? ' r' : ''}"><div class="talkfig">${figure(art)}</div><b class="talkname">${esc(name)}</b></div>`;   // v194 : sans dialogue hors histoire
   return `<div class="talk${right ? ' r' : ''}"><div class="talkfig">${figure(art)}</div><div class="sbub"><b>${esc(name)}</b>${say}</div></div>`;
 }
 ACT.fight = el => {

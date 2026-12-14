@@ -3096,3 +3096,18 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ohm-buy .btn { display: inline-flex; align-items: center; gap: 4px; }
 .ohm-buy .btn .ico { width: 16px; height: 16px; }
 .money-why { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: #fff3c4; border: 2px solid #111; color: #111; text-align: center; }
+/* v194 : ta bulle sous ton portrait, en haut à gauche */
+.ch-say.s0 { transform-origin: 24px 0; max-width: min(70vw, 330px); }
+.ch-say.s0::after { top: -9px; bottom: auto; border: 3px solid #111; border-right: 0; border-bottom: 0; }
+.talk.solo { align-items: center; }
+.talk.solo .talkname { font: 1.6rem Bangers, sans-serif; letter-spacing: .04em; }
+/* v194 : décompte d'un accumulateur */
+.ch-acc[data-act] { cursor: pointer; }
+.ch-acct table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-weight: 700; }
+.ch-acct td { padding: 5px 6px; border-bottom: 2px dashed rgba(0, 0, 0, .18); }
+.ch-acct td small { font-weight: 500; opacity: .75; }
+.ch-acct td.n { text-align: right; font: 1.25rem Bangers, sans-serif; letter-spacing: .03em; color: #1a8f3c; white-space: nowrap; }
+.ch-acct td.n.neg { color: #d22; }
+.ch-acct tr.tot td { border-bottom: 0; border-top: 3px solid #111; font-size: 1.1rem; }
+.ch-acct tr.tot td.n { color: #111; font-size: 1.6rem; }
+.ch-f.neg { color: #ff5a4a; }

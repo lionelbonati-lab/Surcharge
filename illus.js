@@ -171,6 +171,9 @@ const ILLUS_HEAD = {
 };
 
 /* Images d’objets d’équipement (illus/items/<id>.png, fond transparent). Sans image, l’objet garde son icône. */
+/* v194 : implants de la patrouille de nuit dessinés (illus/implants/implant-<id>.png) ; sans image, leur dessin vectoriel. */
+const ILLUS_IMP = {
+};
 const ILLUS_ITEM = {
   ailes: 'ailes.png', amulgarde: 'amulgarde.png', armure: 'armure.png', aureole: 'aureole.png', bague: 'bague.png',
   balistique: 'balistique.png', bandeau: 'bandeau.png', bastion: 'bastion.png', batterie: 'batterie.png',

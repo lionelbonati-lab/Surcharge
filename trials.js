@@ -53,7 +53,7 @@ ACT.trialfight = el => {
   if (!PLAYABLE.includes(f) || !trialOpen()) return;
   const t = trialOf(f), F = trialFight(f, t.c, t.i), ch = CHEFS[F.chef];
   openModal(`${mhead('Épreuve · ' + FACTIONS[f].n)}
-    ${talkHTML(ch.art, ch.n, F.say)}
+    ${talkHTML(ch.art, ch.n, '')}
     <div class="sh-info">
       <p>Cycle <b>${t.c + 1}</b> · ${F.boss ? '<b>Boss</b>' : 'partie ' + (t.i + 1) + ' / ' + TRIAL_N} · IA : <b>Vétéran</b>${F.art ? ` · artéfact : ${artName(F.art)}` : ''}.</p>
       <div class="row"><span class="lbl">Ses cartes fortes</span>${typeof soloTop === 'function' ? soloTop(F.deck) : ''}</div>

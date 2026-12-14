@@ -235,7 +235,7 @@ function itemBadgeSVG(x) {
 }
 const itemSVG = x => artSvg(typeof ILLUS_ITEM !== 'undefined' && ILLUS_ITEM[x] ? `<image href="illus/items/${ILLUS_ITEM[x]}" x="1" y="1" width="98" height="98"/>` : ITEM_ART[x] || (ITEMS[x] ? itemBadgeSVG(x) : ''));
 const artefactSVG = a => artSvg(ART_ART[a] || '');
-const implantSVG = id => artSvg(IMP_ART[id] || '');
+const implantSVG = id => artSvg(typeof ILLUS_IMP !== 'undefined' && ILLUS_IMP[id] ? `<image href="illus/implants/${ILLUS_IMP[id]}" x="1" y="1" width="98" height="98"/>` : IMP_ART[id] || '');
 /* Rareté en étoiles : Commun 1 … Céleste 6. */
 const RAR_N = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 };
 const RAR_NAME = { C: 'Commun', R: 'Rare', E: 'Épique', L: 'Légendaire', M: 'Mythique', X: 'Céleste' };

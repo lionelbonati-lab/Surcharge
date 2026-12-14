@@ -366,7 +366,7 @@ function chGearCharge(S) {
     const e = u.it; if (!e) return;
     if (e.g && !(u.frz > 0)) { u.f += e.g; chFx(S, pi, i, 'up', '+' + e.g); }
     if (e.h && u.f < u.fa && !(u.frz > 0)) { const n = Math.min(e.h, u.fa - u.f); u.f += n; chFx(S, pi, i, 'up', '+' + n); }
-    if (u.sv > 0) { u.sv--; if (u.f > 0) { u.f--; chFx(S, pi, i, 'dn', '−1'); } }
+    if (u.sv > 0) { u.sv--; u.f--; chFx(S, pi, i, 'dn', '−1'); }   // v194 : la force peut passer en négatif
     if (e.b && !u.shd) u.shd = 1;
   }));
   [0, 1].forEach(pi => chImpRound(S, pi));
@@ -377,7 +377,7 @@ function chGearCharge(S) {
     if (A.a === 'orbe' && S.r >= CH_ART.orbe.t[A.j]) {
       const l = chUnits(S, 1 - pi); if (!l.length) return;
       const o = l[chRi(S, l.length)], n = CH_ART.orbe.n[A.j];
-      if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f = Math.max(0, o.u.f - n); chFx(S, 1 - pi, o.i, 'dn', chMinus(n)); }
+      if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f -= n; chFx(S, 1 - pi, o.i, 'dn', chMinus(n)); }
     }
   });
 }
@@ -421,7 +421,7 @@ const CH_IMP = {
   sacoche: 'Tu commences la partie avec une carte de plus.',
   escorte: 'Tu pioches une carte de plus à la 2e manche.',
   braise: 'À la fin de chaque manche (sauf la dernière), brûle un héros adverse au hasard.',
-  noyau: 'À la fin de l’avant-dernière manche, gèle un héros adverse au hasard pendant la dernière (il manque le décompte).',
+  noyau: 'À la fin de l’avant-dernière manche, gèle un héros adverse au hasard pendant la dernière (il ne gagne plus de force et ses effets sont bloqués).',
   champ: 'Tes héros qui coûtent 4 ou plus arrivent avec Bouclier.',
   fureur: 'À la fin de chaque manche (sauf la dernière), +1 force à un de tes héros au hasard.',
   sangfroid: 'Après une victoire, ta patrouille perd moitié moins de PV.',
@@ -439,7 +439,7 @@ function chImpRound(S, pi) {
   const I = chImpOf(S.p[pi]); if (!Object.keys(I).length) return;
   const foes = () => chUnits(S, 1 - pi);
   if (I.nanobots) chUnits(S, pi).forEach(({ u, i }) => { if (u.f < u.fa) { u.f++; chFx(S, pi, i, 'up', '+1'); } });
-  for (let k = 0; k < (I.tourelle || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f = Math.max(0, o.u.f - 1); chFx(S, 1 - pi, o.i, 'dn', '−1'); } }
+  for (let k = 0; k < (I.tourelle || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f = (o.u.f - 1); chFx(S, 1 - pi, o.i, 'dn', '−1'); } }
   for (let k = 0; k < (I.braise || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.brn++; chFx(S, 1 - pi, o.i, 'brn', 'Brûlure'); }
   if (I.noyau && S.r === CH_ROUNDS - 1) { const l = foes().filter(o => !(o.u.frz > 0)); for (let k = 0; k < I.noyau && l.length; k++) { const o = l.splice(chRi(S, l.length), 1)[0]; o.u.frz = 2; chFx(S, 1 - pi, o.i, 'frz', 'Gelé'); } }
   for (let k = 0; k < (I.fureur || 0); k++) { const l = chUnits(S, pi); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.f++; chFx(S, pi, o.i, 'up', '+1'); }
@@ -605,7 +605,7 @@ const chUnits = (S, pi) => S.p[pi].b.map((u, i) => ({ u, i })).filter(o => chHer
 /* Effets sur la main : force et coût modifiés carte par carte (p.hm[id] = { f, c }). Une carte qui quitte la main perd ses modifications. */
 const chHM = (p, id) => (p.hm && p.hm[id]) || null;
 const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' && c >= CH_ART.cape.n[A.j] ? 1 : 0) - (!d.hero && chT(S).spc ? 1 : 0)); };
-const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return Math.max(0, (chCard(id).f || 0) + (m ? m.f || 0 : 0) + chGearF(S, pi, id)); };
+const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return (chCard(id).f || 0) + (m ? m.f || 0 : 0) + chGearF(S, pi, id); };
 const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
 function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
 
@@ -636,7 +636,8 @@ function chPermT(S, pi, i, e) {
   }
   return [];
 }
-const chF = (S, pi, i, P) => { const u = S.p[pi].b[i]; if (!chHero(u)) return 0; P = P || chPerm(S); return Math.max(0, u.f + P[pi][i].pow); };
+/* v194 (règle de l'utilisateur) : la force d'un héros peut être négative ; elle retire alors de la charge aux accumulateurs qu'il atteint. */
+const chF = (S, pi, i, P) => { const u = S.p[pi].b[i]; if (!chHero(u)) return 0; P = P || chPerm(S); return u.f + P[pi][i].pow; };
 const chRange = (S, pi, i, P) => { const u = S.p[pi].b[i]; P = P || chPerm(S); return Math.max(0, u.r + u.rb + P[pi][i].rng); };
 const chReach = (S, pi, i, P) => { const r = chRange(S, pi, i, P); return [0, 1].filter(a => CHD[i][a] <= r); };
 /* Charge que gagnerait chaque accumulateur si la manche finissait maintenant (now : les héros gelés ne chargent pas). */
@@ -771,7 +772,7 @@ function chHit(S, pi, i, e, me, s, j) {
   // v184 (Gel) : un héros gelé ne gagne pas de force.
   if (u.frz > 0 && ((e.a === 'pow' && n > 0) || e.a === 'dbl')) { chFx(S, s, j, 'frz', 'Gelé'); return; }
   switch (e.a) {
-    case 'pow': { const k = e.m === 'adj' ? CHN[i].filter(x => chHero(S.p[pi].b[x])).length : e.m === 'dead' ? S.kills : 1; u.f = Math.max(0, u.f + n * k); chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
+    case 'pow': { const k = e.m === 'adj' ? CHN[i].filter(x => chHero(S.p[pi].b[x])).length : e.m === 'dead' ? S.kills : 1; u.f += n * k; chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
     case 'dbl': { const f = chF(S, s, j); u.f += f; chFx(S, s, j, 'up', '×2', 'dbl'); break; }
     case 'set': u.f = u.frz > 0 ? Math.min(u.f, n) : n; chFx(S, s, j, 'dn', '=' + n, 'set'); break;
     case 'kill': if (!e.n || chF(S, s, j) <= e.n) chKill(S, s, j); break;
@@ -788,7 +789,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄', 'swap'); chFx(S, pi, meAt, 'up', '⇄', 'swap'); } break;
     case 'cpy': if (me && meAt >= 0 && !(me.frz > 0)) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f, 'copy'); } break;
     case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) chKill(S, s, j); else if (d > a) chKill(S, pi, meAt); } break;
-    case 'prc': u.shd = 0; u.f = Math.max(0, u.f - n); chFx(S, s, j, 'dn', chMinus(n), 'prc'); break;
+    case 'prc': u.shd = 0; u.f -= n; chFx(S, s, j, 'dn', chMinus(n), 'prc'); break;
     case 'rng': u.rb += n; chFx(S, s, j, 'up', '+' + n + ' portée', 'rng'); break;
   }
 }
@@ -834,7 +835,7 @@ function chSummon(S, pi, i, id, n, f, kw) {
 }
 /* Pose un héros (ses effets d'Arrivée s'appliquent). */
 function chPut(S, pi, id, t, fb, hand) {
-  const u = chUnit(S, id); if (fb) u.f = Math.max(0, u.f + fb); if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
+  const u = chUnit(S, id); if (fb) u.f += fb; if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
   u.fx.filter(e => e.w === 'arr').forEach(e => S.p[pi].b.includes(u) && chDo(S, pi, S.p[pi].b.indexOf(u), e, u));
 }
 /* Joue la carte hi de la main sur la case t : un héros sur une case vide de ton camp, un sort sur n'importe quelle case de son camp (v188). */
@@ -868,18 +869,18 @@ function chEndRound(S) {
   // v184 (Gel) : les effets de Fin de manche d'un héros gelé ne se déclenchent pas.
   const run = w => order.forEach(pi => chUnits(S, pi).forEach(({ u }) => u.fx.filter(e => e.w === w).forEach(e => { const i = S.p[pi].b.indexOf(u); if (i >= 0 && !(w === 'fin' && u.frz > 0)) chDo(S, pi, i, e, u); })));
   run('fin');
-  [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f = Math.max(0, u.f - u.brn); chFx(S, pi, i, 'brn', chMinus(u.brn)); } }));
+  [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f -= u.brn; chFx(S, pi, i, 'brn', chMinus(u.brn)); } }));
   const T = chT(S);
   if (S.r >= CH_ROUNDS) {
     const P = chPerm(S);
     // v180 : au décompte, l'énergie de chaque héros file vers les accumulateurs qu'il atteint.
     if (!S.sim) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ i }) => { chReach(S, pi, i, P).forEach(a => S.fx.push({ s: pi, j: -1 - a, k: 'flow', t: '', v: 'flow', o: [pi, i] })); }));
-    [0, 1].forEach(pi => { const g = chRate(S, pi, P, true); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', '+' + v)); });
+    [0, 1].forEach(pi => { const g = chRate(S, pi, P, true); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', v < 0 ? chMinus(v) : '+' + v)); });
     [0, 1].forEach(pi => { S.p[pi].b.forEach((u, i) => { if (u && u.sp) S.p[pi].b[i] = null; }); S.p[pi].spl = []; });
     S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return;
   }
   run('post');
-  if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.fin > 0 && u.frz > 0) return; const f = Math.max(0, u.f + T.fin); if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
+  if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.fin > 0 && u.frz > 0) return; const f = u.f + T.fin; if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
   chGearCharge(S);   // bonus de faction, artéfacts et implants qui agissent en fin de manche
   if (T.fin || T.nrg || T.draw) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
   [0, 1].forEach(pi => { S.p[pi].spl = []; S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }); });
@@ -959,7 +960,7 @@ function chFinVal(S, pi, P, R) {
    (moins les brûlures à venir) sur chaque accumulateur qu'ils atteignent ; v193 : un héros gelé compte aussi. */
 function chProj(S, pi, P, R) {
   let t = S.p[pi].acc[0] + S.p[pi].acc[1];
-  chUnits(S, pi).forEach(({ u, i }) => { t += Math.max(0, chF(S, pi, i, P) - u.brn * (R + 1)) * chReach(S, pi, i, P).length; });
+  chUnits(S, pi).forEach(({ u, i }) => { t += (chF(S, pi, i, P) - u.brn * (R + 1)) * chReach(S, pi, i, P).length; });
   return t;
 }
 /* Ce que valent les modifications de la main (force gagnée, coût baissé). */
@@ -1096,7 +1097,7 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
     }
     cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
     inner += `${pick}${chFigHTML(c, s === 0 ? undefined : 0)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
-      <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}">${f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
+      <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}${f < 0 ? ' neg' : ''}">${f < 0 ? chMinus(f) : f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
     if (sps.length) inner += chSpOv(sps[sps.length - 1]) + `<i class="ch-pdm" title="En attente : il agira quand il sera révélé">${icon('hourglass')}</i>`;
     else if (spl.length) {   // v188 : un sort révélé sur ce héros : son image passe sur la case, puis s'efface
@@ -1237,7 +1238,7 @@ function chBoardHTML(S, s, pv) {
   const R = pv && pv.id && pv.s === s && chCard(pv.id).fx.some(e => /^acc/.test(e.t || '')) ? chSpR(pv.id) : null;   // un sort qui charge ou vide : les accumulateurs à sa portée
   const accs = [0, 1].map(a => {
     const v = n[a], d = pv ? nt[a] - nb[a] : 0, z = R && (R.k === 'all' || (R.k === 'n' && CHD[pv.i][a] <= R.r));
-    return `<div class="ch-acc a${a}${v < 0 ? ' neg' : ''}${S.over ? ' fin' : ''}${z ? ' pvz' : ''}" data-s="${s}" data-a="${a}" title="Accumulateur : ${chNum(v)} de charge ${S.over ? 'au décompte final' : 'si la partie finissait maintenant'}"><b>${chNum(v)}</b>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
+    return `<div class="ch-acc a${a}${v < 0 ? ' neg' : ''}${S.over ? ' fin' : ''}${z ? ' pvz' : ''}" data-act="chacc" role="button" tabindex="0" data-s="${s}" data-a="${a}" title="Accumulateur : ${chNum(v)} de charge ${S.over ? 'au décompte final' : 'si la partie finissait maintenant'}"><b>${chNum(v)}</b>${d ? `<i class="ch-pva ${d > 0 ? 'up' : 'dn'}">${chSigned(d)}</i>` : ''}</div>`;
   });
   return `<div class="ch-b s${s}${pv ? ' pv' : ''}" style="--fc:${(FACTIONS[p.fac] || FACTIONS.neutre).c}">${tiles.join('')}${chAuraHTML(S, s, P, pv)}${accs.join('')}</div>`;
 }
@@ -1767,6 +1768,26 @@ ACT.chquityes = () => {
   chEndGame();
 };
 ACT.chcard = el => { if (!CH || chNoClick()) return; chZoomHand(+el.dataset.hi); };
+/* v194 (demande de l'utilisateur) : toucher un accumulateur montre son décompte : sa réserve, puis la force de chaque héros qui l'atteint. */
+ACT.chacc = el => {
+  const S = CH; if (!S || chNoClick()) return;
+  const s = +el.dataset.s, a = +el.dataset.a, p = S.p[s], P = chPerm(S), tot = chAccNow(S, s, P)[a];
+  const rows = [];
+  chUnits(S, s).forEach(({ u, i }) => { if (!chReach(S, s, i, P).includes(a)) return; const f = chF(S, s, i, P); rows.push({ n: (CARDS[u.id] || {}).name || u.id, f, frz: u.frz > 0, i }); });
+  rows.sort((x, y) => y.f - x.f || x.i - y.i);
+  const base = tot - rows.reduce((t, r) => t + r.f, 0);   // réserve : la charge déjà gagnée ou perdue (sorts, effets)
+  const side = s === 0 ? 'ton accumulateur ' + (a ? 'de droite' : 'de gauche') : 'l’accumulateur ' + (a ? 'de droite' : 'de gauche') + ' de ' + esc(p.name);
+  SFX.play('click');
+  openModal(`${mhead('Décompte')}<div class="ch-acct">
+    <p class="muted">${S.over ? 'Décompte final de ' : 'Si la partie finissait maintenant, '}${side}${S.over ? '' : ' aurait'} :</p>
+    <table><tbody>
+      <tr><td>Réserve <small>(charge déjà gagnée ou perdue : sorts, effets)</small></td><td class="n">${chNum(base)}</td></tr>
+      ${rows.map(r => `<tr><td>${esc(r.n)}${r.frz ? ' <small>(gelé)</small>' : ''}</td><td class="n${r.f < 0 ? ' neg' : ''}">${r.f < 0 ? chMinus(r.f) : '+' + r.f}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">Aucun héros ne l’atteint.</td></tr>'}
+      <tr class="tot"><td>Total</td><td class="n">${chNum(tot)}</td></tr>
+    </tbody></table>
+    <p class="muted">Les points d’un camp : la somme de ses deux accumulateurs. Un héros compte sur chaque accumulateur à sa portée ; une force négative en retire.</p>
+  </div>`, true);
+};
 ACT.chpick = el => { closeModal(); CHU.sel = +el.dataset.hi; CHU.mv = -1; chRedraw(); };
 ACT.chmvpick = el => { closeModal(); CHU.mv = +el.dataset.i; CHU.sel = -1; chRedraw(); };
 ACT.chtile = el => {
@@ -1924,18 +1945,21 @@ function chSpeaker(S, s, board) {
   const f = c && CH_SAY[c.f] ? c.f : CH_SAY[p.fac] ? p.fac : 'foudre';
   return { n: c ? c.name : ch ? ch.n : p.name, f };
 }
+/* v194 (règle de l'utilisateur) : les héros ne parlent que dans les parties de l'histoire. */
+const chStory = () => !!(CHM && CHM.cfg && CHM.cfg.info && CHM.cfg.info.kind === 'story');
 function chSay(s, who, txt, delay) {
   const M = CHM;
+  if (!chStory()) return;
   setTimeout(() => {
     if (CHM !== M || CUR !== 'charge' || !CH) return;
-    // v176 : l'adversaire parle sous son portrait (en haut à droite) ; toi, depuis le bas de ton terrain, au-dessus de ta main.
-    const bar = SCREEN.querySelector(s === 0 ? '.ch-b.s0' : '.ch-pl.foe'); if (!bar) return;
+    // v194 : chaque camp parle sous son portrait, en haut (toi à gauche, l'adversaire à droite).
+    const bar = SCREEN.querySelector(s === 0 ? '.ch-pl.me' : '.ch-pl.foe'); if (!bar) return;
     const r = bar.getBoundingClientRect();
     document.querySelectorAll('.ch-say.s' + s).forEach(x => x.remove());
     const x = document.createElement('div');
     x.className = 'ch-say s' + s; x.setAttribute('role', 'status');
     x.style.setProperty('--tc', (FACTIONS[who.f] || {}).c || '#fff');
-    if (s === 0) { x.style.left = Math.max(6, r.left + 34) + 'px'; x.style.bottom = Math.round(innerHeight - r.bottom + 6) + 'px'; }
+    if (s === 0) { x.style.left = Math.max(6, Math.round(r.left + 4)) + 'px'; x.style.top = Math.round(r.bottom + 8) + 'px'; }
     else { x.style.right = Math.max(6, Math.round(innerWidth - r.right + 4)) + 'px'; x.style.top = Math.round(r.bottom + 8) + 'px'; }
     x.innerHTML = `<b>${esc(who.n)}</b>« ${esc(txt)} »`;
     document.body.appendChild(x);
@@ -1948,13 +1972,13 @@ function chStartSay(S, d) {
   if (!S) return;
   const a = chSpeaker(S, 0), b = chSpeaker(S, 1);
   chSay(0, a, chPickL(CH_SAY[a.f].s), d || 0);
-  chSay(1, b, chPickL(CH_SAY[b.f].s), (d || 0) + 1700);
+  chSay(1, b, chPickL(CH_SAY[b.f].s), (d || 0) + 3700);
 }
 /* Début de manche : un héros réagit au score ; à la dernière manche, les deux camps parlent. */
 function chRoundSay(S) {
   if (!S || S.over || S.r < 2) return;
   const a = chScore(S, 0), b = chScore(S, 1);
-  if (S.r === CH_ROUNDS) { [S.first, 1 - S.first].forEach((s, k) => { const w = chSpeaker(S, s, 1); chSay(s, w, chPickL(CH_SAY[w.f].z), 600 + k * 1700); }); return; }
+  if (S.r === CH_ROUNDS) { [S.first, 1 - S.first].forEach((s, k) => { const w = chSpeaker(S, s, 1); chSay(s, w, chPickL(CH_SAY[w.f].z), 600 + k * 3700); }); return; }
   if (a === b) { const s = Math.random() < 0.5 ? 0 : 1; chSay(s, chSpeaker(S, s, 1), chPickL(CH_SAY_TIE), 600); return; }
   const lead = a > b ? 0 : 1, s = Math.random() < 0.5 ? lead : 1 - lead, w = chSpeaker(S, s, 1);
   chSay(s, w, chPickL(CH_SAY[w.f][s === lead ? 'l' : 'b']), 600);
