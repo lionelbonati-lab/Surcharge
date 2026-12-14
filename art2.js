@@ -63,7 +63,7 @@ function figure(a, cls) {
   const P = (d, fill, sw, extra) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${sw == null ? 2.6 : sw}" stroke-linejoin="round" stroke-linecap="round"${extra ? ' ' + extra : ''}/>`;
   const fur = (d, col, op) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.3" stroke-linecap="round" opacity="${op || .55}"/>`;
   const h = hashStr(a.id || a.c || ''), bit = (n, m) => (h >>> n) % m;
-  const ty = a.ty || '', tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : '#ffd21f';
+  const ty = a.ty || '', tcol = a.fc || ((typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : '#ffd21f');   // v199 : la couleur de la faction
   let s = '';
   if (TOP(a.rar)) s += `<ellipse class="burst" cx="60" cy="54" rx="48" ry="46" fill="none" stroke="#ffd21f" stroke-width="5" stroke-dasharray="3 7" opacity=".85"/><circle class="burst" cx="60" cy="54" r="42" fill="#fff6c9" opacity=".45"/>`;
   s += k === 'beast' ? beastSVG() : humanSVG();

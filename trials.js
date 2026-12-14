@@ -14,7 +14,7 @@ function trialChampion(f, c, i) {
   const list = boss ? pool.filter(x => x.rar === 'E' || TOP(x.rar)) : pool.filter(x => !TOP(x.rar));
   const src = (list.length ? list : pool).slice().sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id));
   const h = src[(c * (boss ? 1 : 4) + i) % src.length], id = 't_' + h.id;
-  if (!CHEFS[id]) CHEFS[id] = { n: h.name, pw: CHEFS[FACTIONS[f].chef].pw, art: Object.assign({ id: h.id, role: h.role, ty: h.ty, rar: h.rar, evo: boss ? 1 : 0 }, h.art) };
+  if (!CHEFS[id]) CHEFS[id] = { n: h.name, pw: CHEFS[FACTIONS[f].chef].pw, art: Object.assign({ id: h.id, role: h.role, ty: h.ty, fc: (FACTIONS[h.f] || FACTIONS.neutre).c, rar: h.rar, evo: boss ? 1 : 0 }, h.art) };
   return id;
 }
 /* Difficulté : decks plus rares à chaque cycle et à chaque combat, artéfacts dès le cycle 2 (le boss du cycle 1 en a un).

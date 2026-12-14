@@ -33,7 +33,6 @@ const FACTIONS = {
   neutre: { n: 'Mercenaires & gadgets', c: '#63d8c1', d: 'Jouables par toutes les factions.' },
 };
 const PLAYABLE = ['foudre', 'acier', 'psy', 'brasier', 'givre', 'neon'];
-PLAYABLE.forEach(f => { FACTIONS[f].d += ' ' + typeLine(f); });
 /* Raretés, de la plus commune à la plus rare. TOP : une seule copie par deck. */
 const RAR_ORD = ['C', 'R', 'E', 'L', 'M', 'X'], TOP = r => r === 'L' || r === 'M' || r === 'X';
 const RAR = {

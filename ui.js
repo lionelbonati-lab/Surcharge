@@ -307,8 +307,6 @@ const FXL = $('#fx'), SCREEN = $('#screen'), HUD = $('#hud'), MODAL = $('#modal'
 const tyChip = ty => `<span class="tchip" style="--tc:${TYPES[ty].c}">${icon(TYPES[ty].i)}${TYPES[ty].n}</span>`;
 const rarChip = r => `<span class="tchip" style="--tc:${RAR[r].c}">${RAR[r].n}</span>`;
 const RSTARS = { C: '★', R: '★★', E: '★★★', L: '★★★★', M: '★★★★★', X: '✦✦✦✦✦✦' };
-/* Type d'un objet, pour sa couleur : celui de sa faction (Survoltés → Foudre…), neutre pour les factions sans type (Meute, Aube, Mercenaires). */
-const objTy = c => (TYPES[c.f] ? c.f : 'neutre');
 /* Icône à droite du titre du pouvoir : Gardien bouclier, Soutien croix de soin ; sinon poing pour des dégâts physiques,
    et pour des dégâts spéciaux éclat (Cogneur) ou cible (Tireur).
    La catégorie est celle du pouvoir s’il fait des dégâts, sinon celle de l’attaque simple ; un Soutien n’attaque pas. */
@@ -324,7 +322,7 @@ const cCost = c => CHG() && c.rar !== 'T' ? chCard(c.id).cost : c.cost;
 function cardHTML(id, o) {
   o = o || {};
   const c = CARDS[id], hero = c.type === 'hero', lv = o.lv || (hero ? hlv(id) : 1);
-  const col = TYPES[hero ? c.ty : objTy(c)].c;   // la couleur de la carte donne son type (objet : celui de sa faction, neutre sinon)
+  const col = (FACTIONS[c.f] || FACTIONS.neutre).c;   // v199 (règle de l'utilisateur) : plus de types : la couleur de la carte est celle de sa faction
   const kws = c.kw ? c.kw.split('').map(k => `<b>${KW[k][0]}</b>`).join(', ') : '';
   // Ligne de titre du cadre du texte : héros, le nom du pouvoir (et sa recharge s’il est actif), son rôle en icône à droite ;
   // objet : pas de titre, seulement son effet (un objet réservé porte le logo de sa faction, comme un héros).
@@ -425,7 +423,7 @@ SCR.title = el => {
   el.innerHTML = `<div class="cover">
     <div class="cover-strip"><span>Néo-Lutèce Comics</span><span>Jeu de cartes à factions</span></div>
     <h1 class="logo">Surcharge</h1>
-    <p class="tagline">Monte ton équipe. Dompte les types. Tiens la ville.</p>
+    <p class="tagline">Monte ton équipe. Charge tes accumulateurs. Tiens la ville.</p>
     <div class="blurb">${PLAYABLE.length} factions<br>50 niveaux<br>${Object.keys(CARDS).filter(x => CARDS[x].type === 'hero' && !CARDS[x].tok).length} héros</div>
     <div class="cover-art">${['cendra', 'fulgur', 'boreal'].map(id => figure(CHEFS[id].art)).join('')}</div>
     <div class="cover-actions">
@@ -695,8 +693,8 @@ SCR.collection = el => {
   el.querySelector('.colfac').addEventListener('change', e => { TAB = e.target.value; SCREEN.scrollTop = 0; draw(); });
 };
 ACT.crar = el => { CF.r = CF.r === el.dataset.r ? '' : el.dataset.r; SCREEN.scrollTop = 0; draw(); };
-let DF = { k: '', r: '', ty: '' };
-const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.ty || (c.type === 'hero' ? c.ty : c.f) === DF.ty); };
+let DF = { k: '', r: '', fa: '' };
+const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.fa || c.f === DF.fa); };
 /* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
 const cardVal = id => { const c = CARDS[id], rk = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 }[c.rar] || 1; if (c.type !== 'hero') return 18 + rk * 9; const s = heroStats(c, hlv(id)); return s.atq * 2.8 + s.pv / 3 + rk * 4 - c.cost * 2; };
 function autoFill(f, fresh) {
@@ -751,7 +749,7 @@ SCR.deck = (el, f) => {
     <div class="cards small">${inDeck.map(id => cardHTML(id, { act: 'deckdel', attr: ` data-f="${f}"` })).join('') || '<p class="narr">Le deck est vide.</p>'}</div>
     <h3 class="sub">Réserve <small>touche une carte pour l’ajouter · tous les héros et objets se jouent dans n’importe quelle faction, sauf les objets « Réservé »</small></h3>
     <div class="filters">${[['', 'Tout'], ['hero', 'Héros'], ['obj', 'Objets']].map(([v, n]) => `<button class="pill${DF.k === v ? ' on' : ''}" data-act="df" data-k="k" data-v="${v}">${n}</button>`).join('')}${[['', 'Toutes raretés'], ['C', '★'], ['R', '★★'], ['E', '★★★'], ['L', '★★★★']].map(([v, n]) => `<button class="pill${DF.r === v ? ' on' : ''}" data-act="df" data-k="r" data-v="${v}">${n}</button>`).join('')}</div>
-    <div class="filters"><button class="pill${DF.ty ? '' : ' on'}" data-act="df" data-k="ty" data-v="">Tous types</button>${Object.keys(TYPES).map(t => `<button class="pill${DF.ty === t ? ' on' : ''}" style="--tc:${TYPES[t].c}" data-act="df" data-k="ty" data-v="${t}">${TYPES[t].n}</button>`).join('')}</div>
+    <div class="filters"><button class="pill${DF.fa ? '' : ' on'}" data-act="df" data-k="fa" data-v="">Toutes factions</button>${Object.keys(FACTIONS).filter(x => DF.fa === x || pool.some(id => CARDS[id].f === x)).map(x => `<button class="pill${DF.fa === x ? ' on' : ''}" style="--tc:${FACTIONS[x].c}" data-act="df" data-k="fa" data-v="${x}">${FACTIONS[x].n}</button>`).join('')}</div>
     <div class="cards small">${shown.map(id => cardHTML(id, { act: 'deckadd', attr: ` data-f="${f}"` })).join('') || '<p class="narr">Toutes tes cartes jouables sont déjà dans le deck.</p>'}</div>
   </div>`;
 };
@@ -890,7 +888,7 @@ function sheetHTML(id) {
   const c = CARDS[id], n = owned(id);
   if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>${CHG() ? 'Objet : pose-le sur une case vide de ton terrain. Son effet agit aussitôt, puis il s’efface à la fin de la manche.' : 'Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.'}</p><p class="muted">${n ? `Elle est dans ta collection. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Volts.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
   const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
-  const T = TYPES[c.ty], hs = heroSh(id), purse = META.sh + hs, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
+  const T = Object.assign({}, TYPES[c.ty], { c: (FACTIONS[c.f] || FACTIONS.neutre).c }), hs = heroSh(id), purse = META.sh + hs, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
   // Attaques et pouvoir : sous le héros, dans la colonne de gauche.
   const moves = CHG() ? chSheetHTML(id) : c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
     <div class="mlist">${ls.map((m, i) => {

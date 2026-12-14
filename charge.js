@@ -1072,7 +1072,7 @@ function chFigHTML(c, sk) {
   const st = src ? chHeadEst(src) : '';
   return `<span class="ch-fig"${st ? ` style="${st}"` : ''}>${h}</span>`;
 }
-function chTileHTML(S, s, i, P, hint, pv, fd) {
+function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
   const t = CHT[i], u = S.p[s].b[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5;
   let inner = '<span class="ch-in"></span>', cls = Math.min(CHD[i][0], CHD[i][1]) === 1 ? ' near' : '', pick = '';
   // v190 : tes cartes posées en attente sur cette case, et la carte de l'aperçu (gh)
@@ -1120,10 +1120,14 @@ function chTileHTML(S, s, i, P, hint, pv, fd) {
     cls += ' spl';
     inner += chSpTile(u.sp);
   }
-  else if (fd) { cls += ' fd'; inner += '<span class="ch-back"></span>' + pick; }   // carte posée, pas encore révélée
+  else if (fd) { cls += ' fd'; inner += chBackHTML(S.p[s].fac) + pick; }   // carte posée, pas encore révélée (Voyance)
   else inner += pick;
+  if (rb) { if (!/ (hero|spl)\b/.test(cls)) cls += ' fd'; inner += chBackHTML(rb.f) + (rb.n > 1 ? `<i class="ch-bkn">×${rb.n}</i>` : ''); }   // v199 : face cachée jusqu'à sa révélation
+  const FL = CHU.flip, fa = FL && FL.s === s && FL.i === i ? Date.now() - FL.t : -1;   // v199 : la carte qui vient de se retourner
+  let fst = '';
+  if (fa >= 0 && fa < 900) { cls += ' flip'; fst = `;--fd:-${(fa / 1000).toFixed(2)}s`; inner += chBackHTML(FL.f, 'out'); }
   if (!u) { const T = chT(S); if (T.tile && T.tile(i)) { cls += ' tb'; inner += `<i class="ch-tb">${icon(T.i)}</i>`; } }   // cases favorisées par le terrain
-  return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : pdH ? ' : ' + esc(CARDS[pdH.id].name) + ' (en attente)' : ''}">${inner}</button>`;
+  return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}${fst}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : pdH ? ' : ' + esc(CARDS[pdH.id].name) + ' (en attente)' : rb ? ' : carte face cachée' : ''}">${inner}</button>`;
 }
 const chSpImg = id => typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(id) ? `illus/sort-${id}.jpg` : '';
 const chSpTile = id => chSpImg(id) ? `<span class="ch-spa" style="background-image:url('${chSpImg(id)}')"></span>` : `<span class="ch-spl">${icon(CARDS[id].icon || 'star')}</span>`;
@@ -1237,8 +1241,8 @@ function chAuraHTML(S, s, P, pv) {
 }
 function chBoardHTML(S, s, pv) {
   // v194 : les chiffres des cases restent pendant l'aperçu (atténués) : sans eux, les autres cases n'étaient plus jouables et l'aperçu clignotait d'une case à l'autre.
-  const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H0 = chHints(S), H = H0.s === s ? H0 : {}, FD = chFdTiles(s);
-  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i]));
+  const p = S.p[s], P = chPerm(S), n = chAccNow(S, s, P), H0 = chHints(S), H = H0.s === s ? H0 : {}, FD = chFdTiles(s), RB = chRvBacks()[s];
+  const tiles = CHT.map((t, i) => chTileHTML(S, s, i, P, H[i], pv, FD[i], RB[i]));
   // v179 : la charge de chaque accumulateur si la partie finissait maintenant (décompte final une fois la partie finie). v190 : sans les cartes en attente.
   const nb = pv ? chAccNow(pv.B, s, pv.PB) : null, nt = pv ? chAccNow(pv.T, s, pv.PT) : null;
   const R = pv && pv.id && pv.s === s && chCard(pv.id).fx.some(e => /^acc/.test(e.t || '')) ? chSpR(pv.id) : null;   // un sort qui charge ou vide : les accumulateurs à sa portée
@@ -1469,8 +1473,26 @@ function chView(S, v) {
     (T.fx || []).forEach(f => { f.s = 1 - f.s; if (f.o) f.o[0] = 1 - f.o[0]; });
   }
   if (CHM) T.cfg = CHM.cfg;
+  // v199 (règle de l'utilisateur) : pendant la révélation, les cartes jouées ont quitté la main (et payé leur énergie) : elles attendent face cachée sur leur case.
+  if (CHM && CHM.S === S && S.ph === 'rev' && CHM.q) CHM.q.forEach(([pi, a]) => {
+    if (a.k !== 'play') return;
+    const vi = v ? 1 - pi : pi, p = T.p[vi], h = p.hand.indexOf(a.id); if (h < 0) return;
+    p.nrg = Math.max(0, p.nrg - chCost(T, vi, a.id)); p.hand.splice(h, 1);
+  });
   return T;
 }
+/* v199 (règle de l'utilisateur) : à la révélation, chaque carte jouée attend face cachée sur sa case, puis se retourne à son tour.
+   Par camp de l'écran : { case: { f: faction du joueur, n: cartes } }. Le dos d'une carte : le logo de sa faction. */
+function chRvBacks() {
+  const M = CHM, out = [{}, {}]; if (!M || !M.q || M.stage !== 'rev') return out;
+  M.q.forEach(([pi, a]) => {
+    if (a.k !== 'play') return;
+    const sp = pi === M.vr ? 0 : 1, s = !chCard(a.id).hero && chSpFoe(a.id) ? 1 - sp : sp;
+    (out[s][a.t] = out[s][a.t] || { f: M.S.p[pi].fac, n: 0 }).n++;
+  });
+  return out;
+}
+const chBackHTML = (f, cls, st) => `<span class="ch-back${cls ? ' ' + cls : ''}" style="--bk:${(FACTIONS[f] || FACTIONS.neutre).c}${st || ''}">${typeof facLogo === 'function' ? facLogo(FACTIONS[f] ? f : 'neutre', 'ch-bkl') : ''}</span>`;
 /* Une manche commence : chacun prépare la sienne. */
 function chPlanStart() {
   const M = CHM; if (!M) return;
@@ -1495,7 +1517,7 @@ const chSees = (S, pi) => S.p[pi].b.some(u => chHero(u) && u.kw && u.kw.vis);
 /* Cases où une carte attend sa révélation, face cachée (camp s de l'écran). */
 function chFdTiles(s) {
   const M = CHM, S = CH, out = {}; if (!M || !S) return out;
-  if (S.ph === 'rev') return out;   // règle de l'utilisateur (v184) : pendant la révélation, plus de carte face cachée sur les cases
+  if (S.ph === 'rev') return out;   // pendant la révélation, les cartes face cachée viennent de la file de révélation (chRvBacks, v199)
   if (S.ph !== 'plan' || s !== 1 || CHU.pass) return out;
   if (!chSees(S, 0)) return out;   // règle de l'utilisateur : on ne voit les cases prises par l'adversaire qu'avec un héros à Voyance
   const fp = M.pl[1 - M.v]; if (!fp) return out;
@@ -1531,7 +1553,7 @@ function chReveal() {
   Object.assign(CHU, { busy: 1, pass: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0 });
   chDragKill(); if (!MODAL.hidden && MODAL.querySelector('.chzoom')) closeModal();
   CH = chView(S, M.vr);
-  CHU.aiT = Date.now(); setTimeout(chRevStep, M.q.length ? 1000 : 400);
+  CHU.aiT = Date.now(); CHU.flip = null; setTimeout(chRevStep, M.q.length ? 1300 : 400);
   SFX.play('draw'); chRedraw();
   if (!M.q.length) toast('Personne n’a joué cette manche');   // règle de l'utilisateur (v183) : plus de texte de révélation
 }
@@ -1545,6 +1567,10 @@ function chRevStep() {
     if (ok && st[1].k === 'play' && S.last) {   // le héros qui vient d'être révélé : son cercle de portée
       const nu = S.p[st[0]].b.find(u => u && !u.sp && u.uid > u0 && u.id === S.last.id);
       if (nu) { (M.rvu = M.rvu || []).push(nu.uid); CHU.rvT = Date.now(); }
+    }
+    if (ok && st[1].k === 'play') {   // v199 : la carte face cachée se retourne sur sa case (un héros déplacé faute de place : sur sa nouvelle case)
+      const pi = st[0], sp = pi === M.vr ? 0 : 1, hero = chCard(st[1].id).hero, j = hero ? S.p[pi].b.findIndex(u => u && !u.sp && u.uid > u0 && u.id === st[1].id) : -1;
+      CHU.flip = { s: !hero && chSpFoe(st[1].id) ? 1 - sp : sp, i: j >= 0 ? j : st[1].t, t: Date.now(), f: S.p[pi].fac };
     }
     M.cur = st[0] === M.vr ? 0 : 1;
     CHU.aiT = Date.now(); setTimeout(chRevStep, ok ? 950 : 60);

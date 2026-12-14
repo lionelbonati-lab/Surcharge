@@ -96,7 +96,7 @@ function skinArt(art, k) {
   return o;
 }
 /* sk : costume ; non précisé, celui choisi par le joueur pour ce héros. */
-const heroArt = (c, lv, sk) => skinArt(Object.assign({ id: c.id, role: c.role, ty: c.ty, rar: c.rar, evo: evoOf(lv || 1), alt: sk === undefined && typeof altOf === 'function' ? altOf(c.id) : -1 }, c.art), sk === undefined ? (typeof skinOf === 'function' ? skinOf(c.id) : 0) : sk);
+const heroArt = (c, lv, sk) => skinArt(Object.assign({ id: c.id, role: c.role, ty: c.ty, fc: typeof FACTIONS !== 'undefined' && FACTIONS[c.f] ? FACTIONS[c.f].c : '', rar: c.rar, evo: evoOf(lv || 1), alt: sk === undefined && typeof altOf === 'function' ? altOf(c.id) : -1 }, c.art), sk === undefined ? (typeof skinOf === 'function' ? skinOf(c.id) : 0) : sk);
 /* Signature de chaque héros : son effet de tir, son coup au contact, son cri, sa façon de bouger et d'entrer en jeu.
    Tirée de son identifiant (une carte peut la fixer avec sig: {...}). */
 const SIG_D = { foudre: ['zap', 'laser', 'orbs', 'meteor'], neon: ['laser', 'shards', 'orbs', 'zap'], psy: ['rings', 'orbs', 'laser', 'shards'], acier: ['shards', 'meteor', 'laser', 'rings'],
@@ -169,7 +169,7 @@ function figure(a, cls) {
     const style = a.hs || (a.hair ? ['long', 'long', 'bob', 'ponytail', 'bun', 'afro', 'swept', 'spiky'] : ['spiky', 'swept', 'bun', 'cap', 'afro', 'cap'])[bit(15, a.hair ? 8 : 6)];
     /* Rendu réaliste : dégradés de lumière (haut gauche) vers l'ombre (bas droite), lumière de contour aux couleurs du type. */
     const uid = 'fg' + (++FIG_N), defs = [], memo = {};
-    const face = a.full ? (a.hc || a.c2 || a.c) : skin, tcol = (typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : trim;
+    const face = a.full ? (a.hc || a.c2 || a.c) : skin, tcol = a.fc || ((typeof TYPES !== 'undefined' && TYPES[ty]) ? TYPES[ty].c : trim);   // v199 : la couleur de la faction (plus de types)
     const gr = col => {
       if (!col || String(col).startsWith('url')) return col;
       if (memo[col]) return memo[col];
@@ -306,7 +306,7 @@ function figure(a, cls) {
   }
   /* Évolution : Éveillé au niveau 25 (halo du type, insigne), Ultime au niveau 50 (rayons dorés, insigne d'or). */
   if (a.evo) {
-    const col = (typeof TYPES !== 'undefined' && TYPES[a.ty]) ? TYPES[a.ty].c : '#ffd21f';
+    const col = a.fc || ((typeof TYPES !== 'undefined' && TYPES[a.ty]) ? TYPES[a.ty].c : '#ffd21f');
     let back = `<circle cx="60" cy="74" r="56" fill="${col}" opacity=".28"/><circle cx="60" cy="74" r="56" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="2 6"/>`;
     if (a.evo > 1) {
       let rays = '';

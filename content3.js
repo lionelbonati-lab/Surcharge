@@ -28,8 +28,8 @@ Object.assign(CHEFS, {
   croc: { n: 'Croc', f: 'meute', pw: 'hurlement', alias: 'Celle qui mène la horde', bio: 'Garde forestière la nuit de l’Onde. Les bêtes de la forêt l’ont suivie en ville, et elle les a suivies au combat.', art: { c: '#6b4a2b', cape: '#3f5a3a', hair: '#e9e2cf', skin: '#c98f6b', eye: '#ffd21f', emblem: 'fist', ec: '#ffd21f', scar: 1, hs: 'long' } },
   aurore: { n: 'Aurore', f: 'celeste', pw: 'benediction', alias: 'La lumière qui ne s’éteint pas', bio: 'Infirmière de nuit, elle a reçu l’Onde comme une aube. Depuis, ses mains soignent… et ses ailes protègent.', art: { c: '#ffffff', cape: '#7fd6ff', hair: '#ffd21f', skin: '#f1cdb7', crown: '#ffd21f', eye: '#2196e8', emblem: 'plus', ec: '#ffb300', hs: 'bun' } },
 });
-FACTIONS.meute = { n: 'La Meute Sauvage', c: '#a0703c', chef: 'croc', d: 'Bêtes, passifs de meute et frappes en nombre. Types mêlés : Acier, Givre, Brasier, Foudre.' };
-FACTIONS.celeste = { n: 'L’Ordre de l’Aube', c: '#7fd6ff', chef: 'aurore', d: 'Soins, Armure et passifs protecteurs. Types mêlés : Psy, Foudre, Acier.' };
+FACTIONS.meute = { n: 'La Meute Sauvage', c: '#a0703c', chef: 'croc', d: 'Bêtes, passifs de meute et frappes en nombre.' };
+FACTIONS.celeste = { n: 'L’Ordre de l’Aube', c: '#7fd6ff', chef: 'aurore', d: 'Soins, Armure et passifs protecteurs.' };
 PLAYABLE.push('meute', 'celeste');
 /* La Meute Sauvage */
 hero('louveteau', 'Louveteau', 'meute', 'C', 1, 26, 9, 4, 'C', 'acier', { k: 'beast', c: '#8d99ae', c2: '#e9e2cf', eye: '#ffd21f' }, '', { kw: 'c' });
