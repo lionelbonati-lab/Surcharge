@@ -284,6 +284,8 @@ const ILLUS_CHEF = {
   'v_xeno': 'chef-v_xeno.png', 'v_amiral': 'chef-v_amiral.png', 'v_nomade': 'chef-v_nomade.png', 'v_scorpion': 'chef-v_scorpion.png',
   'v_mirage': 'chef-v_mirage.png', 'v_pharaon': 'chef-v_pharaon.png', 'v_gardiennuit': 'chef-v_gardiennuit.png', 'v_momie': 'chef-v_momie.png',
   'v_tableau': 'chef-v_tableau.png', 'v_conservateur': 'chef-v_conservateur.png',
+  // v211 : les 4 chefs retenus en v207 (cagoule noire à oreilles), têtes redessinées
+  executeur: 'chef-executeur.png', spectrec: 'chef-spectrec.png', fournaise: 'chef-fournaise.png', hiver: 'chef-hiver.png',
 };
 /* v207 — Portrait rond d'un chef dont la tête n'est pas en haut au milieu de son image (créatures, robots) :
    [x de la tête, y de la tête (fractions de l'image), largeur de l'image en % du portrait]. Sans entrée : le cadrage habituel. */
