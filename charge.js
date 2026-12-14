@@ -441,9 +441,9 @@ const CH_AMB = {
   pont: { ac: '#ffd76a', t: ['rgba(40,12,30,.40)', 'rgba(16,8,20,.86)'], l: [['tw', { c: 'rgba(255,214,110,A)', n: 8, w: 260, h: 400, r: 1.8, a: .85, d: 2.4 }], ['drift', { c: 'rgba(235,225,255,A)', n: 4, w: 800, h: 300, r: [220, 40], a: .13, d: 45, dx: -800 }], ['drift', { c: 'rgba(235,225,255,A)', n: 3, w: 600, h: 240, r: [180, 30], a: .1, d: 30, dx: 600, s: 9 }]] },
   labo: { ac: '#5dffb0', t: ['rgba(6,30,30,.40)', 'rgba(6,14,20,.86)'], l: [['glow', { g: [[50, 104, 80, 'rgba(60,255,170,.22)']], k: 'pulse', d: 4 }], ['rise', { c: 'rgba(120,255,190,A)', n: 12, w: 200, h: 240, r: 3.4, a: .45, d: 7, o: 1 }], ['rise', { c: 'rgba(120,255,190,A)', n: 16, w: 150, h: 200, r: 1.6, a: .5, d: 5, s: 4 }]] },
   metro: { ac: '#ffcf8a', t: ['rgba(30,6,10,.42)', 'rgba(10,4,8,.88)'], l: [['glow', { g: [[50, -6, 80, 'rgba(255,240,200,.18)']], k: 'flick', d: 6 }], ['train', { c: 'rgba(255,230,160,.20)', y: 60, d: 9 }], ['drift', { c: 'rgba(255,200,180,A)', n: 14, w: 260, h: 200, r: 1.2, a: .4, d: 22, dx: -260 }]] },
-  centrale: { ac: '#ffe14a', t: ['rgba(10,4,22,.42)', 'rgba(6,4,14,.86)'], l: [['glow', { g: [[50, 50, 90, 'rgba(160,90,255,.16)']], k: 'pulse', d: 2.6 }], ['flash', { c: 'rgba(255,240,150,1)', o: .2, d: 5 }], ['rise', { c: 'rgba(255,225,90,A)', n: 10, w: 200, h: 220, r: 1.6, a: .85, d: 3, dx: 200 }], ['rise', { c: 'rgba(255,225,90,A)', n: 8, w: 140, h: 180, r: 1.2, a: .7, d: 2.2, dx: -140, s: 3 }]] },
+  centrale: { ac: '#ffe14a', t: ['rgba(10,4,22,.42)', 'rgba(6,4,14,.86)'], l: [['glow', { g: [[50, 50, 90, 'rgba(160,90,255,.16)']], ctr: 1, k: 'pulse', d: 2.6 }], ['flash', { c: 'rgba(255,240,150,1)', o: .2, d: 5 }], ['rise', { c: 'rgba(255,225,90,A)', n: 10, w: 200, h: 220, r: 1.6, a: .85, d: 3, dx: 200 }], ['rise', { c: 'rgba(255,225,90,A)', n: 8, w: 140, h: 180, r: 1.2, a: .7, d: 2.2, dx: -140, s: 3 }]] },
   marche: { ac: '#ffb347', t: ['rgba(40,20,8,.46)', 'rgba(18,10,6,.86)'], l: [['glow', { g: [[15, 16, 20, 'rgba(255,170,60,.32)'], [50, 10, 22, 'rgba(255,170,60,.30)'], [85, 18, 20, 'rgba(255,170,60,.32)']], k: 'pulse', d: 3.4 }], ['rise', { c: 'rgba(255,230,170,A)', n: 14, w: 240, h: 260, r: 1.8, a: .55, d: 16, dx: 240 }]] },
-  antenne: { ac: '#6ef3ff', t: ['rgba(4,24,34,.40)', 'rgba(4,10,18,.86)'], l: [['rings', { c: 'rgba(110,243,255,.55)', x: 50, y: 6, n: 3, d: 4.5 }], ['tw', { c: 'rgba(110,243,255,A)', n: 10, w: 260, h: 260, r: 1.3, a: .75, d: 2 }]] },
+  antenne: { ac: '#6ef3ff', t: ['rgba(4,24,34,.40)', 'rgba(4,10,18,.86)'], l: [['rings', { c: 'rgba(110,243,255,.55)', ctr: 1, n: 3, d: 4.5 }], ['tw', { c: 'rgba(110,243,255,A)', n: 10, w: 260, h: 260, r: 1.3, a: .75, d: 2 }]] },
   gare: { ac: '#8fd0ff', t: ['rgba(8,18,40,.46)', 'rgba(6,10,24,.86)'], l: [['glow', { g: [[5, 30, 4, 'rgba(255,60,60,.8)']], k: 'blink', d: 2 }], ['glow', { g: [[95, 30, 4, 'rgba(80,255,120,.75)']], k: 'blink', d: 2, s: 1 }], ['drift', { c: 'rgba(220,240,255,A)', n: 10, w: 320, h: 160, r: [26, .9], a: .38, d: .9, dx: -320 }], ['drift', { c: 'rgba(220,240,255,A)', n: 8, w: 260, h: 120, r: [18, .7], a: .22, d: 1.4, dx: -260, s: 6 }]] },
   bunker: { ac: '#ff5a4a', t: ['rgba(16,16,20,.48)', 'rgba(8,8,12,.88)'], l: [['alarm', { c: 'rgba(255,40,40,.42)', d: 2.8 }], ['fall', { c: 'rgba(220,220,230,A)', n: 12, w: 220, h: 240, r: 1.1, a: .4, d: 14 }]] },
   tempete: { ac: '#c78bff', t: ['rgba(20,6,40,.40)', 'rgba(8,4,20,.86)'], l: [['flash', { c: 'rgba(200,140,255,1)', o: .26, d: 4.2 }], ['flash', { c: 'rgba(170,200,255,1)', o: .16, d: 6.8, s: 2 }], ['fall', { c: 'rgba(210,170,255,A)', n: 14, w: 200, h: 200, r: [1, 6], a: .5, d: 1.1, dx: -200 }]] },
@@ -470,16 +470,26 @@ function chAmbLayer([k, o], n, key) {
     const dy = k === 'fall' ? o.h : -o.h;
     return `<i class="mv" style="top:${k === 'fall' ? -o.h : 0}px;bottom:${k === 'rise' ? -o.h : 0}px;left:${dx > 0 ? -ext : 0}px;right:${dx < 0 ? -ext : 0}px;--mx:${dx}px;--my:${dy}px;${st}"></i>`;
   }
-  if (k === 'glow') return o.g.map(([x, y, sz, c]) => `<i class="gl ${o.k}" style="left:${x}%;top:${y}%;width:${sz}vmax;height:${sz}vmax;background:radial-gradient(closest-side,${c},transparent);animation-duration:${o.d}s;${del}"></i>`).join('');
+  // v187 : ctr : l'effet part du centre du plateau (--bx / --by, posés par chAmbCenter), pas d'un point fixe de l'écran.
+  const at = (x, y) => o.ctr ? 'left:var(--bx,50%);top:var(--by,50%);' : `left:${x}%;top:${y}%;`;
+  if (k === 'glow') return o.g.map(([x, y, sz, c]) => `<i class="gl ${o.k}" style="${at(x, y)}width:${sz}vmax;height:${sz}vmax;background:radial-gradient(closest-side,${c},transparent);animation-duration:${o.d}s;${del}"></i>`).join('');
   if (k === 'flash') return `<i class="fl" style="inset:0;background:${o.c};--o2:${o.o};animation-duration:${o.d}s;${del}"></i>`;
   if (k === 'alarm') return `<i class="al" style="inset:0;box-shadow:inset 0 0 90px 24px ${o.c};animation-duration:${o.d}s"></i>`;
   if (k === 'train') return `<i class="tr" style="left:0;right:0;top:${o.y}%;height:16%;background:linear-gradient(90deg,transparent,${o.c} 30%,${o.c} 70%,transparent);animation-duration:${o.d}s"></i>`;
-  if (k === 'rings') return Array.from({ length: o.n }, (_, r) => `<i class="rg" style="left:${o.x}%;top:${o.y}%;border-color:${o.c};animation-duration:${o.d}s;animation-delay:-${(o.d * r / o.n).toFixed(2)}s"></i>`).join('');
+  if (k === 'rings') return Array.from({ length: o.n }, (_, r) => `<i class="rg" style="${at(o.x, o.y)}border-color:${o.c};animation-duration:${o.d}s;animation-delay:-${(o.d * r / o.n).toFixed(2)}s"></i>`).join('');
   return '';
 }
 /* Pose (ou met à jour) le calque du terrain derrière l'écran de jeu. */
+/* v187 : le centre du plateau (entre les deux camps), en px dans le calque du terrain : les effets du terrain en partent. */
+function chAmbCenter() {
+  const a = document.getElementById('chamb'), c = CUR === 'charge' && SCREEN.querySelector('.ch-cen'); if (!a || !c) return;
+  const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(); if (!rc.width && !rc.height) return;
+  a.style.setProperty('--bx', Math.round(rc.left + rc.width / 2 - ra.left) + 'px'); a.style.setProperty('--by', Math.round(rc.top + rc.height / 2 - ra.top) + 'px');
+}
+addEventListener('resize', () => setTimeout(chAmbCenter, 60));
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
+  setTimeout(chAmbCenter, 0);
   const A = CH_AMB[S.terr] || CH_AMB0, T = chT(S), hot = T.last2 && S.r === CH_ROUNDS, key = S.terr + (hot ? '!' : '');
   let el = document.getElementById('chamb');
   if (el && el.dataset.k === key) return;
@@ -1048,7 +1058,7 @@ function chSetPv(i) {
   const S = CH, k = chPick(), cur = CHU.pv && CHU.pv.S0 === S ? CHU.pv.i : -1;
   if (i === cur) return;
   CHU.pv = null;
-  if (i >= 0 && k && chMy(S) && !S.p[0].b[i]) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, k, T, P0: chPerm(S) }; }
+  if (i >= 0 && k && chMy(S) && !chAutoOn() && !S.p[0].b[i]) { const T = chTry(S, k[0], k[1], i); if (T) CHU.pv = { S0: S, i, k, T, P0: chPerm(S) }; }   // v187 : pas d'aperçu en mode auto
   chRedraw();
 }
 function chPvText(pv) {
@@ -1063,17 +1073,17 @@ function chPvText(pv) {
 }
 /* v180 : les auras. Un héros à effet Permanent porte un cercle qui pulse, de la taille de ce qu'il touche : sa case (lui seul),
    ses voisins, ou tout ton camp. Vert : il renforce les tiens · rouge : il affaiblit l'adversaire · cyan : il protège · bleu : portée.
-   v183 : pendant la révélation, chaque héros révélé porte un cercle jaune, sa portée : il englobe les accumulateurs qu'il atteint.
+   v183 : chaque héros porte un cercle jaune, sa portée : il englobe les accumulateurs qu'il atteint (v187 : en permanence, discret).
    Le dernier révélé brille. Ces cercles disparaissent après la révélation ; seules les auras restent.
    Une aura qui vise l'adversaire marque aussi, en pointillé, les héros adverses qu'elle touche. La pulsation garde sa cadence
    d'un affichage à l'autre (délai négatif tiré de l'horloge). */
 function chAuraHTML(S, s, P) {
   const out = [], ph = `animation-delay:-${(Date.now() % 2000) / 1000}s`;
-  const rv = S.ph === 'rev' && !S.over && CHM && CHM.rvu;
-  if (rv && rv.length) {
+  // v187 : la portée est montrée en permanence par un fin cercle jaune discret ; pendant la révélation, celle du dernier révélé ressort un peu.
+  const rv = S.ph === 'rev' && !S.over && CHM && CHM.rvu || [];
+  if (!S.over) {
     P = P || chPerm(S); const last = rv[rv.length - 1], dl = `animation-delay:-${(Date.now() - (CHU.rvT || 0)) / 1000}s`;
     chUnits(S, s).forEach(({ u, i }) => {
-      if (!rv.includes(u.uid)) return;
       const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5, r = chRange(S, s, i, P), now = u.uid === last;
       out.push(`<i class="ch-rng${now ? ' now' : ''}" style="--cx:${cx};--ry:${ry};--rr:${Math.max(.5, .25 + .9 * r)};${now ? dl : ''}"></i>`);
     });
@@ -1443,7 +1453,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
-  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Pendant la révélation, un <b>cercle jaune</b> autour de chaque héros révélé montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. Il disparaît après la révélation ; seules les auras restent.</p>
+  <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Un fin <b>cercle jaune</b> autour de chaque héros montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. <b>Mode auto :</b> appui long sur le bouton « Fin du tour ». Il disparaît après la révélation ; seules les auras restent.</p>
   <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; encore gelé au décompte final, il ne compte pas. Brûlure : il perd 1 force par brûlure à chaque fin de manche. Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
@@ -1488,7 +1498,7 @@ function chDragOver(x, y) {
 }
 document.addEventListener('pointerdown', e => {
   if (CHDRAG) chDragKill();   // un nouveau toucher : le glisser précédent est fini, même si son « doigt levé » s'est perdu
-  if (CUR !== 'charge' || !CH || e.button > 0 || !MODAL.hidden) return;
+  if (CUR !== 'charge' || !CH || e.button > 0 || !MODAL.hidden || chAutoOn()) return;   // v187 : en mode auto, l'IA joue : pas de glisser, pas d'aperçu
   const card = e.target.closest('.ch-hand .card[data-hi]'), tile = e.target.closest('.ch-b.s0 .ch-t.mob');
   if (card) CHDRAG = { k: 'card', hi: +card.dataset.hi, x: e.clientX, y: e.clientY, el: card };
   else if (tile) CHDRAG = { k: 'mv', from: +tile.dataset.i, x: e.clientX, y: e.clientY, el: tile };
@@ -1590,7 +1600,8 @@ function chTimeHTML(S) {
   if (chAutoOn() && S.ph === 'plan' && !S.done[0]) return `<button class="ch-time auto" data-act="chauto" aria-label="Arrêter le mode auto"><i class="ch-ring"><span class="ch-n">A</span></i><em>Auto<small>Toucher : arrêter</small></em></button>`;
   if (!chMy(S)) { const rv = S.ph === 'rev'; return `<span class="ch-time wait" aria-label="${rv ? 'Révélation' : 'En attente'}"><i class="ch-ring"><span class="ch-dots"><i></i><i></i><i></i></span></i><em>${rv ? 'Révélation' : S.done[0] ? 'Prêt' : 'Patience'}<small>${rv ? 'les cartes se dévoilent' : S.done[0] ? 'en attente' : 'un instant'}</small></em></span>`; }
   const s = chTimeLeft();
-  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend" style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour"><i class="ch-ring"><span class="ch-n">${Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
+  // v187 : un appui long sur ce bouton lance le mode auto (un simple toucher finit toujours le tour).
+  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend"${CHM && CHM.mode !== 'local' ? ' data-lp="chauto"' : ''} style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour, appui long pour le mode auto"><i class="ch-ring"><span class="ch-n">${Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
 }
 setInterval(() => {
   // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ta préparation.

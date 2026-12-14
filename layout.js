@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 186;
+const LAY_V = 187;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -47,7 +47,8 @@ const miniHTML = (id, o) => {
   return `<${tag} class="mini rar-${c.rar} ${hero ? 'hero' : 'obj'}${o.cls ? ' ' + o.cls : ''}"${o.act ? ` data-act="${o.act}" data-id="${id}"` : ''}${o.attr || ''} title="${esc(c.name)}"><span class="mi-art"${fond}>${art}</span><b class="mi-cost">${cCost(c)}</b></${tag}>`;
 };
 const deckSort = d => d.slice().sort((a, b) => cCost(CARDS[a]) - cCost(CARDS[b]) || CARDS[a].name.localeCompare(CARDS[b].name));
-const deckStripHTML = (d, o) => `<div class="mstrip">${deckSort(d).map(id => miniHTML(id, o)).join('')}${'<span class="mini empty"></span>'.repeat(Math.max(0, DECK_SIZE - d.length))}</div>`;
+/* v187 : la partie deck montre aussi les vraies cartes (règle : les cartes s'affichent partout comme la vraie carte). */
+const deckStripHTML = (d, o) => `<div class="cards mini dstrip">${deckSort(d).map(id => cardHTML(id, o)).join('')}${'<span class="dk-slot"></span>'.repeat(Math.max(0, DECK_SIZE - d.length))}</div>`;
 
 /* ---------- Barre de navigation du bas ---------- */
 const NAVB = [

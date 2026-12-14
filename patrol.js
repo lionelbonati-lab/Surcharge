@@ -71,7 +71,11 @@ function patStartDeck(run) {
   // Une seule carte de chaque : 8 héros différents (communs de la faction, puis rares, puis communs neutres) et 2 objets.
   if (heroes.length < 8) heroes = heroes.concat(pshuffle(run, own.filter(c => c.type === 'hero' && c.rar === 'R' && c.cost <= 3)));
   if (heroes.length < 8) heroes = heroes.concat(pshuffle(run, patPool(run).filter(c => c.f === 'neutre' && c.type === 'hero' && c.rar === 'C' && c.cost <= 3)));
-  const d = heroes.slice(0, 8).sort((a, b) => a.cost - b.cost).map(c => c.id);
+  // v187 : une vraie courbe (2 héros à 1, 3 à 2, 3 à 3) plutôt que 8 héros tirés au hasard (la Meute tirait surtout des 1/1).
+  const want = { 1: 2, 2: 3, 3: 3 }, pick = [];
+  for (const c of heroes) if (want[c.cost] > 0 && !pick.includes(c)) { want[c.cost]--; pick.push(c); }
+  for (const c of heroes) if (pick.length < 8 && !pick.includes(c)) pick.push(c);
+  const d = pick.slice(0, 8).sort((a, b) => a.cost - b.cost).map(c => c.id);
   const objs = pshuffle(run, own.filter(c => c.type === 'obj' && c.rar === 'C'));
   for (const id of [objs[0] ? objs[0].id : 'grenade', 'serum']) if (!d.includes(id)) d.push(id);
   return d;
@@ -142,10 +146,32 @@ function patEnemy(run, t, row, col) {
   let chef, facs, say = PAT_SAY[t][h % PAT_SAY[t].length];
   if (bo) { const f = PLAYABLE[h % PLAYABLE.length]; chef = trialChampion(f, a + run.alert, TRIAL_N - 1); facs = [f]; }
   else { const v = VILLAINS[h % VILLAINS.length]; chef = 'v_' + v[0]; facs = v[3]; if (el) say = v[4]; }
-  const deck = storyDeck(facs, h % 997, Math.min(1, D.tier + a * 0.22 + (el ? 0.1 : 0) + (bo ? 0.2 : 0) + run.alert * 0.03));
+  const cap = patFoeCap(a, row, el, bo, run.alert);
+  const deck = cap ? patFoeDeck(facs, h % 997, cap) : storyDeck(facs, h % 997, Math.min(1, D.tier + a * 0.22 + (el ? 0.1 : 0) + (bo ? 0.2 : 0) + run.alert * 0.03));
   const arts = Object.keys(ARTS).filter(x => x !== 'sablier');
   const art = el || bo || run.alert >= 8 ? artAt(arts[h % arts.length], RAR_ORD[Math.min(4, 1 + a + (bo ? 1 : 0))]) : '';   // Rare aux Docks, plus rare ensuite et chez les boss
-  return { lv, hp, chef, deck, art, say, plv: Math.min(3, 1 + (a >= 1 ? 1 : 0) + (bo ? 1 : 0)), t };
+  // v187 : tout le premier quartier (combats, élites, boss) se joue contre l'IA prudente (niveau 1) ; IA normale ensuite, ou dès l'Alerte 5.
+  return { lv, hp, chef, deck, art, say, plv: Math.min(3, 1 + (a >= 1 ? 1 : 0) + (bo ? 1 : 0)), t, ai: a === 0 && run.alert < 5 ? 1 : 2 };
+}
+/* v187 : les adversaires grandissent avec la patrouille. Au premier quartier, ils jouent un deck comme le tien au départ (une dizaine
+   de cartes, communes et peu chères) ; leurs cartes deviennent plus chères et plus rares ligne après ligne, chez les élites et au
+   boss, puis au deuxième quartier. Au troisième quartier (et au deuxième boss), le deck complet habituel. L'Alerte relève les plafonds.
+   h : héros, n : cartes, cost : coût maximal, rar : rareté maximale (0 commune, 1 rare, 2 épique, 3 légendaire). */
+function patFoeCap(a, row, el, bo, al) {
+  if (a >= 2 || (a === 1 && bo)) return null;
+  const k = Math.min(3, Math.floor((al || 0) / 3));
+  const c = a === 0
+    ? (bo ? { h: 9, n: 11, cost: 5, rar: 1 } : el ? { h: 8, n: 10, cost: 4, rar: 1 } : row >= 2 ? { h: 8, n: 10, cost: 4, rar: 1 } : { h: 8, n: 10, cost: 3, rar: 0 })
+    : (el ? { h: 10, n: 13, cost: 6, rar: 3 } : { h: 9, n: 12, cost: row >= 2 ? 6 : 5, rar: 2 });
+  return { h: Math.min(10, c.h + (k > 1 ? 1 : 0)), n: Math.min(DECK_SIZE, c.n + k), cost: Math.min(8, c.cost + k), rar: Math.min(5, c.rar + (k > 2 ? 1 : 0)) };
+}
+function patFoeDeck(facs, seed, cap) {
+  let h = seed * 7919 + 17;
+  const rnd = () => (h = (h * 16807 + 11) % 2147483647) / 2147483647, rk = { C: 0, R: 1, E: 2, L: 3, M: 4, X: 5 };
+  const pool = Object.values(CARDS).filter(c => c.rar !== 'T' && !c.season && (facs.includes(c.f) || c.f === 'neutre') && (!c.ex || c.f === facs[0]) && rk[c.rar] <= cap.rar && c.cost <= cap.cost);
+  const sorted = pool.map(c => [rnd() + (facs.includes(c.f) ? 0.45 : 0), c]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+  const hs = sorted.filter(c => c.type === 'hero').slice(0, cap.h), os = sorted.filter(c => c.type !== 'hero').slice(0, Math.max(0, cap.n - hs.length));
+  return [...hs, ...os].map(c => c.id);
 }
 /* Une seule carte de chaque : le deck de combat est le deck de la run. Quand il est vide, les cartes déjà jouées sont remélangées (rec). */
 function patBattleDeck(run) { return [...new Set(run.deck)]; }
@@ -164,7 +190,7 @@ function patSides(run, E) {
   const bdeck = patBattleDeck(run), ch = CHEFS[E.chef];
   return [
     { name: myName(), chefId: FACTIONS[run.f].chef, plv: 2, hpAbs: run.maxHp, hpNow: run.hp, deck: bdeck, rec: 1, lo: mkLoadout(bdeck, id => heroLv(run, id), null, false, eqLo), imp: run.imp, tr: run.lv || {}, art: '' },   // v177 : implants et entraînement agissent en mode Charge
-    { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv, null, false, aiItOf(E.lv, 2)), art: E.art },
+    { name: ch.n, chefId: E.chef, plv: E.plv, hp: E.hp, ai: E.ai || 2, deck: E.deck.slice(), lo: mkLoadout(E.deck, () => E.lv, null, false, aiItOf(E.lv, 2)), art: E.art },
   ];
 }
 function patrolSettle(r, win, info) {
