@@ -3115,3 +3115,14 @@ details.fold[open] > .it-list { margin-top: 6px; }
 /* v194 : pendant l'aperçu, les chiffres des autres cases restent, atténués */
 .ch-b.pv .ch-t:not(.pvt) .ch-hint { opacity: .45; }
 .ch-b.pv .ch-t.pvt .ch-hint { display: none; }
+/* v197 : artéfacts dessinés (une image par rareté) */
+.ch-art.drawn { background: #16131f; overflow: visible; }
+.ch-art.drawn svg { width: 25px; height: 25px; }
+.ch-avw .ch-art.drawn svg { width: 20px; height: 20px; }
+.arte-big { display: block; width: 96px; height: 96px; margin: 0 auto 6px; flex: none; }
+.arte-big svg { width: 100%; height: 100%; filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, .35)); }
+.arte-hd { display: flex; align-items: center; gap: 12px; }
+.arte-hd .arte-big { width: 76px; height: 76px; margin: 0; }
+.arte-hd p { margin: 0; }
+.fb-arte { display: inline-block; width: 26px; height: 26px; vertical-align: middle; margin: -4px 2px -4px 0; }
+.fb-arte svg { width: 100%; height: 100%; }

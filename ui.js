@@ -733,7 +733,7 @@ function curveHTML(deck) {
 function fbHTML(f, deck) {
   const b = FBONUS[f], n = deck.filter(id => CARDS[id].f === f).length, on = n >= FB_MIN, a = artOf(f);
   return `<div class="fbline${on ? ' on' : ''}">${icon('star')} Bonus de faction « ${b.n} » : ${b.d} ${on ? '<b>Actif.</b>' : `<span>${n} / ${FB_MIN} cartes ${FACTIONS[f].n} dans le deck pour l’activer.</span>`}</div>
-    <div class="fbline${a ? ' on' : ''}" data-act="go" data-to="armory" style="margin-top:6px;cursor:pointer">${icon(a ? artObj(a).icon : 'crown')} Artéfact du chef : ${a ? `<b>${artObj(a).n}</b> ${rarStars(artObj(a).r)} · ${artObj(a).d}` : 'aucun. Équipe-en un dans l’Armurerie.'}</div>`;
+    <div class="fbline${a ? ' on' : ''}" data-act="go" data-to="armory" style="margin-top:6px;cursor:pointer">${a && typeof arteDrawn === 'function' && arteDrawn(artObj(a).a, artObj(a).r) ? `<span class="fb-arte">${artefactSVG(artObj(a).a, artObj(a).r)}</span>` : icon(a ? artObj(a).icon : 'crown')} Artéfact du chef : ${a ? `<b>${artObj(a).n}</b> ${rarStars(artObj(a).r)} · ${artObj(a).d}` : 'aucun. Équipe-en un dans l’Armurerie.'}</div>`;
 }
 SCR.deck = (el, f) => {
   f = f || META.fac;

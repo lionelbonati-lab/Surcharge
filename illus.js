@@ -180,6 +180,8 @@ const ILLUS_IMP = {
 };
 /* v194 : artéfacts des chefs dessinés : type → raretés disponibles (illus/artefacts/<type>-<rareté>.png). */
 const ILLUS_ARTE = {
+  couronne: 'CRELMX', egide: 'CRELMX', amulette: 'CRELMX', grimoire: 'CRELMX', orbe: 'CRELMX',
+  cape: 'CRELMX', etendard: 'CRELMX', gantelet: 'CRELMX', sablier: 'CRELMX',
 };
 const ILLUS_ITEM = {
   sceptre: 'sceptre.png', armurefeu: 'armurefeu.png', capsule: 'capsule.png', diademe: 'diademe.png',   // v194 : les 4 Mythiques

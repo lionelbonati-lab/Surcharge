@@ -1878,11 +1878,12 @@ ACT.chmenu = () => {
     <button class="btn primary" data-act="close">Reprendre</button></div>`, true);
 };
 /* v172 : l'artéfact d'un chef, dans sa bande ; le toucher le décrit. */
-const chArtChip = (S, pi) => { const A = chAc(S.p[pi]); return A ? `<button class="ch-art r${A.r}" data-act="chart" data-s="${pi}" aria-label="Artéfact : ${esc(ARTS[A.a].n)}" title="${esc(ARTS[A.a].n)}">${icon(ARTS[A.a].icon)}</button>` : ''; };
+const chArtChip = (S, pi) => { const A = chAc(S.p[pi]), dr = A && typeof arteDrawn === 'function' && arteDrawn(A.a, A.r); return A ? `<button class="ch-art r${A.r}${dr ? ' drawn' : ''}" data-act="chart" data-s="${pi}" aria-label="Artéfact : ${esc(ARTS[A.a].n)}" title="${esc(ARTS[A.a].n)}">${dr ? artefactSVG(A.a, A.r) : icon(ARTS[A.a].icon)}</button>` : ''; };
 ACT.chart = el => {
   const S = CH, s = +el.dataset.s, A = S && chAc(S.p[s]); if (!A) return;
   SFX.play('click');
-  openModal(`<h2 class="caption">${icon(ARTS[A.a].icon)} ${esc(ARTS[A.a].n)}</h2><p>${typeof rarStars === 'function' ? rarStars(A.r) : ''} ${RAR[A.r] ? RAR[A.r].n : ''} · artéfact ${s === 0 ? 'de ton chef' : 'du chef adverse'}</p><p class="ch-terrd">${chArtText(A.a, A.r)}</p>
+  const dr = typeof arteDrawn === 'function' && arteDrawn(A.a, A.r);
+  openModal(`<h2 class="caption">${dr ? '' : icon(ARTS[A.a].icon) + ' '}${esc(ARTS[A.a].n)}</h2>${dr ? `<div class="arte-big">${artefactSVG(A.a, A.r)}</div>` : ''}<p>${typeof rarStars === 'function' ? rarStars(A.r) : ''} ${RAR[A.r] ? RAR[A.r].n : ''} · artéfact ${s === 0 ? 'de ton chef' : 'du chef adverse'}</p><p class="ch-terrd">${chArtText(A.a, A.r)}</p>
     <p class="muted">Les artéfacts s'équipent à l'Armurerie. Ils agissent contre l'IA, pas en duel en ligne ni à deux.</p>
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
