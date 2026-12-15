@@ -6,8 +6,8 @@
    Une énigme : t terrain · f factions (toi, l'adversaire) · n ton énergie · h ta main · me / foe : [case, carte, force] ·
    a charges de départ des accumulateurs (toi, l'adversaire) · seed graine du hasard · s une solution (pour l'indice). */
 const PZ_RW = 20;   // Volts, à la première réussite de chaque énigme
-const ENIGMES = [   // de la plus facile à la plus dure (v225 : 15 énigmes trouvées et vérifiées par le solveur)
-  {t:'tempete',f:['givre','givre'],n:4,h:['glacier','hyene','piratage'],me:[[5,'paladin',5],[0,'chacal',2]],foe:[[3,'lamegivre',4],[9,'ours',7],[2,'apprentie',2],[1,'yeti',7]],a:[[0,0],[2,2]],seed:4431,s:[['hyene',3],['glacier',4]]},
+const ENIGMES = [   // de la plus facile à la plus dure (v225 : 15 énigmes trouvées et vérifiées par le solveur ; v229 : énigme 1 recalée après la baisse de la Garde des Glaces. À REVÉRIFIER avec le solveur après chaque changement de carte)
+  {t:'tempete',f:['givre','givre'],n:4,h:['glacier','hyene','piratage'],me:[[5,'paladin',5],[0,'chacal',2]],foe:[[3,'lamegivre',4],[9,'ours',7],[2,'apprentie',2],[1,'yeti',7]],a:[[0,0],[2,1]],seed:4431,s:[['hyene',3],['glacier',4]]},
   {t:'tempete',f:['psy','acier'],n:2,h:['apprentie','gilet'],me:[[0,'archange',6],[2,'phenix',11],[3,'archange',6]],foe:[[0,'atlas',13],[2,'spectre',2],[1,'apprentie',2]],a:[[0,0],[3,2]],seed:95966,s:[['apprentie',5],['gilet',1]]},
   {t:'tempete',f:['psy','givre'],n:6,h:['tisseuse','cryo','napalm','pistage'],me:[[0,'cryo',7],[4,'farceuse',3]],foe:[[1,'bucheron',4],[2,'zenith',10],[0,'titan',11],[4,'marchand',3]],a:[[0,0],[1,1]],seed:86516,s:[['cryo',5],['pistage',0]]},
   {t:'pont',f:['brasier','neon'],n:5,h:['cracheur','hyene','firestorm'],me:[[0,'spectre',2],[3,'origine',8],[2,'pretresse',3]],foe:[[4,'baronr',9],[1,'demolisseur',6],[7,'boxeur',4]],a:[[0,0],[9,8]],seed:87296,s:[['hyene',4],['cracheur',5]]},
