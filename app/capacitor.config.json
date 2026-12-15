@@ -5,5 +5,14 @@
   "backgroundColor": "#1b1430",
   "android": {
     "backgroundColor": "#1b1430"
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false
+      },
+      "logLevel": 1
+    }
   }
 }

@@ -60,7 +60,7 @@ Google Play n'accepte qu'un AAB signé avec ta **clé d'envoi**. Tu la crées un
 
 5. Relance le workflow. L'APK et l'AAB sont alors **signés**, et l'AAB peut partir sur Google Play.
 
-Dans la Play Console, laisse Google gérer la clé de signature de l'application (**Play App Signing**, proposé par défaut). Si tu perds un jour ta clé d'envoi, Google peut la remplacer.
+Dans la Play Console, laisse Google gérer la clé de signature de l'application (**Play App Signing**, proposé par défaut). Si tu perds un jour ta clé d'envoi, Google peut la remplacer. Pour la connexion Google, cette clé de Google a aussi besoin de son empreinte dans Firebase (partie 6).
 
 **Numéro de version.** Chaque AAB envoyé sur Google Play doit avoir un numéro de version plus grand que le précédent. Par défaut, le workflow utilise le numéro du lancement, qui augmente tout seul. Le nom de version affiché suit celui du jeu, par exemple `1.218`.
 
@@ -81,6 +81,35 @@ Le dépôt est public. Ce workflow ne se lance qu'à la main, mais GitHub décon
 
 ## 5. Ce qui change dans l'application
 
-- **La progression est séparée de celle du navigateur.** Pour la retrouver dans l'application, utilise ton **code de sauvegarde** : Réglages (la roue dentée) › Sauvegarde › « Ou avec un code ».
-- **La connexion avec Google ne fonctionne pas dans l'application.** Google bloque sa fenêtre de connexion dans ce type d'application. Le code de sauvegarde, lui, fonctionne.
+- **La progression ne passe pas toute seule du navigateur à l'application.** Pour la retrouver, connecte-toi avec ton **compte Google** (après la partie 6) ou utilise ton **code de sauvegarde** : Réglages (la roue dentée) › Sauvegarde.
+- **La connexion Google passe par Android.** Google refuse sa page de connexion à l'intérieur d'une application. L'application affiche donc la liste des comptes Google du téléphone, puis connecte le compte choisi à Firebase, comme sur le site.
 - Le duel en ligne et la sauvegarde en ligne ont besoin d'Internet, comme sur le site.
+
+## 6. Activer la connexion Google dans l'application
+
+À faire une seule fois. Il faut deux choses : l'**identifiant client Web** de ton projet Firebase, et l'**empreinte SHA-1** de chaque clé qui signe l'application.
+
+1. **L'identifiant client Web.** Dans la console Firebase, ouvre **Authentication › Sign-in method › Google**, puis déplie **Configuration du SDK Web**. Copie l'**ID client Web** : il finit par `.apps.googleusercontent.com`.
+2. **Donne-le au workflow.** Sur github.com, ouvre **Settings › Secrets and variables › Actions**, onglet **Variables**, puis **New repository variable** :
+
+   | Nom de la variable | Valeur |
+   |---|---|
+   | `GOOGLE_WEB_CLIENT_ID` | l'ID client Web copié à l'étape 1 |
+
+   C'est une variable et non un secret : cet identifiant n'est pas secret, il apparaît dans toute page de connexion Google.
+3. **Relance le workflow.** En bas de son résumé, la partie « Connexion Google dans l'application » affiche l'**empreinte SHA-1** de l'APK construit, au format `AA:BB:CC:…`.
+4. **Déclare l'application Android dans Firebase.** Ouvre **Paramètres du projet** (la roue dentée) › **Général** › **Vos applications** › **Ajouter une application** › **Android** :
+   - nom du package : `fr.surcharge.jeu` ;
+   - certificat de signature SHA-1 : l'empreinte de l'étape 3.
+
+   Enregistre. Le fichier `google-services.json` proposé ensuite n'est pas nécessaire : passe les étapes suivantes.
+5. **Installe le nouvel APK**, puis Réglages › Sauvegarde › **Se connecter avec Google**. Firebase peut mettre quelques minutes, parfois quelques heures, à prendre en compte une nouvelle empreinte.
+
+**Une empreinte par clé.** Pour en ajouter une : Paramètres du projet › ton application Android › **Ajouter une empreinte**.
+
+- APK signé avec ta clé d'envoi (les 4 secrets de la partie 3) : l'empreinte reste la même à chaque construction.
+- APK de test construit sur ton PC (`self-hosted`) : il utilise la clé de test de ton PC, qui ne change pas non plus.
+- APK de test construit sur les serveurs de GitHub (`ubuntu-latest`, sans les secrets) : sa clé change à chaque lancement. La connexion Google n'y marche pas.
+- Version installée depuis **Google Play** : Google la signe avec sa propre clé. Dans la Play Console, ouvre ton application › **Intégrité de l'application** › **Signature de l'application**, puis ajoute dans Firebase l'empreinte SHA-1 de la **clé de signature de l'application**.
+
+**En cas d'échec**, l'application affiche une ligne technique sous le message d'erreur. `28444` ou « Developer console is not set up correctly » veut dire qu'il manque l'empreinte de la clé qui a signé l'APK installé, ou que l'ID client Web n'est pas le bon.

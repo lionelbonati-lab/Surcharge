@@ -19,6 +19,14 @@
     return { db: db.getDatabase(a), f: db };
   }));
 
+  /* Application Android (Capacitor) : Google refuse sa page de connexion dans une appli. On passe par le sélecteur de compte
+     d'Android (module @capgo/capacitor-social-login), puis on donne à Firebase le jeton reçu. L'identifiant client Web
+     (googleWebClientId) est ajouté à firebase-config.js par le workflow Android. */
+  const natGoogle = () => { const C = window.Capacitor; return (C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && C.Plugins && C.Plugins.SocialLogin) || null; };
+  let natInit = null;
+  const natReady = sl => natInit || (natInit = sl.initialize({ google: { webClientId: cfg.googleWebClientId, skipAuthOnlyAuthorizationAfterSignIn: true } }).catch(e => { natInit = null; throw e; }));
+  const appErr = (code, e) => { const x = new Error(code); x.code = 'app/' + code; x.detail = String((e && (e.message || e.code)) || e || '').slice(0, 160); return x; };
+
   /* Sauvegarde en ligne : la partie est rangée sous un code personnel, à recopier sur un autre appareil. */
   const okCode = c => /^[a-z0-9]{10}$/.test(c);
   window.SC_CLOUD = {
@@ -42,6 +50,23 @@
       }));
     },
     async gSignIn() {
+      const sl = natGoogle();
+      if (sl) {
+        if (!/\.apps\.googleusercontent\.com$/.test(cfg.googleWebClientId || '')) throw appErr('configuration', 'googleWebClientId absent');
+        const { a, m } = await gAuth();
+        let tok = null;
+        try {
+          await natReady(sl);
+          const r = await sl.login({ provider: 'google', options: {} });
+          tok = r && r.result && r.result.idToken;
+        } catch (e) {
+          const s = String((e && (e.message || e.code)) || e);
+          throw appErr(/cancel/i.test(s) ? 'cancelled' : /28444|developer console|DEVELOPER_ERROR/i.test(s) ? 'configuration' : /no ?credential|no (google )?account/i.test(s) ? 'no-account' : 'failed', e);
+        }
+        if (!tok) throw appErr('failed', 'pas de jeton Google');
+        await m.signInWithCredential(a, m.GoogleAuthProvider.credential(tok));
+        return this.gStart();
+      }
       const { a, m } = await gAuth(), p = new m.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
       try { await m.signInWithPopup(a, p); }
@@ -65,7 +90,11 @@
       s.forEach(c => { const v = c.val(); if (v && typeof v.s === 'number') out.push({ id: c.key, n: String(v.n || '').slice(0, 20), s: v.s, f: String(v.f || '') }); });
       return out.sort((a, b) => b.s - a.s);
     },
-    async gSignOut() { const { a, m } = await gAuth(); await m.signOut(a); this.user = null; },
+    async gSignOut() {
+      const { a, m } = await gAuth(); await m.signOut(a); this.user = null;
+      const sl = natGoogle();   // l'appli oublie aussi le compte choisi : la prochaine connexion repropose la liste des comptes
+      if (sl && cfg.googleWebClientId) { try { await natReady(sl); await sl.logout({ provider: 'google' }); } catch (e) {} }
+    },
     async gPut(text) {
       if (!this.user || typeof text !== 'string' || text.length > 400000) throw new Error('bad');
       const { db, f } = await load();
@@ -81,6 +110,8 @@
   let au = null;
   const gAuth = () => au || (au = load().then(async () => {
     const [app, m] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
+    // Dans l'appli : pas de fenêtre ni de redirection Google, seulement la session gardée sur le téléphone.
+    if (natGoogle()) return { a: m.initializeAuth(app.getApp(), { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }), m };
     const a = m.getAuth(app.getApp());
     try { await m.getRedirectResult(a); } catch (e) {}
     return { a, m };

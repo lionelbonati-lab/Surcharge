@@ -54,6 +54,8 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Copier les fichiers du jeu dans app/www
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
           set -euo pipefail
           GAME_V=$(grep -oE 'LAY_V = [0-9]+' layout.js | grep -oE '[0-9]+')
@@ -63,6 +65,17 @@ jobs:
           # Seulement les fichiers suivis par git ; sans le service worker (inutile dans l'application), les outils de test ni ce dossier app/.
           git ls-files | grep -vE '^(\.github/|app/|README\.md$|sw\.js$|_|zz_)' | tar -cf - -T - | tar -xf - -C app/www
           echo "Jeu v$GAME_V : $(find app/www -type f | wc -l) fichiers copiés."
+          # Connexion Google dans l'application : l'identifiant client Web (variable GOOGLE_WEB_CLIENT_ID du dépôt) va dans firebase-config.js.
+          re='^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'
+          if [[ "$GOOGLE_WEB_CLIENT_ID" =~ $re ]]; then
+            printf "\nif (window.SC_FIREBASE) window.SC_FIREBASE.googleWebClientId = '%s';\n" "$GOOGLE_WEB_CLIENT_ID" >> app/www/firebase-config.js
+            echo "GOOGLE_OK=1" >> "$GITHUB_ENV"
+          elif grep -q 'googleWebClientId' app/www/firebase-config.js; then
+            echo "GOOGLE_OK=1" >> "$GITHUB_ENV"
+          else
+            echo "GOOGLE_OK=0" >> "$GITHUB_ENV"
+            echo "::warning::Variable GOOGLE_WEB_CLIENT_ID absente ou mal formée : la connexion Google ne marchera pas dans l'application (voir app/LISEZMOI.md)."
+          fi
 
       - name: Créer le projet Android (Capacitor)
         working-directory: app
@@ -138,13 +151,25 @@ jobs:
           mkdir -p app/out
           N="surcharge-1.$GAME_V-$VC"
           if [ "$HAS_KEY" = "true" ]; then
-            cp app/android/app/build/outputs/apk/release/app-release.apk "app/out/$N.apk"
+            APK="app/out/$N.apk"
+            cp app/android/app/build/outputs/apk/release/app-release.apk "$APK"
             cp app/android/app/build/outputs/bundle/release/app-release.aab "app/out/$N.aab"
           else
-            cp app/android/app/build/outputs/apk/debug/app-debug.apk "app/out/$N-test.apk"
+            APK="app/out/$N-test.apk"
+            cp app/android/app/build/outputs/apk/debug/app-debug.apk "$APK"
             cp app/android/app/build/outputs/bundle/release/app-release.aab "app/out/$N-non-signe.aab"
           fi
           ls -la app/out
+          # Empreinte SHA-1 du certificat qui signe l'APK (format AA:BB:… demandé par Firebase). Ce n'est pas un secret : elle se lit dans tout APK.
+          sha1() {
+            local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" bt as
+            bt=$(ls -d "$sdk"/build-tools/* 2>/dev/null | sort -V | tail -1)
+            as="$bt/apksigner"; [ -f "$as" ] || as="$bt/apksigner.bat"
+            [ -f "$as" ] || return 0
+            "$as" verify --print-certs "$1" 2>/dev/null | sed -n 's/.*certificate SHA-1 digest: *//p' | head -1 | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//'
+          }
+          SHA1=$(sha1 "$APK" || true)
+          echo "SHA-1 de l'APK : ${SHA1:-introuvable}"
           {
             echo "## Surcharge 1.$GAME_V (version Android $VC)"
             if [ "$HAS_KEY" = "true" ]; then
@@ -154,6 +179,22 @@ jobs:
               echo "- Pour Google Play, ajoute la clé d'envoi (voir app/LISEZMOI.md), puis relance."
             fi
             echo "- Les fichiers sont dans **Artifacts**, en bas de cette page."
+            echo ""
+            echo "### Connexion Google dans l'application"
+            if [ "${GOOGLE_OK:-0}" = "1" ]; then
+              echo "- Identifiant client Web : présent."
+            else
+              echo "- Identifiant client Web : **absent**. Ajoute la variable GOOGLE_WEB_CLIENT_ID (voir app/LISEZMOI.md), puis relance."
+            fi
+            if [ -n "$SHA1" ]; then
+              echo "- Empreinte SHA-1 de cet APK : \`$SHA1\`"
+              echo "  À ajouter une fois dans Firebase : Paramètres du projet › ton appli Android › Ajouter une empreinte."
+            else
+              echo "- Empreinte SHA-1 introuvable (voir app/LISEZMOI.md pour la lire autrement)."
+            fi
+            if [ "$HAS_KEY" != "true" ] && [ "${RUNNER_ENVIRONMENT:-}" = "github-hosted" ]; then
+              echo "- APK de test construit sur les serveurs de GitHub : sa clé change à chaque lancement, la connexion Google n'y marchera pas. Ajoute ta clé d'envoi (les 4 secrets) ou lance sur ton PC."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Mettre l'APK et l'AAB à télécharger

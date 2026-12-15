@@ -1121,7 +1121,8 @@ Object.assign(ACT, {
     let u = null, r = null;
     try { u = await window.SC_CLOUD.gSignIn(); } catch (e) {
       const c = (e && e.code) || '';
-      openModal(cloudHTML(/popup-closed|cancelled/.test(c) ? 'Connexion annulée.' : /unauthorized-domain|operation-not-allowed|configuration/.test(c) ? 'La connexion Google n’est pas encore activée pour ce site.' : 'Connexion impossible. Vérifie ta connexion et réessaie.'), true); return;
+      const app = /^app\//.test(c), det = /popup-closed|cancelled/.test(c) ? '' : String((e && e.detail) || (app ? '' : c)).slice(0, 160);   // v219 : le détail technique aide à régler la connexion de l'appli Android
+      openModal(cloudHTML((/popup-closed|cancelled/.test(c) ? 'Connexion annulée.' : c === 'app/no-account' ? 'Ajoute d’abord un compte Google à ton téléphone (Paramètres › Comptes), puis réessaie.' : /unauthorized-domain|operation-not-allowed|configuration/.test(c) ? `La connexion Google n’est pas encore activée pour ${app ? 'l’application' : 'ce site'}.` : 'Connexion impossible. Vérifie ta connexion et réessaie.') + (det ? `<br><small class="muted">${esc(det)}</small>` : '')), true); return;
     }
     if (!u) return; // redirection vers Google en cours
     try { r = await window.SC_CLOUD.gGet(); } catch (e) { openModal(cloudHTML('Connecté, mais impossible de lire ta sauvegarde.'), true); return; }
