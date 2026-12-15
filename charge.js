@@ -722,6 +722,16 @@ function chTrig(S, pi, w, ctx, except) {
 const chF = (S, pi, i, P) => { const u = S.p[pi].b[i]; if (!chHero(u)) return 0; P = P || chPerm(S); return u.f + P[pi][i].pow; };
 const chRange = (S, pi, i, P) => { const u = S.p[pi].b[i]; P = P || chPerm(S); return Math.max(0, u.r + u.rb + P[pi][i].rng); };
 const chReach = (S, pi, i, P) => { const r = chRange(S, pi, i, P); return [0, 1].filter(a => CHD[i][a] <= r); };
+/* v213 (bug signalé par l'utilisateur) : la portée d'un héros pas encore révélé suit les bonus, comme celle d'un héros en jeu.
+   En main : objets et terrain (Toits : +1). Sur une case (carte posée en attente, aperçu) : en plus, les auras qui toucheraient cette case. */
+const chItR = (p, id) => { const e = p.eq && p.eq[id] ? chItSum(p.eq[id]) : null; return e ? e.r || 0 : 0; };
+const chHandR = (S, pi, id) => { const d = chCard(id); return d.hero ? Math.max(0, d.r + chItR(S.p[pi], id) + (chT(S).rng || 0)) : undefined; };
+function chRangeAt(S, pi, id, t) {
+  const d = chCard(id), b = S.p[pi].b; if (!d.hero) return undefined;
+  if (!(t >= 0 && t < b.length) || b[t]) return chHandR(S, pi, id);
+  const uid = S.uid, u = chUnit(S, id); S.uid = uid; u.rb += chItR(S.p[pi], id);
+  b[t] = u; try { return chRange(S, pi, t); } finally { b[t] = null; }
+}
 /* Charge que gagnerait chaque accumulateur si la manche finissait maintenant (now : les héros gelés ne chargent pas). */
 function chRate(S, pi, P, now) {
   P = P || chPerm(S);
@@ -1135,7 +1145,7 @@ function chCardHTML(id, o) {
   const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt, cost = o.cost != null ? o.cost : d.cost;
   let h = cardHTML0(id, { lv: o.lv || 1, fin: o.own && o.fin === undefined ? undefined : o.fin || 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '', badge: o.badge });
   h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost${cost < d.cost ? ' cheap' : cost > d.cost ? ' dear' : ''}">${cost}</span>`);
-  if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
+  if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd${r > d.r ? ' up' : r < d.r ? ' dn' : ''}" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
   const n = String(txt).replace(/<[^>]+>/g, '').length;
   h = h.replace(/<span class="c-text[^"]*"><span>[\s\S]*<\/span><\/span>/, `<span class="c-text chtxt${n > 105 ? ' long xl xxl' : n > 78 ? ' long xl' : n > 48 ? ' long' : ''}"><span>${txt || '<i>Pas d’effet.</i>'}</span></span>`);
   if (!d.hero) {   // v193 : le rayon d'action du sort
@@ -1238,7 +1248,7 @@ function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
     }
   } else if (pdH) {   // v190 : un héros posé en attente (ou celui de l'aperçu) : il n'agit pas encore. v212 : il reste au format carte jusqu'à sa révélation
     cls += ' hero pd' + (pdH.g ? ' pvnew' : '');
-    inner += pick + chPdCardHTML(pdH, sps.length ? 'und' : '');
+    inner += pick + chPdCardHTML(pdH, sps.length ? 'und' : '', S);
     if (sps.length) inner += chPdCardHTML(spTop, 'ov');
   } else if (!u && (sps.length || spl.length)) {   // un sort sur une case vide : le tien en attente, ou un sort révélé (jusqu'à la fin de la manche)
     cls += ' spl' + (sps.length ? ' pd' : '') + (gh && !chCard(gh).hero ? ' pvnew' : '');
@@ -1260,7 +1270,7 @@ const chSpImg = id => typeof ILLUS_SORT !== 'undefined' && ILLUS_SORT.includes(i
 const chSpTile = id => chSpImg(id) ? `<span class="ch-spa" style="background-image:url('${chSpImg(id)}')"></span>` : `<span class="ch-spl">${icon(CARDS[id].icon || 'star')}</span>`;
 /* v212 (règle de l'utilisateur) : une carte posée reste au format carte jusqu'à sa révélation (x : { id, f : force prévue, c : énergie payée }).
    cls 'ov' : un sort posé sur un héros (décalé, par-dessus) ; 'und' : le héros sous ce sort. */
-const chPdCardHTML = (x, cls) => `<span class="ch-pdc${cls ? ' ' + cls : ''}">${chCardHTML(x.id, { f: chCard(x.id).hero && x.f != null ? x.f : undefined, cost: x.c != null ? x.c : undefined })}</span>`;
+const chPdCardHTML = (x, cls, S) => `<span class="ch-pdc${cls ? ' ' + cls : ''}">${chCardHTML(x.id, { f: chCard(x.id).hero && x.f != null ? x.f : undefined, r: S && chCard(x.id).hero ? chRangeAt(S, 0, x.id, x.t) : undefined, cost: x.c != null ? x.c : undefined })}</span>`;
 const chSpOv = id => chSpImg(id) ? `<span class="ch-spa ov hold" style="background-image:url('${chSpImg(id)}')"></span>` : `<span class="ch-spl ov">${icon(CARDS[id].icon || 'star')}</span>`;
 /* v188 : où peut aller la carte hi de ta main ? Un héros : camp 0, case vide (v190 : ni réservée par un héros en attente). Un sort : son camp (1 pour une attaque), toute case. */
 const chCardSide = (S, hi) => { const id = S.p[0].hand[hi]; return id && !chCard(id).hero && chSpFoe(id) ? 1 : 0; };
@@ -1353,8 +1363,8 @@ function chAuraHTML(S, s, P, pv) {
   }
   if (!S.over && S.ph === 'plan') {   // v190 : la portée des héros posés en attente (pointillés) ; celle de la carte de l'aperçu
     const at = (i, rr, c) => { const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5; out.push(`<i class="ch-rng ${c}" style="--cx:${cx};--ry:${ry};--rr:${Math.max(.5, rr)}"></i>`); };
-    if (s === 0) chPd(S, 0).forEach(x => { const d = chCard(x.id); if (d.hero) at(x.t, .25 + .9 * d.r, 'pd'); });
-    if (pv && pv.id && pv.s === s) { const d = chCard(pv.id), R = chSpR(pv.id); if (d.hero) at(pv.i, .25 + .9 * d.r, 'pvr'); else if (R && R.k === 'n') at(pv.i, .25 + .9 * R.r, 'pvr sp'); }
+    if (s === 0) chPd(S, 0).forEach(x => { const d = chCard(x.id); if (d.hero) at(x.t, .25 + .9 * chRangeAt(S, 0, x.id, x.t), 'pd'); });
+    if (pv && pv.id && pv.s === s) { const d = chCard(pv.id), R = chSpR(pv.id); if (d.hero) at(pv.i, .25 + .9 * chRangeAt(S, s, pv.id, pv.i), 'pvr'); else if (R && R.k === 'n') at(pv.i, .25 + .9 * R.r, 'pvr sp'); }
   }
   const ring = (i, cls) => { const t = CHT[i], ry = s === 0 ? t.y : 2 - t.y, cx = t.y === 1 ? t.x + 1 : t.x + 0.5; out.push(`<i class="ch-aura ${cls}" style="--cx:${cx};--ry:${ry};${ph}"></i>`); };
   const col = e => e.a === 'prot' ? 'au-p' : e.a === 'rng' ? 'au-r' : (e.n || 0) < 0 ? 'au-m' : 'au-b';
@@ -1384,7 +1394,7 @@ function chBoardHTML(S, s, pv) {
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S), dw = chDrawMark(S);
-  return p.hand.map((id, hi) => chCardHTML(id, { act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  return p.hand.map((id, hi) => chCardHTML(id, { act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
 }
 /* v212 (demande de l'utilisateur) : animation de pioche. Une carte qui arrive dans la main (main de départ, pioche de chaque manche,
    effet qui pioche) part du deck (en haut, sous ton nom) et vient se poser dans la main. Une carte reprise du terrain n'est pas une pioche.
@@ -1907,14 +1917,14 @@ function chZoom(html) {
 }
 function chZoomHand(hi) {
   const S = CH, id = S.p[0].hand[hi]; if (!id) return;
-  chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id) }) + chSumHTML(id));
+  chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id) }) + chSumHTML(id));
 }
 function chZoomUnit(s, i) {
   const S = CH, u = S.p[s].b[i];
   const L = chMy(S) && chPdLast(S, 0);   // v212 : la dernière carte posée (elle se reprend en la glissant)
-  if (L && L.s === s && L.t === i) { chZoom(chCardHTML(L.id, { act: 'close', cost: L.c, f: chCard(L.id).hero ? L.f : undefined }) + chSumHTML(L.id)); return; }
+  if (L && L.s === s && L.t === i) { chZoom(chCardHTML(L.id, { act: 'close', cost: L.c, f: chCard(L.id).hero ? L.f : undefined, r: chRangeAt(S, 0, L.id, L.t) }) + chSumHTML(L.id)); return; }
   if (!u) {
-    const w = chPdAt(S, 0, s, i).pop(); if (w) { chZoom(chCardHTML(w.id, { act: 'close' }) + chSumHTML(w.id)); return; }   // v190
+    const w = chPdAt(S, 0, s, i).pop(); if (w) { chZoom(chCardHTML(w.id, { act: 'close', f: chCard(w.id).hero && w.f != null ? w.f : undefined, r: chRangeAt(S, 0, w.id, w.t) }) + chSumHTML(w.id)); return; }   // v190
     const x = chSpls(S, s, i).pop(); if (x) chZoom(chCardHTML(x.id, { act: 'close' })); return;
   }
   if (u.sp) { chZoom(chCardHTML(u.sp, { act: 'close' })); return; }
