@@ -990,11 +990,11 @@ SCR.result = (el, r) => {
     <h1>${r.title}</h1>
     <p class="narr">${r.sub}</p>
     <div class="panel score"><table>
-      ${r.sh ? `<tr><td>Volts</td><td>+${r.sh}</td></tr>` : ''}
+      ${r.sh ? `<tr><td>Volts</td><td>${r.sh < 0 ? '−' + -r.sh : '+' + r.sh}</td></tr>` : ''}
       ${r.bo ? `<tr><td>Boosters</td><td>+${r.bo}</td></tr>` : ''}
       <tr><td>Expérience des héros entrés en jeu</td><td>+${r.xp}</td></tr>
     </table></div>
-    ${r.rk && typeof rkResHTML === 'function' ? rkResHTML(r.rk) : ''}${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
+    ${r.ms && typeof msResHTML === 'function' ? msResHTML(r) : ''}${r.rk && typeof rkResHTML === 'function' ? rkResHTML(r.rk) : ''}${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
     ${r.cards && r.cards.length ? `<div class="panel rcards"><h3>${r.cdup ? 'Carte déjà dans ta collection' : 'Nouvelle carte'}</h3><div class="rc-row">${r.cards.filter(id => CARDS[id]).map(id => cardHTML(id, { act: 'czoom' })).join('')}</div>
       ${r.cdup ? '<p class="muted">Tu l’avais déjà : elle compte comme un doublon de booster.</p>' : r.cardf && unlocked(r.cardf) ? r.cards.map(id => (deckOf(r.cardf).includes(id) || !canDeck(id, r.cardf) ? '' : `<button class="btn small primary" data-act="hsadd" data-id="${id}" data-f="${r.cardf}">Ajouter à mon deck ${typeof facDe === "function" ? facDe(r.cardf) : FACTIONS[r.cardf].n}</button>`)).join('') : ''}</div>` : ''}
     ${r.lesson ? `<div class="panel endtip lesson"><b>${icon('star')} Leçon</b><p>${r.lesson}</p></div>` : ''}

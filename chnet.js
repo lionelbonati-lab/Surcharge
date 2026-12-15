@@ -161,6 +161,7 @@ function cnMsg(msg) {
     else if (d.t === 'cstart') coGuestStart(d);
     else if (d.t === 'cprog') coGotProg(d);
     else if (d.t === 'emo') cnGotEmo(d);
+    else if (d.t === 'ms' && typeof msNet === 'function') msNet(d);   // mise « Surcharge » (mise.js)
   } catch (e) { delete CN.got[d.q]; }
 }
 /* ---------- v224 (demande de l'utilisateur) : réactions rapides en ligne ----------

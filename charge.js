@@ -1564,6 +1564,7 @@ SCR.charge = el => {
           <div class="ch-pl me${mTurn ? ' turn' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
           <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}${chE(S) ? '. Événement : ' + esc(chE(S).n) : ''}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}${chE(S) ? `<i class="ch-evi">${icon(chE(S).i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
           <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
+          ${typeof msChipHTML === 'function' ? msChipHTML() : ''}
         </div>
         ${chBoardHTML(V, 1, pv)}
         <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : M.co ? coBarHTML(S, M) : ''}</div>
@@ -1828,6 +1829,7 @@ function chDone() {
 /* Les deux camps ont fini : on révèle. */
 function chReveal() {
   const M = CHM, S = M.S;
+  if (typeof msHold === 'function' && msHold(M)) return;   // mise « Surcharge » (mise.js) : la révélation attend la réponse à une Surcharge
   S.pl = [M.pl[0] || [], M.pl[1] || []]; S.ph = 'rev'; S.fx = []; S.last = null;
   M.q = chQueue(S); M.vr = M.mode === 'local' ? 0 : M.v; M.stage = 'rev'; M.cur = -1; M.rvu = [];
   Object.assign(CHU, { busy: 1, pass: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0 });
@@ -1903,6 +1905,7 @@ function chEndGame() {
   const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b;
   SFX.play(win || M.mode === 'local' ? 'win' : 'lose');
   const r = chSettle(S);
+  if (typeof msEnd === 'function') msEnd(S, M, r);   // mise « Surcharge » (mise.js) : l'enjeu de la partie, avant les rangs
   if (M.mode === 'net' && typeof rkSettle === 'function') rkSettle(S, r);   // rangs en ligne (rangs.js)
   if (M.mode === 'net' && typeof cnClose === 'function') cnClose();
   if (M.co && typeof coClose === 'function') coClose();
