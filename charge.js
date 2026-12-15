@@ -133,6 +133,13 @@ Object.assign(CHX, {
   patineuse: '2 4 1|kw mob;ffrz pow self 1', glacier: '3 5 1|kw imm;arr frz face', sorciereneige: '5 5 2|arr hcost foe 1;fin frz face',
   hiverneur: '6 10 2|arr frz row;arr pow frozen -2',
 });
+/* v230 (demande de l'utilisateur : « les pouvoirs ont souvent plus d'impact que la force pure ») : le Syndicat Néon ne gagnait que 29 % de
+   ses parties. Ses cartes de contrôle volent maintenant aussi de la charge, pour nourrir le Receleur et le Pirate des Ondes
+   (« ce que tu voles te renforce ») ; leur force ne change pas. Mesure : 48 % sur 420 parties IA contre IA. */
+Object.assign(CHX, {
+  hackeuse: '2 3 2|kw vis;arr sil face;arr vol accE 1', demolisseur: '5 6 1|arr kill face;arr vol accE 1', baronr: '6 9 1|arr sil row;arr vol accEs 1',
+  casseur: '3 5 1|arr kill face 4', hacktiviste: '4 5 2|arr sil strong;arr pow strong -2', potdevin: '0|arr nrg1 self 2',
+});
 /* Lecture d'une carte (mise en cache). Une carte absente du tableau reçoit une conversion par défaut, selon son rôle. */
 const CH_CACHE = {};
 function chParse(s) {
