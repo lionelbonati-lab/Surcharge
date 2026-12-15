@@ -1869,6 +1869,7 @@ function chStart(cfg) {
     if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
   }
   CHU = { sel: -1, mv: -1, busy: 0, undo: [], pass: 0 };
+  if (!META.tips || typeof META.tips !== "object") META.tips = {};   // v217 : une sauvegarde sans « tips » (joueur avancé, ancienne sauvegarde) bloquait toutes les parties
   const intro = !!META.tips.charge;
   if (intro) CHU.cd = Date.now() + CH_CD * 1000 + 900;   // v191 : le décompte de début de partie (la première fois : les règles à la place)
   go('charge');
