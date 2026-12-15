@@ -7,7 +7,7 @@
    Après chaque manche, l'hôte envoie l'état obtenu : l'invité le reprend s'il diffère.
    Un message peut se perdre : chacun est numéroté et renvoyé tant qu'il n'est pas accusé.
    Les données reçues viennent d'un autre navigateur : elles sont vérifiées avant usage et jamais insérées comme balisage. */
-const CN_V = 212, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
+const CN_V = 223, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
 const CN = { on: false };
 const cnRid = () => Math.random().toString(36).slice(2, 10);
 const cnCode = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
@@ -203,6 +203,7 @@ function cnState(S) {
   const id = x => typeof x === 'string' && x in CARDS, num = x => typeof x === 'number' && isFinite(x);
   if (!S || typeof S !== 'object' || !Array.isArray(S.p) || S.p.length !== 2 || !num(S.r) || S.r < 1 || S.r > CH_ROUNDS || !num(S.seed) || !(S.terr in CH_TERR) || ![0, 1].includes(S.first)) throw new Error('st');
   ['done', 'pl', 'mn', 'sts'].forEach(k => { if (!Array.isArray(S[k]) || S[k].length !== 2) throw new Error('st'); });
+  if (![S.evk, S.ev].every(k => k == null || k === '' || (typeof k === 'string' && Object.prototype.hasOwnProperty.call(CH_EV, k)))) throw new Error('st');   // v223 : l'événement de mi-partie
   S.p.forEach(p => {
     if (!p || typeof p.name !== 'string' || !FACTIONS[p.fac] || ![p.hand, p.deck, p.dead, p.b, p.acc, p.gain].every(Array.isArray) || p.b.length !== 11) throw new Error('st');
     if (![...p.hand, ...p.deck, ...p.dead].every(id) || !p.acc.every(num) || !num(p.nrg)) throw new Error('st');
@@ -285,26 +286,26 @@ const coMate = d => ({ n: cleanName(d.n) || 'Coéquipier', f: typeof d.f === 'st
 function coHostStart(d) {
   if (d.v !== CN_V) { cnEmit(CN.room, { t: 'ver', id: CN.id, v: CN_V }); cnVer(); return; }
   if (typeof d.n !== 'string' || typeof d.f !== 'string' || !FACTIONS[d.f]) return;   // un bonjour invalide est ignoré
-  const L = coBosses(), s = L[Math.floor(Math.random() * L.length)], terr = pick(Object.keys(CH_TERR));
+  const L = coBosses(), s = L[Math.floor(Math.random() * L.length)], terr = pick(Object.keys(CH_TERR)), ev = pick(chEvKeys(terr));   // v223 : le même événement pour les deux
   if (!s) return;
   CN.opp = d.id; CN.started = true; CN.rx = Date.now();
-  cnSend({ t: 'cstart', to: d.id, v: CN_V, b: s.id, terr, n: myName(), f: META.fac });
+  cnSend({ t: 'cstart', to: d.id, v: CN_V, b: s.id, terr, ev, n: myName(), f: META.fac });
   closeModal();
-  coLaunch(s, terr, coMate(d));
+  coLaunch(s, terr, coMate(d), ev);
 }
 function coGuestStart(d) {
   if (CN.started || CN.host) return;
   if (d.v !== CN_V) { cnVer(); return; }
   const s = coBosses().find(x => x.id === d.b);
-  if (!s || typeof d.terr !== 'string' || !(d.terr in CH_TERR) || typeof d.n !== 'string') throw new Error('cstart');
+  if (!s || typeof d.terr !== 'string' || !(d.terr in CH_TERR) || typeof d.n !== 'string' || (d.ev != null && !(typeof d.ev === 'string' && Object.prototype.hasOwnProperty.call(CH_EV, d.ev)))) throw new Error('cstart');
   CN.opp = d.id; CN.started = true; CN.rx = Date.now();
   closeModal();
-  coLaunch(s, d.terr, coMate(d));
+  coLaunch(s, d.terr, coMate(d), d.ev);
 }
-function coLaunch(s, terr, mate) {
+function coLaunch(s, terr, mate, ev) {
   const f = META.fac, ch = CHEFS[s.chef];
   startBattle({
-    mode: 'ai', me: 0, terr, co: mate,
+    mode: 'ai', me: 0, terr, ev, co: mate,
     info: { kind: 'coop', fac: f, deck: deckOf(f).slice(), oppLv: s.lv, act: s.ch, title: ch.n + ' !', color: '#3ad07a' },
     sides: [mySide(f, false), { name: ch.n, chefId: s.chef, ai: 2, deck: s.deck.slice(), art: s.art || '', fb: '' }],
   });

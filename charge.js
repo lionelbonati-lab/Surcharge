@@ -305,7 +305,43 @@ const CH_TERR = {
   raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'À la fin de chaque manche (sauf la dernière), chaque héros perd 1 force.', fin: -1 },
   jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'À la fin de chaque manche (sauf la dernière), chaque héros gagne 1 force.', fin: 1 },
 };
-const chT = S => (S && CH_TERR[S.terr]) || {};
+/* ---------- v223 (demande de l'utilisateur) : l'événement de mi-partie ----------
+   Au début de la manche CH_EVR, une deuxième règle tombe pour les deux camps, jusqu'à la fin de la partie. Elle est tirée dès le
+   début (S.evk, cachée) et ne compte qu'une fois tombée (S.ev). Mêmes clés que les terrains, qui s'ajoutent à celles du terrain,
+   plus : hc : héros moins chers · now(S, lead) : ce qui arrive à l'instant où il tombe (lead : avance du camp 0) · no : terrains
+   où il ne changerait rien ou annulerait leur règle. */
+const CH_EVR = 4;
+const chEvTop = (S, pi) => { const P = chPerm(S); let b = null; chUnits(S, pi).forEach(o => { const f = chF(S, pi, o.i, P); if (!b || f > b.f) b = { i: o.i, u: o.u, f }; }); return b; };
+const CH_EV = {
+  panne: { n: 'Panne de courant', i: 'lock', d: 'Jusqu’à la fin de la partie, chaque camp a 1 énergie de moins à chaque manche.', nrg: -1, no: ['centrale'] },
+  surtension: { n: 'Surtension', i: 'volt', d: 'Jusqu’à la fin de la partie, chaque camp a 1 énergie de plus à chaque manche.', nrg: 1 },
+  renforts: { n: 'Renforts', i: 'cards', d: 'Chaque camp pioche 2 cartes tout de suite.', now: S => S.p.forEach(p => chDraw(S, p, 2)) },
+  debris: { n: 'Pluie de débris', i: 'burst', d: 'Le héros le plus fort de chaque camp perd 3 force.',
+    now: S => [0, 1].forEach(pi => { const b = chEvTop(S, pi); if (b) { b.u.f -= 3; chFx(S, pi, b.i, 'dn', chMinus(3)); } }) },
+  brouillard: { n: 'Brouillard', i: 'eye', d: 'Jusqu’à la fin de la partie, tous les héros ont −1 portée.', rng: -1, no: ['toits'] },
+  projecteurs: { n: 'Projecteurs', i: 'target', d: 'Jusqu’à la fin de la partie, tous les héros ont +1 portée.', rng: 1 },
+  canicule: { n: 'Canicule', i: 'flame', d: `À la fin des manches ${CH_EVR} et ${CH_ROUNDS - 1}, chaque héros perd 1 force.`, fin: -1, no: ['jardin'] },
+  adrenaline: { n: 'Adrénaline', i: 'heart', d: `À la fin des manches ${CH_EVR} et ${CH_ROUNDS - 1}, chaque héros gagne 1 force.`, fin: 1, no: ['raffinerie'] },
+  alerte: { n: 'Alerte générale', i: 'speed', d: 'Tous les héros deviennent Mobiles : chacun peut changer de case une fois par manche.', mob: 1, no: ['gare'],
+    now: S => [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (!u.kw.mob) { u.kw.mob = 1; chFx(S, pi, i, 'up', 'Mobile'); } })) },
+  champ: { n: 'Champ de force', i: 'shield', d: 'Chaque héros en jeu reçoit un Bouclier.', no: ['bunker'],
+    now: S => [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (!u.shd) { u.kw.shd = 1; u.shd = 1; chFx(S, pi, i, 'up', 'Bouclier'); } })) },
+  marche: { n: 'Marché noir', i: 'coin', d: 'Jusqu’à la fin de la partie, les héros coûtent 1 énergie de moins.', hc: 1 },
+  sursaut: { n: 'Sursaut', i: 'fist', d: 'Le camp mené gagne 2 énergie pour cette manche. À égalité, les deux.',
+    now: (S, lead) => [0, 1].forEach(pi => { if (lead === 0 || (lead > 0) === (pi === 1)) { S.p[pi].nrg += 2; chFx(S, pi, -7, 'up', '+2'); } }) },
+};
+const chEvKeys = terr => Object.keys(CH_EV).filter(k => !(CH_EV[k].no || []).includes(terr));
+/* La règle en cours : celle du terrain, et celle de l'événement une fois tombé (les deux s'additionnent). */
+const CH_TM = {};
+const chT = S => {
+  const t = (S && CH_TERR[S.terr]) || {}, e = chE(S); if (!e) return t;
+  const k = S.terr + '|' + S.ev; if (CH_TM[k]) return CH_TM[k];
+  const M = Object.assign({}, t);
+  ['nrg', 'draw', 'rng', 'fin', 'hc', 'spc'].forEach(f => { const v = (t[f] || 0) + (e[f] || 0); if (v) M[f] = v; else delete M[f]; });
+  if (e.mob) M.mob = 1; if (e.shd) M.shd = 1;
+  return (CH_TM[k] = M);
+};
+const chE = S => (S && S.ev && Object.prototype.hasOwnProperty.call(CH_EV, S.ev) && CH_EV[S.ev]) || null;
 /* ---------- v172 : Atelier et Armurerie en mode Charge ----------
    Les objets des héros et les artéfacts des chefs agissent dans les parties contre l'IA (histoire, épreuves, patrouille, duels contre l'IA).
    En duel en ligne et à deux, on joue à armes égales : ni objets ni artéfacts. L'IA a les siens, selon son niveau.
@@ -637,7 +673,7 @@ const chFree = (S, pi) => chEmpty(S, pi).filter(t => !chPdHero(S, pi, t));   // 
    Partie finie : la réserve contient déjà le décompte final. */
 const chAccNow = (S, pi, P) => { const a = S.p[pi].acc; if (S.over) return a.slice(); const g = chRate(S, pi, P, true); return [a[0] + g[0], a[1] + g[1]]; };
 const chScore = (S, pi, P) => { const g = chAccNow(S, pi, P); return g[0] + g[1]; };
-function chNew(sides, terr) {
+function chNew(sides, terr, ev) {
   const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
   sides.forEach(sd => {
     let deck = sd.deck.filter(id => CARDS[id]);
@@ -646,6 +682,7 @@ function chNew(sides, terr) {
     S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', imp: sd.imp || [], tr: sd.tr || {}, hn: 0, rh: 0, a0: sd.a0 || 0, fb: sd.nofb ? '' : chFbOf(sd.fac, deck), chef: sd.chef || '' });
   });
   const tk = Object.keys(CH_TERR); S.terr = CH_TERR[terr] ? terr : tk[chRi(S, tk.length)];
+  { const ek = chEvKeys(S.terr); S.evk = ev === '' ? '' : Object.prototype.hasOwnProperty.call(CH_EV, ev || '') ? ev : ek[chRi(S, ek.length)]; S.ev = ''; }   // v223 : l'événement de mi-partie, tiré dès le début (ev '' : aucun)
   const T = chT(S);
   S.p.forEach(p => { chDraw(S, p, CH_HAND0 + (T.hand || 0)); p.nrg += T.nrg || 0; });   // main de départ : 3 cartes au hasard
   S.p.forEach(p => chArtStart(S, p));   // v172 : artéfact du chef (accumulateurs, main, énergie)
@@ -672,7 +709,7 @@ const chEmpty = (S, pi) => S.p[pi].b.map((u, i) => (u ? -1 : i)).filter(i => i >
 const chUnits = (S, pi) => S.p[pi].b.map((u, i) => ({ u, i })).filter(o => chHero(o.u));
 /* Effets sur la main : force et coût modifiés carte par carte (p.hm[id] = { f, c }). Une carte qui quitte la main perd ses modifications. */
 const chHM = (p, id) => (p.hm && p.hm[id]) || null;
-const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' ? (CH_ART.cape.m[A.j] && c >= CH_ART.cape.m[A.j] ? 2 : c >= CH_ART.cape.n[A.j] ? 1 : 0) : 0) - (!d.hero && chT(S).spc ? 1 : 0)); };
+const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' ? (CH_ART.cape.m[A.j] && c >= CH_ART.cape.m[A.j] ? 2 : c >= CH_ART.cape.n[A.j] ? 1 : 0) : 0) - (!d.hero && chT(S).spc ? 1 : 0) - (d.hero && chT(S).hc ? 1 : 0)); };
 const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return (chCard(id).f || 0) + (m ? m.f || 0 : 0) + chGearF(S, pi, id); };
 const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
 function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
@@ -1019,11 +1056,13 @@ function chEndRound(S) {
   if (T.fin || T.nrg || T.draw) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
   [0, 1].forEach(pi => { S.p[pi].spl = []; S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }); });
   S.r++;
+  const E = S.r === CH_EVR && S.evk && Object.prototype.hasOwnProperty.call(CH_EV, S.evk) ? CH_EV[S.ev = S.evk] : null, T2 = E ? chT(S) : T;   // v223 : l'événement de mi-partie tombe
   // Celui qui mène (si la partie finissait maintenant) révèle en premier ; égalité : au hasard.
   const lead = chScore(S, 0) - chScore(S, 1);
   S.first = lead > 0 ? 0 : lead < 0 ? 1 : chRi(S, 2); S.done = [0, 0]; S.pl = [[], []]; S.ph = 'plan'; S.tie = lead === 0 ? 1 : 0;
-  S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax + (T.nrg || 0); p.nx = 0; p.played = 0; chDraw(S, p, 1 + (T.draw || 0)); });
+  S.p.forEach(p => { p.nrg = Math.min(CH_NMAX, S.r) + p.nx + p.nmax + (T2.nrg || 0); p.nx = 0; p.played = 0; chDraw(S, p, 1 + (T2.draw || 0)); });
   [0, 1].forEach(pi => chArtRound(S, pi));
+  if (E) { if (E.now) E.now(S, lead); chFx(S, 0, -8, 'terr'); }
 }
 /* ---------- Manche simultanée (v165) ----------
    Les deux camps préparent leur manche en même temps, chacun sur sa copie de la partie : ses coups y sont joués et notés (S.pl).
@@ -1485,7 +1524,7 @@ SCR.charge = el => {
       <div class="ch-field">
         <div class="ch-hd">
           <div class="ch-pl me${mTurn ? ' turn' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
-          <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
+          <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}${chE(S) ? '. Événement : ' + esc(chE(S).n) : ''}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}${chE(S) ? `<i class="ch-evi">${icon(chE(S).i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
           <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
         </div>
         ${chBoardHTML(V, 1, pv)}
@@ -1789,8 +1828,10 @@ function chRevStep() {
   if (M.mode === 'net' && typeof cnSync === 'function') cnSync();
   if (M.co && typeof coProg === 'function') coProg(S);   // v212 coopération : ton score de la manche part chez ton coéquipier
   M.stage = S.over ? 'end' : 'gap'; CHU.aiT = Date.now();
+  const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
+  if (evNow) setTimeout(() => { if (CHM === M && M.stage === 'gap') chEvBanner(CH); }, 1200);
   if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { toast(chFirstMsg(CH)); chRoundSay(CH); } } }, 2400);   // v207 : 2,4 s pour voir le décompte de la manche
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { toast(chFirstMsg(CH)); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, evNow ? 5200 : 2400);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
   SFX.play('buff'); chRedraw();
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
@@ -1870,7 +1911,7 @@ function chStart(cfg) {
       chef: CHEFS[s.chefId] ? s.chefId : '', nofb: s.fb === '',
       imp: mode === 'ai' && Array.isArray(s.imp) ? s.imp.filter(x => CH_IMP[x]) : [], tr: mode === 'ai' && s.tr ? s.tr : {},   // patrouille : implants et entraînement
       eq: {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '', a0: mode === 'ai' && i === 1 ? Math.max(0, s.a0 | 0) : 0 }));   // v177 : plus d'objets de héros (mis de côté) ; l'artéfact du chef reste, contre l'IA seulement
-    CHM.S = chNew(sd, cfg.terr || info.terr);
+    CHM.S = chNew(sd, cfg.terr || info.terr, cfg.first === 0 ? '' : cfg.ev);   // v223 : pas d'événement à la toute première partie de l'histoire
     if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
   }
   CHU = { sel: -1, mv: -1, busy: 0, undo: [], pass: 0 };
@@ -1920,6 +1961,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> ; les autres (défense, soin, énergie, pioche…) sur n’importe quelle case de <b>ton camp</b>. Chaque sort a un <b>rayon d’action</b> (◎ sur sa carte) autour de sa case. 1 : il vise un seul héros, celui de sa case (case vide : rien). 2 : sa case, les cases qui la touchent et l’accumulateur qui la borde. 4 : sa case et toutes les cases à 3 pas ou moins. L : toute la ligne de sa case. Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
   <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche : touche <b>Fin du tour</b> (en bas à droite) quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu (en bas à gauche) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
   <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
+  <p><b>Événement :</b> au début de la manche ${CH_EVR}, un événement tombe : une deuxième règle, la même pour les deux camps, jusqu’à la fin de la partie. Touche le numéro de la manche pour relire le terrain et l’événement.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Un fin <b>cercle jaune</b> autour de chaque héros montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. <b>Mode auto :</b> appui long sur le bouton « Fin du tour ». Il disparaît après la révélation ; seules les auras restent.</p>
@@ -2161,6 +2203,7 @@ ACT.chmenu = () => {
     <button class="btn" data-act="chauto">${META.chAuto ? 'Arrêter le mode auto' : 'Mode auto : l’IA joue pour toi'}</button>
     <button class="btn" data-act="chrules">Conseils et règles</button>
     ${T.n ? `<button class="btn" data-act="chterr">${icon(T.i)} Terrain : ${esc(T.n)}</button>` : ''}
+    ${chE(CH) ? `<button class="btn" data-act="chterr">${icon(chE(CH).i)} Événement : ${esc(chE(CH).n)}</button>` : ''}
     <button class="btn danger" data-act="chquit">Abandonner la partie</button>
     <button class="btn primary" data-act="close">Reprendre</button></div>`, true);
 };
@@ -2178,10 +2221,22 @@ ACT.chterr = () => {
   const S = CH; if (!S) return;
   const T = chT(S);
   SFX.play('click');
-  openModal(`<h2 class="caption">${icon(T.i || 'star')} ${esc(T.n || 'Terrain')}</h2><p class="ch-terrd">${esc(T.d || '')}</p>
-    <p>Manche <b>${S.r}</b> sur ${CH_ROUNDS}. Le terrain change à chaque partie, et sa règle vaut pour les deux camps.</p>
+  const t = CH_TERR[S.terr] || T, E = chE(S);
+  openModal(`<h2 class="caption">${icon(t.i || 'star')} ${esc(t.n || 'Terrain')}</h2><p class="ch-terrd">${esc(t.d || '')}</p>
+    ${E ? `<h3 class="ch-evh">${icon(E.i)} Événement : ${esc(E.n)}</h3><p class="ch-terrd">${esc(E.d)}</p>` : ''}
+    <p>Manche <b>${S.r}</b> sur ${CH_ROUNDS}. Le terrain change à chaque partie, et sa règle vaut pour les deux camps.${E ? ' L’événement aussi, jusqu’à la fin de la partie.' : S.evk ? ` Au début de la manche ${CH_EVR}, un événement tombera : une deuxième règle pour les deux camps.` : ''}</p>
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
+/* v223 : l'événement de mi-partie s'annonce au milieu de l'écran, comme le terrain. */
+function chEvBanner(S) {
+  const E = chE(S); if (!E) return;
+  document.querySelectorAll('.ch-tban').forEach(x => x.remove());
+  const b = document.createElement('div');
+  b.className = 'ch-tban ev'; b.setAttribute('role', 'status'); b.style.setProperty('--ac', '#ff7a3d');
+  b.innerHTML = `<i>${icon(E.i)}</i><span><small>Événement</small><b>${esc(E.n)}</b><em>${esc(E.d)}</em></span>`;
+  document.body.appendChild(b); setTimeout(() => b.remove(), 4200);
+  SFX.play('ult'); chAmbBurst();
+}
 /* Début de partie (v191, demande de l'utilisateur) : un décompte 3, 2, 1 avec le texte du terrain. Personne ne joue pendant le décompte :
    le chrono, l'IA d'en face et le mode auto attendent la fin. Ensuite : qui commence, puis les répliques. */
 const CH_CD = 3;

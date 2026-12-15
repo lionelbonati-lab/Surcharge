@@ -2356,6 +2356,11 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-rnd small { font-size: .5rem; }
 .ch-ti { position: static; width: auto; height: auto; background: none; border: 0; color: #111; margin-bottom: -1px; }
 .ch-ti svg { width: 12px; height: 12px; }
+/* v223 : l'événement de mi-partie, en pastille sur le bouton de la manche */
+.ch-evi { position: absolute; bottom: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: #ff7a3d; border: 2px solid #111; display: grid; place-items: center; color: #111; }
+.ch-evi svg { width: 12px; height: 12px; }
+.ch-evh { margin: 12px 0 2px; font: 1.05rem var(--font-display); letter-spacing: .03em; color: #ff7a3d; }
+.ch-evh svg { width: 1em; height: 1em; vertical-align: -.12em; }
 .ch-cen .ch-time { right: 2px; width: 48px; height: 48px; }
 .ch-cen .ch-time b { width: 38px; height: 38px; font-size: 1.2rem; }
 .ch-cen .ch-time small { position: static; transform: none; background: none; border: 0; padding: 0; color: #ffd21f; font-size: .58rem; margin-top: -1px; }
