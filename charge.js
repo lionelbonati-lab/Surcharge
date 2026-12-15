@@ -164,7 +164,7 @@ const CH_WHEN = { arr: 'Arrivée', fin: 'Fin de manche', post: 'Après la manche
   join: 'Allié arrivé', mvs: 'Déplacement', mv: 'Allié déplacé', heal: 'Allié soigné', shb: 'Bouclier allié brisé', spl: 'Sort joué', ffrz: 'Adverse gelé', fbrn: 'Adverse brûlé', psh: 'Adverse repoussé', vol: 'Charge volée' };
 const CH_TRG = new Set(['join', 'mvs', 'mv', 'heal', 'shb', 'spl', 'ffrz', 'fbrn', 'psh', 'vol']);
 const CH_MULT = { adj: ' par voisin', dead: ' par héros détruit depuis le début de la partie', shd: ' par Bouclier allié', brn: ' par héros adverse brûlé', frz: ' par héros adverse gelé', allies: ' par autre héros allié', tok: ' par invoqué allié', mob: ' par héros Mobile allié', hand: ' par carte dans ta main', fhand: ' par carte dans la main adverse', sp: ' par sort que tu as joué' };
-const CH_KW = { shd: ['Bouclier', 'annule le prochain effet adverse qui le touche.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
+const CH_KW = { shd: ['Bouclier', 'empêche sa prochaine destruction par l’adversaire, puis se brise. Malus, gel, renvoi et autres effets passent.'], imm: ['Inébranlable', 'l’adversaire ne peut ni le détruire, ni le déplacer, ni le prendre, ni le renvoyer.'], gar: ['Garde', 'les effets adverses qui visent un de ses voisins le visent à sa place.'], mob: ['Mobile', 'tu peux le déplacer sur une case vide une fois par manche.'], elus: ['Insaisissable', 'les effets adverses ne peuvent pas le choisir pour cible (ceux de zone le touchent).'], vis: ['Voyance', 'tant qu’il est sur ton terrain, tu vois les cases où l’adversaire pose ses cartes pendant la préparation et la révélation.'] };
 function chTgt(t, sp) {
   const m = /^rnd(\d)$/.exec(t);
   // v188 : un sort d'attaque se pose sur la case adverse qu'il vise
@@ -442,7 +442,7 @@ function chGearCharge(S) {
     if (A.a === 'orbe' && S.r >= CH_ART.orbe.t[A.j]) {
       const l = chUnits(S, 1 - pi); if (!l.length) return;
       const o = l[chRi(S, l.length)], n = CH_ART.orbe.n[A.j];
-      if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f -= n; chFx(S, 1 - pi, o.i, 'dn', chMinus(n)); }
+      o.u.f -= n; chFx(S, 1 - pi, o.i, 'dn', chMinus(n));   // v221 : le Bouclier n'arrête pas un malus
     }
   });
 }
@@ -504,7 +504,7 @@ function chImpRound(S, pi) {
   const I = chImpOf(S.p[pi]); if (!Object.keys(I).length) return;
   const foes = () => chUnits(S, 1 - pi);
   if (I.nanobots) chUnits(S, pi).forEach(({ u, i }) => { if (u.f < u.fa) { u.f++; chFx(S, pi, i, 'up', '+1'); } });
-  for (let k = 0; k < (I.tourelle || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; if (o.u.shd) { o.u.shd = 0; chFx(S, 1 - pi, o.i, 'dn', 'Bouclier'); } else { o.u.f = (o.u.f - 1); chFx(S, 1 - pi, o.i, 'dn', '−1'); } }
+  for (let k = 0; k < (I.tourelle || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.f = (o.u.f - 1); chFx(S, 1 - pi, o.i, 'dn', '−1'); }   // v221 : le Bouclier n'arrête pas un malus
   for (let k = 0; k < (I.braise || 0); k++) { const l = foes(); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.brn++; chFx(S, 1 - pi, o.i, 'brn', 'Brûlure'); }
   if (I.noyau && S.r === CH_ROUNDS - 1) { const l = foes().filter(o => !(o.u.frz > 0)); for (let k = 0; k < I.noyau && l.length; k++) { const o = l.splice(chRi(S, l.length), 1)[0]; o.u.frz = 2; chFx(S, 1 - pi, o.i, 'frz', 'Gelé'); } }
   for (let k = 0; k < (I.fureur || 0); k++) { const l = chUnits(S, pi); if (!l.length) break; const o = l[chRi(S, l.length)]; o.u.f++; chFx(S, pi, o.i, 'up', '+1'); }
@@ -880,6 +880,12 @@ function chDo(S, pi, i, e, me, src) {
     chTargets(S, pi, i, e, R).forEach(([s, j]) => chHit(S, pi, i, e, me, s, j));
   } finally { S.depth--; if (!S.sim) { if (src0) S.src = src0; else delete S.src; } }
 }
+/* v221 (règle de l'utilisateur) : le Bouclier n'empêche qu'une destruction voulue par l'adversaire. Il se brise à la place du héros,
+   qui reste en jeu. Malus, gel, brûlure, silence, renvoi, vol, déplacement… passent, et le Bouclier reste en place. */
+function chShdSave(S, pi, s, j, u) {
+  if (s === pi || !u.shd) return false;
+  u.shd = 0; chFx(S, s, j, 'shd', 'Bouclier', 'brk'); chTrig(S, s, 'shb', [s, j], u); return true;
+}
 function chHit(S, pi, i, e, me, s, j) {
   const b = S.p[s].b, u = b[j]; if (!chHero(u)) return;
   const n = e.n == null ? 1 : e.n;
@@ -887,7 +893,6 @@ function chHit(S, pi, i, e, me, s, j) {
   if (s !== pi && CH_HOST.has(e.a) && !(e.a === 'pow' && n > 0)) {
     if (chPerm(S)[s][j].prot) { chFx(S, s, j, 'shd', 'Protégé', 'blk'); return; }
     if (u.kw.imm && CH_IMMA.has(e.a)) { chFx(S, s, j, 'shd', 'Inébranlable', 'blk'); return; }
-    if (u.shd && e.a !== 'prc') { u.shd = 0; chFx(S, s, j, 'shd', 'Bouclier', 'brk'); chTrig(S, s, 'shb', [s, j], u); return; }
   }
   const meAt = me ? S.p[pi].b.indexOf(me) : -1;
   // v184 (Gel) : un héros gelé ne gagne pas de force.
@@ -896,8 +901,8 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'pow': { const k = chMul(S, pi, i, e); if (!k) break; u.f += n * k; chFx(S, s, j, n > 0 ? 'up' : 'dn', (n > 0 ? '+' + n * k : chMinus(n * k))); break; }
     case 'dbl': { const f = chF(S, s, j); u.f += f; chFx(S, s, j, 'up', '×2', 'dbl'); break; }
     case 'set': u.f = u.frz > 0 ? Math.min(u.f, n) : n; chFx(S, s, j, 'dn', '=' + n, 'set'); break;
-    case 'kill': if (!e.n || chF(S, s, j) <= e.n) chKill(S, s, j); break;
-    case 'eat': { const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0 && !(me.frz > 0)) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f, 'eat'); } break; }
+    case 'kill': if ((!e.n || chF(S, s, j) <= e.n) && !chShdSave(S, pi, s, j, u)) chKill(S, s, j); break;
+    case 'eat': { if (chShdSave(S, pi, s, j, u)) break; const f = chF(S, s, j); chKill(S, s, j); if (me && meAt >= 0 && !(me.frz > 0)) { me.f += f; chFx(S, pi, meAt, 'up', '+' + f, 'eat'); } break; }
     case 'frz': { const was = u.frz > 0; u.frz = Math.max(u.frz, n); chFx(S, s, j, 'frz', 'Gelé'); if (s !== pi && !was) chTrig(S, pi, 'ffrz', [s, j]); break; }   // « Adverse gelé » : quand il le devient
     case 'brn': u.brn += n; chFx(S, s, j, 'brn', 'Brûlure'); if (s !== pi) chTrig(S, pi, 'fbrn', [s, j]); break;
     case 'shd': u.shd = 1; chFx(S, s, j, 'shd', 'Bouclier'); break;
@@ -910,7 +915,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'rtd': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok) { const dk = S.p[s].deck; dk.splice(chRi(S, dk.length + 1), 0, u.id); } chFx(S, s, j, 'dn', 'Au deck', 'warp'); } break;
     case 'swp': if (me && meAt >= 0) { const a = me.f; me.f = u.f; u.f = a; chFx(S, s, j, 'dn', '⇄', 'swap'); chFx(S, pi, meAt, 'up', '⇄', 'swap'); } break;
     case 'cpy': if (me && meAt >= 0 && !(me.frz > 0)) { me.f = Math.max(me.f, chF(S, s, j)); chFx(S, pi, meAt, 'up', '=' + me.f, 'copy'); } break;
-    case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) chKill(S, s, j); else if (d > a) chKill(S, pi, meAt); } break;
+    case 'duel': if (me && meAt >= 0) { const a = chF(S, pi, meAt), d = chF(S, s, j); if (a > d) { if (!chShdSave(S, pi, s, j, u)) chKill(S, s, j); } else if (d > a) chKill(S, pi, meAt); } break;
     case 'prc': { const had = u.shd; u.shd = 0; u.f -= n; chFx(S, s, j, 'dn', chMinus(n), 'prc'); if (had) chTrig(S, s, 'shb', [s, j], u); break; }
     case 'rng': u.rb += n; chFx(S, s, j, 'up', '+' + n + ' portée', 'rng'); break;
   }
