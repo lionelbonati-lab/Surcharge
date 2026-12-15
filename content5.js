@@ -25,7 +25,7 @@ hero('hacktiviste', 'Hacktiviste', 'neon', 'R', 3, 36, 5, 11, 'T', 'psy', { c: '
 // Les Incendiaires
 hero('pyromane', 'Pyromane', 'brasier', 'C', 2, 30, 9, 5, 'C', 'givre', { c: '#3b2a1e', c2: '#ff5a36', hair: '#e8392f', skin: '#f0c8a0', emblem: 'flame', ec: '#ffb300', scar: 1 },
   k => `Dernier souffle : inflige ${k(3)} Brûlure à tous les héros adverses.`, { death: (G, u) => G.foes(u.own).forEach(f => G.brn(f, G.sc(u, 3))) });
-hero('magma', 'Golem de Magma', 'brasier', 'E', 6, 88, 11, 5, 'G', 'givre', { k: 'mech', c: '#3b2a1e', c2: '#ff5a36', eye: '#ffb300' },
+hero('magma', 'Mâchefer', 'brasier', 'E', 6, 88, 11, 5, 'G', 'givre', { k: 'mech', c: '#3b2a1e', c2: '#ff5a36', eye: '#ffb300' },
   k => `Fin de tour : inflige ${k(3)} Brûlure à chaque héros adverse.`, { kw: 'g', end: (G, u) => G.foes(u.own).forEach(f => G.brn(f, G.sc(u, 3))) });
 // Le Front Polaire
 hero('lamegivre', 'Lame de Givre', 'givre', 'C', 2, 32, 9, 5, 'C', 'brasier', { c: '#e9f7ff', c2: '#2196e8', hair: '#ffffff', skin: '#d9e3ea', eye: '#5ad1ff', emblem: 'snow', ec: '#2196e8', hs: 'long' },

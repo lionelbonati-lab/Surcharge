@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffd21f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=231">
+<link rel="stylesheet" href="style.css?v=232">
 <style>
 html, body { height: auto; min-height: 100%; }
 body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -webkit-user-select: auto; }
@@ -37,6 +37,17 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 .cv-grid .card { cursor: zoom-in; }
 .cv-grid .card > * { pointer-events: none; }
 .cv-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; opacity: .8; }
+/* Relecture v232 (avant.js) : sous une carte modifiée, son ancien texte barré. */
+.cv-chg { display: grid; justify-items: center; align-content: start; gap: 8px; width: calc(var(--cs) * 15); }
+.cv-old { margin: 0; width: 100%; padding: 6px 7px; border: 2px solid #16131f; border-radius: 8px; background: #2a2540; box-shadow: 2px 2px 0 #000; font: 500 15px/1.3 'Barlow Condensed', sans-serif; color: #f4f1e8; text-align: left; overflow-wrap: anywhere; }
+.cv-old b { display: block; font-weight: 700; color: #ffd21f; }
+.cv-old s { text-decoration: line-through 2px #ff5a36; color: #f4f1e8; }
+.cv-old s b { display: inline; color: inherit; }
+.cv-new { margin: 10px 0 0; padding: 8px 12px; border: 2px solid #16131f; border-radius: 10px; background: #ffd21f; color: #16131f; box-shadow: 3px 3px 0 #000; font: 600 16px/1.25 'Barlow Condensed', sans-serif; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.cv-new label { display: inline-flex; gap: 6px; align-items: center; }
+.cv-new input { width: 20px; height: 20px; accent-color: #16131f; }
+.cv-zold { width: 100%; max-width: 1100px; margin: 0 0 6px; }
+.cv-zold .cv-old { font-size: 15px; }
 .cv-note { margin-top: 30px; font-size: 13px; opacity: .65; }
 /* Agrandissement : les quatre finitions d'un héros, côte à côte. */
 .cv-z { position: fixed; inset: 0; z-index: 50; background: rgba(10, 8, 16, .96); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 10px 10px 24px; }
@@ -64,6 +75,7 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
     <div><h1>Collection Charge</h1><p>Les cartes de Surcharge dans leur version du mode Charge : coût, force, portée et effet. Touche une carte pour voir ses quatre finitions.</p></div>
     <div class="cv-count" id="count"></div>
   </header>
+  <div class="cv-new" id="new" hidden></div>
   <div class="cv-bar">
     <div class="cv-row cv-fin"><span>Finition</span><div class="cv-seg" id="fin"></div></div>
     <div class="cv-row"><input class="cv-q" id="q" type="search" placeholder="Chercher une carte ou un effet…" aria-label="Chercher">
@@ -79,34 +91,36 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 <div class="cv-z" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Carte agrandie">
   <div class="cv-ztop"><button class="cv-b" id="zprev" aria-label="Carte précédente">◀</button><h2 id="ztitle"></h2><button class="cv-b" id="znext" aria-label="Carte suivante">▶</button><button class="cv-b" id="zclose">Fermer</button></div>
   <div class="cv-zinfo" id="zinfo"></div>
+  <div class="cv-zold" id="zold"></div>
   <div class="cv-strip" id="zstrip"></div>
   <div class="cv-zsum" id="zsum"></div>
 </div>
 <div id="app" hidden><header id="hud" hidden></header><main id="screen"></main><div id="splash" hidden></div><div id="modal" hidden></div></div>
 <div id="fx" aria-hidden="true" hidden></div>
-<script src="art.js?v=231"></script>
-<script src="art2.js?v=231"></script>
-<script src="illus.js?v=231"></script>
-<script src="data.js?v=231"></script>
-<script src="faclogo.js?v=231"></script>
-<script src="core.js?v=231"></script>
-<script src="content.js?v=231"></script>
-<script src="content2.js?v=231"></script>
-<script src="content3.js?v=231"></script>
-<script src="content4.js?v=231"></script>
-<script src="content5.js?v=231"></script>
-<script src="content6.js?v=231"></script>
-<script src="powers.js?v=231"></script>
-<script src="powers-psy.js?v=231"></script>
-<script src="powers-neon.js?v=231"></script>
-<script src="powers-brasier.js?v=231"></script>
-<script src="powers-givre.js?v=231"></script>
-<script src="items.js?v=231"></script>
-<script src="items2.js?v=231"></script>
-<script src="ui.js?v=231"></script>
-<script src="itemart.js?v=231"></script>
-<script src="itemart2.js?v=231"></script>
-<script src="charge.js?v=231"></script>
+<script src="art.js?v=232"></script>
+<script src="art2.js?v=232"></script>
+<script src="illus.js?v=232"></script>
+<script src="data.js?v=232"></script>
+<script src="faclogo.js?v=232"></script>
+<script src="core.js?v=232"></script>
+<script src="content.js?v=232"></script>
+<script src="content2.js?v=232"></script>
+<script src="content3.js?v=232"></script>
+<script src="content4.js?v=232"></script>
+<script src="content5.js?v=232"></script>
+<script src="content6.js?v=232"></script>
+<script src="powers.js?v=232"></script>
+<script src="powers-psy.js?v=232"></script>
+<script src="powers-neon.js?v=232"></script>
+<script src="powers-brasier.js?v=232"></script>
+<script src="powers-givre.js?v=232"></script>
+<script src="items.js?v=232"></script>
+<script src="items2.js?v=232"></script>
+<script src="ui.js?v=232"></script>
+<script src="itemart.js?v=232"></script>
+<script src="itemart2.js?v=232"></script>
+<script src="charge.js?v=232"></script>
+<script src="avant.js?v=232"></script>
 <script>
 {
   save = () => {}; if (typeof cloudSoon === 'function') cloudSoon = () => {};
@@ -116,7 +130,17 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
   const FACS = [...PLAYABLE, 'neutre'];
   const ALL = Object.values(CARDS).filter(c => CHX[c.id] || chCard(c.id)).map(c => ({ c, d: chCard(c.id) }));
   const drawn = c => c.type === 'hero' && (ILLUS_ALT[c.id] || ILLUS_CUT[c.id + '-variante']);
-  const F = { fin: 0, type: '', fac: '', rar: '', cost: '', q: '', sort: 'cost', drawn: false };
+  /* Relecture v232 : AVANT (avant.js) garde l'ancien texte des cartes modifiées, montré barré. Sans ce fichier, la page reste la même. */
+  const AV = typeof AVANT === 'object' && AVANT ? AVANT : {}, NAV = ALL.filter(x => AV[x.c.id]).length;
+  const avHTML = (c, d) => {
+    const a = AV[c.id], st = [];
+    if (a.n && a.n !== c.name) st.push(`Nom <s>${esc(a.n)}</s>`);
+    if (a.c !== d.cost) st.push(`Coût <s>${a.c}</s> ${d.cost}`);
+    if (d.hero && a.f !== d.f) st.push(`Force <s>${a.f}</s> ${d.f}`);
+    if (d.hero && a.r !== d.r) st.push(`Portée <s>${a.r}</s> ${d.r}`);
+    return `<p class="cv-old">${st.length ? `<b>${st.join(' · ')}</b>` : ''}${a.t === d.txt ? '' : `<s>${a.t || 'Aucun pouvoir.'}</s>`}</p>`;
+  };
+  const F = { fin: 0, type: '', fac: '', rar: '', cost: '', q: '', sort: 'cost', drawn: false, chg: NAV > 0 };
   try { Object.assign(F, JSON.parse(localStorage.getItem('surcharge-cartes') || '{}')); } catch (e) {}
   const keep = () => { try { localStorage.setItem('surcharge-cartes', JSON.stringify({ fin: F.fin, sort: F.sort })); } catch (e) {} };
   const seg = (el, items, key) => {
@@ -134,14 +158,15 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
   function list() {
     const q = F.q.trim().toLowerCase();
     return ALL.filter(({ c, d }) => {
-      if (F.type === 'T' ? c.rar !== 'T' : c.rar === 'T') return false;
+      if (F.type === 'T' ? c.rar !== 'T' : c.rar === 'T' && !(F.chg && AV[c.id] && !F.type)) return false;   // relecture v232 : un invoqué modifié se montre aussi dans « Tout »
       if (F.type === 'hero' && c.type !== 'hero') return false;
       if (F.type === 'spell' && c.type === 'hero') return false;
       if (F.fac && c.f !== F.fac) return false;
       if (F.rar && c.rar !== F.rar) return false;
       if (F.cost !== '' && (+F.cost === 6 ? d.cost < 6 : d.cost !== +F.cost)) return false;
       if (F.drawn && !drawn(c)) return false;
-      if (q && !(c.name.toLowerCase().includes(q) || plain(d.txt).includes(q) || FACTIONS[c.f].n.toLowerCase().includes(q))) return false;
+      if (F.chg && !AV[c.id]) return false;
+      if (q &&!(c.name.toLowerCase().includes(q) || plain(d.txt).includes(q) || FACTIONS[c.f].n.toLowerCase().includes(q))) return false;
       return true;
     }).sort((a, b) => F.sort === 'name' ? a.c.name.localeCompare(b.c.name, 'fr')
       : F.sort === 'f' ? (b.d.f || 0) - (a.d.f || 0) || a.d.cost - b.d.cost
@@ -153,7 +178,7 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
     SHOWN = list();
     const heroes = ALL.filter(x => x.c.type === 'hero' && x.c.rar !== 'T'), nd = heroes.filter(x => drawn(x.c)).length;
     $id('count').innerHTML = `<b>${SHOWN.length}</b> carte${SHOWN.length > 1 ? 's' : ''} affichée${SHOWN.length > 1 ? 's' : ''}<br>${heroes.length} héros, ${ALL.filter(x => x.c.type !== 'hero' && x.c.rar !== 'T').length} sorts · ${nd} variantes dessinées`;
-    $id('grid').innerHTML = SHOWN.map(({ c }, k) => chCardHTML(c.id, { fin: c.type === 'hero' ? F.fin : 0, attr: ` data-k="${k}" aria-label="Agrandir ${esc(c.name)}"`, act: 'cvzoom' })).join('').replace(/<img /g, '<img loading="lazy" ')
+    $id('grid').innerHTML = SHOWN.map(({ c, d }, k) => { const h = chCardHTML(c.id, { fin: c.type === 'hero' ? F.fin : 0, attr: ` data-k="${k}" aria-label="Agrandir ${esc(c.name)}"`, act: 'cvzoom' }); return AV[c.id] ? `<div class="cv-chg">${h}${avHTML(c, d)}</div>` : h; }).join('').replace(/<img /g, '<img loading="lazy" ')
       || '<p class="cv-empty">Aucune carte ne correspond à ces filtres.</p>';
   }
   let ZK = -1;
@@ -166,6 +191,7 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
     if (hero) info.push(`<span>Force <b>${d.f}</b></span>`, `<span>Portée <b>${d.r}</b></span>`, `<span>Variante : ${drawn(c) ? 'dessinée' : 'palette ' + ALT_PAL[altIdx(c.id)]}</span>`);
     else info.push('<span>Sort : se pose sur une case vide et s’efface à la fin de la manche</span>');
     $id('zinfo').innerHTML = info.join('');
+    $id('zold').innerHTML = AV[c.id] ? avHTML(c, d) : '';
     $id('zsum').innerHTML = chSumHTML(c.id);   // v203 : la carte qu'elle invoque
     $id('zstrip').innerHTML = (hero ? FINS : [['Carte', 0]]).map(([label, fin]) => `<figure>${chCardHTML(c.id, { fin })}<figcaption>${label}${hero && fin >= 2 && !drawn(c) ? '<small>illustration recolorée</small>' : ''}</figcaption></figure>`).join('');
     $id('zoom').hidden = false; document.body.style.overflow = 'hidden';
@@ -186,6 +212,11 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
   $id('q').addEventListener('input', e => { F.q = e.target.value; render(); });
   $id('sort').addEventListener('change', e => { F.sort = e.target.value; keep(); render(); });
   $id('drawn').addEventListener('change', e => { F.drawn = e.target.checked; render(); });
+  if (NAV) {
+    $id('new').hidden = false;
+    $id('new').innerHTML = `<span>${NAV} cartes ont changé. Ce qui était écrit avant est barré sous chaque carte.</span><label><input type="checkbox" id="chg"${F.chg ? ' checked' : ''}> Montrer seulement ces cartes</label>`;
+    $id('chg').addEventListener('change', e => { F.chg = e.target.checked; render(); });
+  }
   $id('zclose').addEventListener('click', unzoom);
   $id('zprev').addEventListener('click', () => zoom(ZK - 1));
   $id('znext').addEventListener('click', () => zoom(ZK + 1));
