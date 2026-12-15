@@ -105,7 +105,7 @@ async function cnOpen(code, host, rnd, co) {
 }
 function cnHello() {
   const f = META.fac;
-  return { t: 'hello', id: CN.id, v: CN_V, co: CN.co ? 1 : 0, n: myName(), f, d: deckOf(f).slice() };
+  return { t: 'hello', id: CN.id, v: CN_V, co: CN.co ? 1 : 0, n: myName(), f, d: deckOf(f).slice(), rk: !CN.co && typeof rkWire === 'function' ? rkWire() : 0 };   // rk : ton rang (rangs.js)
 }
 const cnAway = () => CN.started && !!CN.rx && Date.now() - CN.rx > 25000;
 function cnTick() {
@@ -194,7 +194,8 @@ function cnHostStart(d) {
   let g; try { g = cnSide(d); } catch (e) { return; }   // un bonjour invalide est ignoré
   CN.opp = d.id; CN.started = true; CN.rx = Date.now();
   const f = META.fac, S = chNew([{ name: myName(), fac: f, deck: deckOf(f).slice() }, g]);
-  cnSend({ t: 'start', to: d.id, v: CN_V, st: cnPack(S) });
+  cnSend({ t: 'start', to: d.id, v: CN_V, st: cnPack(S), rk: typeof rkWire === 'function' ? rkWire() : 0 });
+  if (typeof rkStart === 'function') rkStart(d.rk);   // rangs en ligne (rangs.js) : partie classée ou non, rang de l'adversaire
   closeModal();
   chStart({ mode: 'net', me: 0, S, info: cnInfo() });
 }
@@ -217,6 +218,7 @@ function cnGuestStart(d) {
   if (d.v !== CN_V) { cnVer(); return; }
   const S = cnState(d.st);
   CN.opp = d.id; CN.started = true; CN.rx = Date.now();
+  if (typeof rkStart === 'function') rkStart(d.rk);   // rangs en ligne (rangs.js)
   closeModal();
   chStart({ mode: 'net', me: 1, S, info: cnInfo() });
 }

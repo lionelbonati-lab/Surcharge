@@ -1509,7 +1509,7 @@ function chAvHTML(S, pi) {
   const p = S.p[pi], F = FACTIONS[p.fac] || FACTIONS.neutre || {};
   const ck = p.chef && CHEFS[p.chef] ? p.chef : F.chef;   // v177 : le vrai adversaire (méchant de l'histoire, champion d'épreuve), sinon le chef de la faction
   const av = typeof avatarHTML === 'function' && ck && CHEFS[ck] ? avatarHTML(ck, 'ch-av') : typeof facLogo === 'function' ? facLogo(p.fac, 'ch-logo') : '';
-  return `<span class="ch-avw" style="--hc:${F.c || '#888'}">${av}${chArtChip(S, pi)}</span>`;
+  return `<span class="ch-avw" style="--hc:${F.c || '#888'}">${av}${chArtChip(S, pi)}${typeof rkChip === 'function' ? rkChip(pi) : ''}</span>`;
 }
 /* Petits textes animés sur les cases et les accumulateurs touchés. */
 /* ---------- v180 : effets visuels ----------
@@ -1822,6 +1822,7 @@ function chEndGame() {
   const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b;
   SFX.play(win || M.mode === 'local' ? 'win' : 'lose');
   const r = chSettle(S);
+  if (M.mode === 'net' && typeof rkSettle === 'function') rkSettle(S, r);   // rangs en ligne (rangs.js)
   if (M.mode === 'net' && typeof cnClose === 'function') cnClose();
   if (M.co && typeof coClose === 'function') coClose();
   CH = null; CHM = null;

@@ -113,3 +113,37 @@ Le dépôt est public. Ce workflow ne se lance qu'à la main, mais GitHub décon
 - Version installée depuis **Google Play** : Google la signe avec sa propre clé. Dans la Play Console, ouvre ton application › **Intégrité de l'application** › **Signature de l'application**, puis ajoute dans Firebase l'empreinte SHA-1 de la **clé de signature de l'application**.
 
 **En cas d'échec**, l'application affiche une ligne technique sous le message d'erreur. `28444` ou « Developer console is not set up correctly » veut dire qu'il manque l'empreinte de la clé qui a signé l'APK installé, ou que l'ID client Web n'est pas le bon.
+
+## 7. Classement des rangs en ligne (facultatif)
+
+Les rangs en ligne marchent sans rien changer dans Firebase : les points de rang et les récompenses sont gardés sur l'appareil. Les règles ci-dessous ajoutent seulement le **classement de la saison** sur l'écran Rangs. Seuls les joueurs connectés avec Google y apparaissent, et chacun ne peut écrire que sa propre ligne.
+
+1. Dans la console Firebase, ouvre **Realtime Database › Règles**.
+2. Ajoute le bloc `ranks` ci-dessous à l'intérieur de `"rules"`, **à côté** de `rooms`, `saves`, `users` et `daily`. Ne remplace pas le reste, et ajoute une virgule après l'accolade qui ferme `daily`.
+
+```json
+    "ranks": {
+      "$saison": {
+        ".read": true,
+        ".indexOn": ["p"],
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "$saison.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.hasChildren(['n', 'p', 'r', 'f', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "p": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "r": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6" },
+          "f": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$autre": { ".validate": false }
+        }
+      }
+    }
+```
+
+3. Clique **Publier**.
+
+- Garde `".read": false` et `".write": false` en haut des règles : un `".write": true` placé à la racine passerait par-dessus ces protections.
+- Sans ce bloc, l'écran Rangs affiche « Classement indisponible pour l'instant. » à la place du classement. Tout le reste marche.
+- Si tu recopies un jour le bloc complet de la partie 2 du `README.md`, rajoute ensuite ce bloc `ranks`.
+- Chaque saison a sa liste : `ranks/2026-12`, `ranks/2027-01`… Tu peux supprimer les anciennes depuis la console.
+- Le jeu envoie lui-même les points : un joueur qui modifie son jeu peut gonfler les siens. Ce classement est pour le plaisir, pas pour une compétition avec des lots.

@@ -558,7 +558,7 @@ SCR.modes = el => {
   </div>`;
 };
 /* Accueil simplifié : trois entrées (Jouer, Mon équipe, Récompenses), chacune ouvre son écran de tuiles. */
-const rewBadge = () => { const S = SEASONS[seasonIdx()]; return (+qready() || 0) + (META.seas[S.key] ? 0 : S.cards.length) + (META.bo || 0); };
+const rewBadge = () => { const S = SEASONS[seasonIdx()]; return (+qready() || 0) + (META.seas[S.key] ? 0 : S.cards.length) + (META.bo || 0) + (typeof rkBadge === 'function' ? rkBadge() : 0); };
 SCR.team = el => {
   el.innerHTML = `<div class="page"><h2 class="caption">Mon équipe</h2><div class="tiles modes">
     ${hubTile('decks', 'spiral', 'Decks', `${facs().length} faction${facs().length > 1 ? 's' : ''} · ${FACTIONS[META.fac] ? 'active : ' + FACTIONS[META.fac].n : ''}`)}
@@ -571,6 +571,7 @@ SCR.rewards = el => {
   el.innerHTML = `<div class="page"><h2 class="caption">Récompenses</h2><div class="tiles modes">
     ${hubTile('quests', 'target', 'Quêtes', 'Volts et boosters', qr || '')}
     ${hubTile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
+    ${typeof rkTile === 'function' ? rkTile() : ''}
     ${hubTile('boosters', 'star', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun pour l’instant', META.bo || '')}
     ${hubTile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
   </div></div>`;
@@ -652,7 +653,7 @@ SCR.duel = el => {
       <p class="muted simnote">${icon('bolt')} Pas d’attaque : pose tes cartes sur tes cases. À la fin de la ${CH_ROUNDS}e manche, un seul décompte : tes deux accumulateurs reçoivent la force des héros qui les atteignent, et la plus grosse charge gagne.</p>
       <button class="btn primary" data-act="playai">Jouer</button></div>` : ''}
     ${tab === 'net' ? `<div class="panel duelbox"><h3>En ligne</h3>
-      <p>Affronte un autre joueur : vous préparez vos manches en même temps, puis vos cartes se révèlent.</p>
+      <p>Affronte un autre joueur : vous préparez vos manches en même temps, puis vos cartes se révèlent.</p>${typeof rkDuelHTML === 'function' ? rkDuelHTML() : ''}
       <div class="row"><button class="btn primary" data-act="netrnd">Adversaire au hasard</button></div>
       <p class="muted">${ONLINE.web ? 'Ou joue contre un ami : crée une partie et donne-lui le code ; il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Au hasard : un joueur qui a ouvert cette page et cherche aussi un adversaire. Ou joue contre un ami : crée une partie et donne-lui le code. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
       <div class="row"><button class="btn" data-act="nethost">Créer une partie</button>
@@ -993,7 +994,7 @@ SCR.result = (el, r) => {
       ${r.bo ? `<tr><td>Boosters</td><td>+${r.bo}</td></tr>` : ''}
       <tr><td>Expérience des héros entrés en jeu</td><td>+${r.xp}</td></tr>
     </table></div>
-    ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
+    ${r.rk && typeof rkResHTML === 'function' ? rkResHTML(r.rk) : ''}${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
     ${r.cards && r.cards.length ? `<div class="panel rcards"><h3>${r.cdup ? 'Carte déjà dans ta collection' : 'Nouvelle carte'}</h3><div class="rc-row">${r.cards.filter(id => CARDS[id]).map(id => cardHTML(id, { act: 'czoom' })).join('')}</div>
       ${r.cdup ? '<p class="muted">Tu l’avais déjà : elle compte comme un doublon de booster.</p>' : r.cardf && unlocked(r.cardf) ? r.cards.map(id => (deckOf(r.cardf).includes(id) || !canDeck(id, r.cardf) ? '' : `<button class="btn small primary" data-act="hsadd" data-id="${id}" data-f="${r.cardf}">Ajouter à mon deck ${typeof facDe === "function" ? facDe(r.cardf) : FACTIONS[r.cardf].n}</button>`)).join('') : ''}</div>` : ''}
     ${r.lesson ? `<div class="panel endtip lesson"><b>${icon('star')} Leçon</b><p>${r.lesson}</p></div>` : ''}

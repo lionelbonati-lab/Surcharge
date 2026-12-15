@@ -90,6 +90,20 @@
       s.forEach(c => { const v = c.val(); if (v && typeof v.s === 'number') out.push({ id: c.key, n: String(v.n || '').slice(0, 20), s: v.s, f: String(v.f || '') }); });
       return out.sort((a, b) => b.s - a.s);
     },
+    /* Rangs en ligne (rangs.js), facultatif : un score par compte Google et par saison (ranks/<saison>/<identifiant du compte>), les 20 meilleurs sont lus. */
+    async rkPut(season, o) {
+      if (!this.user || !/^\d{4}-\d\d$/.test(season)) throw new Error('bad');
+      const { db, f } = await load();
+      await f.set(f.ref(db, 'ranks/' + season + '/' + this.user.uid), { n: String(o.n || 'Recrue').slice(0, 20), p: Math.max(0, Math.min(100000, Math.round(+o.p) || 0)), r: Math.max(0, Math.min(6, Math.round(+o.r) || 0)), f: String(o.f || '').slice(0, 12), t: f.serverTimestamp() });
+    },
+    async rkTop(season) {
+      if (!/^\d{4}-\d\d$/.test(season)) throw new Error('bad');
+      const { db, f } = await load();
+      const s = await f.get(f.query(f.ref(db, 'ranks/' + season), f.orderByChild('p'), f.limitToLast(20)));
+      const out = [];
+      s.forEach(c => { const v = c.val(); if (v && typeof v.p === 'number') out.push({ id: c.key, n: String(v.n || '').slice(0, 20), p: v.p, r: +v.r || 0, f: String(v.f || '') }); });
+      return out.sort((a, b) => b.p - a.p);
+    },
     async gSignOut() {
       const { a, m } = await gAuth(); await m.signOut(a); this.user = null;
       const sl = natGoogle();   // l'appli oublie aussi le compte choisi : la prochaine connexion repropose la liste des comptes

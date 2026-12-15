@@ -475,6 +475,7 @@ SCR.hub = el => {
       <div class="hd-box"><h3>Quêtes du jour<small>nouvelles dans ${untilTxt(msToMidnight())}</small></h3>${DAILYQ.slice().sort((a, b) => qst('d', a) - qst('d', b)).slice(0, 3).map(q => qrow('d', q)).join('')}</div>
       <div class="hd-box"><h3>Quêtes de la semaine<small>jusqu’à lundi</small></h3>${WEEKLYQ.slice().sort((a, b) => qst('w', a) - qst('w', b)).slice(0, 3).map(q => qrow('w', q)).join('')}</div>
       <div class="hd-box"><h3>Saison<small>${esc(S.n)}</small></h3><p>${META.seas[S.key] ? `Tes ${S.cards.length} cartes de ${monthName(S.key)} sont dans ta collection.` : `${S.cards.length} cartes de ${monthName(S.key)} t’attendent, une par faction.`}</p><button class="btn small${META.seas[S.key] ? '' : ' primary'}" data-act="go" data-to="season">${META.seas[S.key] ? 'Voir la saison' : 'Récupérer'}</button></div>
+      ${typeof rkBox === 'function' ? rkBox() : ''}
     </aside>
   </div>`;
   setTimeout(() => { achCheck(); loginPop(); }, 500);
