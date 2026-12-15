@@ -233,7 +233,7 @@ const HS_LES_F = {   // chapitres 2 et 3 : la faction du récit (parties 9 et 11
   foudre: ['Un héros Mobile (flèche verte) se glisse sur une autre case une fois par manche : garde-en un pour rejoindre, à la dernière manche, l’accumulateur le plus faible.',
     'Ton bonus ne touche que tes 4 premiers héros : ne les garde pas pour la fin, pose-les dès les premières manches.'],
   acier: ['Un Bouclier empêche la prochaine destruction de ton héros par l’adversaire. Les malus passent : garde-le pour tes héros les plus forts.',
-    'Ton premier héros de chaque manche arrive avec un Bouclier : pose d’abord celui que tu veux protéger.'],
+    'Ton premier héros de chaque manche arrive avec un Bouclier et +1 force : pose d’abord celui que tu veux protéger.'],
   psy: ['Un héros adverse renvoyé en main perd sa place et sa force : à la dernière manche, il ne compte plus du tout au décompte.',
     'Tu commences avec une carte de plus en main : tu as du choix dès la première manche, alors garde une réponse pour plus tard.'],
   neon: ['Voler de la charge retire des points à l’adversaire et t’en donne : l’écart se creuse des deux côtés à la fois.',

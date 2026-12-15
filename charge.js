@@ -383,7 +383,7 @@ if (typeof ARTS !== 'undefined') {
    Il ne dépend que du deck : il vaut dans toutes les parties, en ligne comprise. */
 const CH_FB = {
   foudre: 'Tes 4 premiers héros arrivent avec +1 force.',
-  acier: 'Ton premier héros de chaque manche arrive avec un Bouclier.',
+  acier: 'Ton premier héros de chaque manche arrive avec un Bouclier et +1 force.',
   psy: 'Tu commences avec une carte de plus en main.',
   neon: '+1 énergie à chacune de tes deux premières manches.',
   brasier: 'Tes héros à 3 énergie ou plus arrivent avec +1 force.',   // v215 : à 4 ou plus, Brasier restait sous les 40 %
@@ -451,7 +451,7 @@ function chGearArrive(S, pi, u) {
   const p = S.p[pi], e = p.eq && p.eq[u.id] ? chItSum(p.eq[u.id]) : null, A = chAc(p);
   p.hn = (p.hn || 0) + 1; p.rh = (p.rh || 0) + 1;
   let f = chFbF(p, u.id, p.hn);
-  if (p.fb === 'acier' && p.rh === 1) { u.kw.shd = 1; u.shd = 1; }
+  if (p.fb === 'acier' && p.rh === 1) { u.kw.shd = 1; u.shd = 1; f += 1; }   // v222 : +1 force, en échange du Bouclier qui n'arrête plus que les destructions
   f += chImpF(p, u.id, p.hn);
   { const I = chImpOf(p), c = chCard(u.id).cost; if ((I.blindage && p.rh === 1) || (I.egide && p.hn <= 2) || (I.champ && c >= 4)) { u.kw.shd = 1; u.shd = 1; } }
   if (e) u.eqn = p.eq[u.id].length;
@@ -471,7 +471,7 @@ function chGearArrive(S, pi, u) {
 function chGearF(S, pi, id) {
   const p = S.p[pi]; if (!chCard(id).hero) return 0;
   const e = p.eq && p.eq[id] ? chItSum(p.eq[id]) : null, A = chAc(p), hn = (p.hn || 0) + 1;
-  return chFbF(p, id, hn) + chImpF(p, id, hn) + (e ? e.f + e.v : 0) + (A && A.a === 'etendard' && hn <= CH_ART.etendard.n[A.j] ? (A.j === 5 ? 2 : 1) : 0);
+  return chFbF(p, id, hn) + (p.fb === 'acier' && !(p.rh || 0) ? 1 : 0) + chImpF(p, id, hn) + (e ? e.f + e.v : 0) + (A && A.a === 'etendard' && hn <= CH_ART.etendard.n[A.j] ? (A.j === 5 ? 2 : 1) : 0);
 }
 /* v177 : les implants de la patrouille en mode Charge (textes : IMPLANTS dans patrol.js, champ ch). Ils ne servent qu'au joueur en patrouille. */
 const CH_IMP = {
