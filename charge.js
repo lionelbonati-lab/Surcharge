@@ -140,6 +140,14 @@ Object.assign(CHX, {
   hackeuse: '2 3 2|kw vis;arr sil face;arr vol accE 1', demolisseur: '5 6 1|arr kill face;arr vol accE 1', baronr: '6 9 1|arr sil row;arr vol accEs 1',
   casseur: '3 5 1|arr kill face 4', hacktiviste: '4 5 2|arr sil strong;arr pow strong -2', potdevin: '0|arr nrg1 self 2',
 });
+/* v231 (demande de l'utilisateur : renforts de pouvoirs) : la Garde d'Acier ne gagnait que 20 % de ses parties contre le Cercle Onirique,
+   qui repousse, renvoie et prend les héros (le Bouclier n'arrête que les destructions). Inébranlable arrive plus tôt dans la courbe, et le
+   Titan de Chrome et la Forteresse Vivante, qui la faisaient perdre quand elle les jouait, gagnent un pouvoir. Mesure : 47 % → 52 % sur 700
+   parties, 20 % → 31 % contre le Cercle Onirique. */
+Object.assign(CHX, {
+  recrue: '1 3 1|kw shd imm', bouclier: '3 6 1|kw gar shd imm', blindor: '4 9 1|kw shd imm;fin shd self',
+  titan: '6 11 1|kw imm;arr shd adj;perm pow adj 2', forteresse: '6 13 1|kw imm;arr shd allies;arr pow allies 1',
+});
 /* Lecture d'une carte (mise en cache). Une carte absente du tableau reçoit une conversion par défaut, selon son rôle. */
 const CH_CACHE = {};
 function chParse(s) {
