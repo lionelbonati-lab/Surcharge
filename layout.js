@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 217;
+const LAY_V = 218;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -107,9 +107,13 @@ function hubFeats() {
   const L = [], S = SEASONS[seasonIdx()], next = STORY.find(s => !META.done[s.id]), run = runOf();
   if (!META.seas[S.key]) L.push({ k: 'season', tag: 'Saison', t: S.n, d: `Les cartes de ${monthName(S.key)} t’attendent : ${S.cards.length} à récupérer, une par faction.`, b: 'Récupérer', to: 'season',
     art: `<div class="hx-cards">${S.cards.slice(0, 3).map(id => cardHTML(id, { lv: 1 })).join('')}</div>` });
-  if (next) L.push({ k: 'story', tag: 'Histoire', t: `Chapitre ${next.ch} · ${ACTS[next.ch - 1].n}`, d: ACTS[next.ch - 1].intro, b: 'Continuer', to: 'story', bg: skyline(next.ch), art: `<div class="hx-fig">${figure(CHEFS[next.chef].art)}</div>` });
+  if (next) L.push({ k: 'story', tag: 'Histoire', t: `Chapitre ${next.ch} · ${ACTS[next.ch - 1].n}`, d: ACTS[next.ch - 1].intro, b: 'Continuer', to: 'story', act: 'hsneo', bg: skyline(next.ch), art: `<div class="hx-fig">${figure(CHEFS[next.chef].art)}</div>` });
+  const hn = typeof hsNext === 'function' && hsNext();   // v218 : le récit du héros en cours
+  if (hn) { const H = HS[hn.f], P = H.p[hn.k], rid = hsRecruit(hn.f, hn.k);
+    L.push({ k: 'hstory', tag: 'Récit · ' + CHEFS[FACTIONS[hn.f].chef].n, t: H.t, d: `Partie ${hn.k + 1} sur ${HS_N} : ${CHEFS[P.foe].n}.${rid && !owned(rid) ? ` À gagner : ${CARDS[rid].name}.` : ''}`, b: hn.k ? 'Continuer' : 'Commencer', to: 'story', act: 'hsgo', f: hn.f, bg: skyline(1 + (hashStr(hn.f) + hn.k) % ACTS.length), art: `<div class="hx-fig">${figure(CHEFS[FACTIONS[hn.f].chef].art)}</div>` }); }
   L.push({ k: 'patrol', tag: 'Patrouille de nuit', t: run ? 'Patrouille en cours' : 'La ronde de la nuit', d: run ? `${PAT_ACTS[run.act].n} · ${run.hp} PV. Reprends ta ronde là où tu l’as laissée.` : 'Traverse la ville de partie en partie, ramasse des reliques et tiens jusqu’au boss.', b: run ? 'Reprendre' : 'Partir', to: 'patrol', bg: skyline(9) });
   if (trialOpen()) L.push({ k: 'trials', tag: 'Épreuves', t: 'Une épreuve par faction', d: `Des parties sans fin, de plus en plus dures : jusqu’où tiendras-tu ? ${OHM.trial} Ohms la partie.`, b: 'Voir', to: 'trials', bg: skyline(5) });
+  if (META.done.s1) { const i = L.findIndex(x => x.k === 'hstory'), j = L.findIndex(x => x.k === 'story'); if (i > j && j >= 0) L.splice(j, 0, L.splice(i, 1)[0]); }   // le récit du héros passe avant la campagne
   return L;
 }
 SCR.hub = el => {
@@ -126,7 +130,7 @@ SCR.hub = el => {
     </div>
     <div class="hx-feat k-${ft.k}"${ft.bg ? ` style="background-image:linear-gradient(180deg, rgba(20,14,40,.15), rgba(20,14,40,.75)), url('${ft.bg}')"` : ''}>
       ${ft.art || ''}
-      <div class="hx-ft"><span class="hx-tag">${ft.tag}</span><h2>${ft.t}</h2><p>${ft.d}</p><button class="btn primary" data-act="go" data-to="${ft.to}">${ft.b}</button></div>
+      <div class="hx-ft"><span class="hx-tag">${ft.tag}</span><h2>${ft.t}</h2><p>${ft.d}</p><button class="btn primary" data-act="${ft.act || 'go'}" data-to="${ft.to}"${ft.f ? ` data-f="${ft.f}"` : ''}>${ft.b}</button></div>
       ${L.length > 1 ? `<div class="hx-dots">${L.map((x, i) => `<button class="${i === HUBF ? 'on' : ''}" data-act="hubf" data-f="${i}" aria-label="${esc(x.tag)}"></button>`).join('')}</div>` : ''}
     </div>
     <div class="hx-play">
@@ -457,11 +461,11 @@ SCR.hub = el => {
     <section class="hd-mid">
       <div class="hx-feat k-${ft.k}"${ft.bg ? ` style="background-image:linear-gradient(180deg, rgba(20,14,40,.15), rgba(20,14,40,.75)), url('${ft.bg}')"` : ''}>
         ${ft.art || ''}
-        <div class="hx-ft"><span class="hx-tag">${ft.tag}</span><h2>${ft.t}</h2><p>${ft.d}</p><button class="btn primary" data-act="go" data-to="${ft.to}">${ft.b}</button></div>
+        <div class="hx-ft"><span class="hx-tag">${ft.tag}</span><h2>${ft.t}</h2><p>${ft.d}</p><button class="btn primary" data-act="${ft.act || 'go'}" data-to="${ft.to}"${ft.f ? ` data-f="${ft.f}"` : ''}>${ft.b}</button></div>
         ${L.length > 1 ? `<div class="hx-dots">${L.map((x, i) => `<button class="${i === HUBF ? 'on' : ''}" data-act="hubf" data-f="${i}" aria-label="${esc(x.tag)}"></button>`).join('')}</div>` : ''}
       </div>
       <div class="hd-tiles">
-        ${tile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} parties`)}
+        ${tile('story', 'flame', 'Histoire', typeof hsSum === 'function' ? `Récits ${hsSum()}/${PLAYABLE.length * HS_N} · Néo-Lutèce ${done}/${STORY.length}` : done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} parties`)}
         ${tile('patrol', 'eye', 'Patrouille de nuit', run ? `En cours · ${run.hp} PV` : `Réputation ${patMeta().rep}`, patBadge())}
         ${tile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Sans fin · ${tr} cycle${tr > 1 ? 's' : ''}` : 'Après le chapitre 1')}
         ${tile('duel', 'blade', 'Duel', 'Contre l’IA ou en ligne')}

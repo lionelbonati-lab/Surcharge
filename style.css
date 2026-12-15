@@ -3294,3 +3294,40 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-co small { opacity: .8; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ch-co > span:last-child b { color: #ff8a7a; }
 .ch-co.up { border-color: #ffd21f; }
+
+/* ---------- v217 : récits des héros (recits.js) ---------- */
+.sttop { margin-bottom: 8px; }
+.hsheroes { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 10px; scrollbar-width: thin; }
+.hsh { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 2px; cursor: pointer; font: inherit; color: inherit; }
+.hsh .hs-av { width: 56px; height: 56px; }
+.hsh.on .hs-av { outline: 3px solid #ffd21f; outline-offset: 2px; }
+.hsh.lock .hs-av { filter: grayscale(1); opacity: .55; }
+.hsh small { font-weight: 700; font-size: .8rem; line-height: 1; display: flex; align-items: center; gap: 2px; }
+.hsh small svg, .hsh small .ico { width: 14px; height: 14px; }
+.hsbox { border-top: 6px solid var(--hc); }
+.hshead { display: flex; gap: 14px; align-items: center; }
+.hshead .hs-big { flex: none; width: 84px; height: 84px; }
+.hshead .caption { margin: 0 0 4px; }
+.hshead .narr { margin: 0; }
+.hslock { background: #fff6c9; color: var(--ink); border: 2px solid var(--ink); padding: 6px 10px; font-weight: 600; }
+.hslock svg, .hslock .ico { width: 1em; height: 1em; vertical-align: -2px; }
+.hschs { margin: 12px 0 4px; }
+.hsct { margin: 8px 0 2px; }
+.case-rw { display: block; font-size: .74rem; font-weight: 700; text-align: center; line-height: 1.15; min-height: 1.15em; overflow-wrap: anywhere; }
+.hsepi { border-top: 2px dashed currentColor; margin-top: 12px; padding-top: 8px; }
+.hsepi p { margin: 4px 0 0; }
+.hsci { background: #fff6c9; color: var(--ink); border-left: 5px solid var(--ink); padding: 6px 10px; }
+.comic.hscene { grid-template-columns: 1fr 1fr; }
+.comic.hscene .cpanel { min-height: 250px; }
+.rcards { text-align: center; }
+.rcards h3 { margin: 0 0 6px; }
+.rcards .rc-row { display: flex; justify-content: center; gap: 10px; margin: 4px 0 10px; }
+.rcards .rc-row .card { width: min(170px, 44vw); }
+@media (max-width: 560px) { .comic.hscene { grid-template-columns: 1fr 1fr; } .comic.hscene .cpanel { min-height: 236px; } .comic.hscene .cbub { font-size: .82rem; } .hshead .hs-big { width: 64px; height: 64px; } }
+.hsbox .case.past { opacity: .8; }
+.hsbox .case.past .node { display: flex; }
+.narr.hsn { color: var(--ink); }
+.hsbox .strip .node { overflow-wrap: break-word; hyphens: auto; font-size: 1.02rem; }
+.hsh small { color: var(--paper); }
+.hsh.on small { color: #ffd21f; }
+@media (max-width: 560px) { .hsh .hs-av { width: 48px; height: 48px; } .hsheroes { gap: 8px; } }

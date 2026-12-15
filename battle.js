@@ -1381,18 +1381,19 @@ function settle() {
   if (info.kind !== 'story' && info.kind !== 'trial' && info.kind !== 'patrol') { add('duels', 1); if (win) add('duelwins', 1); }
   if (info.kind !== 'local') add('games', 1);
   if (win) { add('wins', 1); add('wins_' + f, 1); }
-  if (info.kind === 'story') {
+  if (info.kind === 'story' && info.hs && typeof hsSettle === 'function') hsSettle(r, win, info);   // v218 : récits des héros (recits.js)
+  else if (info.kind === 'story') {
     const s = STORY.find(x => x.id === info.sid), ch = CHEFS[s.chef];
     if (!win) { r.retry = s.id; r.sub = `${ch.n} tient encore le quartier. Revois ton deck ou change de faction, puis retente ta chance : regarde où l’IA pose ses héros forts.`; }
     else if (META.done[s.id]) { r.sh = Math.round(s.rw.sh / 4); r.sub = `${ch.n} mord la poussière, une fois de plus.`; }
     else {
       META.done[s.id] = 1; r.sh = s.rw.sh; r.bo = s.rw.b;
-      r.sub = s.id === 's12' ? 'Entropie se dissipe. L’Onde retombe sur la ville comme une pluie tiède : Néo-Lutèce respire.'
-        : s.id === 's16' ? 'La faille se referme dans un long craquement. Le port fume, puis se tait : le feu et le givre retournent dormir.' : `${ch.n} est hors d’état de nuire.`;
+      r.sub = (typeof STORY_END !== 'undefined' && STORY_END[s.id]) || `${ch.n} est hors d’état de nuire.`;   // v218 : une fin propre à chaque partie
       const nf = syncUnlocks(), msg = [];
       if (nf.length) msg.push(nf.map(f => FACTIONS[f].n).join(' et ') + (nf.length > 1 ? ' rejoignent' : ' rejoint') + ' ta collection !');
       if (s.rw.c) { s.rw.c.forEach(id => grant(id)); msg.push('Cartes légendaires obtenues : ' + s.rw.c.map(id => CARDS[id].name).join(' et ') + ' !'); }
       if (s.rw.art && typeof artGive === 'function') { const a = artGive(s.rw.art, 'R'); if (a) (r.loot = r.loot || []).push(['art', a]); }   // un exemplaire Rare
+      if (s.boss && typeof storyBossCard === 'function') { const id = storyBossCard(s, f); if (id) { grant(id); r.cards = [id]; r.cardf = f; } }   // v218 : chaque boss donne une carte de ta faction
       r.unlock = msg.join(' ');
     }
   } else if (info.kind === 'trial') trialSettle(r, win, info);

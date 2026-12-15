@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 300, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, ohm: OHM.start, qd: null, qw: null, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, tips: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, ohm: OHM.start, qd: null, qw: null, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, tips: {}, hs: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
 let META = DEF(), REPAIRED = 0;
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -550,7 +550,7 @@ SCR.modes = el => {
   el.innerHTML = `<div class="page">
     <h2 class="caption">Modes de jeu</h2>
     <div class="tiles modes">
-      ${hubTile('story', 'flame', 'Histoire', done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} parties`)}
+      ${hubTile('story', 'flame', 'Histoire', (done >= STORY.length ? 'Néo-Lutèce est libérée' : `Chapitre ${STORY[done].ch} · ${done}/${STORY.length} parties`) + (typeof hsSum === 'function' ? ` · Récits ${hsSum()}/${PLAYABLE.length * HS_N}` : ''))}
       ${hubTile('patrol', 'eye', 'Patrouille de nuit', runOf() ? `En cours · ${PAT_ACTS[runOf().act].n} · ${runOf().hp} PV` : `Roguelite · Réputation ${patMeta().rep}`, patBadge())}
       ${hubTile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
       ${hubTile('duel', 'blade', 'Duel', 'Contre l’IA ou en ligne')}
@@ -994,6 +994,9 @@ SCR.result = (el, r) => {
       <tr><td>Expérience des héros entrés en jeu</td><td>+${r.xp}</td></tr>
     </table></div>
     ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
+    ${r.cards && r.cards.length ? `<div class="panel rcards"><h3>${r.cdup ? 'Carte déjà dans ta collection' : 'Nouvelle carte'}</h3><div class="rc-row">${r.cards.filter(id => CARDS[id]).map(id => cardHTML(id, { act: 'czoom' })).join('')}</div>
+      ${r.cdup ? '<p class="muted">Tu l’avais déjà : elle compte comme un doublon de booster.</p>' : r.cardf && unlocked(r.cardf) ? r.cards.map(id => (deckOf(r.cardf).includes(id) || !canDeck(id, r.cardf) ? '' : `<button class="btn small primary" data-act="hsadd" data-id="${id}" data-f="${r.cardf}">Ajouter à mon deck ${typeof facDe === "function" ? facDe(r.cardf) : FACTIONS[r.cardf].n}</button>`)).join('') : ''}</div>` : ''}
+    ${r.lesson ? `<div class="panel endtip lesson"><b>${icon('star')} Leçon</b><p>${r.lesson}</p></div>` : ''}
     ${r.tip ? `<div class="panel endtip"><b>${icon('eye')} Conseil</b><p>${r.tip}</p></div>` : ''}
     ${r.loot && r.loot.length && typeof lootRowHTML === 'function' ? `<h3 class="sub center">Butin</h3>${lootRowHTML(r.loot)}` : ''}
     ${r.ups.length ? `<div class="panel ups"><h3>Montées de niveau</h3>${r.ups.slice(0, 14).map(u => `<p><b>${esc(CARDS[u.id].name)}</b> niv. ${u.from} → ${u.to}${evoOf(u.to) > evoOf(u.from) ? ` · <b class="evotag">évolue : ${EVO_N[evoOf(u.to)]} !</b>` : ''}</p>`).join('')}${r.ups.length > 14 ? `<p class="muted">… et ${r.ups.length - 14} autres héros.</p>` : ''}</div>` : ''}
