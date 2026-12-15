@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 225;
+const LAY_V = 226;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -476,6 +476,7 @@ SCR.hub = el => {
       <div class="hd-box"><h3>Quêtes du jour<small>nouvelles dans ${untilTxt(msToMidnight())}</small></h3>${DAILYQ.slice().sort((a, b) => qst('d', a) - qst('d', b)).slice(0, 3).map(q => qrow('d', q)).join('')}</div>
       <div class="hd-box"><h3>Quêtes de la semaine<small>jusqu’à lundi</small></h3>${WEEKLYQ.slice().sort((a, b) => qst('w', a) - qst('w', b)).slice(0, 3).map(q => qrow('w', q)).join('')}</div>
       <div class="hd-box"><h3>Saison<small>${esc(S.n)}</small></h3><p>${META.seas[S.key] ? `Tes ${S.cards.length} cartes de ${monthName(S.key)} sont dans ta collection.` : `${S.cards.length} cartes de ${monthName(S.key)} t’attendent, une par faction.`}</p><button class="btn small${META.seas[S.key] ? '' : ' primary'}" data-act="go" data-to="season">${META.seas[S.key] ? 'Voir la saison' : 'Récupérer'}</button></div>
+      ${typeof rkBox === 'function' ? rkBox() : ''}
     </aside>
   </div>`;
   setTimeout(() => { achCheck(); loginPop(); }, 500);

@@ -559,7 +559,7 @@ SCR.modes = el => {
   </div>`;
 };
 /* Accueil simplifié : trois entrées (Jouer, Mon équipe, Récompenses), chacune ouvre son écran de tuiles. */
-const rewBadge = () => { const S = SEASONS[seasonIdx()]; return (+qready() || 0) + (META.seas[S.key] ? 0 : S.cards.length) + (META.bo || 0); };
+const rewBadge = () => { const S = SEASONS[seasonIdx()]; return (+qready() || 0) + (META.seas[S.key] ? 0 : S.cards.length) + (META.bo || 0) + (typeof rkBadge === 'function' ? rkBadge() : 0); };
 SCR.team = el => {
   el.innerHTML = `<div class="page"><h2 class="caption">Mon équipe</h2><div class="tiles modes">
     ${hubTile('decks', 'spiral', 'Decks', `${facs().length} faction${facs().length > 1 ? 's' : ''} · ${FACTIONS[META.fac] ? 'active : ' + FACTIONS[META.fac].n : ''}`)}
@@ -572,6 +572,7 @@ SCR.rewards = el => {
   el.innerHTML = `<div class="page"><h2 class="caption">Récompenses</h2><div class="tiles modes">
     ${hubTile('quests', 'target', 'Quêtes', 'Volts et boosters', qr || '')}
     ${hubTile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
+    ${typeof rkTile === 'function' ? rkTile() : ''}
     ${hubTile('boosters', 'star', 'Boosters', META.bo ? `${META.bo} à ouvrir` : 'Aucun pour l’instant', META.bo || '')}
     ${hubTile('ach', 'crown', 'Succès', `${ACH.filter(achDone).length} / ${ACH.length} · titres`)}
   </div></div>`;
@@ -645,7 +646,6 @@ SCR.duel = el => {
     <h2 class="caption">Duel <small class="muted dfac">Tu joues ${FACTIONS[META.fac].n}</small></h2>
     <div class="filters dtabs">${tabs}</div>
     ${tab === 'ai' ? `<div class="panel duelbox"><h3>Contre l’IA</h3>
-      <p>Des paliers fixes, de plus en plus durs : gagne le dernier palier ouvert pour débloquer le suivant. Plus le palier est haut, plus il rapporte d’expérience et de Volts.</p>
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
       ${typeof DUEL_T !== 'undefined' ? (() => { const top = duelTop(), t = duelPal(), T = DUEL_T[t - 1];
         return `<div class="row wrap"><span class="lbl">Palier</span>${DUEL_T.map((x, k) => k < top ? `<button class="pill${k + 1 === t ? ' on' : ''}" data-act="dupal" data-f="${k + 1}" title="${x.n}">${k + 1}</button>` : `<button class="pill" disabled aria-disabled="true" title="${x.n} : gagne le palier ${k} pour l’ouvrir">${icon('lock')}${k + 1}</button>`).join('')}</div>
@@ -653,13 +653,12 @@ SCR.duel = el => {
 
       <button class="btn primary" data-act="playai">Jouer</button></div>` : ''}
     ${tab === 'net' ? `<div class="panel duelbox"><h3>En ligne</h3>
-      <p>Affronte un autre joueur : vous préparez vos manches en même temps, puis vos cartes se révèlent.</p>
+      ${typeof rkDuelHTML === 'function' ? rkDuelHTML() : ''}
       <div class="row"><button class="btn primary" data-act="netrnd">Adversaire au hasard</button></div>
       <p class="muted">${ONLINE.web ? 'Ou joue contre un ami : crée une partie et donne-lui le code ; il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Au hasard : un joueur qui a ouvert cette page et cherche aussi un adversaire. Ou joue contre un ami : crée une partie et donne-lui le code. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
       <div class="row"><button class="btn" data-act="nethost">Créer une partie</button>
       <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>` : ''}
     ${tab === 'coop' ? `<div class="panel duelbox"><h3>Coopération en ligne</h3>
-      <p>Deux fronts contre un boss : chacun joue sur son terrain contre le même boss de l’histoire. À la fin, vos charges s’additionnent : l’équipe gagne si elle dépasse celles du boss.</p>
       <div class="row"><button class="btn primary" data-act="coprnd">Coéquipier au hasard</button></div>
       <p class="muted">Ou joue avec un ami : crée une partie et donne-lui le code.</p>
       <div class="row"><button class="btn" data-act="cophost">Créer une partie</button>
@@ -994,7 +993,7 @@ SCR.result = (el, r) => {
       ${r.bo ? `<tr><td>Boosters</td><td>+${r.bo}</td></tr>` : ''}
       <tr><td>Expérience des héros entrés en jeu</td><td>+${r.xp}</td></tr>
     </table></div>
-    ${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
+    ${r.rk && typeof rkResHTML === 'function' ? rkResHTML(r.rk) : ''}${r.unlock ? `<div class="caption">${r.unlock}</div>` : ''}
     ${r.cards && r.cards.length ? `<div class="panel rcards"><h3>${r.cdup ? 'Carte déjà dans ta collection' : 'Nouvelle carte'}</h3><div class="rc-row">${r.cards.filter(id => CARDS[id]).map(id => cardHTML(id, { act: 'czoom' })).join('')}</div>
       ${r.cdup ? '<p class="muted">Tu l’avais déjà : elle compte comme un doublon de booster.</p>' : r.cardf && unlocked(r.cardf) ? r.cards.map(id => (deckOf(r.cardf).includes(id) || !canDeck(id, r.cardf) ? '' : `<button class="btn small primary" data-act="hsadd" data-id="${id}" data-f="${r.cardf}">Ajouter à mon deck ${typeof facDe === "function" ? facDe(r.cardf) : FACTIONS[r.cardf].n}</button>`)).join('') : ''}</div>` : ''}
     ${r.lesson ? `<div class="panel endtip lesson"><b>${icon('star')} Leçon</b><p>${r.lesson}</p></div>` : ''}

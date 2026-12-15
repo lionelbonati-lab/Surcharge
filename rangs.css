@@ -1,0 +1,74 @@
+/* Surcharge — rangs en ligne (rangs.js) : emblèmes, écran Rangs, panneau de fin de partie, pastille en duel. */
+
+/* Emblème d'un palier : un rond à sa couleur, l'icône du palier dedans. */
+.rk-em { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 3px solid var(--ink); background: var(--rk, #d8d2c4); color: var(--ink); box-shadow: 2px 2px 0 #000; vertical-align: middle; }
+.rk-em .ico { width: 58%; height: 58%; }
+.rk-em.big { width: 78px; height: 78px; border-width: 4px; box-shadow: 4px 4px 0 #000; }
+.rk-em.sm { width: 26px; height: 26px; border-width: 2px; box-shadow: 1px 1px 0 #000; }
+.rk-em.xs { width: 20px; height: 20px; border-width: 1.5px; box-shadow: none; }
+.rk-em.t6 { background: radial-gradient(circle at 35% 30%, #ffffff, var(--rk) 55%, #8fd8ff); box-shadow: 0 0 0 3px #ff9be8, 2px 2px 0 #000; }
+.rk-em.big.t6 { box-shadow: 0 0 0 4px #ff9be8, 4px 4px 0 #000; }
+.rk-em.sm.t6, .rk-em.xs.t6 { box-shadow: 0 0 0 2px #ff9be8; }
+
+/* Écran Rangs */
+.rk-me { display: flex; gap: 16px; align-items: center; background: var(--dots) 0 0 / 7px 7px, var(--rk); }
+.rk-me > div { flex: 1; min-width: 0; }
+.rk-me h3 { font-family: var(--font-display); font-weight: 400; font-size: 2.2rem; letter-spacing: .04em; line-height: 1; }
+.rk-me p { margin: 2px 0; font-weight: 600; }
+.rk-me p b { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: .03em; }
+.rk-me .track, .rk-res .track { display: block; }
+.rk-stats { margin: -4px 0 0; text-align: center; color: var(--paper); font-weight: 600; font-size: .92rem; }
+.rk-row { border-left: 10px solid var(--rk); }
+.rk-row .q-main b { display: flex; align-items: center; gap: 6px; }
+.rk-row .q-main > span { font-size: .92rem; }
+.rk-row .rk-rw { font-size: .86rem; font-weight: 600; opacity: .9; }
+.rk-row .rk-rw .ico, .rk-due .q-rw .ico, .rk-up > span .ico { width: 1em; height: 1em; vertical-align: -.14em; margin-right: 2px; }
+.rk-row.got { background: #efe8d4; }
+.rk-row.ready { background: #fff8cf; box-shadow: 0 0 0 3px var(--rk), var(--shadow); }
+.rk-safe { display: inline-grid; place-items: center; font-style: normal; }
+.rk-safe .ico { width: .9em; height: .9em; }
+.rk-here { --tc: var(--rk); font-family: var(--font-body, system-ui, sans-serif); font-size: .78rem; letter-spacing: 0; }
+.rk-due { display: flex; gap: 14px; align-items: center; }
+.rk-due > div { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.panel.rk-due { background: #fff8cf; border-left: 10px solid var(--rk); }
+.rk-due h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; letter-spacing: .03em; }
+.rk-due p { margin: 0; }
+.rk-past p { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: .92rem; }
+.rk-past p:last-child { margin-bottom: 0; }
+.rk-lb li { gap: 6px; }
+.rk-lb li .rk-em { flex: none; overflow: visible; }
+.rk-lb li b { min-width: 3.2em; text-align: right; }
+
+/* Onglet En ligne de l'écran Duel */
+.rk-duel { display: flex; align-items: center; gap: 10px; width: 100%; margin: 2px 0 8px; padding: 6px 10px; text-align: left; background: #fff8cf; border: 3px solid var(--ink); border-radius: 6px; box-shadow: 2px 2px 0 #000; cursor: pointer; }
+.rk-dt { display: grid; gap: 1px; min-width: 0; }
+.rk-duel b { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; letter-spacing: .03em; }
+.rk-duel small { font-weight: 600; font-size: .84rem; opacity: .8; }
+
+/* Accueil sur ordinateur */
+.rk-box p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Écran de fin de partie */
+.rk-res { width: 100%; max-width: 420px; text-align: left; border-left: 10px solid var(--rk, var(--ink)); }
+.rk-res h3 { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: .03em; }
+.rk-res h3 .ico { width: 1em; height: 1em; }
+.rk-res table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+.rk-res td { padding: 2px 0; border-bottom: 2px dashed #c9bfa3; }
+.rk-res td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+.rk-res tr.tot td { border: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; padding-top: 4px; }
+.rk-now { display: flex; align-items: center; gap: 10px; }
+.rk-nt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.rk-now small { font-weight: 600; opacity: .8; }
+.rk-up { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 8px; background: #fff8cf; border: 2px solid var(--ink); border-radius: 6px; font-weight: 600; }
+.rk-up b { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; letter-spacing: .03em; }
+
+/* Pastille de rang sur l'avatar, en duel en ligne (à la place de celle de l'artéfact, absente en ligne) */
+.rk-chip { position: absolute; right: -7px; bottom: -6px; width: 21px; height: 21px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--rk); color: var(--ink); cursor: pointer; box-shadow: 1px 1px 0 #000; }
+.rk-chip svg { width: 12px; height: 12px; }
+
+@media (max-width: 560px) {
+  .rk-me { gap: 12px; }
+  .rk-me h3 { font-size: 1.8rem; }
+  .rk-em.big { width: 64px; height: 64px; }
+  .rk-row .rk-em { width: 34px; height: 34px; }
+}

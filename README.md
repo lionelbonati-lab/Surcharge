@@ -77,6 +77,22 @@ Sur téléphone, ouvre l'adresse puis **Ajouter à l'écran d'accueil**. Le jeu 
           ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && $id.matches(/^[a-z0-9]{10}$/) && newData.hasChildren(['n', 's', 'f', 't']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 99999 && newData.child('f').isString() && newData.child('f').val().length <= 10 && newData.child('t').isNumber()"
         }
       }
+    },
+    "ranks": {
+      "$saison": {
+        ".read": true,
+        ".indexOn": ["p"],
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "$saison.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.hasChildren(['n', 'p', 'r', 'f', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "p": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "r": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6" },
+          "f": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$autre": { ".validate": false }
+        }
+      }
     }
   }
 }
