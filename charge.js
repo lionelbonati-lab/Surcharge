@@ -1553,6 +1553,9 @@ SCR.charge = el => {
     return;
   }
   const nc = foe.hand.length;
+  /* v232 : le joueur qui mène est en surbrillance (plus de message « X mène »). Pendant la préparation, c’est celui qui révélera en premier
+     (S.first : le meneur, tiré au sort à égalité) ; pendant la révélation et à la fin, celui qui a le meilleur score. */
+  const sc0 = chScore(S, 0), sc1 = chScore(S, 1), lead = plan && !S.over ? S.first : sc0 > sc1 ? 0 : sc1 > sc0 ? 1 : -1;
   const fTurn = !S.over && (plan ? true : rv && M.cur === 1), mTurn = !S.over && (plan ? !S.done[0] : rv && M.cur === 0);
   const showHand = !loc || (plan && !S.done[0]);
   /* v176 : en haut les deux joueurs (toi à gauche, l'adversaire à droite) et la manche au milieu ; puis les terrains et la main ;
@@ -1561,9 +1564,9 @@ SCR.charge = el => {
     <div class="ch-main">
       <div class="ch-field">
         <div class="ch-hd">
-          <div class="ch-pl me${mTurn ? ' turn' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
+          <div class="ch-pl me${mTurn ? ' turn' : ''}${lead === 0 ? ' lead' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
           <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}${chE(S) ? '. Événement : ' + esc(chE(S).n) : ''}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}${chE(S) ? `<i class="ch-evi">${icon(chE(S).i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
-          <div class="ch-pl foe${fTurn ? ' turn' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
+          <div class="ch-pl foe${fTurn ? ' turn' : ''}${lead === 1 ? ' lead' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
         </div>
         ${chBoardHTML(V, 1, pv)}
         <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : M.co ? coBarHTML(S, M) : ''}</div>
@@ -1869,24 +1872,17 @@ function chRevStep() {
   const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
   if (evNow) setTimeout(() => { if (CHM === M && M.stage === 'gap') chEvBanner(CH); }, 1200);
   if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { toast(chFirstMsg(CH)); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, evNow ? 5200 : 2400);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, evNow ? 5200 : 2400);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
   SFX.play('buff'); chRedraw();
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
 function chKick() {
   const M = CHM; if (!M) { CHU.busy = 0; return; }
   if (M.stage === 'rev') { if (M.q) chRevStep(); else CHU.busy = 0; }
-  else if (M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { toast(chFirstMsg(CH)); chRoundSay(CH); } }
+  else if (M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundSay(CH); } }
   else if (M.stage === 'end') chEndGame();
   else if (M.stage === 'plan' && chAutoOn() && CH && !CH.done[0]) chAutoNext(CH);
   else CHU.busy = 0;
-}
-/* Qui révèle ses cartes en premier, et pourquoi (vu du joueur qui regarde). */
-function chFirstMsg(S) {
-  const loc = CHM && CHM.mode === 'local', f = S.first, name = S.p[f].name, tie = S.r === 1 || S.tie;
-  if (loc) return `Manche ${S.r} : ${tie ? 'égalité, tirage au sort' : name + ' mène'} : ${name} révèle en premier`;
-  if (tie) return `Manche ${S.r} : égalité, tirage au sort : ${f === 0 ? 'tes cartes se révèlent en premier' : 'celles de ' + name + ' se révèlent en premier'}`;
-  return `Manche ${S.r} : ${f === 0 ? 'tu mènes, tes cartes se révèlent en premier' : name + ' mène, ses cartes se révèlent en premier'}`;
 }
 function chEndGame() {
   const S = CH, M = CHM; if (!S || !M || CUR !== 'charge') return;
@@ -1923,7 +1919,7 @@ function coHold(M, wait, stage) {
 /* Le coéquipier a avancé (ou il est parti) : la partie reprend là où elle attendait. */
 function coWake() {
   const M = CHM; if (!M || !M.co) return;
-  if (M.stage === 'cwait') { chPlanStart(); if (CH && M.stage === 'plan') { toast(chFirstMsg(CH)); chRoundSay(CH); } }
+  if (M.stage === 'cwait') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundSay(CH); } }
   else if (M.stage === 'cend') chEndGame();
   else if (CUR === 'charge' && !CHDRAG) chRedraw();
 }
@@ -2001,7 +1997,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>Héros :</b> un coût, une force et une portée (◆) : la portée compte les cases jusqu’à un accumulateur. La case centrale atteint les deux accumulateurs dès la portée 2 ; un héros qui atteint les deux compte sur les deux. Pendant la partie, chaque accumulateur affiche sa charge si la partie finissait maintenant.</p>
   <p><b>Sorts :</b> un sort d’<b>attaque</b> (il vise l’adversaire) se pose sur n’importe quelle case du <b>camp adverse</b> ; les autres (défense, soin, énergie, pioche…) sur n’importe quelle case de <b>ton camp</b>. Chaque sort a un <b>rayon d’action</b> (◎ sur sa carte) autour de sa case. 1 : il vise un seul héros, celui de sa case (case vide : rien). 2 : sa case, les cases qui la touchent et l’accumulateur qui la borde. 4 : sa case et toutes les cases à 3 pas ou moins. L : toute la ligne de sa case. Un sort ne prend pas la case et s’efface à la fin de la manche.</p>
   <p><b>Manche :</b> les deux joueurs préparent leur manche en même temps, sans voir les cartes de l’autre ni les cases qu’il prend (sauf avec un héros à Voyance). Tu as ${CH_TURN_S} secondes à la première manche, puis ${CH_TURN_UP} de plus à chaque manche : touche <b>Fin du tour</b> (en bas à droite) quand tu as fini, sinon ton tour se termine tout seul. Pas d’attaque : on se gêne avec les effets. Le menu (en bas à gauche) propose le mode auto, où l’IA joue à ta place, et l’abandon.</p>
-  <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
+  <p><b>Révélation :</b> quand les deux ont fini, les cartes se révèlent une à une : d’abord toutes celles du joueur qui mène, en surbrillance en haut de l’écran (celui qui gagnerait si la partie finissait maintenant ; au hasard en cas d’égalité et à la première manche), puis celles de l’autre, dans l’ordre où elles ont été posées. Leurs effets d’Arrivée touchent ce qui est sur le terrain à ce moment-là. Chaque joueur pose sur son propre camp : deux cartes ne se disputent jamais une case. Une carte volée entre-temps reste chez son voleur.</p>
   <p><b>Événement :</b> au début de la manche ${CH_EVR}, un événement tombe : une deuxième règle, la même pour les deux camps, jusqu’à la fin de la partie. Touche le numéro de la manche pour relire le terrain et l’événement.</p>
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même ligne.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
@@ -2308,7 +2304,7 @@ function chIntro(S) {
       b.classList.add('out'); setTimeout(() => b.remove(), 360);
       if (CHM !== M || CUR !== 'charge') { CHU.cd = 0; return; }
       CHU.cd = 0; CHU.tEnd = 0; CHU.tLast = 0;
-      if (CH) { toast(chFirstMsg(CH)); chStartSay(CH, 400); if (chAutoOn() && CH.ph === 'plan' && !CHU.busy) chAutoGo(); }
+      if (CH) { chStartSay(CH, 400); if (chAutoOn() && CH.ph === 'plan' && !CHU.busy) chAutoGo(); }
       chRedraw();
     }, 800);
   };

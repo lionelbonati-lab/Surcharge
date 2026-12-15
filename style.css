@@ -2728,6 +2728,11 @@ details.fold[open] > .it-list { margin-top: 6px; }
 .ch-hd .ch-pl { margin: 0; width: auto; max-width: none; min-width: 0; min-height: 42px; padding: 2px 5px; gap: 5px; border-radius: 22px; background: rgba(10, 8, 20, .55); }
 .ch-hd .ch-pl.me.turn { background: rgba(255, 210, 31, .1); }
 .ch-hd .ch-pl.foe.turn { background: rgba(255, 90, 54, .12); }
+/* v232 : le joueur qui mène est en surbrillance (à la place du message « X mène ») */
+.ch-hd .ch-pl.me.lead { border-color: #ffd21f; background: linear-gradient(180deg, rgba(255, 210, 31, .38), rgba(255, 210, 31, .16)); box-shadow: 0 0 0 1px rgba(255, 210, 31, .55), 0 0 16px 3px rgba(255, 210, 31, .6); }
+.ch-hd .ch-pl.foe.lead { border-color: #ff7a6a; background: linear-gradient(180deg, rgba(255, 90, 54, .46), rgba(255, 90, 54, .2)); box-shadow: 0 0 0 1px rgba(255, 122, 106, .55), 0 0 16px 3px rgba(255, 90, 54, .65); }
+.ch-hd .ch-pl.lead .ch-sc { text-shadow: 0 0 10px currentColor; }
+.ch-hd .ch-pl.lead .ch-who b { color: #fff; }
 .ch-hd .ch-pl.foe { justify-content: flex-end; }
 .ch-hd .ch-pl.foe .ch-who { align-items: flex-end; text-align: right; }
 .ch-hd .ch-who { flex: 0 1 auto; } .ch-hd .ch-who b, .ch-hd .ch-who small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
