@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 223;
+const LAY_V = 224;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -86,7 +86,7 @@ function settingsHTML() {
     ${row('cloud', 'up', 'Sauvegarde', META.g && typeof gUser === 'function' && gUser() ? 'Compte Google' : META.cloud ? 'En ligne' : 'Sur cet appareil')}
     ${row('help', 'question', 'Règles du jeu', '')}
     ${row('settitle', 'star', 'Écran titre', '')}
-  </div><p class="muted setnote">Plein écran : sur téléphone, les barres du système se cachent pendant le jeu. Glisse depuis le bord de l’écran pour les faire revenir un instant.</p>`;
+  </div>`;
 }
 Object.assign(ACT, {
   settings: () => { SFX.play('click'); openModal(settingsHTML(), true); },

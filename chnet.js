@@ -160,8 +160,38 @@ function cnMsg(msg) {
     else if (d.t === 'sync') cnGotSync(d);
     else if (d.t === 'cstart') coGuestStart(d);
     else if (d.t === 'cprog') coGotProg(d);
+    else if (d.t === 'emo') cnGotEmo(d);
   } catch (e) { delete CN.got[d.q]; }
 }
+/* ---------- v224 (demande de l'utilisateur) : réactions rapides en ligne ----------
+   Des phrases toutes faites : on n'envoie que leur numéro, jamais de texte libre. Une réaction toutes les 3 s au plus ;
+   chacun peut masquer celles qu'il reçoit (META.emoOff). Un ancien client ignore le message. */
+const CN_EMO = ['Bien joué !', 'Joli coup !', 'Aïe !', 'Oups…', 'Tu ne passeras pas !', 'Ça chauffe !', 'Pas mal !', 'Merci !'];
+const cnEmoOn = () => !!(CN.on && CN.started && CHM && (CHM.mode === 'net' || CHM.co) && CH && !CH.over);
+function cnEmoShow(mine, k) {
+  const M = CHM, S = CH, txt = CN_EMO[k]; if (!M || !S || CUR !== 'charge' || !txt) return;
+  if (M.co) { toast(`${mine ? 'Toi' : M.co.n} : « ${txt} »`); return; }   // coopération : l'adversaire, c'est le boss
+  const p = S.p[mine ? 0 : 1];
+  chSayShow(mine ? 0 : 1, { n: mine ? 'Toi' : p.name, f: p.fac }, txt);
+}
+function cnGotEmo(d) {
+  if (META.emoOff || !Number.isInteger(d.k) || d.k < 0 || d.k >= CN_EMO.length) return;
+  const now = Date.now(); if (now - (CN.emoR || 0) < 1500) return;
+  CN.emoR = now; cnEmoShow(false, d.k);
+}
+ACT.chemo = () => {
+  if (!cnEmoOn()) return;
+  SFX.play('click');
+  openModal(`<h2 class="caption">Réactions</h2><div class="cn-emo">${CN_EMO.map((t, k) => `<button class="btn" data-act="chemosend" data-k="${k}">${esc(t)}</button>`).join('')}</div>
+    <div class="row"><button class="btn small alt" data-act="chemomute">${META.emoOff ? 'Afficher les réactions reçues' : 'Masquer les réactions reçues'}</button><button class="btn primary" data-act="close">Fermer</button></div>`, true);
+};
+ACT.chemosend = el => {
+  const k = +el.dataset.k; closeModal();
+  if (!cnEmoOn() || !(k >= 0 && k < CN_EMO.length)) return;
+  const now = Date.now(); if (now - (CN.emoT || 0) < 3000) { toast('Attends un peu avant la prochaine réaction'); return; }
+  CN.emoT = now; cnSend({ t: 'emo', k }); cnEmoShow(true, k);
+};
+ACT.chemomute = () => { META.emoOff = META.emoOff ? 0 : 1; save(); closeModal(); toast(META.emoOff ? 'Réactions reçues masquées' : 'Réactions reçues affichées'); };
 function cnVer() {
   const room = CN.room;
   if (CN.timer) clearInterval(CN.timer);

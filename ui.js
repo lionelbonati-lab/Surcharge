@@ -538,7 +538,7 @@ function loginPop() {
   if (LOGIN_SHOWN || !loginDue() || !MODAL.hidden || CUR !== 'hub') return;   // jamais par-dessus un combat lancé entre-temps
   LOGIN_SHOWN = true;
   const L = META.login || {}, n = L.d === yesterday() ? ((L.n || 0) + 1) % 7 : 0;
-  openModal(`${mhead('Récompense du jour')}<p>Reviens chaque jour : la récompense grossit jusqu’au 7ᵉ jour d’affilée.</p>
+  openModal(`${mhead('Récompense du jour')}
     <div class="dailyb">${LOGIN_RW.map((r, i) => `<span class="${i < n ? 'got' : i === n ? 'now' : ''}">Jour ${i + 1}<br>${rwText(r)}</span>`).join('')}</div>
     <div class="row center"><button class="btn primary big" data-act="loginclaim" data-n="${n}">Récupérer ${rwText(LOGIN_RW[n])}</button></div>`, true);
 }
@@ -649,7 +649,7 @@ SCR.duel = el => {
       ${typeof DUEL_T !== 'undefined' ? (() => { const top = duelTop(), t = duelPal(), T = DUEL_T[t - 1];
         return `<div class="row wrap"><span class="lbl">Palier</span>${DUEL_T.map((x, k) => k < top ? `<button class="pill${k + 1 === t ? ' on' : ''}" data-act="dupal" data-f="${k + 1}" title="${x.n}">${k + 1}</button>` : `<button class="pill" disabled aria-disabled="true" title="${x.n} : gagne le palier ${k} pour l’ouvrir">${icon('lock')}${k + 1}</button>`).join('')}</div>
       <p class="muted">Palier ${t} · <b>${T.n}</b> : IA ${T.ai === 1 ? 'prudente' : 'normale'}, cartes adverses jusqu’à la rareté ${RAR[T.rar].n.toLowerCase()}${T.art ? `, chef adverse avec un artéfact ${RAR[T.art].n.toLowerCase()}` : ''}${T.a0 ? `, ${T.a0} charge${T.a0 > 1 ? 's' : ''} d’avance sur chacun de ses accumulateurs` : ''}. Victoire : ${8 + 4 * t} Volts${t === top && t < DUEL_T.length ? ' et le palier suivant' : ''}.</p>`; })() : ''}
-      <p class="muted simnote">${icon('bolt')} Pas d’attaque : pose tes cartes sur tes cases. À la fin de la ${CH_ROUNDS}e manche, un seul décompte : tes deux accumulateurs reçoivent la force des héros qui les atteignent, et la plus grosse charge gagne.</p>
+
       <button class="btn primary" data-act="playai">Jouer</button></div>` : ''}
     ${tab === 'net' ? `<div class="panel duelbox"><h3>En ligne</h3>
       <p>Affronte un autre joueur : vous préparez vos manches en même temps, puis vos cartes se révèlent.</p>
@@ -1027,7 +1027,7 @@ function heroStatGrid(c, lv, h) {
 }
 function sheetHTML(id) {
   const c = CARDS[id], n = owned(id);
-  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div><p>${CHG() ? 'Objet : pose-le sur une case vide de ton terrain. Son effet agit aussitôt, puis il s’efface à la fin de la manche.' : 'Objet : il agit une fois puis part à la défausse. Ses effets chiffrés suivent le niveau moyen des héros de ton deck.'}</p><p class="muted">${n ? `Elle est dans ta collection. La tirer à nouveau dans un booster te donne ${RAR[c.rar].dup} Volts.` : 'Tu ne possèdes pas encore cette carte.'}</p></div></div>`;
+  if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div>${n ? '' : '<p class="muted">Tu ne possèdes pas encore cette carte.</p>'}</div></div>`;
   const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
   const T = Object.assign({}, TYPES[c.ty], { c: (FACTIONS[c.f] || FACTIONS.neutre).c }), hs = heroSh(id), purse = META.sh + hs, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
   // Attaques et pouvoir : sous le héros, dans la colonne de gauche.
@@ -1048,7 +1048,7 @@ function sheetHTML(id) {
       ${CHG() ? '' : `<p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>`}
       ${h ? `<div class="lvrow"><p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>${shBtn}</div>
       <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
-      <p class="muted">${CHG() ? 'Le niveau débloque ses costumes et fait évoluer son allure.' : c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
+      <p class="muted">${CHG() ? '' : c.pwn ? (PW_LV.find(l => l > lv) ? `Prochain palier du pouvoir au niveau ${PW_LV.find(l => l > lv)}.` : 'Pouvoir au maximum.') : `Prochaine attaque au niveau ${lv >= MAX_LV ? '—' : (Math.floor(lv / 5) + 1) * 5}.`}</p>` : '<p class="muted">Tu ne possèdes pas encore ce héros.</p>'}
     </div></div>
     ${h && !CHG() && typeof gearHTML === 'function' ? gearHTML(id) : ''}
     ${CHG() ? '' : `<h3 class="sub">Aperçu des niveaux <small>${c.pwn ? 'stats et paliers du pouvoir' : 'stats et attaques gagnées'}</small></h3>

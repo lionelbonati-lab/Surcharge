@@ -379,7 +379,7 @@ const impBig = id => `<span class="impart">${implantSVG(id)}</span>${rarStars(im
 function deckPickHTML(run, kind) {
   const ids = [...new Set(run.deck)].filter(id => kind !== 'train' || CARDS[id].type === 'hero');
   const t = kind === 'train' ? 'Entraîne un héros : +1 force pour toute la run' : 'Retire une carte de ton deck';
-  return `${mhead(t)}<p class="muted center">Touche une carte pour l’agrandir.</p><div class="cards small">${ids.map(id => cardHTML(id, { act: 'patz', lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, attr: ` data-k="${kind}"`, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`;
+  return `${mhead(t)}<div class="cards small">${ids.map(id => cardHTML(id, { act: 'patz', lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, attr: ` data-k="${kind}"`, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`;
 }
 function patPendOpen() {
   const run = runOf();
@@ -388,7 +388,7 @@ function patPendOpen() {
   const p = run.pend;
   if (!p) return;
   if (p.pick && p.imps.length) {
-    openModal(`${mhead('Choisis un implant')}<p>${p.fer ? `+${p.fer} Ferraille. ` : ''}Un implant reste actif jusqu’à la fin de la patrouille.</p>
+    openModal(`${mhead('Choisis un implant')}${p.fer ? `<p>+${p.fer} Ferraille.</p>` : ''}
       <div class="impgrid">${p.imps.map(id => `<button class="impcard art r${impRar(id)}" data-act="patimpget" data-id="${id}">${impBig(id)}</button>`).join('')}</div>`);
     MODAL.dataset.lock = 1; return;
   }
@@ -505,7 +505,7 @@ Object.assign(ACT, {
       openModal(`${mhead(NODE[n.t].n + ' · ' + PAT_ACTS[run.act].n)}${talkHTML(ch.art, ch.n, '')}
         <p>${(f => FACTIONS[f] ? `Faction : <b>${FACTIONS[f].n}</b> · ` : '')(typeof chFacOf === 'function' ? chFacOf(E.chef, E.deck) : '')}IA : <b>${E.ai === 1 ? 'prudente' : 'normale'}</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}.</p>
         <div class="row"><span class="lbl">Ses cartes fortes</span>${typeof soloTop === 'function' ? soloTop(E.deck) : ''}</div>
-        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}. Une victoire en coûte un peu, selon les points marqués par l’adversaire ; une défaite en coûte plus${n.t === 'b' ? ', et tu pourras retenter le boss' : ', et tu passes sans butin'}. À 0 PV, la patrouille s’arrête.</p>
+        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}.</p>
         <button class="btn primary big" data-act="patfight" data-r="${r}" data-c="${c}">Jouer !</button>`, true);
       return;
     }
@@ -535,7 +535,7 @@ Object.assign(ACT, {
   patdeck: () => {
     const run = runOf(); if (!run) return;
     const ids = [...new Set(run.deck)].sort((a, b) => cCost(CARDS[a]) - cCost(CARDS[b]));
-    openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes. Une seule carte de chaque. En partie, tu pioches dans ce deck : quand il est vide, tu ne pioches plus.</p><div class="cards small">${ids.map(id => cardHTML(id, { act: 'patz', attr: ' data-k="deck"', lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
+    openModal(`${mhead('Ton deck de patrouille')}<p class="muted">${run.deck.length} cartes.</p><div class="cards small">${ids.map(id => cardHTML(id, { act: 'patz', attr: ' data-k="deck"', lv: CARDS[id].type === 'hero' ? heroLv(run, id) : 1, badge: run.deck.filter(x => x === id).length > 1 ? '×' + run.deck.filter(x => x === id).length : '' })).join('')}</div>`);
   },
   patquit: () => openModal(`${mhead('Abandonner la patrouille ?')}<p>La run s’arrête ici. Tu gardes la Réputation et les récompenses de ce que tu as déjà fait.</p><div class="row center"><button class="btn" data-act="close">Continuer la patrouille</button><button class="btn primary" data-act="patquitok">Abandonner</button></div>`, true),
   patquitok: () => {

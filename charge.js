@@ -1200,8 +1200,7 @@ function chSheetHTML(id) {
   if (d.kw.mob) kw.push('<b>Mobile</b> : une fois par manche, il peut changer de case (glisse-le sur une case vide).');
   return `<h3 class="sub">En partie</h3>
     <div class="chsh"><span><small>Coût</small><b>${d.cost}</b></span><span><small>Force</small><b>${d.f}</b></span><span><small>Portée</small><b>${d.r}</b></span></div>
-    <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}${chSumHTML(id, 'sh')}
-    <p class="muted">Au décompte final, sa force compte sur chaque accumulateur à portée ; la portée dit jusqu’où (1 : les deux plus proches).</p>`;
+    <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}${chSumHTML(id, 'sh')}`;
 }
 /* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
 function chCardHTML(id, o) {
@@ -1534,7 +1533,7 @@ SCR.charge = el => {
       </div>
       <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, me.hand.length) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div>
         <div class="ch-bot">
-          <span class="ch-bl"><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">${icon(ICONS.menu ? 'menu' : 'cards')}</button>${undo ? `<button class="ch-undo chundo" data-act="chundo" title="Reprendre ton dernier coup" aria-label="Annuler ton dernier coup">↶</button>` : ''}</span>
+          <span class="ch-bl"><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">${icon(ICONS.menu ? 'menu' : 'cards')}</button>${typeof cnEmoOn === 'function' && cnEmoOn() ? `<button class="ch-menu ch-emo" data-act="chemo" aria-label="Réactions" title="Réactions">${icon('echo')}</button>` : ''}${undo ? `<button class="ch-undo chundo" data-act="chundo" title="Reprendre ton dernier coup" aria-label="Annuler ton dernier coup">↶</button>` : ''}</span>
           <span class="ch-orb${me.nrg > 0 ? '' : ' z'}" title="Ton énergie" aria-label="Ton énergie : ${me.nrg}">${icon('bolt')}<b>${me.nrg}</b></span>
           <span class="ch-br">${chTimeHTML(S)}</span>
         </div>
@@ -2214,7 +2213,6 @@ ACT.chart = el => {
   SFX.play('click');
   const dr = typeof arteDrawn === 'function' && arteDrawn(A.a, A.r);
   openModal(`<h2 class="caption">${dr ? '' : icon(ARTS[A.a].icon) + ' '}${esc(ARTS[A.a].n)}</h2>${dr ? `<div class="arte-big">${artefactSVG(A.a, A.r)}</div>` : ''}<p>${typeof rarStars === 'function' ? rarStars(A.r) : ''} ${RAR[A.r] ? RAR[A.r].n : ''} · artéfact ${s === 0 ? 'de ton chef' : 'du chef adverse'}</p><p class="ch-terrd">${chArtText(A.a, A.r)}</p>
-    <p class="muted">Les artéfacts s’équipent à l’Armurerie. Ils agissent contre l’IA, pas en duel en ligne ni à deux.</p>
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
 ACT.chterr = () => {
@@ -2224,7 +2222,6 @@ ACT.chterr = () => {
   const t = CH_TERR[S.terr] || T, E = chE(S);
   openModal(`<h2 class="caption">${icon(t.i || 'star')} ${esc(t.n || 'Terrain')}</h2><p class="ch-terrd">${esc(t.d || '')}</p>
     ${E ? `<h3 class="ch-evh">${icon(E.i)} Événement : ${esc(E.n)}</h3><p class="ch-terrd">${esc(E.d)}</p>` : ''}
-    <p>Manche <b>${S.r}</b> sur ${CH_ROUNDS}. Le terrain change à chaque partie, et sa règle vaut pour les deux camps.${E ? ' L’événement aussi, jusqu’à la fin de la partie.' : S.evk ? ` Au début de la manche ${CH_EVR}, un événement tombera : une deuxième règle pour les deux camps.` : ''}</p>
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
 /* v223 : l'événement de mi-partie s'annonce au milieu de l'écran, comme le terrain. */
@@ -2295,8 +2292,11 @@ const chStory = () => !!(CHM && CHM.cfg && CHM.cfg.info && CHM.cfg.info.kind ===
 function chSay(s, who, txt, delay) {
   const M = CHM;
   if (!chStory()) return;
-  setTimeout(() => {
-    if (CHM !== M || CUR !== 'charge' || !CH) return;
+  setTimeout(() => { if (CHM === M && CUR === 'charge' && CH) chSayShow(s, who, txt); }, delay || 0);
+}
+/* La bulle elle-même (répliques des héros, et v224 : réactions du duel en ligne). */
+function chSayShow(s, who, txt) {
+  {
     // v194 : chaque camp parle sous son portrait, en haut (toi à gauche, l'adversaire à droite).
     const bar = SCREEN.querySelector(s === 0 ? '.ch-pl.me' : '.ch-pl.foe'); if (!bar) return;
     const r = bar.getBoundingClientRect();
@@ -2309,7 +2309,7 @@ function chSay(s, who, txt, delay) {
     x.innerHTML = `<b>${esc(who.n)}</b>« ${esc(txt)} »`;
     document.body.appendChild(x);
     setTimeout(() => x.remove(), 3600);
-  }, delay || 0);
+  }
 }
 const chSayKill = () => document.querySelectorAll('.ch-say').forEach(x => x.remove());
 /* Début de partie : ton chef lance le duel, celui d'en face répond. */

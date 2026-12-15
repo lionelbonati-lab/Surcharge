@@ -227,7 +227,7 @@ function artPickHTML(c) {
   const o = artObj(c), free = arFree(c), w = arWearers(c);
   return `${mhead('Équiper : ' + o.n)}
     <div class="arte-hd">${typeof arteDrawn === 'function' && arteDrawn(o.a, o.r) ? `<span class="arte-big">${artefactSVG(o.a, o.r)}</span>` : ''}<p>${rarStars(o.r)} <b>${RAR[o.r].n}</b> · ${o.d}</p></div>
-    <p class="muted">${free > 0 ? `${free} exemplaire${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} sur ${arN(c)}. Un chef ne porte qu’un artéfact : le nouveau remplace l’ancien.` : `Tous tes exemplaires sont portés : l’équiper sur un autre chef le retire à ${chefN(w[0])}.`}</p>
+    <p class="muted">${free > 0 ? `${free} exemplaire${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''} sur ${arN(c)}.` : `Tous tes exemplaires sont portés : l’équiper sur un autre chef le retire à ${chefN(w[0])}.`}</p>
     <div class="it-list">${facs().map(f => { const cur = artOf(f), on = cur === c, co = cur && artObj(cur);
       return `<div class="it-row${on ? ' on' : ''}"><div class="it-main"><div><b>${chefN(f)}</b> <span class="muted">· ${FACTIONS[f].n}</span></div><span>${co ? `Porte : ${co.n} ${rarStars(co.r)}` : 'Aucun artéfact.'}</span></div>
         ${on ? '<span class="muted">Équipé</span>' : `<button class="btn small primary" data-act="artequip" data-id="${c}" data-f="${f}">Équiper</button>`}</div>`; }).join('')}</div>
