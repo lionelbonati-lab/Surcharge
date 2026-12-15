@@ -1,0 +1,9 @@
+{
+  "appId": "fr.surcharge.jeu",
+  "appName": "Surcharge",
+  "webDir": "www",
+  "backgroundColor": "#1b1430",
+  "android": {
+    "backgroundColor": "#1b1430"
+  }
+}
