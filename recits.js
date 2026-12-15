@@ -241,7 +241,7 @@ const HS_LES_F = {   // chapitres 2 et 3 : la faction du récit (parties 9 et 11
   brasier: ['Une Brûlure fait perdre 1 force à chaque fin de manche, puis une brûlure s’éteint : il faut l’entretenir. Brûle tôt, et souvent.',
     'Tes héros à 3 énergie ou plus arrivent avec +1 force : ton deck aime les manches 3 à 6. Garde des cartes chères pour la fin.'],
   givre: ['Un héros gelé ne gagne plus de force, et ses effets Fin de manche et Permanent sont bloqués : gèle d’abord celui qui renforce les autres.',
-    'Tes accumulateurs commencent à 2 charges chacun : tu as de l’avance dès la première manche. Défends-la plutôt que de courir après.'],
+    'Tes accumulateurs commencent à 1 charge chacun : tu as un peu d’avance dès la première manche. Défends-la plutôt que de courir après.'],
   meute: ['Tes héros à 2 énergie ou moins arrivent avec +1 force : un deck plein de petits héros remplit vite le terrain.',
     'Avec beaucoup de petits héros, garde des cases libres pour la dernière manche : chaque héros posé là compte tout de suite au décompte.'],
   celeste: ['Un Soin retire Gel et Brûlure et rend la force perdue : garde-le pour après l’attaque adverse.',

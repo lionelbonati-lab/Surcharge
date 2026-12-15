@@ -126,6 +126,13 @@ Object.assign(CHX, {
   hyene: '1 2 1|join pow self 1', alpha: '4 6 1|perm pow self 1 xallies', chamane: '3 4 2|arr sum louveteau 2',
   cauchemar: '3 5 1|arr push face;psh pow it -2', hypno: '5 7 2|fin frz strong',
 });
+/* v228 (demande de l'utilisateur : rééquilibrage) : le Front Polaire gagnait 76 % de ses parties (matrice IA contre IA). Son bonus passe à
+   1 charge par accumulateur, et les quatre cartes qui faisaient le plus gagner baissent un peu (parties où elles sont jouées : +8 à +19 points
+   de victoire par rapport aux autres). */
+Object.assign(CHX, {
+  patineuse: '2 4 1|kw mob;ffrz pow self 1', glacier: '3 5 1|kw imm;arr frz face', sorciereneige: '5 5 2|arr hcost foe 1;fin frz face',
+  hiverneur: '6 10 2|arr frz row;arr pow frozen -2',
+});
 /* Lecture d'une carte (mise en cache). Une carte absente du tableau reçoit une conversion par défaut, selon son rôle. */
 const CH_CACHE = {};
 function chParse(s) {
@@ -436,9 +443,9 @@ const CH_FB = {
   foudre: 'Tes 4 premiers héros arrivent avec +1 force.',
   acier: 'Ton premier héros de chaque manche arrive avec un Bouclier et +1 force.',
   psy: 'Tu commences avec une carte de plus en main.',
-  neon: '+1 énergie à chacune de tes deux premières manches.',
+  neon: '+1 énergie à chacune de tes trois premières manches.',   // v228 : deux manches seulement, le Syndicat Néon gagnait 33 % de ses parties
   brasier: 'Tes héros à 3 énergie ou plus arrivent avec +1 force.',   // v215 : à 4 ou plus, Brasier restait sous les 40 %
-  givre: 'Tes deux accumulateurs commencent la partie à 2 charges chacun.',
+  givre: 'Tes deux accumulateurs commencent la partie à 1 charge chacun.',   // v228 : à 2, le Front Polaire gagnait 76 % de ses parties
   meute: 'Tes héros à 2 énergie ou moins arrivent avec +1 force.',
   celeste: 'À la fin des manches 1, 3 et 5, ton héros le plus faible gagne +1 force.',   // v215 : à chaque manche, Céleste gagnait 65 à 70 % de ses parties
 };
@@ -452,7 +459,7 @@ const chAc = p => { if (!p || !p.art) return null; const [a, r] = p.art.split(':
 function chArtStart(S, p) {
   if (p.fb === 'psy') chDraw(S, p, 1);
   if (p.fb === 'neon') p.nrg += 1;
-  if (p.fb === 'givre') { p.acc[0] += 2; p.acc[1] += 2; }
+  if (p.fb === 'givre') { p.acc[0] += 1; p.acc[1] += 1; }
   if (p.a0 > 0) { p.acc[0] += p.a0; p.acc[1] += p.a0; }   // v215 : avance des hauts paliers du duel contre l'IA
   const I = chImpOf(p);
   if (I.reacteur) p.nrg += 1;
@@ -466,7 +473,7 @@ function chArtStart(S, p) {
 /* Début de chaque manche (à partir de la 2e) : énergie, pioche, Boucliers. */
 function chArtRound(S, pi) {
   const p = S.p[pi], A = chAc(p); p.rh = 0;
-  if (p.fb === 'neon' && S.r === 2) p.nrg += 1;
+  if (p.fb === 'neon' && (S.r === 2 || S.r === 3)) p.nrg += 1;
   if (chImpOf(p).escorte && S.r === 2) chDraw(S, p, 1);
   if (!A) return;
   if (A.a === 'gantelet' && S.r <= CH_ART.gantelet.n[A.j]) p.nrg += 1;
