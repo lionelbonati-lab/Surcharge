@@ -100,9 +100,9 @@ const DUEL_T = [
 const duelTop = () => clamp(META.duelT || 1, 1, DUEL_T.length);   // le plus haut palier ouvert
 const duelPal = () => clamp(DU.pal || duelTop(), 1, duelTop());   // le palier choisi
 /* L'adversaire d'un palier : toujours le même deck pour une faction et un palier (deck auto : courbe d'énergie et archétype). */
-function duelFoe(of, t) {
+function duelFoe(of, t, key) {   // v227 key : un autre deck tiré pour le même palier (défi du jour)
   const T = DUEL_T[t - 1];
-  let h = hashStr('duel-' + of + '-' + t) % 2147483646 + 1;
+  let h = hashStr(key || 'duel-' + of + '-' + t) % 2147483646 + 1;
   const rnd = () => (h = (h * 16807) % 2147483647) / 2147483647;
   const pool = Object.keys(CARDS).filter(id => { const c = CARDS[id]; return c.rar !== 'T' && !c.season && !c.tok && (c.f === of || c.f === 'neutre') && (!c.ex || c.f === of) && RAR_ORD.indexOf(c.rar) <= RAR_ORD.indexOf(T.rar); });
   const deck = dkBuild(of, pool, { rnd, jit: 1.5 }).deck;

@@ -3355,3 +3355,24 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .pz-t.lock { opacity: .45; cursor: default; filter: grayscale(.6); }
 .pz-t:not(.lock):hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #000; }
 .pz-res { text-align: center; font-size: 18px; font-weight: 700; margin: 6px 0 14px; }
+/* v227 : le défi du jour */
+.dly-when { text-align: center; margin: -4px 0 12px; font-weight: 700; color: var(--paper); opacity: .85; }
+.dly-rule, .dly-terr { display: flex; align-items: center; gap: 14px; max-width: 720px; margin: 0 auto 12px; }
+.dly-rule { background: var(--yellow); }
+.dly-rule > i, .dly-terr > i { flex: none; width: 56px; height: 56px; padding: 10px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper); display: flex; }
+.dly-terr > i { width: 44px; height: 44px; padding: 8px; background: var(--paper-2); }
+.dly-rule > i .ico, .dly-terr > i .ico { width: 100%; height: 100%; }
+.dly-rule b, .dly-terr b { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; letter-spacing: .04em; line-height: 1; }
+.dly-terr b { font-size: 1.25rem; }
+.dly-rule p, .dly-terr p { margin: 4px 0 0; font-weight: 600; }
+.dly-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 720px; margin: 0 auto 12px; }
+.dly-side { border-top: 10px solid var(--hc, var(--ink)); }
+.dly-side b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: .03em; margin: 2px 0 8px; }
+.dly-side .row { gap: 6px; }
+.dly-go { text-align: center; max-width: 720px; margin: 4px auto 0; color: var(--paper); }
+.dly-go .muted { color: var(--paper); }
+.dly-rw, .dly-ok { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 6px; padding: 4px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: var(--shadow); font-weight: 800; }
+.dly-ok { background: var(--yellow); }
+.dly-ok .ico { width: 18px; height: 18px; }
+.dly-go .btn { margin-top: 8px; }
+@media (max-width: 560px) { .dly-vs { grid-template-columns: 1fr; } }

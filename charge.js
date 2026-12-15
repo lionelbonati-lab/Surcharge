@@ -331,14 +331,29 @@ const CH_EV = {
     now: (S, lead) => [0, 1].forEach(pi => { if (lead === 0 || (lead > 0) === (pi === 1)) { S.p[pi].nrg += 2; chFx(S, pi, -7, 'up', '+2'); } }) },
 };
 const chEvKeys = terr => Object.keys(CH_EV).filter(k => !(CH_EV[k].no || []).includes(terr));
-/* La règle en cours : celle du terrain, et celle de l'événement une fois tombé (les deux s'additionnent). */
+/* ---------- v227 (demande de l'utilisateur) : la règle farfelue du défi du jour ----------
+   Elle s'ajoute au terrain et à l'événement, pour les deux camps, pendant toute la partie (S.dm). Seulement dans le défi du jour, contre l'IA. */
+const CH_DM = {
+  braderie: { n: 'Grande braderie', i: 'coin', d: 'Les héros coûtent 2 énergie de moins.', hc: 2, no: ['marche'] },
+  turbo: { n: 'Turbo', i: 'bolt', d: '+2 énergie à chaque manche, pour les deux camps.', nrg: 2, no: ['centrale'] },
+  deluge: { n: 'Déluge de cartes', i: 'cards', d: 'Chaque camp pioche 3 cartes par manche.', draw: 2, no: ['antenne'] },
+  longuevue: { n: 'Longue-vue', i: 'target', d: 'Tous les héros ont +2 portée.', rng: 2, no: ['toits'] },
+  serre: { n: 'Serre géante', i: 'heart', d: 'À la fin de chaque manche (sauf la dernière), chaque héros gagne 2 force.', fin: 2, no: ['jardin', 'raffinerie'] },
+  usure: { n: 'Usure', i: 'flame', d: 'À la fin de chaque manche (sauf la dernière), chaque héros perd 1 force. Chaque camp a +2 énergie par manche.', fin: -1, nrg: 2, no: ['jardin', 'raffinerie', 'centrale'] },
+  remparts: { n: 'Remparts', i: 'shield', d: 'Les héros arrivent avec un Bouclier et sont Mobiles.', shd: 1, mob: 1, no: ['gare', 'bunker'] },
+  grimoire: { n: 'Grimoire ouvert', i: 'spiral', d: 'Les sorts coûtent 2 énergie de moins. Chaque camp commence avec 2 cartes de plus.', spc: 2, hand: 2, no: ['tempete', 'marche'] },
+  ballet: { n: 'Ballet aérien', i: 'speed', d: 'Tous les héros sont Mobiles et ont +1 portée.', mob: 1, rng: 1, no: ['gare', 'toits'] },
+  abondance: { n: 'Abondance', i: 'star', d: 'Chaque camp commence avec 3 cartes de plus et pioche 2 cartes par manche.', hand: 3, draw: 1, no: ['marche', 'antenne'] },
+};
+const chDm = S => (S && S.dm && Object.prototype.hasOwnProperty.call(CH_DM, S.dm) && CH_DM[S.dm]) || null;
+/* La règle en cours : celle du terrain, celle de l'événement une fois tombé et celle du défi du jour (elles s'additionnent). */
 const CH_TM = {};
 const chT = S => {
-  const t = (S && CH_TERR[S.terr]) || {}, e = chE(S); if (!e) return t;
-  const k = S.terr + '|' + S.ev; if (CH_TM[k]) return CH_TM[k];
+  const t = (S && CH_TERR[S.terr]) || {}, e = chE(S), m = chDm(S); if (!e && !m) return t;
+  const k = S.terr + '|' + (e ? S.ev : '') + '|' + (m ? S.dm : ''); if (CH_TM[k]) return CH_TM[k];
   const M = Object.assign({}, t);
-  ['nrg', 'draw', 'rng', 'fin', 'hc', 'spc'].forEach(f => { const v = (t[f] || 0) + (e[f] || 0); if (v) M[f] = v; else delete M[f]; });
-  if (e.mob) M.mob = 1; if (e.shd) M.shd = 1;
+  ['nrg', 'draw', 'rng', 'fin', 'hc', 'spc', 'hand'].forEach(f => { const v = (t[f] || 0) + ((e || {})[f] || 0) + ((m || {})[f] || 0); if (v) M[f] = v; else delete M[f]; });
+  [e, m].forEach(x => { if (x && x.mob) M.mob = 1; if (x && x.shd) M.shd = 1; });
   return (CH_TM[k] = M);
 };
 const chE = S => (S && S.ev && Object.prototype.hasOwnProperty.call(CH_EV, S.ev) && CH_EV[S.ev]) || null;
@@ -673,8 +688,10 @@ const chFree = (S, pi) => chEmpty(S, pi).filter(t => !chPdHero(S, pi, t));   // 
    Partie finie : la réserve contient déjà le décompte final. */
 const chAccNow = (S, pi, P) => { const a = S.p[pi].acc; if (S.over) return a.slice(); const g = chRate(S, pi, P, true); return [a[0] + g[0], a[1] + g[1]]; };
 const chScore = (S, pi, P) => { const g = chAccNow(S, pi, P); return g[0] + g[1]; };
-function chNew(sides, terr, ev) {
+function chNew(sides, terr, ev, o) {
   const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
+  if (o && Number.isInteger(o.seed)) S.seed = o.seed & 0x7fffffff;   // v227 défi du jour : la même partie pour tout le monde
+  if (o && o.dm && Object.prototype.hasOwnProperty.call(CH_DM, o.dm)) S.dm = o.dm;
   sides.forEach(sd => {
     let deck = sd.deck.filter(id => CARDS[id]);
     if (new Set(deck).size < deck.length) deck = typeof soloDeck === 'function' ? soloDeck(deck) : [...new Set(deck)];   // v171 : une seule carte de chaque par deck (seul un pouvoir en donne une deuxième)
@@ -709,7 +726,7 @@ const chEmpty = (S, pi) => S.p[pi].b.map((u, i) => (u ? -1 : i)).filter(i => i >
 const chUnits = (S, pi) => S.p[pi].b.map((u, i) => ({ u, i })).filter(o => chHero(o.u));
 /* Effets sur la main : force et coût modifiés carte par carte (p.hm[id] = { f, c }). Une carte qui quitte la main perd ses modifications. */
 const chHM = (p, id) => (p.hm && p.hm[id]) || null;
-const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' ? (CH_ART.cape.m[A.j] && c >= CH_ART.cape.m[A.j] ? 2 : c >= CH_ART.cape.n[A.j] ? 1 : 0) : 0) - (!d.hero && chT(S).spc ? 1 : 0) - (d.hero && chT(S).hc ? 1 : 0)); };
+const chCost = (S, pi, id) => { const m = chHM(S.p[pi], id), d = chCard(id), c = d.cost, A = chAc(S.p[pi]); return Math.max(0, c + (m ? m.c || 0 : 0) - (A && A.a === 'cape' ? (CH_ART.cape.m[A.j] && c >= CH_ART.cape.m[A.j] ? 2 : c >= CH_ART.cape.n[A.j] ? 1 : 0) : 0) - (!d.hero ? chT(S).spc || 0 : 0) - (d.hero ? chT(S).hc || 0 : 0)); };   // v227 : le défi du jour peut baisser de 2
 const chHandF = (S, pi, id) => { const m = chHM(S.p[pi], id); return (chCard(id).f || 0) + (m ? m.f || 0 : 0) + chGearF(S, pi, id); };
 const chHMdel = (p, id) => { if (p.hm && p.hm[id] && !p.hand.includes(id)) delete p.hm[id]; };
 function chHMadd(p, k, n, heroes) { p.hm = p.hm || {}; p.hand.forEach(id => { if (heroes && !chCard(id).hero) return; const m = p.hm[id] = p.hm[id] || { f: 0, c: 0 }; m[k] += n; }); }
@@ -1852,6 +1869,7 @@ function chFirstMsg(S) {
 function chEndGame() {
   const S = CH, M = CHM; if (!S || !M || CUR !== 'charge') return;
   if (M.pz) { M.stage = 'done'; const a = chScore(S, 0), b = chScore(S, 1); CH = null; CHM = null; if (typeof pzEnd === 'function') pzEnd(M.pz.k, a, b); else go('hub'); return; }   // v225 : une énigme
+  if (M.dly) { M.stage = 'done'; const a = chScore(S, 0), b = chScore(S, 1), ff = !!S.forfeit; CH = null; CHM = null; SFX.play(!ff && a > b ? 'win' : 'lose'); if (typeof dlyEnd === 'function') dlyEnd(M.dly, a, b, ff); else go('hub'); return; }   // v227 : le défi du jour
   if (M.co && !S.forfeit) {   // v212 coopération : les deux charges de l'équipe contre les deux charges du boss
     const C = M.co;
     if (coHold(M, !C.over, 'cend')) return;
@@ -1905,7 +1923,7 @@ const chEqOf = lo => { const o = {}; if (lo && typeof lo === 'object') for (cons
 function chStart(cfg) {
   const info = cfg.info, mode = cfg.mode === 'local' || cfg.mode === 'net' ? cfg.mode : 'ai';
   CH = null;
-  CHM = { mode, v: cfg.me || 0, vr: cfg.me || 0, cfg: { mode: cfg.mode, info }, pl: [null, null], dn: [0, 0], stage: 'plan', co: mode === 'ai' && cfg.co ? cfg.co : null, pz: mode === 'ai' && cfg.pz ? cfg.pz : null };   // v225 pz : une énigme
+  CHM = { mode, v: cfg.me || 0, vr: cfg.me || 0, cfg: { mode: cfg.mode, info }, pl: [null, null], dn: [0, 0], stage: 'plan', co: mode === 'ai' && cfg.co ? cfg.co : null, pz: mode === 'ai' && cfg.pz ? cfg.pz : null, dly: mode === 'ai' && cfg.dly ? cfg.dly : null };   // v225 pz : une énigme ; v227 dly : le défi du jour
   if (cfg.S) CHM.S = cfg.S;   // en ligne : la partie préparée par l'hôte
   else {
     const sd = cfg.sides.map((s, i) => ({ name: i === 0 && mode === 'ai' ? 'Toi' : s.name, fac: s.fac || (i === 0 ? info.fac : chFacOf(s.chefId, s.deck)), ai: mode === 'ai' && i === 1 ? (s.ai === 1 ? 1 : 2) : 0, deck: (s.deck || info.deck).slice(),
@@ -2085,7 +2103,7 @@ ACT.chauto = () => {
   if (META.chAuto && chMy(CH)) chAutoGo(); else chRedraw();
 };
 ACT.pzquit = () => { closeModal(); CHM = null; CH = null; go('enigmes'); };
-const chBack = () => { const k = CH && CH.cfg ? CH.cfg.info.kind : ''; return k === 'pz' ? 'enigmes' : k === 'story' ? 'story' : k === 'trial' ? 'trials' : k === 'patrol' ? 'patrol' : 'duel'; };
+const chBack = () => { const k = CH && CH.cfg ? CH.cfg.info.kind : ''; return k === 'pz' ? 'enigmes' : k === 'dly' ? 'defi' : k === 'story' ? 'story' : k === 'trial' ? 'trials' : k === 'patrol' ? 'patrol' : 'duel'; };
 ACT.chquit = () => {
   if (!CH || CH.over) { go(chBack()); return; }
   const loc = CHM && CHM.mode === 'local';
@@ -2143,7 +2161,7 @@ ACT.dumode = el => { DU.ch = el.dataset.f === 'ch' ? 1 : 0; SFX.play('click'); d
 /* Le compte démarre avec ta préparation ; il s'arrête pendant les règles, le menu et la question « Quitter ? », pas pendant l'agrandissement d'une carte.
    À zéro, ta manche est prête comme si tu avais touché le chrono. Le mode auto n'a pas de limite. */
 function chTimeLeft() { return CHU.tEnd ? Math.max(0, (CHU.tEnd - Date.now()) / 1000) : chTurnS(CH); }
-const chAutoOn = () => !!META.chAuto && !!CHM && CHM.mode !== 'local' && !CHM.pz;   // v225 : pas de mode auto dans une énigme
+const chAutoOn = () => !!META.chAuto && !!CHM && CHM.mode !== 'local' && !CHM.pz && !CHM.dly;   // v225 : pas de mode auto dans une énigme (v227 : ni dans le défi du jour)
 /* Centre droit : le temps qu'il te reste ; le toucher termine ta préparation. Ensuite il attend l'adversaire, puis la révélation ; en mode auto : l'arrêter. */
 function chTimeHTML(S) {
   if (S.over) return '';
@@ -2152,7 +2170,7 @@ function chTimeHTML(S) {
   if (!chMy(S)) { const rv = S.ph === 'rev'; return `<span class="ch-time wait" aria-label="${rv ? 'Révélation' : 'En attente'}"><i class="ch-ring"><span class="ch-dots"><i></i><i></i><i></i></span></i><em>${rv ? 'Révélation' : S.done[0] ? 'Prêt' : 'Patience'}<small>${rv ? 'les cartes se dévoilent' : S.done[0] ? 'en attente' : 'un instant'}</small></em></span>`; }
   const s = chTimeLeft();
   // v187 : un appui long sur ce bouton lance le mode auto (un simple toucher finit toujours le tour).
-  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend"${CHM && CHM.mode !== 'local' && !CHM.pz ? ' data-lp="chauto"' : ''} style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour, appui long pour le mode auto"><i class="ch-ring"><span class="ch-n">${CHM && CHM.pz ? '✓' : Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
+  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend"${CHM && CHM.mode !== 'local' && !CHM.pz && !CHM.dly ? ' data-lp="chauto"' : ''} style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour, appui long pour le mode auto"><i class="ch-ring"><span class="ch-n">${CHM && CHM.pz ? '✓' : Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
 }
 setInterval(() => {
   // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ta préparation.
@@ -2210,10 +2228,11 @@ ACT.chmenu = () => {
     return;
   }
   openModal(`<h2 class="caption">Menu</h2><div class="ch-menul">
-    <button class="btn" data-act="chauto">${META.chAuto ? 'Arrêter le mode auto' : 'Mode auto : l’IA joue pour toi'}</button>
+    ${CHM && CHM.dly ? '' : `<button class="btn" data-act="chauto">${META.chAuto ? 'Arrêter le mode auto' : 'Mode auto : l’IA joue pour toi'}</button>`}
     <button class="btn" data-act="chrules">Conseils et règles</button>
     ${T.n ? `<button class="btn" data-act="chterr">${icon(T.i)} Terrain : ${esc(T.n)}</button>` : ''}
     ${chE(CH) ? `<button class="btn" data-act="chterr">${icon(chE(CH).i)} Événement : ${esc(chE(CH).n)}</button>` : ''}
+    ${chDm(CH) ? `<button class="btn" data-act="chterr">${icon(chDm(CH).i)} Défi : ${esc(chDm(CH).n)}</button>` : ''}
     <button class="btn danger" data-act="chquit">Abandonner la partie</button>
     <button class="btn primary" data-act="close">Reprendre</button></div>`, true);
 };
@@ -2233,6 +2252,7 @@ ACT.chterr = () => {
   const t = CH_TERR[S.terr] || T, E = chE(S);
   openModal(`<h2 class="caption">${icon(t.i || 'star')} ${esc(t.n || 'Terrain')}</h2><p class="ch-terrd">${esc(t.d || '')}</p>
     ${E ? `<h3 class="ch-evh">${icon(E.i)} Événement : ${esc(E.n)}</h3><p class="ch-terrd">${esc(E.d)}</p>` : ''}
+    ${chDm(S) ? `<h3 class="ch-evh">${icon(chDm(S).i)} Défi du jour : ${esc(chDm(S).n)}</h3><p class="ch-terrd">${esc(chDm(S).d)}</p>` : ''}
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
 /* v223 : l'événement de mi-partie s'annonce au milieu de l'écran, comme le terrain. */
@@ -2254,7 +2274,7 @@ function chIntro(S) {
   document.querySelectorAll('.ch-cd, .ch-tban').forEach(x => x.remove());
   const b = document.createElement('div');
   b.className = 'ch-cd'; b.style.setProperty('--ac', A.ac);
-  b.innerHTML = `<div class="ch-cdbox">${M && M.pz ? `<i class="ch-cdi">${icon('question')}</i><small>Énigme ${M.pz.k + 1}</small><b>Gagne en une manche</b><em>${esc(T.n || '')}${T.d ? ' : ' + esc(T.d) : ''}</em>` : T.n ? `<i class="ch-cdi">${icon(T.i || 'star')}</i><small>Terrain</small><b>${esc(T.n)}</b><em>${esc(T.d)}</em>` : '<small>Prépare-toi</small>'}<strong class="ch-cdn" role="status" aria-live="assertive"></strong></div>`;
+  b.innerHTML = `<div class="ch-cdbox">${M && M.dly && chDm(S) ? `<i class="ch-cdi">${icon(chDm(S).i)}</i><small>Défi du jour</small><b>${esc(chDm(S).n)}</b><em>${esc(chDm(S).d)}</em>` : M && M.pz ? `<i class="ch-cdi">${icon('question')}</i><small>Énigme ${M.pz.k + 1}</small><b>Gagne en une manche</b><em>${esc(T.n || '')}${T.d ? ' : ' + esc(T.d) : ''}</em>` : T.n ? `<i class="ch-cdi">${icon(T.i || 'star')}</i><small>Terrain</small><b>${esc(T.n)}</b><em>${esc(T.d)}</em>` : '<small>Prépare-toi</small>'}<strong class="ch-cdn" role="status" aria-live="assertive"></strong></div>`;
   document.body.appendChild(b); chAmbBurst();
   const n = b.querySelector('.ch-cdn');
   const tick = k => {
