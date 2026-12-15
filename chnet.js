@@ -7,7 +7,7 @@
    Après chaque manche, l'hôte envoie l'état obtenu : l'invité le reprend s'il diffère.
    Un message peut se perdre : chacun est numéroté et renvoyé tant qu'il n'est pas accusé.
    Les données reçues viennent d'un autre navigateur : elles sont vérifiées avant usage et jamais insérées comme balisage. */
-const CN_V = 194, CN_LOBBY = 'sc-lob1';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie)
+const CN_V = 212, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
 const CN = { on: false };
 const cnRid = () => Math.random().toString(36).slice(2, 10);
 const cnCode = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
@@ -25,14 +25,14 @@ function cnSend(m) { m.q = ++CN.seq; m.id = CN.id; CN.out.push(m); cnEmit(CN.roo
 
 /* ---------- Fenêtre d'attente ---------- */
 function cnModal() {
-  const st = CN.status, code = (CN.code || '').toUpperCase(), s = Math.floor((Date.now() - (CN.t0 || Date.now())) / 1000);
-  const body = st === 'wait' ? `<p>Donne ce code à ton adversaire :</p><div class="bigcode">${code}</div><p class="muted">En attente de son arrivée… Reste sur cet écran.</p>`
+  const st = CN.status, code = (CN.code || '').toUpperCase(), s = Math.floor((Date.now() - (CN.t0 || Date.now())) / 1000), co = CN.co, w = co ? 'coéquipier' : 'adversaire';
+  const body = st === 'wait' ? `<p>Donne ce code à ton ${w} :</p><div class="bigcode">${code}</div><p class="muted">En attente de son arrivée… Reste sur cet écran.</p>`
     : st === 'join' ? `<p>Recherche de la partie <b>${code}</b>…</p><p class="muted">L’hôte doit avoir créé la partie et attendre sur son écran.</p>`
-      : st === 'seek' ? `<p>Recherche d’un adversaire… <b class="cn-s">${s}</b> s</p><p class="muted cn-hint">${s >= 20 ? 'Personne pour l’instant. Tu peux attendre encore, ou jouer contre l’IA.' : 'Un joueur qui cherche aussi un adversaire en ce moment.'}</p>
-          <div class="row center"><button class="btn small" data-act="netai">Jouer contre l’IA</button></div>`
-        : st === 'found' ? '<p><b>Adversaire trouvé !</b></p><p class="muted">Préparation de la partie…</p>'
+      : st === 'seek' ? `<p>Recherche d’un ${w}… <b class="cn-s">${s}</b> s</p><p class="muted cn-hint">${s >= 20 ? (co ? 'Personne pour l’instant. Tu peux attendre encore.' : 'Personne pour l’instant. Tu peux attendre encore, ou jouer contre l’IA.') : `Un joueur qui cherche aussi un ${w} en ce moment.`}</p>
+          ${co ? '' : '<div class="row center"><button class="btn small" data-act="netai">Jouer contre l’IA</button></div>'}`
+        : st === 'found' ? `<p><b>${co ? 'Coéquipier' : 'Adversaire'} trouvé !</b></p><p class="muted">Préparation de la partie…</p>`
           : st === 'err' ? `<p>${CN.err}</p>` : '<p>Connexion au salon…</p>';
-  openModal(`<div class="mhead"><h2>Duel en ligne</h2><button class="btn small alt" data-act="netcancel">${st === 'err' ? 'Fermer' : 'Annuler'}</button></div>${body}`, true);
+  openModal(`<div class="mhead"><h2>${co ? 'Coopération en ligne' : 'Duel en ligne'}</h2><button class="btn small alt" data-act="netcancel">${st === 'err' ? 'Fermer' : 'Annuler'}</button></div>${body}`, true);
   MODAL.dataset.lock = '1';
 }
 function cnFail(e) {
@@ -51,15 +51,15 @@ function cnFail(e) {
 }
 
 /* ---------- Adversaire au hasard : le salon d'attente ---------- */
-async function cnSeek(again) {
+async function cnSeek(again, co) {
   cnReset();
-  Object.assign(CN, { on: true, mode: 'seek', id: cnRid(), t0: again || Date.now(), status: 'seek', pend: null, matched: 0, offs: [] });
+  Object.assign(CN, { on: true, mode: 'seek', co: co ? 1 : 0, id: cnRid(), t0: again || Date.now(), status: 'seek', pend: null, matched: 0, offs: [] });
   const mine = CN.id;
   cnModal();
   try {
     const lib = await roomLib();
     if (CN.id !== mine) return;
-    const room = await lib.join(CN_LOBBY, { keep: 1 });
+    const room = await lib.join(co ? CN_LOBBY2 : CN_LOBBY, { keep: 1 });
     if (CN.id !== mine) { try { room.leave(); } catch (e) {} return; }
     CN.lobby = room;
     CN.offs.push(room.on('duel', cnLobbyMsg, cnFail));
@@ -78,16 +78,16 @@ function cnLobbyMsg(msg) {
     CN.matched = 1; CN.status = 'found'; cnModal();
     const code = d.code, to = d.id, t0 = CN.t0;
     cnLEmit({ t: 'acc', to, code }); setTimeout(() => { if (CN.mode === 'seek') cnLEmit({ t: 'acc', to, code }); }, 400);
-    setTimeout(() => { if (CN.mode === 'seek' && CN.matched) cnOpen(code, false, t0); }, 900);
+    setTimeout(() => { if (CN.mode === 'seek' && CN.matched) cnOpen(code, false, t0, CN.co); }, 900);
   } else if (d.t === 'acc' && d.to === CN.id && CN.pend && d.id === CN.pend.to && d.code === CN.pend.code) {
-    CN.matched = 1; cnOpen(d.code, true, CN.t0);
+    CN.matched = 1; cnOpen(d.code, true, CN.t0, CN.co);
   }
 }
 
 /* ---------- Le salon de la partie ---------- */
-async function cnOpen(code, host, rnd) {
+async function cnOpen(code, host, rnd, co) {
   cnReset();
-  Object.assign(CN, { on: true, mode: 'game', host, code, rnd: rnd || 0, id: cnRid(), t0: Date.now(), seq: 0, out: [], got: {}, early: {}, opp: '', started: false, offs: [], status: rnd ? 'found' : 'conn' });
+  Object.assign(CN, { on: true, mode: 'game', co: co ? 1 : 0, host, code, rnd: rnd || 0, id: cnRid(), t0: Date.now(), seq: 0, out: [], got: {}, early: {}, opp: '', started: false, offs: [], status: rnd ? 'found' : 'conn' });
   const mine = CN.id;
   cnModal();
   try {
@@ -105,7 +105,7 @@ async function cnOpen(code, host, rnd) {
 }
 function cnHello() {
   const f = META.fac;
-  return { t: 'hello', id: CN.id, v: CN_V, n: myName(), f, d: deckOf(f).slice() };
+  return { t: 'hello', id: CN.id, v: CN_V, co: CN.co ? 1 : 0, n: myName(), f, d: deckOf(f).slice() };
 }
 const cnAway = () => CN.started && !!CN.rx && Date.now() - CN.rx > 25000;
 function cnTick() {
@@ -117,13 +117,19 @@ function cnTick() {
     return;
   }
   if (!CN.started) {
-    if (CN.rnd && Date.now() - CN.t0 > 15000) { cnSeek(CN.rnd); return; }   // l'adversaire trouvé n'est pas venu : on cherche à nouveau
+    if (CN.rnd && Date.now() - CN.t0 > 15000) { cnSeek(CN.rnd, CN.co); return; }   // l'adversaire trouvé n'est pas venu : on cherche à nouveau
     if (!CN.host) cnEmit(CN.room, cnHello());
     CN.out.forEach(m => cnEmit(CN.room, m));
     return;
   }
   if (CN.out.length) CN.out.forEach(m => cnEmit(CN.room, m));
   else cnEmit(CN.room, { t: 'p', id: CN.id });   // signe de vie
+  if (CN.co) {   // coopération : une attente trop longue ne bloque pas la partie ; un coéquipier muet est parti
+    const M = CHM;
+    if (M && M.co && (M.stage === 'cwait' || M.stage === 'cend') && Date.now() - (M.cwT || 0) > 45000) coWake();
+    if (cnAway()) coGone(`${M && M.co ? M.co.n : 'Ton coéquipier'} ne répond plus : son dernier score compte.`);
+    return;
+  }
   if (cnAway()) cnGone('Ton adversaire ne répond plus.');
 }
 function cnMsg(msg) {
@@ -135,10 +141,16 @@ function cnMsg(msg) {
   if (d.t === 'p') return;
   if (d.t === 'a') { CN.out = CN.out.filter(m => m.q !== d.q); return; }
   if (d.t === 'ver') { if (!CN.started) cnVer(); return; }
-  if (d.t === 'bye') { cnGone('Ton adversaire a quitté le duel.'); return; }
-  if (d.t === 'hello') { if (CN.host && !CN.started) cnHostStart(d); return; }
+  if (d.t === 'bye') { if (CN.co) { const M = CHM; coGone(`${M && M.co ? M.co.n : 'Ton coéquipier'} a quitté la partie : son dernier score compte.`); } else cnGone('Ton adversaire a quitté le duel.'); return; }
+  if (d.t === 'mode') { if (!CN.started && !CN.host) cnModeErr(); return; }
+  if (d.t === 'hello') {
+    if (!CN.host || CN.started) return;
+    if (!!d.co !== !!CN.co) { cnEmit(CN.room, { t: 'mode', id: CN.id, co: CN.co ? 1 : 0 }); return; }   // un duel et une coopération ne se mélangent pas
+    if (CN.co) coHostStart(d); else cnHostStart(d);
+    return;
+  }
   if (typeof d.q !== 'number') return;
-  if (d.t === 'start' && d.to !== CN.id) return;   // un départ destiné à un autre invité
+  if ((d.t === 'start' || d.t === 'cstart') && d.to !== CN.id) return;   // un départ destiné à un autre invité
   cnEmit(CN.room, { t: 'a', id: CN.id, q: d.q });
   if (CN.got[d.q]) return;
   CN.got[d.q] = 1;
@@ -146,6 +158,8 @@ function cnMsg(msg) {
     if (d.t === 'start') cnGuestStart(d);
     else if (d.t === 'plan') cnGotPlan(d);
     else if (d.t === 'sync') cnGotSync(d);
+    else if (d.t === 'cstart') coGuestStart(d);
+    else if (d.t === 'cprog') coGotProg(d);
   } catch (e) { delete CN.got[d.q]; }
 }
 function cnVer() {
@@ -153,7 +167,14 @@ function cnVer() {
   if (CN.timer) clearInterval(CN.timer);
   if (room) { try { room.leave(); } catch (x) {} }
   CN.room = null; CN.on = false; CN.status = 'err';
-  CN.err = 'Ton adversaire n’a pas la même version du jeu. Rechargez la page tous les deux, puis relancez le duel.';
+  CN.err = `Ton ${CN.co ? 'coéquipier' : 'adversaire'} n’a pas la même version du jeu. Rechargez la page tous les deux, puis relancez la partie.`;
+  cnModal();
+}
+/* Le code est celui d'un duel et on cherche une coopération (ou l'inverse). */
+function cnModeErr() {
+  const co = CN.co;
+  cnReset(); CN.status = 'err'; CN.co = co;
+  CN.err = co ? 'Ce code est celui d’un duel, pas d’une coopération. Rejoins-le depuis l’onglet En ligne.' : 'Ce code est celui d’une coopération. Rejoins-le depuis l’onglet Coopération.';
   cnModal();
 }
 /* Le camp d'un joueur, tel qu'annoncé par son navigateur : un deck complet et légal. */
@@ -256,6 +277,64 @@ function cnGone(msg) {
   chEndGame();
 }
 
+/* ---------- v212 (demande de l'utilisateur) : coopération en ligne, « deux fronts contre un boss » ----------
+   L'hôte tire un boss de l'histoire et un terrain, et les envoie ; chacun lance alors sa partie contre ce boss (mode IA, sur son appareil).
+   Après chaque manche, chacun envoie son score et celui du boss sur son terrain (cprog) ; charge.js s'en sert pour avancer ensemble et pour le total final. */
+const coBosses = () => STORY.filter(s => s.boss && s.ch >= 2 && CHEFS[s.chef] && Array.isArray(s.deck));
+const coMate = d => ({ n: cleanName(d.n) || 'Coéquipier', f: typeof d.f === 'string' && FACTIONS[d.f] ? d.f : 'neutre', rd: 0, a: 0, b: 0, over: 0, gone: 0 });
+function coHostStart(d) {
+  if (d.v !== CN_V) { cnEmit(CN.room, { t: 'ver', id: CN.id, v: CN_V }); cnVer(); return; }
+  if (typeof d.n !== 'string' || typeof d.f !== 'string' || !FACTIONS[d.f]) return;   // un bonjour invalide est ignoré
+  const L = coBosses(), s = L[Math.floor(Math.random() * L.length)], terr = pick(Object.keys(CH_TERR));
+  if (!s) return;
+  CN.opp = d.id; CN.started = true; CN.rx = Date.now();
+  cnSend({ t: 'cstart', to: d.id, v: CN_V, b: s.id, terr, n: myName(), f: META.fac });
+  closeModal();
+  coLaunch(s, terr, coMate(d));
+}
+function coGuestStart(d) {
+  if (CN.started || CN.host) return;
+  if (d.v !== CN_V) { cnVer(); return; }
+  const s = coBosses().find(x => x.id === d.b);
+  if (!s || typeof d.terr !== 'string' || !(d.terr in CH_TERR) || typeof d.n !== 'string') throw new Error('cstart');
+  CN.opp = d.id; CN.started = true; CN.rx = Date.now();
+  closeModal();
+  coLaunch(s, d.terr, coMate(d));
+}
+function coLaunch(s, terr, mate) {
+  const f = META.fac, ch = CHEFS[s.chef];
+  startBattle({
+    mode: 'ai', me: 0, terr, co: mate,
+    info: { kind: 'coop', fac: f, deck: deckOf(f).slice(), oppLv: s.lv, act: s.ch, title: ch.n + ' !', color: '#3ad07a' },
+    sides: [mySide(f, false), { name: ch.n, chefId: s.chef, ai: 2, deck: s.deck.slice(), art: s.art || '', fb: '' }],
+  });
+}
+/* Ce que charge.js appelle après chaque manche : ton score et celui du boss sur ton terrain. */
+function coProg(S) {
+  if (!CN.on || !CN.started || !CN.co) return;
+  cnSend({ t: 'cprog', rd: S.over ? CH_ROUNDS : S.r - 1, a: chScore(S, 0), b: chScore(S, 1), over: S.over ? 1 : 0 });
+}
+function coGotProg(d) {
+  const M = CHM, C = M && M.co; if (!C) return;
+  const num = x => typeof x === 'number' && isFinite(x) && Math.abs(x) < 1e5;
+  if (!Number.isInteger(d.rd) || d.rd < 0 || d.rd > CH_ROUNDS || !num(d.a) || !num(d.b) || d.rd < C.rd) return;
+  Object.assign(C, { rd: d.rd, a: Math.round(d.a), b: Math.round(d.b), over: d.over ? 1 : 0 });
+  coWake();
+}
+/* Le coéquipier est parti : tu finis seul, son dernier score compte. */
+function coGone(msg) {
+  const M = CHM;
+  if (M && M.co && !M.co.gone) { M.co.gone = 1; toast(msg); }
+  cnReset();
+  coWake();
+}
+/* Fin de partie : le salon reste ouvert le temps que ton score final soit bien arrivé (10 s au plus). */
+function coClose() {
+  if (!CN.on || !CN.co) return;
+  const mine = CN.id, t0 = Date.now();
+  const k = setInterval(() => { if (CN.id !== mine || !CN.on) { clearInterval(k); return; } if (!(CN.out || []).length || Date.now() - t0 > 10000) { clearInterval(k); cnReset(); } }, 500);
+}
+
 /* ---------- Boutons de l'écran Duel ---------- */
 Object.assign(ACT, {
   netrnd: () => { if (!needDeck(META.fac)) return; SFX.play('click'); cnSeek(); },
@@ -266,6 +345,15 @@ Object.assign(ACT, {
     if (!/^[a-z0-9]{4}$/.test(c)) { toast('Entre le code à 4 caractères de la partie.'); return; }
     DU.code = c.toUpperCase();
     cnOpen(c, false);
+  },
+  coprnd: () => { if (!needDeck(META.fac)) return; SFX.play('click'); cnSeek(0, 1); },
+  cophost: () => { if (!needDeck(META.fac)) return; cnOpen(cnCode(), true, 0, 1); },
+  copjoin: () => {
+    if (!needDeck(META.fac)) return;
+    const c = (($('#ccode') || {}).value || '').trim().toLowerCase();
+    if (!/^[a-z0-9]{4}$/.test(c)) { toast('Entre le code à 4 caractères de la partie.'); return; }
+    DU.ccode = c.toUpperCase();
+    cnOpen(c, false, 0, 1);
   },
   netcancel: () => { cnReset(); closeModal(); },
   netai: () => { cnReset(); closeModal(); ACT.playai(); },

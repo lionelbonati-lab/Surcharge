@@ -618,13 +618,13 @@ SCR.story = el => {
     <div class="row center">${ai > 0 && isOpen(ai - 1) ? `<button class="btn small" data-act="stch" data-f="${ai}">◀ Chapitre ${ai}</button>` : ''}${ai + 1 < ACTS.length && isOpen(ai + 1) ? `<button class="btn small" data-act="stch" data-f="${ai + 2}">Chapitre ${ai + 2} ▶</button>` : ''}</div>
   </div>`;
 };
-const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', grid: 2, sim: true, vic: '', terr: '' };   // un seul mode de combat : le Simultané
+const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', ccode: '', grid: 2, sim: true, vic: '', terr: '' };   // un seul mode de combat : le Simultané
 SCR.duel = el => {
   if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
   /* v173 : un onglet par façon de jouer, pour que la page tienne sur l'écran. */
-  const tab = ['ai', 'net', 'loc'].includes(DU.tab) ? DU.tab : 'ai';
-  const tabs = [['ai', 'Contre l’IA'], ['net', 'En ligne'], ['loc', 'À deux']].map(([k, n]) => `<button class="pill${tab === k ? ' on' : ''}" data-act="dutab" data-f="${k}">${n}</button>`).join('');
+  const tab = ['ai', 'net', 'coop', 'loc'].includes(DU.tab) ? DU.tab : 'ai';
+  const tabs = [['ai', 'Contre l’IA'], ['net', 'En ligne'], ['coop', 'Coopération'], ['loc', 'À deux']].map(([k, n]) => `<button class="pill${tab === k ? ' on' : ''}" data-act="dutab" data-f="${k}">${n}</button>`).join('');
   el.innerHTML = `<div class="page">
     <h2 class="caption">Duel <small class="muted dfac">Tu joues ${FACTIONS[META.fac].n}</small></h2>
     <div class="filters dtabs">${tabs}</div>
@@ -640,6 +640,12 @@ SCR.duel = el => {
       <p class="muted">${ONLINE.web ? 'Ou joue contre un ami : crée une partie et donne-lui le code ; il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Au hasard : un joueur qui a ouvert cette page et cherche aussi un adversaire. Ou joue contre un ami : crée une partie et donne-lui le code. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
       <div class="row"><button class="btn" data-act="nethost">Créer une partie</button>
       <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>` : ''}
+    ${tab === 'coop' ? `<div class="panel duelbox"><h3>Coopération en ligne</h3>
+      <p>Deux fronts contre un boss : chacun joue sur son terrain contre le même boss de l’histoire. À la fin, vos charges s’additionnent : l’équipe gagne si elle dépasse celles du boss.</p>
+      <div class="row"><button class="btn primary" data-act="coprnd">Coéquipier au hasard</button></div>
+      <p class="muted">Ou joue avec un ami : crée une partie et donne-lui le code.</p>
+      <div class="row"><button class="btn" data-act="cophost">Créer une partie</button>
+      <span class="lbl">ou</span><input id="ccode" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.ccode || '')}"><button class="btn" data-act="copjoin">Rejoindre</button></div></div>` : ''}
     ${tab === 'loc' ? `<div class="panel duelbox"><h3>À deux sur cet appareil</h3>
       <p>Chacun prépare sa manche à son tour, sans regarder celle de l’autre : l’appareil passe de main en main, puis les cartes se révèlent. Le joueur 1 joue ${FACTIONS[META.fac].n}.</p>
       <div class="row"><span class="lbl">Joueur 2</span>${fb(DU.p2, 'dup2', false)}</div>

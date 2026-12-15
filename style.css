@@ -3263,3 +3263,34 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 /* v210 : sans les tuiles Boosters et Récompenses (déjà dans l'en-tête et la navigation), la colonne de droite tient sans être resserrée. Ses blocs se répartissent sur la hauteur. */
 .hd-side { justify-content: space-between; }
 .hd-side .hd-box p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* v212 (règle de l'utilisateur) : une carte posée reste au format carte jusqu'à sa révélation (même place que son dos à la révélation).
+   La dernière posée a un bord doré qui bat : on la glisse sur une autre case ou dans la main. */
+.ch-pdc { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; font-size: calc(var(--hw) * .0372); line-height: 0; }
+.ch-pdc > .card { --cs: calc(var(--hw) * .0372); font-size: var(--cs); box-shadow: .3em .3em 0 rgba(0, 0, 0, .55); animation: chPdIn .28s ease-out; }
+.ch-pdc.und { transform: translate(-56%, -55%); }
+.ch-pdc.ov { z-index: 5; transform: translate(-44%, -45%); }
+.ch-t.pdo .ch-fig { opacity: .45; }
+.ch-t.pd, .ch-t.pdo { --bd: #ffd21f; }
+.ch-t.pd .ch-fig, .ch-t.pd .ch-spa:not(.ov), .ch-t.pd .ch-spl { opacity: 1; filter: none; }
+.ch-t.pdl { touch-action: none; cursor: grab; }
+.ch-t.pdl .ch-pdc:last-of-type > .card { box-shadow: 0 0 0 .35em #ffd21f, .3em .3em 0 rgba(0, 0, 0, .55); animation: chPdIn .28s ease-out, chPdL 1s ease-in-out .3s infinite alternate; }
+.ch-t.pd .ch-hint, .ch-t.pdo .ch-hint, .ch-t.spl .ch-hint { z-index: 7; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
+.ch-t.pvnew .ch-pdc > .card { opacity: .8; animation: none; }
+@keyframes chPdIn { from { transform: scale(.6); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes chPdL { to { box-shadow: 0 0 0 .55em #ffe86a, .3em .3em 0 rgba(0, 0, 0, .55); } }
+/* v212 (demande de l'utilisateur) : animation de pioche : la carte part du compteur du deck et vient se poser dans la main. */
+.ch-hand .card.drw { animation: chDrawIn .7s cubic-bezier(.2, .75, .3, 1) both; animation-delay: var(--dd, 0ms); }
+@keyframes chDrawIn {
+  0% { transform: translate(var(--dx, 0px), var(--dy, -120px)) scale(.22) rotate(-24deg); opacity: 0; }
+  12% { opacity: 1; }
+  70% { transform: translate(calc(var(--dx, 0px) * .06), calc(var(--dy, -120px) * .06 - 10px)) scale(1.06) rotate(3deg); }
+  100% { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .ch-hand .card.drw, .ch-pdc > .card, .ch-t.pdl .ch-pdc:last-of-type > .card { animation: none; } }
+/* v212 : coopération en ligne : la bande de l'équipe, entre les deux terrains (total de l'équipe, score du coéquipier, total du boss). */
+.ch-co { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; max-width: calc(100% - 130px);
+  padding: 2px 10px; border-radius: 12px; border: 2px solid #3ad07a; background: rgba(16, 13, 31, .92); color: #fff; font: .78rem/1.15 'Barlow Condensed', sans-serif; box-shadow: 2px 2px 0 #111; }
+.ch-co b { font: 1rem 'SC Chiffres', Bangers, cursive; color: #ffd21f; margin-left: 2px; }
+.ch-co small { opacity: .8; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ch-co > span:last-child b { color: #ff8a7a; }
+.ch-co.up { border-color: #ffd21f; }

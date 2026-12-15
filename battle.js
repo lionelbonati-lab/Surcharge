@@ -1357,6 +1357,7 @@ function settle() {
   } else if (info.kind === 'trial') trialSettle(r, win, info);
   else if (info.kind === 'patrol') patrolSettle(r, win, info);
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
+  else if (info.kind === 'coop') { r.sh = win ? 15 : 5; r.sub = win ? 'Boss vaincu.' : 'Le boss résiste, mais tes héros progressent.'; }   // v212 : coopération en ligne
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   if (B.why === 'dmg') r.sub = terrSub(me) + (r.sub ? ' ' + r.sub : '');   // fin des manches : le score d'abord
   if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why && B.why !== 'dmg' ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
