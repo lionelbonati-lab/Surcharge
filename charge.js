@@ -107,6 +107,25 @@ const CHX = {
   cauchemareveille: '3|arr pow faceN -2;arr push faceN', emprise: '4|arr stl face 5', poissonavril: '3|arr sil face;arr set face 1',
 };
 
+/* v215 (demande de l'utilisateur : audit et rééquilibrage) : parties IA contre IA avec des decks construits par le deck auto
+   (courbe d'énergie et archétype), en communes et rares puis toutes raretés. Céleste gagnait 65 à 79 % de ses parties, Foudre 60 à 65 % :
+   ses meilleures cartes baissent un peu. Néon (20 à 28 % avec ses cartes de base), Brasier, Meute et Psy : leurs héros de base montent d'un point. */
+Object.assign(CHX, {
+  lumiere: '6 10 2|perm pow allies 1', templier: '3 5 1|kw shd;perm pow adj 1', paladin: '3 5 1|arr pow face -2;arr cln adj', gardienlum: '2 4 1|kw shd;heal pow self 1',
+  pretresse: '3 3 2|arr cln adj;heal pow it 1',   // elle soignait tous les alliés : Brasier perdait 96 % de ses parties contre Céleste
+  arcvolt: '3 4 2|arr pow face -2;arr drn accE 2', etincelle: '2 3 2|arr drn accE 2', dynamo: '3 4 2|fin chg acc 1',
+  commandant: '4 6 1|perm pow self 2 xshd', blindor: '4 9 1|kw shd;fin shd self', forteresse: '6 13 1|kw imm;arr shd allies',
+  brumeuse: '4 6 2|arr shd allies', morphee: '6 10 2|arr frz row;arr pow row -2',
+  flocon: '1 3 2|arr frz face', patineuse: '2 4 1|kw mob;ffrz pow self 2', cryo: '4 7 2|arr frz row',
+  lanceflammes: '3|arr brn face 2;arr pow face -2', essence: '3|arr pow burning -4', golem: '6 12 1|perm pow burning -2', ameardente: '5 8 1|perm pow self 1 xbrn;fin brn face 1',
+  voyou: '1 2 1|arr vol accE 1', hackeuse: '2 3 2|kw vis;arr sil face', casseur: '3 5 1|arr kill face 3', mecha: '5 10 1|kw gar shd', sniper: '4 5 2|arr pow strong -4', glitch: '1 2 1|arr swp face',
+  pyro: '3 4 2|arr brn row 1;arr mill foe 1', hacktiviste: '4 5 2|arr sil strong', pirate: '3 3 2|fin vol accE 1;vol pow self 1',
+  binaire: '6 9 2|arr vol accEs 2',   // volait 3 charges à chacun des deux accumulateurs (12 points d'écart d'un coup)
+  brasero: '3 5 1|fin brn burning 1', salamandre: '2 4 1|fin brn face 1', pyromane: '2 3 1|fbrn pow self 1',
+  allumette: '1 3 1|arr brn face 2', cracheuse: '2 3 2|arr brn row 1', cracheur: '2 4 1|arr brn face 2', artificiere: '4 6 2|arr brn rnd3 1',
+  hyene: '1 2 1|join pow self 1', alpha: '4 6 1|perm pow self 1 xallies', chamane: '3 4 2|arr sum louveteau 2',
+  cauchemar: '3 5 1|arr push face;psh pow it -2', hypno: '5 7 2|fin frz strong',
+});
 /* Lecture d'une carte (mise en cache). Une carte absente du tableau reçoit une conversion par défaut, selon son rôle. */
 const CH_CACHE = {};
 function chParse(s) {
@@ -367,15 +386,15 @@ const CH_FB = {
   acier: 'Ton premier héros de chaque manche arrive avec un Bouclier.',
   psy: 'Tu commences avec une carte de plus en main.',
   neon: '+1 énergie à chacune de tes deux premières manches.',
-  brasier: 'Tes héros à 4 énergie ou plus arrivent avec +1 force.',
+  brasier: 'Tes héros à 3 énergie ou plus arrivent avec +1 force.',   // v215 : à 4 ou plus, Brasier restait sous les 40 %
   givre: 'Tes deux accumulateurs commencent la partie à 2 charges chacun.',
   meute: 'Tes héros à 2 énergie ou moins arrivent avec +1 force.',
-  celeste: 'À chaque fin de manche, ton héros le plus faible gagne +1 force.',
+  celeste: 'À la fin des manches 1, 3 et 5, ton héros le plus faible gagne +1 force.',   // v215 : à chaque manche, Céleste gagnait 65 à 70 % de ses parties
 };
 if (typeof FBONUS !== 'undefined') for (const f in CH_FB) if (FBONUS[f]) FBONUS[f].d = CH_FB[f];
 const chFbOf = (fac, deck) => (CH_FB[fac] && typeof FB_MIN !== 'undefined' && deck.filter(id => CARDS[id] && CARDS[id].f === fac).length >= FB_MIN ? fac : '');
 /* Force en plus à l'arrivée d'un héros, selon le bonus de faction (n : rang du héros parmi ceux joués depuis la main). */
-const chFbF = (p, id, n) => { const c = chCard(id); return p.fb === 'foudre' && n <= 4 ? 1 : p.fb === 'brasier' && c.cost >= 4 ? 1 : p.fb === 'meute' && c.cost <= 2 ? 1 : 0; };
+const chFbF = (p, id, n) => { const c = chCard(id); return p.fb === 'foudre' && n <= 4 ? 1 : p.fb === 'brasier' && c.cost >= 3 ? 1 : p.fb === 'meute' && c.cost <= 2 ? 1 : 0; };
 /* Artéfact d'un camp : { a, j } (type, rareté 0 à 5) ou null. */
 const chAc = p => { if (!p || !p.art) return null; const [a, r] = p.art.split(':'); return CH_ART[a] ? { a, r, j: chArtJ(r) } : null; };
 /* Début de partie : accumulateurs, main, énergie de la 1re manche. */
@@ -383,6 +402,7 @@ function chArtStart(S, p) {
   if (p.fb === 'psy') chDraw(S, p, 1);
   if (p.fb === 'neon') p.nrg += 1;
   if (p.fb === 'givre') { p.acc[0] += 2; p.acc[1] += 2; }
+  if (p.a0 > 0) { p.acc[0] += p.a0; p.acc[1] += p.a0; }   // v215 : avance des hauts paliers du duel contre l'IA
   const I = chImpOf(p);
   if (I.reacteur) p.nrg += 1;
   if (I.batterie) { p.acc[0] += 1; p.acc[1] += 1; }
@@ -415,7 +435,7 @@ function chGearCharge(S) {
     if (e.b && !u.shd) u.shd = 1;
   }));
   [0, 1].forEach(pi => chImpRound(S, pi));
-  [0, 1].forEach(pi => { if (S.p[pi].fb === 'celeste') { const o = chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i)[0]; if (o) { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); } } });
+  [0, 1].forEach(pi => { if (S.p[pi].fb === 'celeste' && S.r % 2 === 1) { const o = chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i)[0]; if (o) { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); } } });
   [0, 1].forEach(pi => {
     const A = chAc(S.p[pi]); if (!A) return;
     if (A.a === 'amulette' && S.r >= CH_ART.amulette.t[A.j]) chUnits(S, pi).sort((x, y) => x.u.f - y.u.f || x.i - y.i).slice(0, CH_ART.amulette.n[A.j]).forEach(o => { o.u.f++; chFx(S, pi, o.i, 'up', '+1'); });
@@ -623,7 +643,7 @@ function chNew(sides, terr) {
     let deck = sd.deck.filter(id => CARDS[id]);
     if (new Set(deck).size < deck.length) deck = typeof soloDeck === 'function' ? soloDeck(deck) : [...new Set(deck)];   // v171 : une seule carte de chaque par deck (seul un pouvoir en donne une deuxième)
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', imp: sd.imp || [], tr: sd.tr || {}, hn: 0, rh: 0, fb: sd.nofb ? '' : chFbOf(sd.fac, deck), chef: sd.chef || '' });
+    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', imp: sd.imp || [], tr: sd.tr || {}, hn: 0, rh: 0, a0: sd.a0 || 0, fb: sd.nofb ? '' : chFbOf(sd.fac, deck), chef: sd.chef || '' });
   });
   const tk = Object.keys(CH_TERR); S.terr = CH_TERR[terr] ? terr : tk[chRi(S, tk.length)];
   const T = chT(S);
@@ -1844,7 +1864,7 @@ function chStart(cfg) {
     const sd = cfg.sides.map((s, i) => ({ name: i === 0 && mode === 'ai' ? 'Toi' : s.name, fac: s.fac || (i === 0 ? info.fac : chFacOf(s.chefId, s.deck)), ai: mode === 'ai' && i === 1 ? (s.ai === 1 ? 1 : 2) : 0, deck: (s.deck || info.deck).slice(),
       chef: CHEFS[s.chefId] ? s.chefId : '', nofb: s.fb === '',
       imp: mode === 'ai' && Array.isArray(s.imp) ? s.imp.filter(x => CH_IMP[x]) : [], tr: mode === 'ai' && s.tr ? s.tr : {},   // patrouille : implants et entraînement
-      eq: {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '' }));   // v177 : plus d'objets de héros (mis de côté) ; l'artéfact du chef reste, contre l'IA seulement
+      eq: {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '', a0: mode === 'ai' && i === 1 ? Math.max(0, s.a0 | 0) : 0 }));   // v177 : plus d'objets de héros (mis de côté) ; l'artéfact du chef reste, contre l'IA seulement
     CHM.S = chNew(sd, cfg.terr || info.terr);
     if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
   }

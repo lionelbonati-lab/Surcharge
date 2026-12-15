@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 214;
+const LAY_V = 215;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -131,7 +131,7 @@ SCR.hub = el => {
     </div>
     <div class="hx-play">
       <button class="hx-deck" data-act="go" data-to="dpick" aria-label="Choisir un deck">${deckBoxHTML(META.fac)}<small>${esc(F.n)}</small></button>
-      <button class="hx-go" data-act="playai"><b>Jouer</b><small>Duel contre l’IA · ${DU.lvl === 1 ? 'Recrue' : 'Vétéran'}</small></button>
+      <button class="hx-go" data-act="playai"><b>Jouer</b><small>Duel contre l’IA · palier ${duelPal()}</small></button>
       <button class="hx-lv" data-act="go" data-to="deck" data-arg="${META.fac}" title="Niveau du deck : modifier le deck"><span class="hx-hex"><b>${deckLv(META.fac)}</b></span><small>Niveau</small></button>
     </div>
   </div>`;
@@ -333,7 +333,7 @@ Object.assign(ACT, {
     const f = el.dataset.f, row = (act, ic, t, extra) => `<button class="setr" data-act="${act}" data-f="${f}"${extra || ''}>${icon(ic)}<span>${t}</span></button>`;
     openModal(`${mhead('Deck · ' + esc(FACTIONS[f].n))}<div class="setl">
       ${META.fac === f ? '' : row('dkuse', 'bolt', 'Jouer ce deck')}
-      ${row('deckauto', 'spiral', 'Deck auto (le meilleur de ta collection)')}
+      ${row('deckauto', 'spiral', 'Deck auto (courbe d’énergie et archétype)')}
       ${deckOf(f).length < DECK_SIZE ? row('deckfill', 'plus', 'Compléter le deck') : ''}
       ${row('dkcopy', 'cards', 'Copier le code du deck')}
       ${row('dkpaste', 'down', 'Coller un code de deck')}
@@ -452,7 +452,7 @@ SCR.hub = el => {
         <button class="hx-deck" data-act="go" data-to="dpick" aria-label="Choisir un deck">${deckBoxHTML(META.fac)}<small>Changer de deck</small></button>
         <button class="hx-lv" data-act="go" data-to="deck" data-arg="${META.fac}" title="Niveau du deck : modifier le deck"><span class="hx-hex"><b>${deckLv(META.fac)}</b></span><small>Niveau · modifier</small></button>
       </div>
-      <button class="hx-go" data-act="playai"><b>Jouer</b><small>Duel contre l’IA · ${DU.lvl === 1 ? 'Recrue' : 'Vétéran'}</small></button>
+      <button class="hx-go" data-act="playai"><b>Jouer</b><small>Duel contre l’IA · palier ${duelPal()}</small></button>
     </section>
     <section class="hd-mid">
       <div class="hx-feat k-${ft.k}"${ft.bg ? ` style="background-image:linear-gradient(180deg, rgba(20,14,40,.15), rgba(20,14,40,.75)), url('${ft.bg}')"` : ''}>

@@ -5,7 +5,11 @@
    La Patrouille du jour : même graine pour tout le monde, un essai par jour, classement en ligne. */
 
 const PAT = { ACTS: 3, ROWS: 6, HP: 80, LV: 12, ALERT: 10 };
-const PAT_LOSS = 0.5;   // part de la jauge de dégâts remplie (en %) qui se retire des PV de patrouille après une victoire
+const PAT_LOSS = 0.35;   // part de la jauge de dégâts remplie (en %) qui se retire des PV de patrouille après une victoire (v215 : 0,5 → 0,35)
+/* v215 (demande de l'utilisateur : « Patrouille plus facile ») : une défaite ne termine plus la patrouille. Elle coûte des PV :
+   PAT_DEF de tes PV maximum, plus PAT_DEFP de la part des points marquée par l'adversaire. La patrouille s'arrête quand ses PV tombent à 0.
+   Après une défaite contre un combat ou un élite, tu passes sans butin ; contre un boss, tu restes devant lui et tu peux le retenter. */
+const PAT_DEF = 0.12, PAT_DEFP = 0.3;
 const PAT_ACTS = [
   { n: 'Les Docks', c: '#2196e8', intro: 'Les grues grincent, la pègre décharge sa marchandise.' },
   { n: 'Le Carré d’Or', c: '#ff4fa3', intro: 'Sous les néons, chaque ruelle cache un piège.' },
@@ -137,7 +141,7 @@ const PAT_SAY = { f: ['« Tu patrouilles dans mon quartier ? Mauvaise idée. »'
   e: ['« Les petits sont tombés. Moi, je ne tombe pas. »', '« On m’a payé cher pour t’arrêter. »'],
   b: ['« Tu as traversé tout le quartier pour mourir ici ? »', '« Ce quartier m’appartient. Prends-le, si tu peux. »', '« L’Onde m’a choisi. Pas toi. »'] };
 /* Difficulté (réglée par simulations IA contre IA) : niveau et PV des ennemis selon le quartier, la ligne, élite ou boss ; soin après chaque victoire. */
-const PAT_DIF = { lv: 2, lva: 6, lvr: 1, lve: 2, lvb: 3, hp: 24, hpa: 10, hpe: 12, hpb: 26, tier: 0, win: 0.12 };
+const PAT_DIF = { lv: 2, lva: 6, lvr: 1, lve: 2, lvb: 3, hp: 24, hpa: 10, hpe: 12, hpb: 26, tier: 0, win: 0.15 };
 function patEnemy(run, t, row, col) {
   const a = run.act, el = t === 'e', bo = t === 'b', h = nodeSeed(run, a, row, col);
   const D = PAT_DIF;
@@ -149,7 +153,7 @@ function patEnemy(run, t, row, col) {
   const cap = patFoeCap(a, row, el, bo, run.alert);
   const deck = cap ? patFoeDeck(facs, h % 997, cap) : storyDeck(facs, h % 997, Math.min(1, D.tier + a * 0.22 + (el ? 0.1 : 0) + (bo ? 0.2 : 0) + run.alert * 0.03));
   const arts = Object.keys(ARTS).filter(x => x !== 'sablier');
-  const art = el || bo || run.alert >= 8 ? artAt(arts[h % arts.length], RAR_ORD[Math.min(4, 1 + a + (bo ? 1 : 0))]) : '';   // Rare aux Docks, plus rare ensuite et chez les boss
+  const art = el || bo || run.alert >= 8 ? artAt(arts[h % arts.length], RAR_ORD[Math.min(4, 1 + a + (bo && run.alert >= 3 ? 1 : 0))]) : '';   // Rare aux Docks, plus rare ensuite (v215 : les boss n'ont une rareté de plus qu'à partir de l'Alerte 3)
   // v187 : tout le premier quartier (combats, élites, boss) se joue contre l'IA prudente (niveau 1) ; IA normale ensuite, ou dès l'Alerte 5.
   return { lv, hp, chef, deck, art, say, plv: Math.min(3, 1 + (a >= 1 ? 1 : 0) + (bo ? 1 : 0)), t, ai: a === 0 && run.alert < 5 ? 1 : 2 };
 }
@@ -158,7 +162,8 @@ function patEnemy(run, t, row, col) {
    boss, puis au deuxième quartier. Au troisième quartier (et au deuxième boss), le deck complet habituel. L'Alerte relève les plafonds.
    h : héros, n : cartes, cost : coût maximal, rar : rareté maximale (0 commune, 1 rare, 2 épique, 3 légendaire). */
 function patFoeCap(a, row, el, bo, al) {
-  if (a >= 2 || (a === 1 && bo)) return null;
+  if (a >= 2) return null;
+  if (a === 1 && bo) { if ((al || 0) >= 3) return null; return { h: 10, n: 13, cost: 6, rar: 2 }; }   // v215 : le boss du 2e quartier jouait déjà le deck complet (12 patrouilles sur 40 s'y arrêtaient)
   const k = Math.min(3, Math.floor((al || 0) / 3));
   const c = a === 0
     ? (bo ? { h: 9, n: 11, cost: 5, rar: 1 } : el ? { h: 8, n: 10, cost: 4, rar: 1 } : row >= 2 ? { h: 8, n: 10, cost: 4, rar: 1 } : { h: 8, n: 10, cost: 3, rar: 0 })
@@ -199,7 +204,17 @@ function patrolSettle(r, win, info) {
   if (!run || run.seed !== info.seed || run.act !== info.pa || !run.fight || run.fight.row !== info.pr || run.fight.col !== info.pc) { r.sub = 'Partie terminée.'; return; }
   run.fight = null;
   run.turns += B.round;
-  if (!win) { patEnd(run, false, r); return; }
+  if (!win) {
+    const t = info.pt, lost = Math.round(run.maxHp * (PAT_DEF + chefDmg(0) / 100 * PAT_DEFP) * (run.imp.includes('sangfroid') ? 0.5 : 1));
+    if (run.hp - lost <= 0) { run.hp = 0; patEnd(run, false, r); r.sub = `Défaite : ta patrouille n’a plus de PV. ` + r.sub; return; }
+    run.hp -= lost;
+    if (t !== 'b') { run.row = info.pr; run.col = info.pc; run.map[info.pr][info.pc].done = 1; }   // on passe, sans butin
+    r.title = 'Défaite';
+    r.sub = t === 'b' ? `Le boss tient bon. Ta patrouille encaisse ${lost} PV et garde ${run.hp} PV sur ${run.maxHp} : tu peux le retenter.`
+      : `Ta patrouille encaisse ${lost} PV et poursuit sa route sans butin, avec ${run.hp} PV sur ${run.maxHp}.`;
+    save();
+    return;
+  }
   run.hp = clamp(run.hp - Math.round(chefDmg(0) / 100 * run.maxHp * PAT_LOSS * (run.imp.includes('sangfroid') ? 0.5 : 1)), 1, run.maxHp);   // part des points de l'adversaire : autant de PV de patrouille perdus (en partie ; Sang-froid : moitié moins)
   const patch = patHeal(run, run.maxHp * PAT_DIF.win);
   run.row = info.pr; run.col = info.pc; run.floors++; run.map[info.pr][info.pc].done = 1;
@@ -329,7 +344,7 @@ function patLobby(el, P) {
   const locked = Object.keys(IMPLANTS).filter(id => !impOpen(id));
   el.innerHTML = `<div class="page patrol">
     <h2 class="caption">Patrouille de nuit</h2>
-    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ta patrouille se gardent d’une partie à l’autre, et une défaite termine la patrouille. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
+    <p class="narr">Traverse trois quartiers de Néo-Lutèce. Tu pars avec un petit deck et tu le construis en route : après chaque victoire, choisis une carte (une seule de chaque). Les PV de ta patrouille se gardent d’une partie à l’autre : une défaite en coûte beaucoup, et la patrouille s’arrête à 0 PV. Élites et boss donnent des implants, des bonus qui se cumulent jusqu’à la fin de la run.</p>
     <div class="pgrid">
       <div class="panel pbox">
         <h3>Patrouille libre</h3>
@@ -488,9 +503,9 @@ Object.assign(ACT, {
     if (n.t === 'f' || n.t === 'e' || n.t === 'b') {
       const E = patEnemy(run, n.t, r, c), ch = CHEFS[E.chef];
       openModal(`${mhead(NODE[n.t].n + ' · ' + PAT_ACTS[run.act].n)}${talkHTML(ch.art, ch.n, '')}
-        <p>${(f => FACTIONS[f] ? `Faction : <b>${FACTIONS[f].n}</b> · ` : '')(typeof chFacOf === 'function' ? chFacOf(E.chef, E.deck) : '')}IA : <b>Vétéran</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}.</p>
+        <p>${(f => FACTIONS[f] ? `Faction : <b>${FACTIONS[f].n}</b> · ` : '')(typeof chFacOf === 'function' ? chFacOf(E.chef, E.deck) : '')}IA : <b>${E.ai === 1 ? 'prudente' : 'normale'}</b>${E.art ? ` · artéfact : ${artName(E.art)}` : ''}.</p>
         <div class="row"><span class="lbl">Ses cartes fortes</span>${typeof soloTop === 'function' ? soloTop(E.deck) : ''}</div>
-        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}. Après une victoire, tu en perds selon la part des points marqués par l’adversaire ; une défaite termine la patrouille.</p>
+        <p class="muted">Ta patrouille a ${run.hp} PV sur ${run.maxHp}. Une victoire en coûte un peu, selon les points marqués par l’adversaire ; une défaite en coûte plus${n.t === 'b' ? ', et tu pourras retenter le boss' : ', et tu passes sans butin'}. À 0 PV, la patrouille s’arrête.</p>
         <button class="btn primary big" data-act="patfight" data-r="${r}" data-c="${c}">Jouer !</button>`, true);
       return;
     }

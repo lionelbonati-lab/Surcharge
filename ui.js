@@ -9,6 +9,8 @@ let META = DEF(), REPAIRED = 0;
 function repair() {
   const d = DEF();
   for (const k of Object.keys(d)) if (d[k] && typeof d[k] === 'object' && (!META[k] || typeof META[k] !== 'object')) META[k] = d[k];
+  // v215 : paliers du duel contre l'IA. Un joueur qui avait déjà gagné des duels garde de l'avance : un palier ouvert de plus par 3 duels gagnés, jusqu'au palier 5.
+  if (!(META.duelT >= 1)) META.duelT = 1 + Math.min(4, Math.floor(((META.cnt && META.cnt.duelwins) || 0) / 3));
   // v154 : l'Ouvre-Faille (elle fait entrer les héros à 7 et 8) est offerte une fois à chaque joueur.
   if (META.fac && !(META.gift && META.gift.faille)) { META.gift = Object.assign({}, META.gift, { faille: 1 }); if (CARDS.ouvrefaille && !META.col.ouvrefaille) META.col.ouvrefaille = 1; REPAIRED = 1; }
   for (const id of Object.keys(META.col)) {
@@ -187,6 +189,19 @@ function soloDeck(deck, top) {
   for (const c of pool) { if (out.length >= DECK_SIZE) break; if (!out.includes(c.id)) out.push(c.id); }
   return out;
 }
+/* v215 (audit) : decks de base refaits avec le deck auto (courbe d'énergie, archétype, 10 héros et 4 sorts, communes et rares).
+   Avec les anciens, en parties IA contre IA : Néon 28 % de victoires, Céleste 78 %. Avec ceux-ci et les cartes rééquilibrées : 39 à 61 %. */
+Object.assign(STARTER, {
+  foudre: 'coursier kitsurvie etincelante etincelle gilet medecin arcvolt bouclierplasma dynamo generatrice paratonnerre voltige foudroyeur orage',
+  acier: 'kitsurvie plastron recrue blindage ferrailleur medic soudeuse bouclier bouclierplasma enclume blindor commandant sentinelle colosse',
+  psy: 'apprentie kitsurvie gilet insomnie oracle somnambule cauchemar cauchemareveille exorciste marchand bombefrag miroir colosse hypno',
+  brasier: 'allumette kitsurvie boxeur cracheur cracheuse pyromane salamandre brasero essence flambeur lanceflammes artificiere bombefrag colosse',
+  givre: 'congel flocon kitsurvie bucheron lamegivre morsurefroid patineuse bouclierplasma brisegivre glacier cryo yeti colosse iceberg',
+  neon: 'potdevin kitsurvie voyou brouilleur hackeuse virus bouclierplasma casseur pirate pyro hacktiviste sniper colosse mecha',
+  meute: 'chacal hurlelune hyene kitsurvie louveteau appelmeute faucon loupgris medecin bouclierplasma chamane chasseurprime ours alpha',
+  celeste: 'eaubenite kitsurvie novice ange gardienlum medecin robomedic aube paladin pretresse templier archange sanctuaire colosse',
+});
+for (const f in STARTER) if (typeof STARTER[f] === 'string') STARTER[f] = STARTER[f].split(' ').filter(id => CARDS[id]);
 for (const f in STARTER) STARTER[f] = soloDeck(STARTER[f], 'R');
 for (const f in PRESET) PRESET[f] = soloDeck(PRESET[f]);
 STORY.forEach(s => { s.deck = soloDeck(s.deck); });
@@ -618,7 +633,7 @@ SCR.story = el => {
     <div class="row center">${ai > 0 && isOpen(ai - 1) ? `<button class="btn small" data-act="stch" data-f="${ai}">◀ Chapitre ${ai}</button>` : ''}${ai + 1 < ACTS.length && isOpen(ai + 1) ? `<button class="btn small" data-act="stch" data-f="${ai + 2}">Chapitre ${ai + 2} ▶</button>` : ''}</div>
   </div>`;
 };
-const DU = { ai: 'rnd', lvl: 2, p2: 'acier', rule: 'arena', code: '', ccode: '', grid: 2, sim: true, vic: '', terr: '' };   // un seul mode de combat : le Simultané
+const DU = { ai: 'rnd', lvl: 2, pal: 0, p2: 'acier', rule: 'arena', code: '', ccode: '', grid: 2, sim: true, vic: '', terr: '' };   // un seul mode de combat : le Simultané
 SCR.duel = el => {
   if (!unlocked(DU.p2)) DU.p2 = META.fac;
   const fb = (cur, act, withRnd) => (withRnd ? ['rnd'] : []).concat(withRnd ? PLAYABLE : facs()).map(f => `<button class="pill${cur === f ? ' on' : ''}" data-act="${act}" data-f="${f}"${f !== 'rnd' ? ` style="--tc:${FACTIONS[f].c}"` : ''}>${f === 'rnd' ? 'Au hasard' : FACTIONS[f].n}</button>`).join('');
@@ -629,9 +644,11 @@ SCR.duel = el => {
     <h2 class="caption">Duel <small class="muted dfac">Tu joues ${FACTIONS[META.fac].n}</small></h2>
     <div class="filters dtabs">${tabs}</div>
     ${tab === 'ai' ? `<div class="panel duelbox"><h3>Contre l’IA</h3>
-      <p>Un entraînement à ton niveau, en mode Charge : il rapporte de l’expérience et des Volts.</p>
+      <p>Des paliers fixes, de plus en plus durs : gagne le dernier palier ouvert pour débloquer le suivant. Plus le palier est haut, plus il rapporte d’expérience et de Volts.</p>
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
-      <div class="row"><span class="lbl">Difficulté</span><button class="pill${DU.lvl === 1 ? ' on' : ''}" data-act="dulvl" data-f="1">Recrue</button><button class="pill${DU.lvl === 2 ? ' on' : ''}" data-act="dulvl" data-f="2">Vétéran</button></div>
+      ${typeof DUEL_T !== 'undefined' ? (() => { const top = duelTop(), t = duelPal(), T = DUEL_T[t - 1];
+        return `<div class="row wrap"><span class="lbl">Palier</span>${DUEL_T.map((x, k) => k < top ? `<button class="pill${k + 1 === t ? ' on' : ''}" data-act="dupal" data-f="${k + 1}" title="${x.n}">${k + 1}</button>` : `<button class="pill" disabled aria-disabled="true" title="${x.n} : gagne le palier ${k} pour l’ouvrir">${icon('lock')}${k + 1}</button>`).join('')}</div>
+      <p class="muted">Palier ${t} · <b>${T.n}</b> : IA ${T.ai === 1 ? 'prudente' : 'normale'}, cartes adverses jusqu’à la rareté ${RAR[T.rar].n.toLowerCase()}${T.art ? `, chef adverse avec un artéfact ${RAR[T.art].n.toLowerCase()}` : ''}${T.a0 ? `, ${T.a0} charge${T.a0 > 1 ? 's' : ''} d’avance sur chacun de ses accumulateurs` : ''}. Victoire : ${8 + 4 * t} Volts${t === top && t < DUEL_T.length ? ' et le palier suivant' : ''}.</p>`; })() : ''}
       <p class="muted simnote">${icon('bolt')} Pas d’attaque : pose tes cartes sur tes cases. À la fin de la ${CH_ROUNDS}e manche, un seul décompte : tes deux accumulateurs reçoivent la force des héros qui les atteignent, et la plus grosse charge gagne.</p>
       <button class="btn primary" data-act="playai">Jouer</button></div>` : ''}
     ${tab === 'net' ? `<div class="panel duelbox"><h3>En ligne</h3>
@@ -713,7 +730,112 @@ let DF = { k: '', r: '', fa: '' };
 const dfOk = id => { const c = CARDS[id]; return (!DF.k || c.type === DF.k) && (!DF.r || c.rar === DF.r) && (!DF.fa || c.f === DF.fa); };
 /* Valeur d'une carte pour le remplissage automatique : héros selon leurs stats au niveau actuel, objets selon leur rareté. */
 const cardVal = id => { const c = CARDS[id], rk = { C: 1, R: 2, E: 3, L: 4, M: 5, X: 6 }[c.rar] || 1; if (c.type !== 'hero') return 18 + rk * 9; const s = heroStats(c, hlv(id)); return s.atq * 2.8 + s.pv / 3 + rk * 4 - c.cost * 2; };
+/* ---------- v215 (demande de l'utilisateur) : deck auto pour le mode Charge ----------
+   Il suit une courbe d'énergie (6 manches, 1 à 6 Énergie : surtout des cartes à 1-3) et un archétype : la famille d'effets la plus
+   forte parmi tes cartes (Gel, Brûlure, Bouclier…). Les cartes de l'archétype passent devant, à force égale. La valeur d'une carte
+   se lit sur ses règles du mode Charge (force, portée, effets), plus sur les anciennes stats de combat. */
+const DK_ARCH = {
+  gel: { n: 'Gel', a: ['frz'], t: ['frozen'], q: ['frz'], m: ['frz'], w: ['ffrz'] },
+  brul: { n: 'Brûlure', a: ['brn'], t: ['burning'], q: ['brn'], m: ['brn'], w: ['fbrn'] },
+  bouc: { n: 'Bouclier', a: ['shd', 'prot'], t: ['shielded'], m: ['shd'], k: ['shd', 'imm', 'gar'], w: ['shb'] },
+  nombre: { n: 'Nombre', a: ['sum', 'rez'], t: ['toks', 'drone', 'louveteau', 'dead'], m: ['dead', 'allies'], w: ['join'] },
+  mob: { n: 'Mobilité', a: ['mob', 'port', 'swp'], k: ['mob'], m: ['mob'], w: ['mvs', 'mv'] },
+  esprit: { n: 'Repousser', a: ['push', 'hcost', 'pick', 'thf', 'mill'], m: ['fhand'], w: ['psh'] },
+  soin: { n: 'Soins et sorts', a: ['cln'], m: ['sp'], w: ['heal', 'spl'] },
+  ctrl: { n: 'Contrôle', a: ['kill', 'sil', 'stl', 'drn', 'dis', 'rtd'] },
+  renf: { n: 'Renfort', a: ['dbl', 'rng'] },
+  charge: { n: 'Vol de charge', a: ['chg', 'vol'], t: ['accE', 'accs', 'accEs', 'acc'] },
+};
+const DK_FOE = { face: 1, faceN: 1, foes: 1, foe: 1, frozen: 1, burning: 1, weak: 1, row: 1, rnd2: 1, rnd3: 1, rnd4: 1 };
+function dkTags(id) {
+  const d = chCard(id), out = new Set();
+  for (const k in DK_ARCH) {
+    const A = DK_ARCH[k];
+    if ((A.k || []).some(x => d.kw[x])) out.add(k);
+    d.fx.forEach(e => {
+      if ((A.a || []).includes(e.a) || (A.t || []).includes(e.t) || (A.q || []).includes(e.q) || (A.m || []).includes(e.m) || (A.w || []).includes(e.w)) out.add(k);
+      if (k === 'renf' && e.w === 'perm' && e.a === 'pow' && e.n > 0 && !DK_FOE[e.t] && e.t !== 'self') out.add(k);
+    });
+  }
+  return out;
+}
+const DK_N = { self: 1, face: 1, adjbest: 1, strong: 1, weak: 1, weakA: 1, it: 1, foe: 1, acc: 1, accE: 1, adj: 2, faceN: 2, row: 2, both: 2, accs: 2, accEs: 2, rnd2: 2, allies: 3, foes: 3, rnd3: 3, rnd4: 4, frozen: 1, burning: 1, shielded: 1.2, toks: 2 };
+const DK_A = { pow: 1, chg: 1, frz: 2.5, brn: 1.5, kill: 5, sil: 2, shd: 1.5, prot: 2, dbl: 4, stl: 1, drn: 1, cln: 1, push: 1.5, draw: 2, drawS: 2, nrg1: 1.5, nrgmax: 3, hcost: 1.5, rez: 3, rng: 1.5, mob: 1, vol: 2, hpow: 1 };
+const DK_W = { perm: 1.6, fin: 1.2, die: 0.5, mvs: 0.8, post: 0.8 };
+const DK_NX = { pow: 1, chg: 1, brn: 1, stl: 1, vol: 1, drn: 1 };   // effets dont le nombre compte (force, charge, brûlure…)
+/* Valeur d'une carte au-dessus de ce que vaut d'ordinaire son coût (un héros commun : force 2 × coût + 1, portée 1). */
+function dkVal(id) {
+  const d = chCard(id), c = CARDS[id];
+  let v = d.hero ? d.f + (d.r >= 2 ? 1.5 : 0) + (d.r >= 3 ? 0.5 : 0) - (2 * d.cost + 1) : -1.2 * d.cost - 0.5;
+  d.fx.forEach(e => {
+    const n = Math.abs(e.n || 0) || 1, tg = DK_N[e.t] || 1, w = DK_W[e.w] || 1;
+    let x = e.a === 'sum' ? (e.n || 1) * ((e.n2 || (CARDS[e.t] && chCard(e.t).f) || 2)) : DK_NX[e.a] ? n * tg * (DK_A[e.a] || 1) : (DK_A[e.a] || 1.5) * tg;
+    if (e.a === 'kill' && e.t === 'self') x = -3;   // il se détruit lui-même
+    if (e.q || e.m) x *= e.m ? 0.8 : 0.6;   // effet sous condition, ou qui dépend du reste du plateau
+    v += x * w;
+  });
+  ['shd', 'imm'].forEach(k => d.kw[k] && (v += 1.5)); ['gar', 'mob', 'elus'].forEach(k => d.kw[k] && (v += 1)); if (d.kw.vis) v += 0.5;
+  return v + ({ C: 0, R: 0.3, E: 0.6, L: 0.9, M: 1.2, X: 1.5 }[c.rar] || 0);
+}
+const DK_CURVE = { 1: 2, 2: 3, 3: 3, 4: 2, 5: 2, 6: 2 };   // 14 cartes : 8 à 1-3 Énergie, de quoi jouer dès la 1re manche
+const DK_H = 10;   // 10 héros et 4 sorts : seuls les héros marquent au décompte
+const dkB = id => Math.max(1, Math.min(6, chCard(id).cost));
+/* L'archétype d'un deck : la famille qui a le plus de bonnes cartes de la faction parmi celles que tu peux y mettre (3 au moins). */
+function dkArch(ids, f) {
+  let best = '', bs = 0;
+  for (const k in DK_ARCH) {
+    const L = ids.filter(id => (!f || CARDS[id].f === f) && dkTags(id).has(k)).map(id => dkVal(id) + 4).sort((a, b) => b - a);
+    if (L.length < 3) continue;
+    const s = L.slice(0, 6).reduce((a, b) => a + Math.max(0, b), 0);
+    if (s > bs) { bs = s; best = k; }
+  }
+  return best;
+}
+/* Construit un deck de f à partir d'une liste de cartes (pool) : o.keep (cartes déjà dans le deck), o.rnd (hasard pour varier),
+   o.jit (ampleur de ce hasard). Rend { deck, arch }. */
+function dkBuild(f, pool, o) {
+  o = o || {};
+  const keep = (o.keep || []).filter(id => CARDS[id]), d = keep.slice();
+  pool = [...new Set(pool)].filter(id => CARDS[id] && !d.includes(id));
+  const arch = dkArch(pool.concat(d), f), J = {};
+  const jit = id => (o.rnd ? (J[id] !== undefined ? J[id] : (J[id] = o.rnd() * (o.jit || 2))) : 0);
+  const adj = id => dkVal(id) + (CARDS[id].f === f ? 1.5 : 0) + (arch && dkTags(id).has(arch) ? 2.5 : 0) + jit(id);
+  const order = pool.slice().sort((a, b) => adj(b) - adj(a));
+  const nB = b => d.filter(id => dkB(id) === b).length, nH = () => d.filter(id => chCard(id).hero).length, nS = () => d.length - nH();
+  const fits = (id, loose) => {
+    const h = chCard(id).hero, b = dkB(id);
+    if (h ? nH() >= DK_H + 1 : nS() >= DECK_SIZE - DK_H) return false;
+    return nB(b) < DK_CURVE[b] + (loose ? 1 : 0);
+  };
+  // D'abord les petits coûts (de quoi jouer dès les premières manches), puis la courbe entière, puis un peu de souplesse.
+  for (const b of [1, 2, 3]) for (const id of order) { if (d.length >= DECK_SIZE || nB(b) >= DK_CURVE[b]) break; if (!d.includes(id) && dkB(id) === b && fits(id, false)) d.push(id); }
+  for (const loose of [false, true]) for (const id of order) { if (d.length >= DECK_SIZE) break; if (!d.includes(id) && fits(id, loose)) d.push(id); }
+  // Il manque des cartes : d'abord des héros (seuls les héros marquent au décompte), puis le reste.
+  for (const h of [1, 0]) for (const id of order) { if (d.length >= DECK_SIZE) break; if (!d.includes(id) && !!chCard(id).hero === !!h && (!h || nH() < DK_H + 1)) d.push(id); }
+  for (const id of order) { if (d.length >= DECK_SIZE) break; if (!d.includes(id)) d.push(id); }
+  // Bonus de faction : au moins FB_MIN cartes de la faction, en remplaçant les cartes neutres les plus faibles (jamais celles que tu avais mises) par des cartes de la faction de même coût.
+  if (typeof FB_MIN === 'number') {
+    const facN = () => d.filter(id => CARDS[id].f === f).length;
+    const spare = order.filter(id => !d.includes(id) && CARDS[id].f === f);
+    const same = (a, b) => !!chCard(a).hero === !!chCard(b).hero;   // un héros remplace un héros, un sort un sort
+    while (facN() < FB_MIN && spare.length) {
+      const out = d.filter(id => CARDS[id].f !== f && !keep.includes(id) && spare.some(s => same(s, id))).sort((a, b) => adj(a) - adj(b));
+      if (!out.length) break;
+      const x = out[0], at = k => spare.findIndex(id => same(id, x) && Math.abs(dkB(id) - dkB(x)) <= k);   // même coût d'abord, sinon un d'écart
+      const j = [0, 1].map(at).find(v => v >= 0);
+      d[d.indexOf(x)] = spare.splice(j !== undefined ? j : spare.findIndex(id => same(id, x)), 1)[0];
+    }
+  }
+  return { deck: d, arch };
+}
 function autoFill(f, fresh) {
+  if (typeof chCard !== 'function') return autoFillOld(f, fresh);
+  const keep = fresh ? [] : deckOf(f).filter(id => CARDS[id]);
+  const R = dkBuild(f, Object.keys(META.col).filter(id => CARDS[id] && owned(id) && canDeck(id, f)), { keep });
+  autoFill.arch = R.arch;
+  return R.deck;
+}
+function autoFillOld(f, fresh) {
   const d = fresh ? [] : deckOf(f).slice(), cnt = {};
   d.forEach(id => { cnt[id] = (cnt[id] || 0) + 1; });
   const pool = Object.keys(META.col).filter(id => canDeck(id, f)).sort((a, b) => cardVal(b) - cardVal(a) + (CARDS[b].f === f) * 6 - (CARDS[a].f === f) * 6);
@@ -952,7 +1074,7 @@ function helpHTML() {
     ${sec('7. Les terrains', [`Chaque partie se joue sur un terrain tiré au hasard parmi ${terr.length}, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.`, terr.map(t => `${icon(t.i)}<b>${t.n}</b> : ${t.d}`).join('<br>')])}
     ${sec('8. Les modes de jeu', ['<b>Histoire, Épreuves et Patrouille</b> : contre l’IA, chaque adversaire avec son propre deck.', '<b>Duel contre l’IA</b> : tu choisis la faction adverse et la difficulté.', '<b>Duel à deux sur cet appareil</b> : chacun prépare sa manche à son tour. Un écran de passage cache la main de l’autre ; passe l’appareil quand il apparaît. Pas de mode auto.', '<b>Duel en ligne</b> : « Adversaire au hasard » te met en face du premier joueur qui cherche une partie ; ou crée une partie et donne son code à un ami, qui la rejoint avec ce code. Les deux joueurs doivent avoir la même version du jeu. Si ton adversaire quitte la partie, tu gagnes.', 'Abandonner une partie compte comme une défaite.'])}
     ${sec('9. Récompenses et progression', ['Chaque partie rapporte des Volts (plus en cas de victoire) et de l’expérience aux héros <b>entrés en jeu</b>, jusqu’au niveau 50. Le niveau d’un héros ne change ni sa force ni sa portée : en partie, une carte vaut la même chose pour tout le monde.', 'Ta collection garde <b>une seule carte</b> de chaque héros ou sort, et un deck ne contient qu’une fois chaque carte.', `Un héros déjà obtenu, tiré à nouveau dans un booster, donne des <b>éclats du héros</b> (${HS_MUL} fois sa valeur en Volts) : ils ne servent qu’à l’entraîner, lui, et partent avant tes Volts. Un sort déjà obtenu donne des Volts.`])}
-    ${sec('10. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Tes PV de patrouille se gardent d’une partie à l’autre : après une victoire, tu en perds selon les points marqués par l’adversaire. Une défaite termine la patrouille. Planques, marchands et événements t’aident à tenir.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> et des Volts. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
+    ${sec('10. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Tes PV de patrouille se gardent d’une partie à l’autre : une victoire en coûte un peu, selon les points marqués par l’adversaire ; une défaite en coûte plus. Après une défaite, tu passes sans butin, ou tu peux retenter le boss. À 0 PV, la patrouille s’arrête. Planques, marchands et événements t’aident à tenir.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> et des Volts. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
     ${sec('11. Artéfacts et bonus de faction', ['Contre l’IA (histoire, épreuves, patrouille, duels contre l’IA), le chef de ta faction porte un <b>artéfact</b> de l’Armurerie : charge de départ sur les accumulateurs, énergie ou cartes en plus, Boucliers, cartes chères moins chères… Son icône est à côté de ton portrait : touche-la pour relire son effet. L’IA a aussi les siens, selon son niveau.', `<b>Bonus de faction</b> : un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus (la liste est à l’Armurerie). Il ne dépend que du deck : il vaut dans toutes les parties.`, 'En duel en ligne et à deux, on joue à armes égales : pas d’artéfact (le bonus de faction, lui, compte). Les objets de héros sont mis de côté : ils ne jouent plus en partie.'])}
     </div>`;
 }
@@ -1073,7 +1195,7 @@ Object.assign(ACT, {
     d.push(id); META.decks[f] = d; save(); SFX.play('card'); draw();
   },
   deckdel: el => { const f = el.dataset.f, d = deckOf(f), i = d.indexOf(el.dataset.id); if (i >= 0) { d.splice(i, 1); save(); SFX.play('click'); draw(); } },
-  deckauto: el => { const f = el.dataset.f, d = autoFill(f, true); if (d.length < DECK_SIZE) { toast('Pas assez de cartes jouables pour un deck complet.'); return; } META.decks[f] = d; save(); SFX.play('buff'); toast(`Deck auto construit : ${d.filter(id => CARDS[id].type === 'hero').length} héros, coût moyen ${(d.reduce((s, id) => s + CARDS[id].cost, 0) / d.length).toFixed(1)}.`); draw(); },
+  deckauto: el => { const f = el.dataset.f, d = autoFill(f, true); if (d.length < DECK_SIZE) { toast('Pas assez de cartes jouables pour un deck complet.'); return; } META.decks[f] = d; save(); SFX.play('buff'); const A = typeof DK_ARCH !== 'undefined' && DK_ARCH[autoFill.arch]; toast(`Deck auto${A ? ' · archétype ' + A.n : ''} : ${d.filter(id => CARDS[id].type === 'hero').length} héros, coût moyen ${(d.reduce((s, id) => s + (typeof chCard === 'function' ? chCard(id).cost : CARDS[id].cost), 0) / d.length).toFixed(1)}.`); draw(); },
   deckreset: el => { const f = el.dataset.f; META.decks[f] = STARTER[f].slice(); save(); toast('Deck de base rétabli.'); draw(); },
   claim: el => {
     const id = el.dataset.id, k = id.startsWith('dq_') ? 'd' : id.startsWith('wq_') ? 'w' : '';
@@ -1092,7 +1214,7 @@ Object.assign(ACT, {
   openb: el => { const n = Math.max(1, +el.dataset.n || 1); if (META.bo < n) return; PULL = openBoosters(n); SFX.play('ult'); draw(); { const f = Math.max(0, ...PULL.flat().map(p => p.fin || 0)); if (f) setTimeout(() => splash(['', 'Hors-cadre !', 'Variante !', 'Variante hors-cadre !'][f], ['', '#2bc3ff', '#ff4fd8', '#ffd21f'][f]), 700); } },
   buyb: el => { const n = Math.max(1, +el.dataset.n || 1); if (META.sh < BOOSTER_PRICE * n) return; META.sh -= BOOSTER_PRICE * n; META.bo += n; save(); SFX.play('coin'); draw(); },
   duai: el => { DU.ai = el.dataset.f; draw(); },
-  dulvl: el => { DU.lvl = +el.dataset.f; draw(); },
+  dupal: el => { DU.pal = clamp(+el.dataset.f, 1, typeof duelTop === 'function' ? duelTop() : 1); draw(); },
   dutab: el => { DU.tab = el.dataset.f; SFX.play('click'); draw(); },
   stch: el => { STCH = +el.dataset.f; SFX.play('click'); draw(); SCREEN.scrollTop = 0; },
   duvic: el => { DU.vic = el.dataset.f; draw(); },

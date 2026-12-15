@@ -68,13 +68,42 @@ ACT.gostory = el => {
     sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv, null, false, aiItOf(s.lv, s.ch === 1 ? 1 : 2)), art: s.art || '', fb: '' }],
   });
 };
+/* v215 (demande de l'utilisateur : « des paliers qui montent plutôt qu'adaptés au niveau du joueur ») : le duel contre l'IA se joue
+   par paliers fixes. Chaque palier a sa difficulté, la même pour tout le monde : rareté maximale des cartes adverses, IA prudente (1)
+   ou normale (2), artéfact du chef adverse, charge de départ sur chacun de ses accumulateurs (a0) et le niveau qui compte pour
+   l'expérience gagnée. Gagner le plus haut palier ouvert ouvre le suivant. Mesuré avec un deck de départ joué par l'IA normale :
+   100 % de victoires au palier 1, 88 % au 2, 55 % environ aux paliers 3 à 5, puis de 40 % à moins de 20 % aux paliers 6 à 10. */
+const DUEL_T = [
+  { n: 'Recrue', rar: 'C', ai: 1, art: '', lv: 3, a0: 0 },
+  { n: 'Agent', rar: 'R', ai: 1, art: '', lv: 6, a0: 0 },
+  { n: 'Vétéran', rar: 'R', ai: 2, art: '', lv: 10, a0: 0 },
+  { n: 'Élite', rar: 'E', ai: 2, art: '', lv: 14, a0: 0 },
+  { n: 'Capitaine', rar: 'E', ai: 2, art: 'R', lv: 18, a0: 0 },
+  { n: 'Commandant', rar: 'L', ai: 2, art: 'R', lv: 23, a0: 1 },
+  { n: 'Champion', rar: 'L', ai: 2, art: 'E', lv: 28, a0: 1 },
+  { n: 'Légende', rar: 'M', ai: 2, art: 'E', lv: 34, a0: 2 },
+  { n: 'Mythe', rar: 'X', ai: 2, art: 'L', lv: 40, a0: 3 },
+  { n: 'Surcharge', rar: 'X', ai: 2, art: 'M', lv: 48, a0: 4 },
+];
+const duelTop = () => clamp(META.duelT || 1, 1, DUEL_T.length);   // le plus haut palier ouvert
+const duelPal = () => clamp(DU.pal || duelTop(), 1, duelTop());   // le palier choisi
+/* L'adversaire d'un palier : toujours le même deck pour une faction et un palier (deck auto : courbe d'énergie et archétype). */
+function duelFoe(of, t) {
+  const T = DUEL_T[t - 1];
+  let h = hashStr('duel-' + of + '-' + t) % 2147483646 + 1;
+  const rnd = () => (h = (h * 16807) % 2147483647) / 2147483647;
+  const pool = Object.keys(CARDS).filter(id => { const c = CARDS[id]; return c.rar !== 'T' && !c.season && !c.tok && (c.f === of || c.f === 'neutre') && (!c.ex || c.f === of) && RAR_ORD.indexOf(c.rar) <= RAR_ORD.indexOf(T.rar); });
+  const deck = dkBuild(of, pool, { rnd, jit: 1.5 }).deck;
+  const arts = Object.keys(ARTS).filter(x => x !== 'sablier');
+  return { deck, art: T.art ? artAt(arts[h % arts.length], T.art) : '', ai: T.ai, lv: T.lv, a0: T.a0 || 0 };
+}
 ACT.playai = () => {
   const f = META.fac;
   if (!needDeck(f)) return;
-  const of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, lv = deckLv(f), och = FACTIONS[of].chef, deck = (DU.lvl === 1 ? STARTER : PRESET)[of].slice();
+  const t = duelPal(), T = DUEL_T[t - 1], of = DU.ai === 'rnd' ? pick(PLAYABLE) : DU.ai, och = FACTIONS[of].chef, F = duelFoe(of, t);
   startBattle({
-    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', terr: DU.terr || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: lv, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : 'Duel !', color: FACTIONS[of].c },
-    sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: DU.lvl === 1 ? 1 : Math.min(3, 1 + Math.floor(lv / 12)), ai: DU.lvl, deck, lo: mkLoadout(deck, () => lv, null, false, aiItOf(lv, DU.lvl)) }],
+    mode: 'ai', me: 0, grid: DU.grid, sim: !!DU.sim, vic: DU.vic || '', terr: DU.terr || '', info: { kind: 'ai', fac: f, deck: deckOf(f).slice(), oppLv: T.lv, pal: t, act: 2, title: DU.vic ? VIC[DU.vic].n + ' !' : `Palier ${t} · ${T.n}`, color: FACTIONS[of].c },
+    sides: [mySide(f, false), { name: CHEFS[och].n, chefId: och, plv: Math.min(3, 1 + Math.floor(t / 4)), ai: F.ai, deck: F.deck, art: F.art, a0: F.a0, lo: mkLoadout(F.deck, () => T.lv, null, false, aiItOf(T.lv, F.ai)) }],
   });
 };
 
@@ -1358,6 +1387,12 @@ function settle() {
   else if (info.kind === 'patrol') patrolSettle(r, win, info);
   else if (info.kind === 'local') { r.title = `Victoire de ${B.p[B.winner].name}`; r.sub = 'Beau duel. La revanche se lance depuis l’écran Duel.'; r.sh = win ? 5 : 0; }
   else if (info.kind === 'coop') { r.sh = win ? 15 : 5; r.sub = win ? 'Boss vaincu.' : 'Le boss résiste, mais tes héros progressent.'; }   // v212 : coopération en ligne
+  else if (info.kind === 'ai' && info.pal && typeof DUEL_T !== 'undefined') {   // v215 : paliers du duel contre l'IA
+    const t = clamp(info.pal, 1, DUEL_T.length);
+    r.sh = win ? 8 + 4 * t : 4;
+    r.sub = win ? `Palier ${t} (${DUEL_T[t - 1].n}) remporté.` : 'Duel perdu, mais tes héros progressent.';
+    if (win && t >= duelTop() && t < DUEL_T.length) { META.duelT = t + 1; DU.pal = t + 1; r.unlock = `Palier ${t + 1} (${DUEL_T[t].n}) débloqué : des adversaires plus forts, plus de Volts et d’expérience.`; }
+  }
   else { r.sh = win ? 15 : 5; r.sub = win ? 'Duel remporté.' : 'Duel perdu, mais tes héros progressent.'; }
   if (B.why === 'dmg') r.sub = terrSub(me) + (r.sub ? ' ' + r.sub : '');   // fin des manches : le score d'abord
   if (B.vic) { const v = vicSub(me, win); if (v) r.sub = B.why && B.why !== 'dmg' ? v : r.sub + ' ' + v; }   // chef K.O. : la phrase habituelle, puis les missions
