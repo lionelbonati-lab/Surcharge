@@ -69,11 +69,12 @@ ACT.trialgo = el => {
   if (!ohmPay(OHM.trial, 'cette partie d’épreuve')) return;   // v191 : une partie d'épreuve coûte des Ohms
   save();
   const t = trialOf(f), F = trialFight(f, t.c, t.i), ch = CHEFS[F.chef];
-  startBattle({
+  const ok = startBattle({
     mode: 'story', me: 0,
     info: { kind: 'trial', tf: f, tc: t.c, ti: t.i, fac: me, deck: deckOf(me).slice(), oppLv: F.lv, act: trialAct(f), title: ch.n + ' !', color: FACTIONS[f].c },
     sides: [mySide(me, false), { name: ch.n, chefId: F.chef, plv: F.plv, hp: F.hp, ai: 2, deck: F.deck.slice(), lo: mkLoadout(F.deck, () => F.lv, null, false, aiItOf(F.lv, 2)), art: F.art }],
   });
+  if (ok === false) { META.ohm = (META.ohm || 0) + OHM.trial; save(); drawHud(); }   // v216 : partie pas démarrée, Ohms rendus
 };
 function trialSettle(r, win, info) {
   const f = info.tf, t = trialOf(f), F = trialFight(f, info.tc, info.ti), ch = CHEFS[F.chef];

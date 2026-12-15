@@ -13,8 +13,20 @@ function mySide(f, arena) {
   return { name: myName(), chefId: ch, plv: plvOf(ch), deck, lo: myLo(deck, arena), art: artOf(f) };
 }
 function needDeck(f) { if (deckOk(f)) return true; toast(`Le deck ${FACTIONS[f].n} doit compter ${DECK_SIZE} cartes.`); return false; }
+/* v216 : la Patrouille du jour et les épreuves ne démarraient pas chez l'utilisateur (retour à l'écran d'avant, sans message).
+   Une erreur au lancement s'affiche désormais, avec son texte, au lieu de passer en silence. Renvoie true si la partie a démarré. */
+function startFail(e, back) {
+  console.error(e);
+  try { CH = null; CHM = null; } catch (e2) {}
+  go(back && back !== 'charge' && SCR[back] ? back : 'hub');
+  openModal(`${mhead('La partie n’a pas démarré')}<p>Une erreur a bloqué le lancement. Réessaie ; si ça recommence, envoie une capture de ce message.</p><p class="muted" style="font-size:.8rem;word-break:break-word">${esc(String((e && e.message) || e))}${e && e.stack ? '<br>' + esc(String(e.stack).split('\n').slice(1, 3).join(' · ')) : ''}</p><div class="row center"><button class="btn primary" data-act="close">OK</button></div>`);
+  return false;
+}
 function startBattle(cfg) {
-  if (typeof chStart === 'function') return chStart(cfg);   // v165 : tout le jeu se joue en mode Charge, duels à deux et en ligne compris
+  if (typeof chStart === 'function') {   // v165 : tout le jeu se joue en mode Charge, duels à deux et en ligne compris
+    const back = CUR;
+    try { chStart(cfg); return CUR === 'charge'; } catch (e) { return startFail(e, back); }
+  }
   if (cfg.mode !== 'net') cfg.sim = true;   // un seul mode de combat : le Simultané (le duel en ligne reste au tour par tour en attendant)
   newBattle(cfg);
   VIEW = cfg.mode === 'net' ? cfg.me : cfg.mode === 'local' ? B.turn : 0;

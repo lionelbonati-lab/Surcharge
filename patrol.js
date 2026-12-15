@@ -511,7 +511,16 @@ Object.assign(ACT, {
     }
     patEnter(run, r, c);
   },
-  patfight: el => { const run = runOf(); if (!run) return; closeModal(); patEnter(run, +el.dataset.r, +el.dataset.c); },
+  /* v216 : la Patrouille du jour ne démarrait pas chez l'utilisateur (retour à l'écran de patrouille). Une erreur au lancement
+     ne doit plus passer en silence : la partie est relancée sans le calcul de l'ancien mode de combat, puis l'erreur s'affiche. */
+  patfight: el => {
+    const run = runOf(); if (!run) return; closeModal();
+    try { patEnter(run, +el.dataset.r, +el.dataset.c); }
+    catch (e) {
+      console.error(e); run.fight = null; save();
+      if (CUR !== 'charge') openModal(`${mhead('La partie n’a pas démarré')}<p>Une erreur a bloqué le lancement. Réessaie ; si ça recommence, envoie une capture de ce message.</p><p class="muted" style="font-size:.8rem">${esc(String((e && e.message) || e))}</p><div class="row center"><button class="btn primary" data-act="close">OK</button></div>`);
+    }
+  },
   patcard: el => {
     const run = runOf(); if (!run || !run.pend || !run.pend.cards.includes(el.dataset.id)) return;
     if (run.deck.includes(el.dataset.id)) { toast("Cette carte est déjà dans ton deck."); return; }

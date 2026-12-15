@@ -53,13 +53,16 @@ function mkLoadout(deck, lvOf, mvOf, pad, itOf) {
   const lo = {};
   for (const id of deck) {
     const c = CARDS[id];
-    if (c.type !== 'hero' || lo[id]) continue;
+    if (!c || c.type !== 'hero' || lo[id]) continue;
+    // v216 : en mode Charge, ces niveaux, attaques et objets ne servent plus ; une donnée abîmée ne doit pas empêcher une partie de démarrer.
+    try {
     const lv = clamp(lvOf(id) || 1, 1, MAX_LV), known = knownMoves(c, lv);
     const auto = autoMoves(c, lv), own = mvOf && mvOf(id);
     let m = !c.pwn && Array.isArray(own) ? own.filter((x, j) => known.includes(x) && own.indexOf(x) === j).slice(0, 4) : [];
     if (!m.length) m = auto;
     else if (pad) for (const x of auto) if (m.length < auto.length && !m.includes(x)) m.push(x);   // niveau imposé : on complète
     lo[id] = { lv, mv: m, it: itOf && !pad && typeof itList === 'function' ? itList(itOf(id)) : [] };
+    } catch (e) { console.error(e); lo[id] = { lv: 1, mv: [], it: [] }; }
   }
   return lo;
 }

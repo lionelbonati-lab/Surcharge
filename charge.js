@@ -2269,7 +2269,22 @@ function chRoundSay(S) {
 }
 /* v177 : les 3 cartes les plus chères d'un deck adverse, en pastilles (fenêtres avant une partie solo). */
 const soloTop = deck => [...new Set(deck || [])].filter(id => CARDS[id]).sort((a, b) => chCard(b).cost - chCard(a).cost || (chCard(b).f || 0) - (chCard(a).f || 0)).slice(0, 3)
-  .map(id => `<span class="pill" style="--tc:${(FACTIONS[CARDS[id].f] || {}).c || '#888'}">${esc(CARDS[id].name)} · ${chCard(id).cost}</span>`).join('');
+  .map(id => `<button class="pill" data-act="topzoom" data-id="${id}" style="--tc:${(FACTIONS[CARDS[id].f] || {}).c || '#888'}" title="Voir la carte">${esc(CARDS[id].name)} · ${chCard(id).cost}</button>`).join('');
+/* v216 (demande de l'utilisateur : « voir ses cartes fortes en cliquant dessus ») : la carte s'agrandit, et « Retour » rouvre la fenêtre
+   de la partie telle qu'elle était. */
+let TOPBACK = null;
+ACT.topzoom = el => {
+  const id = el.dataset.id, box = MODAL.querySelector('.mbox'); if (!CARDS[id]) return;
+  if (box) TOPBACK = { html: box.innerHTML, narrow: box.classList.contains('narrow'), lock: MODAL.dataset.lock };
+  SFX.play('click');
+  openModal(`<div class="czoom">${cardHTML(id, { act: 'topback' })}<div class="row center"><button class="btn alt" data-act="topback">Retour</button></div></div>`, true);
+  MODAL.querySelector('.mbox').classList.add('zoombox');
+};
+ACT.topback = () => {
+  const t = TOPBACK; TOPBACK = null;
+  if (!t) { closeModal(); return; }
+  openModal(t.html, t.narrow); if (t.lock) MODAL.dataset.lock = t.lock;
+};
 /* v177 : le style de chaque faction, dit en mode Charge (plus d'ATQ, d'Armure ni de types). */
 const CH_FSTYLE = {
   foudre: 'Héros Mobiles : chaque déplacement rapporte, et les accumulateurs se chargent en direct.',
