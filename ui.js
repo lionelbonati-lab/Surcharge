@@ -554,6 +554,7 @@ SCR.modes = el => {
       ${hubTile('patrol', 'eye', 'Patrouille de nuit', runOf() ? `En cours · ${PAT_ACTS[runOf().act].n} · ${runOf().hp} PV` : `Roguelite · Réputation ${patMeta().rep}`, patBadge())}
       ${hubTile('trials', 'hourglass', 'Épreuves', trialOpen() ? `Une par faction · sans fin · ${META.cnt.trials || 0} cycle${(META.cnt.trials || 0) > 1 ? 's' : ''}` : 'Après le chapitre 1')}
       ${hubTile('duel', 'blade', 'Duel', 'Contre l’IA ou en ligne')}
+      ${typeof ENIGMES !== 'undefined' ? hubTile('enigmes', 'question', 'Énigmes', `${pzCount()} / ${ENIGMES.length} résolues`) : ''}
     </div>
   </div>`;
 };
@@ -585,7 +586,7 @@ SCR.hub = el => {
       <div class="row"><button class="btn small alt" data-act="go" data-to="pick">Changer de faction</button></div></div>
     </div>
     <div class="tiles hub3">
-      ${tile('modes', 'blade', 'Jouer', runOf() ? 'Patrouille en cours · Histoire, Duel, Épreuves' : 'Histoire · Patrouille · Épreuves · Duel', patBadge(), 'big')}
+      ${tile('modes', 'blade', 'Jouer', runOf() ? 'Patrouille en cours · Histoire, Duel, Épreuves' : 'Histoire · Patrouille · Épreuves · Duel · Énigmes', patBadge(), 'big')}
       ${tile('team', 'cards', 'Mon équipe', `${colSize()} cartes · decks, artéfacts, objets`)}
       ${tile('rewards', 'star', 'Récompenses', 'Quêtes · Saison · Boosters · Succès', rewBadge() || '')}
       <button class="tile" data-act="cloud">${icon('up')}<b>Sauvegarde</b><span>${META.g && gUser() ? 'Compte Google' : META.cloud ? 'En ligne · ' + fmtCode(META.cloud) : cloudOn() ? 'Seulement sur cet appareil' : 'Sur cet appareil'}</span></button>

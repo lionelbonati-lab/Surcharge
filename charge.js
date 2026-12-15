@@ -1851,6 +1851,7 @@ function chFirstMsg(S) {
 }
 function chEndGame() {
   const S = CH, M = CHM; if (!S || !M || CUR !== 'charge') return;
+  if (M.pz) { M.stage = 'done'; const a = chScore(S, 0), b = chScore(S, 1); CH = null; CHM = null; if (typeof pzEnd === 'function') pzEnd(M.pz.k, a, b); else go('hub'); return; }   // v225 : une énigme
   if (M.co && !S.forfeit) {   // v212 coopération : les deux charges de l'équipe contre les deux charges du boss
     const C = M.co;
     if (coHold(M, !C.over, 'cend')) return;
@@ -1903,7 +1904,7 @@ const chEqOf = lo => { const o = {}; if (lo && typeof lo === 'object') for (cons
 function chStart(cfg) {
   const info = cfg.info, mode = cfg.mode === 'local' || cfg.mode === 'net' ? cfg.mode : 'ai';
   CH = null;
-  CHM = { mode, v: cfg.me || 0, vr: cfg.me || 0, cfg: { mode: cfg.mode, info }, pl: [null, null], dn: [0, 0], stage: 'plan', co: mode === 'ai' && cfg.co ? cfg.co : null };
+  CHM = { mode, v: cfg.me || 0, vr: cfg.me || 0, cfg: { mode: cfg.mode, info }, pl: [null, null], dn: [0, 0], stage: 'plan', co: mode === 'ai' && cfg.co ? cfg.co : null, pz: mode === 'ai' && cfg.pz ? cfg.pz : null };   // v225 pz : une énigme
   if (cfg.S) CHM.S = cfg.S;   // en ligne : la partie préparée par l'hôte
   else {
     const sd = cfg.sides.map((s, i) => ({ name: i === 0 && mode === 'ai' ? 'Toi' : s.name, fac: s.fac || (i === 0 ? info.fac : chFacOf(s.chefId, s.deck)), ai: mode === 'ai' && i === 1 ? (s.ai === 1 ? 1 : 2) : 0, deck: (s.deck || info.deck).slice(),
@@ -2082,7 +2083,8 @@ ACT.chauto = () => {
   META.chAuto = META.chAuto ? 0 : 1; save(); SFX.play('click'); CHU.undo = []; CHU.pv = null;
   if (META.chAuto && chMy(CH)) chAutoGo(); else chRedraw();
 };
-const chBack = () => { const k = CH && CH.cfg ? CH.cfg.info.kind : ''; return k === 'story' ? 'story' : k === 'trial' ? 'trials' : k === 'patrol' ? 'patrol' : 'duel'; };
+ACT.pzquit = () => { closeModal(); CHM = null; CH = null; go('enigmes'); };
+const chBack = () => { const k = CH && CH.cfg ? CH.cfg.info.kind : ''; return k === 'pz' ? 'enigmes' : k === 'story' ? 'story' : k === 'trial' ? 'trials' : k === 'patrol' ? 'patrol' : 'duel'; };
 ACT.chquit = () => {
   if (!CH || CH.over) { go(chBack()); return; }
   const loc = CHM && CHM.mode === 'local';
@@ -2140,7 +2142,7 @@ ACT.dumode = el => { DU.ch = el.dataset.f === 'ch' ? 1 : 0; SFX.play('click'); d
 /* Le compte démarre avec ta préparation ; il s'arrête pendant les règles, le menu et la question « Quitter ? », pas pendant l'agrandissement d'une carte.
    À zéro, ta manche est prête comme si tu avais touché le chrono. Le mode auto n'a pas de limite. */
 function chTimeLeft() { return CHU.tEnd ? Math.max(0, (CHU.tEnd - Date.now()) / 1000) : chTurnS(CH); }
-const chAutoOn = () => !!META.chAuto && !!CHM && CHM.mode !== 'local';
+const chAutoOn = () => !!META.chAuto && !!CHM && CHM.mode !== 'local' && !CHM.pz;   // v225 : pas de mode auto dans une énigme
 /* Centre droit : le temps qu'il te reste ; le toucher termine ta préparation. Ensuite il attend l'adversaire, puis la révélation ; en mode auto : l'arrêter. */
 function chTimeHTML(S) {
   if (S.over) return '';
@@ -2149,7 +2151,7 @@ function chTimeHTML(S) {
   if (!chMy(S)) { const rv = S.ph === 'rev'; return `<span class="ch-time wait" aria-label="${rv ? 'Révélation' : 'En attente'}"><i class="ch-ring"><span class="ch-dots"><i></i><i></i><i></i></span></i><em>${rv ? 'Révélation' : S.done[0] ? 'Prêt' : 'Patience'}<small>${rv ? 'les cartes se dévoilent' : S.done[0] ? 'en attente' : 'un instant'}</small></em></span>`; }
   const s = chTimeLeft();
   // v187 : un appui long sur ce bouton lance le mode auto (un simple toucher finit toujours le tour).
-  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend"${CHM && CHM.mode !== 'local' ? ' data-lp="chauto"' : ''} style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour, appui long pour le mode auto"><i class="ch-ring"><span class="ch-n">${Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
+  return `<button class="ch-time${s <= 10 ? ' hot' : ''}" data-act="chend"${CHM && CHM.mode !== 'local' && !CHM.pz ? ' data-lp="chauto"' : ''} style="--p:${(s / chTurnS(S)).toFixed(3)}" role="timer" aria-label="${Math.ceil(s)} secondes. Toucher pour finir ton tour, appui long pour le mode auto"><i class="ch-ring"><span class="ch-n">${CHM && CHM.pz ? '✓' : Math.ceil(s)}</span></i><em>Fin du tour<small>${S.r === CH_ROUNDS ? 'dernière manche' : 'manche ' + S.r + '/' + CH_ROUNDS}</small></em></button>`;
 }
 setInterval(() => {
   // Filet de sécurité : jamais de carte fantôme hors d'un glisser, ni de glisser hors de ta préparation.
@@ -2162,7 +2164,7 @@ setInterval(() => {
   if (CHU.busy && Date.now() - (CHU.aiT || 0) > 6000) { CHU.aiT = Date.now(); chKick(); return; }
   // L'IA pose ses cartes face cachée, une à une, pendant que tu prépares ta manche.
   if (M.mode === 'ai' && S.ph === 'plan' && !CHDRAG) { const k = chFdKey(); if (k !== CHU.fdK) { CHU.fdK = k; chRedraw(); } }
-  if (!chMy(S) || chAutoOn() || CHU.cd > Date.now()) { CHU.tEnd = 0; CHU.tLast = 0; return; }   // v191 : pas de chrono pendant le décompte
+  if (!chMy(S) || chAutoOn() || CHU.cd > Date.now() || M.pz) { CHU.tEnd = 0; CHU.tLast = 0; return; }   // v191 : pas de chrono pendant le décompte (v225 : ni dans une énigme)
   const now = Date.now();
   if (!CHU.tEnd) CHU.tEnd = now + chTurnS(S) * 1000;
   if (!MODAL.hidden && !MODAL.querySelector('.chzoom') && CHU.tLast) CHU.tEnd += now - CHU.tLast;   // règles, menu ou « Quitter ? » ouverts : pause
@@ -2198,6 +2200,14 @@ ACT.chmenu = () => {
   if (!CH) return;
   const T = chT(CH);
   SFX.play('click');
+  if (CHM && CHM.pz) {   // v225 : le menu d'une énigme
+    openModal(`<h2 class="caption">Menu</h2><div class="ch-menul">
+    ${CHM.stage === 'plan' && !CH.over ? `<button class="btn" data-act="pzgo" data-k="${CHM.pz.k}">Recommencer l’énigme</button>` : ''}
+    ${T.n ? `<button class="btn" data-act="chterr">${icon(T.i)} Terrain : ${esc(T.n)}</button>` : ''}
+    <button class="btn danger" data-act="pzquit">Quitter l’énigme</button>
+    <button class="btn primary" data-act="close">Reprendre</button></div>`, true);
+    return;
+  }
   openModal(`<h2 class="caption">Menu</h2><div class="ch-menul">
     <button class="btn" data-act="chauto">${META.chAuto ? 'Arrêter le mode auto' : 'Mode auto : l’IA joue pour toi'}</button>
     <button class="btn" data-act="chrules">Conseils et règles</button>
@@ -2243,7 +2253,7 @@ function chIntro(S) {
   document.querySelectorAll('.ch-cd, .ch-tban').forEach(x => x.remove());
   const b = document.createElement('div');
   b.className = 'ch-cd'; b.style.setProperty('--ac', A.ac);
-  b.innerHTML = `<div class="ch-cdbox">${T.n ? `<i class="ch-cdi">${icon(T.i || 'star')}</i><small>Terrain</small><b>${esc(T.n)}</b><em>${esc(T.d)}</em>` : '<small>Prépare-toi</small>'}<strong class="ch-cdn" role="status" aria-live="assertive"></strong></div>`;
+  b.innerHTML = `<div class="ch-cdbox">${M && M.pz ? `<i class="ch-cdi">${icon('question')}</i><small>Énigme ${M.pz.k + 1}</small><b>Gagne en une manche</b><em>${esc(T.n || '')}${T.d ? ' : ' + esc(T.d) : ''}</em>` : T.n ? `<i class="ch-cdi">${icon(T.i || 'star')}</i><small>Terrain</small><b>${esc(T.n)}</b><em>${esc(T.d)}</em>` : '<small>Prépare-toi</small>'}<strong class="ch-cdn" role="status" aria-live="assertive"></strong></div>`;
   document.body.appendChild(b); chAmbBurst();
   const n = b.querySelector('.ch-cdn');
   const tick = k => {
