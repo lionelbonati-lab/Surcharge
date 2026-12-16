@@ -1051,7 +1051,7 @@ function chDo(S, pi, i, e, me, src) {
       case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
       case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
-      case 'gft': { const q = 1 - pi, em = chEmpty(S, q); if (!em.length || !CARDS[e.t]) return; const t = em[chRi(S, em.length)]; S.p[q].b[t] = chUnit(S, e.t, { tok: 1, f: 0 }); chFx(S, q, t, 'in', 'Cadeau'); return; }   // v256
+      case 'gft': { const q = 1 - pi, em = chEmpty(S, q); if (!em.length || !CARDS[e.t]) return; const t = em[chRi(S, em.length)]; S.p[q].b[t] = chUnit(S, e.t, { tok: 1, f: 0 }); if (pi === 0 && typeof altOf === 'function' && altOf(p.b[i] ? p.b[i].id : '') >= 0) S.p[q].b[t].av = 1; chFx(S, q, t, 'in', 'Cadeau'); return; }   // v256
       case 'bal': { let k = 0; for (; k < n && p.hand.length < CH_HANDMAX; k++) p.hand.push(CH_BAL[chRi(S, CH_BAL.length)]); if (k) chFx(S, pi, -9, 'up', `+${k} ballon${k > 1 ? 's' : ''}`, 'cardin'); return; }   // v251 : un ballon au hasard parmi les 6
       case 'bnk': {   // v251 : sa force (négative : elle retire de la charge) va dans son accumulateur le plus proche ; à égale distance, le moins chargé
         if (!chHero(p.b[i])) return;
@@ -1477,8 +1477,10 @@ function chHeadEst(src) {
   };
   im.src = src; return '';
 }
-function chFigHTML(c, sk) {
-  const h = figure(heroArt(c, 1, sk)), src = / class="fig[^"]*figcut/.test(h) && !/--hy/.test(h) ? (/src="([^"]+)"/.exec(h) || [])[1] : '';
+function chFigHTML(c, sk, va) {
+  // v257 : va = jeton venu d'une carte posée en variante (le Cadeau d'un Père Noël variante) : son image variante
+  let h = figure(heroArt(c, 1, sk)); if (va && typeof ILLUS_CUT !== 'undefined' && ILLUS_CUT[c.id + '-variante']) h = h.replace(ILLUS_CUT[c.id], ILLUS_CUT[c.id + '-variante']);
+  const src = / class="fig[^"]*figcut/.test(h) && !/--hy/.test(h) ? (/src="([^"]+)"/.exec(h) || [])[1] : '';
   const st = src ? chHeadEst(src) : '';
   return `<span class="ch-fig"${st ? ` style="${st}"` : ''}>${h}</span>`;
 }
@@ -1514,7 +1516,7 @@ function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
       }
     }
     cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
-    inner += `${pick}${chFigHTML(c, s === 0 ? undefined : 0)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
+    inner += `${pick}${chFigHTML(c, s === 0 ? undefined : 0, u.av)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}${f < 0 ? ' neg' : ''}">${f < 0 ? chMinus(f) : f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
     if (sps.length) { cls += ' pdo'; inner += chPdCardHTML(spTop, 'ov'); }   // v212 : un sort posé sur ce héros, au format carte
