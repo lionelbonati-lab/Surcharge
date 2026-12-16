@@ -1939,7 +1939,7 @@ function chNrgFly(L, a, b, d) {
   return 1.05;
 }
 /* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
-function chSumFly(L, a, b, d) {
+function chSumFly(L, a, b, d, s, j) {
   const fg = b.querySelector('.ch-fig'); if (!fg) return 0;
   const A = chMid(a), B = chMid(b), r = b.getBoundingClientRect(), dx = A.x - B.x, dy = A.y - B.y, ms = 700;
   const cl = document.createElement('i'); cl.className = 'ch-sumfly'; cl.style.cssText = `left:${B.x}px;top:${B.y}px;width:${r.width}px;height:${r.height}px`; cl.innerHTML = fg.outerHTML; L.appendChild(cl);
@@ -1947,6 +1947,10 @@ function chSumFly(L, a, b, d) {
   const T = (x, y, k) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${k})`;
   cl.animate([{ transform: T(dx, dy, .35), opacity: 0 }, { transform: T(dx * .85, dy * .85 - 10, .6), opacity: 1, offset: .12 }, { transform: T(dx * .45, dy * .45 - Math.max(40, Math.hypot(dx, dy) * .25), 1.05), opacity: 1, offset: .55 }, { transform: T(0, -6, 1.08), opacity: 1, offset: .88 }, { transform: T(0, 0, 1), opacity: 1 }], { duration: ms, delay: d * 1000, easing: 'ease-in-out', fill: 'both' }).onfinish = () => cl.remove();
   fg.animate([{ opacity: 0 }, { opacity: 0 }], { duration: d * 1000 + ms - 20 });
+  /* v284 (demande de l'utilisateur) : le plateau peut bouger pendant le vol (redessin) : le vol suit la case réelle et la figure redessinée reste cachée jusqu'à l'atterrissage */
+  if (s != null) { const end = performance.now() + d * 1000 + ms - 20, x0 = B.x, y0 = B.y; let hid = null;
+    const tick = () => { if (!cl.isConnected) { if (hid) hid.style.opacity = ''; return; } const h = chHostOf(s, j); if (h && h.isConnected) { const M = chMid(h); cl.style.left = (M.x) + 'px'; cl.style.top = (M.y) + 'px'; const g = h.querySelector('.ch-fig'); if (g && g !== fg && g !== hid) { if (hid) hid.style.opacity = ''; hid = g; } if (hid) hid.style.opacity = performance.now() < end ? '0' : ''; } if (performance.now() < end + 60) requestAnimationFrame(tick); else if (hid) hid.style.opacity = ''; };
+    requestAnimationFrame(tick); }
   return ms / 1000;
 }
 function chGhostPaint() {
@@ -1976,7 +1980,7 @@ function chShowFx() {
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
     f.hp = !!hp;
-    if (f.k === 'in' && src && src !== host && !CH_RM && host.classList.contains('ch-t')) { d += chSumFly(L, src, host, d); shots++; }   // v277 (demande de l'utilisateur) : l'invoqué part de la case de son invocateur
+    if (f.k === 'in' && src && src !== host && !CH_RM && host.classList.contains('ch-t')) { d += chSumFly(L, src, host, d, f.s, f.j); shots++; }   // v277 (demande de l'utilisateur) : l'invoqué part de la case de son invocateur
     else if (f.v === 'nrgv') { if (src && !CH_RM) { d += chNrgFly(L, src, host, d); shots++; } v = 'nrg'; }   // v266 : Pot-de-vin
     else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else chSprFly(L, src, host, (f.th && CH_THSPR[f.th]) || CH_VSPR[v] || 'commun23', d); if (!hp) d += 0.46; shots++; }   // v277 : un projectile dessiné
     else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
