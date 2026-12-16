@@ -1881,15 +1881,15 @@ function sprKf(name, h) {
    Pas plus de deux sons à la fois, pas deux fois le même son collé. */
 const SPR_SND = {};
 ('foudre1 thunder,foudre2 zap,foudre3 zap,foudre4 zap,foudre21 zap,foudre22 thunder,foudre23 zap,foudre24 laser,'
- + 'acier1 clang,acier2 clang,acier3 boom,acier4 clang,acier21 whoosh,acier22 thud,acier23 clang,acier24 tick,'
+ + 'acier1 clang,acier2 clang,acier3 zap,acier4 clang,acier21 whoosh,acier22 crunch,acier23 clang,acier24 tick,'
  + 'psy1 warble,psy2 warble,psy3 magic,psy4 magic,psy21 magic,psy22 magic,psy23 warble,psy24 chime,'
- + 'brasier1 boom,brasier2 fire,brasier3 fire,brasier4 sizzle,brasier21 fire,brasier22 roar,brasier23 sizzle,brasier24 boom,'
+ + 'brasier1 boom,brasier2 fire,brasier3 fire,brasier4 firework,brasier21 fire,brasier22 roar,brasier23 fire,brasier24 boom,'
  + 'givre1 ice,givre2 ice,givre3 ice,givre4 ice,givre21 wind,givre22 ice,givre23 crack,givre24 wind,'
  + 'neon1 glitch,neon2 laser,neon3 buzz,neon4 glitch,neon21 buzz,neon22 glitch,neon23 laser,neon24 warble,'
  + 'celeste1 choir,celeste2 choir,celeste3 swish,celeste4 chime,celeste21 swish,celeste22 chime,celeste23 magic,celeste24 clang,'
- + 'meute1 swish,meute2 thud,meute3 crunch,meute4 wind,meute21 thud,meute22 howl,meute23 crunch,meute24 howl,'
- + 'commun1 boom,commun2 whoosh,commun3 heal,commun4 thud,commun21 boom,commun22 whoosh,commun23 chime,commun24 bubble,'
- + 'statut11 ice,statut12 fire,statut13 bubble,statut14 boom,statut21 buff,statut22 drain,statut23 warble,statut24 wind,statut31 energy,statut32 sizzle,statut33 coin,statut34 magic')
+ + 'meute1 swish,meute2 wind,meute3 crunch,meute4 wind,meute21 crunch,meute22 howl,meute23 crunch,meute24 howl,'
+ + 'commun1 crunch,commun2 whoosh,commun3 heal,commun4 wind,commun21 boom,commun22 whoosh,commun23 chime,commun24 bubble,'
+ + 'statut11 ice,statut12 fire,statut13 bubble,statut14 boom,statut21 buff,statut22 groan,statut23 warble,statut24 wind,statut31 zap,statut32 bubble,statut33 coin,statut34 magic')
   .split(',').forEach(p => { const [n, s] = p.split(' '); SPR_SND[n] = s; });
 const VSND = [];
 function vfxSnd(name, d) {
@@ -1968,7 +1968,7 @@ function chNrgFly(L, a, b, d) {
   if (e.animate) e.animate(k, { duration: 1150, delay: d * 1000, fill: 'both', easing: 'ease-in-out' }).onfinish = () => e.remove(); else setTimeout(() => e.remove(), 1500);
   for (let i = 0; i < 6; i++) { const p = document.createElement('i'); p.className = 'ch-nrgsp'; p.style.left = A.x + 'px'; p.style.top = A.y + 'px'; L.appendChild(p); const a2 = i * 60 * Math.PI / 180;
     if (p.animate) p.animate([{ transform: `translate(-50%, -50%) translate(${Math.cos(a2) * 34}px, ${Math.sin(a2) * 34}px) scale(1)`, opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.4)', opacity: 1 }], { duration: 330, delay: d * 1000, fill: 'both', easing: 'ease-in' }).onfinish = () => p.remove(); else p.remove(); }
-  SFX.play('drain', d * 1000); SFX.play('energy', (d + 1.05) * 1000);
+  SFX.play('magic', d * 1000); SFX.play('chime', (d + 1.05) * 1000);   // v292 : plus de grondement (drain sonnait comme une explosion)
   return 1.05;
 }
 /* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
@@ -1996,7 +1996,7 @@ function chScoreFly(S) {
       const dx = B.x - A.x, dy = B.y - A.y, T = (x, y, s) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s})`;
       t.animate([{ transform: T(0, 0, .4), opacity: 0 }, { transform: T(0, -14, 1.3), opacity: 1, offset: .25 }, { transform: T(dx * .5, dy * .5 - 50, 1.1), opacity: 1, offset: .6 }, { transform: T(dx, dy, .7), opacity: 1 }], { duration: 900, delay: d, easing: 'ease-in-out', fill: 'both' }).onfinish = () => {
         t.remove(); run += v; if (sc.isConnected) { sc.textContent = chNum(run); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
-        SFX.play(v < 0 ? 'drain' : 'coin');
+        SFX.play(v < 0 ? 'groan' : 'coin');
       };
     });
   });
