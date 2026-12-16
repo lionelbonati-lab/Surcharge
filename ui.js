@@ -990,7 +990,7 @@ SCR.result = (el, r) => {
     <h1>${r.title}</h1>
     <p class="narr">${r.sub}</p>
     <div class="panel score"><table>
-      ${r.sh ? `<tr><td>Volts</td><td>${r.sh < 0 ? '−' + -r.sh : '+' + r.sh}</td></tr>` : ''}
+      ${r.sh ? `<tr><td>Volts</td><td>+${r.sh}</td></tr>` : ''}
       ${r.bo ? `<tr><td>Boosters</td><td>+${r.bo}</td></tr>` : ''}
       <tr><td>Expérience des héros entrés en jeu</td><td>+${r.xp}</td></tr>
     </table></div>

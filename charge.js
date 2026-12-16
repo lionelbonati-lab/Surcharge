@@ -1819,6 +1819,7 @@ function chAutoNext(S) {
 /* Ta manche est prête (chrono touché, temps écoulé ou mode auto). */
 function chDone() {
   const M = CHM, S = CH; if (!M || !S || S.ph !== 'plan' || S.done[0]) return;
+  if (typeof msDone === 'function') msDone(M);   // mise « Surcharge » (mise.js) : finir sa préparation sans répondre à une Surcharge, c'est tenir
   Object.assign(CHU, { sel: -1, mv: -1, pv: null, undo: [], tEnd: 0, busy: 0 });
   S.done[0] = 1; M.pl[M.v] = S.pl[0].slice(); M.dn[M.v] = 1;
   if (M.mode === 'net' && typeof cnPlan === 'function') cnPlan(M.S.r, M.pl[M.v]);
