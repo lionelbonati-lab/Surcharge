@@ -1978,19 +1978,33 @@ function chNrgFly(L, a, b, d) {
 /* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
 /* v287 (demande de l'utilisateur) : fin de partie, les points de chaque accumulateur volent vers le score de son camp, qui monte à chaque arrivée. */
 /* v290 : les cartes détruites du deck sortent de la jauge du joueur, se montrent un instant, puis brûlent. Rend la durée ajoutée. */
-/* v294 (idée de l'utilisateur) : à la révélation, la carte apparaît en grand au-dessus de sa case, inclinée, puis s'y écrase :
-   petit tremblement du plateau, anneau de poussière et impact sourd. Dure 0,65 s, pendant le retournement de la case. */
+/* v294 (idée de l'utilisateur) : à la révélation, la carte se montre en grand puis rejoint sa case.
+   v295 (demande de l'utilisateur) : pas le même effet pour toutes : 7 styles, quelques-uns par faction, chaque carte garde le sien. */
+const RV_STY = { foudre: ['slam', 'drop', 'glitch', 'dash'], acier: ['slam', 'drop', 'dash', 'spin'], psy: ['spin', 'pulse', 'rise', 'glitch'], brasier: ['rise', 'slam', 'pulse', 'drop'],
+  givre: ['drop', 'spin', 'pulse', 'rise'], neon: ['glitch', 'dash', 'spin', 'slam'], celeste: ['pulse', 'drop', 'spin', 'rise'], meute: ['dash', 'slam', 'rise', 'drop'] };
+const RV_ALL = ['slam', 'drop', 'spin', 'pulse', 'dash', 'rise', 'glitch'];
+function chRevSty(id) { const L = RV_STY[CARDS[id] && CARDS[id].f] || RV_ALL; let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return L[h % L.length]; }
 function chRevBig(id, s, i) {
   const host = chHostOf(s, i); if (!host || !CARDS[id]) return; const r = host.getBoundingClientRect(); if (!r.width) return;
-  const W = Math.min(170, innerWidth * .4), w1 = r.width * .9, c = document.createElement('div'); c.className = 'ch-mill ch-rvbig'; c.innerHTML = chCardHTML(id);
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, lift = Math.min(90, cy - W * .75 - 8) > 0 ? -60 : 0;
+  const sty = chRevSty(id), fa = CARDS[id].f, W = Math.min(170, innerWidth * .4), k1 = r.width * .9 / W, c = document.createElement('div'); c.className = 'ch-mill ch-rvbig'; c.innerHTML = chCardHTML(id);
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, lift = cy - W * .75 - 8 > 60 ? -60 : 0, sd = s === 0 ? -1 : 1;
   c.style.cssText = `left:${cx}px;top:${cy}px;--cs:${W / 15.6}px`; document.body.appendChild(c);
-  const k1 = w1 / W, T = (y, sc, rx, ry, rz) => `translate(-50%, -50%) translateY(${y}px) perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`, ry0 = s === 0 ? -18 : 18;
-  c.animate([{ transform: T(lift + 20, .55, 20, ry0, -4), opacity: 0 }, { transform: T(lift, 1, 8, ry0 * .5, -2), opacity: 1, offset: .25 }, { transform: T(lift - 6, 1.03, 4, ry0 * .3, -1), opacity: 1, offset: .6 }, { transform: T(0, k1, 0, 0, 0), opacity: 1, offset: .88 }, { transform: T(0, k1 * .96, 0, 0, 0), opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.5, 0, .7, 1)', fill: 'both' }).onfinish = () => c.remove();
-  setTimeout(() => { const B = document.querySelector('.ch-b'); if (B && B.animate) B.animate([{ transform: 'translate(0, 0)' }, { transform: 'translate(-3px, 2px)' }, { transform: 'translate(3px, -2px)' }, { transform: 'translate(-2px, 1px)' }, { transform: 'translate(0, 0)' }], { duration: 240, easing: 'ease-out' });
-    const f = document.createElement('i'); f.className = 'ha ha-spr'; f.style.cssText = `left:${cx}px;top:${cy + r.height * .18}px;width:${r.width * 1.5}px;height:${r.width * 1.5}px;background-image:url(vfx/commun4.png)`; chFxLayer().appendChild(f);
-    f.animate([{ opacity: .9, transform: 'translate(-50%, -50%) scale(.5, .3)' }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.2, .7)' }], { duration: 500, easing: 'ease-out', fill: 'both' }).onfinish = () => f.remove();
-    SFX.play('stomp'); }, 560);
+  const T = (x, y, sc, rx, ry, rz) => `translate(-50%, -50%) translate(${x}px, ${y}px) perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`;
+  const K = (x, y, sc, rx, ry, rz, o, off, f) => { const k = { transform: T(x, y, sc, rx, ry, rz), opacity: o }; if (off != null) k.offset = off; if (f) k.filter = f; return k; };
+  let kf, land = 560, dur = 650, snd = 'stomp', spr = 'commun4', shake = 0, sp = { y: r.height * .18, k: 1.5, sy: .6 };
+  if (sty === 'slam') { kf = [K(0, lift + 20, .55, 20, sd * 18, -4, 0), K(0, lift, 1, 8, sd * 9, -2, 1, .25), K(0, lift - 6, 1.03, 4, sd * 5, -1, 1, .6), K(0, 0, k1, 0, 0, 0, 1, .88), K(0, 0, k1 * .96, 0, 0, 0, 0)]; shake = 1; }
+  else if (sty === 'drop') { const y0 = -(cy + W); kf = [K(0, y0, .9, 0, 0, sd * 14, 1), K(0, 0, k1, 0, 0, 0, 1, .7), K(0, -14, k1 * 1.04, 0, 0, sd * -3, 1, .82), K(0, 0, k1, 0, 0, 0, 1, .92), K(0, 0, k1, 0, 0, 0, 0)]; land = 460; spr = 'commun2'; sp.sy = .5; shake = 1; }
+  else if (sty === 'spin') { kf = [K(0, lift - 20, .4, 0, 0, 0, 0), K(0, lift, 1, 0, 300, 0, 1, .4), K(0, 0, k1, 0, 720, 0, 1, .88), K(0, 0, k1, 0, 720, 0, 0)]; snd = 'magic'; spr = 'commun23'; sp = { y: 0, k: 1.6, sy: 1 }; }
+  else if (sty === 'pulse') { const B = 'brightness(1)', H = 'brightness(1.8) saturate(1.3)'; kf = [K(0, lift, .9, 0, 0, 0, 0, 0, H), K(0, lift, 1, 0, 0, 0, 1, .15, B), K(0, lift, 1.08, 0, 0, 0, 1, .32, H), K(0, lift, 1, 0, 0, 0, 1, .48, B), K(0, lift, 1.08, 0, 0, 0, 1, .62, H), K(0, 0, k1 * .9, 0, 0, 0, 1, .88, B), K(0, 0, k1 * .9, 0, 0, 0, 0, 1, B)]; snd = 'holy'; spr = 'commun1'; sp = { y: 0, k: 1.4, sy: 1 }; }
+  else if (sty === 'dash') { const x0 = sd * -(innerWidth * .65); kf = [K(x0, 0, k1 * 1.2, 0, 0, sd * -12, 1), K(sd * 12, 0, k1 * 1.05, 0, 0, sd * 6, 1, .68), K(sd * -4, 0, k1, 0, 0, sd * -2, 1, .8), K(0, 0, k1, 0, 0, 0, 1, .9), K(0, 0, k1, 0, 0, 0, 0)]; land = 440; snd = 'slash'; spr = 'commun22'; sp = { y: r.height * .1, k: 1.5, sy: .7, fx: sd < 0 }; }
+  else if (sty === 'rise') { kf = [K(0, 10, .2, 30, 0, 0, 0), K(0, 0, k1, 15, 0, 0, 1, .2), K(0, lift - 10, 1, 0, 0, 0, 1, .62), K(0, lift - 40, 1.05, 0, 0, 0, 0)]; land = 60; dur = 700; snd = 'whoosh'; spr = 'statut34'; sp = { y: r.height * .2, k: 1.6, sy: .5 }; }
+  else { const J = (x, o, off) => K(x, 0, k1 * 1.15, 0, 0, 0, o, off, `hue-rotate(${x * 9}deg)`); kf = [J(-10, 0, 0), J(8, 1, .1), J(-6, .3, .2), J(12, 1, .3), J(0, .5, .42), J(-8, 1, .55), J(4, .7, .68), K(0, 0, k1, 0, 0, 0, 1, .8, 'none'), K(0, 0, k1, 0, 0, 0, 0, 1, 'none')]; land = 500; snd = fa === 'foudre' ? 'crackle' : 'digital'; spr = fa === 'foudre' ? 'foudre4' : 'neon22'; sp = { y: 0, k: 1.3, sy: 1 }; }
+  c.animate(kf, { duration: dur, easing: sty === 'drop' || sty === 'dash' ? 'cubic-bezier(.55, 0, .8, .6)' : 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+  setTimeout(() => {
+    const Bd = document.querySelector('.ch-b'); if (shake && Bd && Bd.animate) Bd.animate([{ transform: 'translate(0, 0)' }, { transform: 'translate(-3px, 2px)' }, { transform: 'translate(3px, -2px)' }, { transform: 'translate(-2px, 1px)' }, { transform: 'translate(0, 0)' }], { duration: 240, easing: 'ease-out' });
+    const f = document.createElement('i'), z = r.width * sp.k; f.className = 'ha ha-spr'; f.style.cssText = `left:${cx}px;top:${cy + sp.y}px;width:${z}px;height:${z}px;background-image:url(vfx/${spr}.png)`; chFxLayer().appendChild(f);
+    const fl = sp.fx ? ' scaleX(-1)' : ''; f.animate([{ opacity: .9, transform: `translate(-50%, -50%) scale(.5, ${.5 * sp.sy})${fl}` }, { opacity: 0, transform: `translate(-50%, -50%) scale(1.2, ${1.2 * sp.sy})${fl}` }], { duration: 520, easing: 'ease-out', fill: 'both' }).onfinish = () => f.remove();
+    SFX.play(snd); }, land);
 }
 function chMillShow(host, ids, d) {
   const M = chMid(host), n = ids.length, w = Math.min(150, (innerWidth - 40) / (n + .6));
