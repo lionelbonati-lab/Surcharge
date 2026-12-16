@@ -86,7 +86,8 @@ const CHX = {
   reveur: '6 9 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pick foe 1;perm pow self 1 xfhand', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 7 2|arr stl strong',
   tisseuse: '6 9 2|arr push foes', neant: '6 9 2|arr rtn row',
   // Jetons (invoqués)
-  drone: '1 1 1|', braise: '1 1 1|', poisson: '1 1 1|', otage: '1 1 1|',
+  drone: '1 1 1|', braise: '1 1 1|', poisson: '1 1 1|', otage: '1 1 1|', cadeau: '0 0 1|',
+  perenoel: '3 4 1|arr gft cadeau',   // v256
   // Sorts : posés sur une case (attaque : camp adverse ; les autres : ton camp), ils agissent depuis elle
   plastron: '1|arr shd adj', blindage: '2|arr shd adj;arr pow adj 2', aimantation: '1|arr push face', rivets: '3|arr pow faceN -1 xshd',
   cocktail: '2|arr brn face 2', essence: '3|arr pow burning -3', lanceflammes: '3|arr brn face 1;arr pow face -2', napalm: '3|arr brn row 1',
@@ -222,7 +223,7 @@ function chCard(id) {
   const d = hero ? { id, hero: 1, cost: n[0], f: n[1], r: n[2], fx: p.fx, kw: p.kw } : { id, hero: 0, cost: n[0], f: 0, r: 0, fx: p.fx, kw: {} };
   d.txt = chText(d);
   if (c.rar === 'T' && !d.txt) {   // v201 : un invoqué dit qui l'invoque
-    const by = Object.keys(CHX).filter(k => CARDS[k] && k !== id && new RegExp('\\bsum ' + id + '\\b').test(CHX[k])).map(k => CARDS[k].name);
+    const by = Object.keys(CHX).filter(k => CARDS[k] && k !== id && new RegExp('\\b(sum|gft) ' + id + '\\b').test(CHX[k])).map(k => CARDS[k].name);
     d.txt = `<b>Invoqué</b>${by.length ? ' par ' + by.join(' et ') : ''}.`;
   }
   return (CH_CACHE[id] = d);
@@ -333,6 +334,7 @@ function chPhrase(e, sp) {
     case 'rez': return e.t === 'dead' ? 'ramène en jeu ton dernier héros détruit' : `revient sur sa case${e.n ? ` avec ${e.n} force` : ''} (une fois)`;
     case 'arm': return `ajoute ${n > 1 ? n + ' armes' : 'une arme'} au hasard à ta main`;
     case 'bal': return `ajoute ${n > 1 ? n + ' ballons' : 'un ballon'} au hasard à ta main`;   // v251
+    case 'gft': return 'offre un Cadeau de force 0 à l’adversaire, sur une de ses cases vides au hasard';   // v256
     case 'inv': return `inverse la force ${T.g}`;
     case 'sap': return `vole ${n} force ${T.d}`;
     case 'bnk': return `verse sa force en charge ${T.d}`;
@@ -1049,6 +1051,7 @@ function chDo(S, pi, i, e, me, src) {
       case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
       case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
+      case 'gft': { const q = 1 - pi, em = chEmpty(S, q); if (!em.length || !CARDS[e.t]) return; const t = em[chRi(S, em.length)]; S.p[q].b[t] = chUnit(S, e.t, { tok: 1, f: 0 }); chFx(S, q, t, 'in', 'Cadeau'); return; }   // v256
       case 'bal': { let k = 0; for (; k < n && p.hand.length < CH_HANDMAX; k++) p.hand.push(CH_BAL[chRi(S, CH_BAL.length)]); if (k) chFx(S, pi, -9, 'up', `+${k} ballon${k > 1 ? 's' : ''}`, 'cardin'); return; }   // v251 : un ballon au hasard parmi les 6
       case 'bnk': {   // v251 : sa force (négative : elle retire de la charge) va dans son accumulateur le plus proche ; à égale distance, le moins chargé
         if (!chHero(p.b[i])) return;
@@ -1433,7 +1436,7 @@ function chCardHTML(id, o) {
 function chSumList(id) {
   if (!CARDS[id]) return [];
   const out = [];
-  chCard(id).fx.forEach(e => { if (e.a === 'sum' && e.t !== id && CARDS[e.t] && !out.some(x => x.t === e.t && x.n2 === e.n2 && x.k === e.k)) out.push(e); });
+  chCard(id).fx.forEach(e => { if ((e.a === 'sum' || e.a === 'gft') && e.t !== id && CARDS[e.t] && !out.some(x => x.t === e.t && x.n2 === e.n2 && x.k === e.k)) out.push(e); });
   return out;
 }
 function chSumHTML(id, cls) {

@@ -82,3 +82,9 @@ hero('siphon', 'Siphonneuse', 'neon', 'R', 3, 40, 10, 8, 'S', 'psy', { c: '#1613
   { pwn: 'Pompe à force', pp: 'standing with arms spread wide as thin cyan energy cables plug into her back and pull glowing streams of power from above and below her', bio: 'Pirate des réseaux de l’Onde, elle se branche sur tout ce qui l’entoure. Amis ou ennemis, sur sa ligne, tout le monde paie sa part.' });
 hero('vestale', 'Vestale', 'celeste', 'R', 4, 44, 6, 9, 'S', 'psy', { c: '#f4f4f4', cape: '#ffb300', hair: '#ffd21f', skin: '#6b4330', eye: '#ffb300', emblem: 'star', ec: '#ffb300' }, '',
   { pwn: 'Offrande', pp: 'kneeling with both hands raised, pouring a radiant stream of golden light from her palms into a glowing energy vessel beside her', bio: 'Gardienne de la flamme de l’Aube. À chaque fin de manche, elle verse sa propre lumière dans l’accumulateur le plus proche.' });
+
+/* v256 (demande de l'utilisateur) : le Père Noël, offert à chaque joueur à partir du 24 décembre (jamais dans les boosters).
+   Son Cadeau, de force 0, se pose sur une case vide au hasard du camp adverse et y prend la place d'un héros. */
+hero('perenoel', 'Père Noël', 'neutre', 'L', 3, 44, 6, 9, 'S', 'givre', { c: '#e8392f', cape: '#e8392f', hair: '#ffffff', skin: '#f0c8a0', eye: '#2196e8', emblem: 'star', ec: '#ffd21f', grin: 1 }, '',
+  { gift: 1, pwn: 'Distribution', pp: 'leaning forward with a grin, tossing a red-and-green wrapped present with a golden bow across the battlefield, his sack over one shoulder', bio: 'Personne ne sait de quelle faction il vient. Chaque hiver, il traverse la ville en une nuit et laisse des paquets chez tout le monde, même chez ceux d’en face. Surtout chez ceux d’en face.' });
+hero('cadeau', 'Cadeau', 'neutre', 'T', 0, 10, 0, 0, 'C', 'neutre', { k: 'drone', c: '#e8392f', c2: '#2fbf71', eye: '#ffd21f' }, '');
