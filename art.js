@@ -894,17 +894,17 @@ const SFX = (function () {
 
   /* v281 (demande de l'utilisateur) : de vrais sons enregistrés (son/<clé>.mp3), chargés au premier besoin ; tant qu'un son
      n'est pas prêt, le son fabriqué le remplace. Le silence du début est sauté, la fin coupée en fondu. */
-  const SMP_K = [];   // v299 (choix de l'utilisateur) : plus d'enregistrements, seulement les sons synthétisés
-  const SMP = {}, SMP_OFF = {}, SMP_LEN = { whoosh: .45, fire: .7, flame: .6, sizzle: .5, roar: .8, disc: .7, saw: .7, bubble: .6, ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
+  const SMP_K = 'card click draw hit hurt block buff debuff nope ult win lose charge drain energy reveal th_bolt th_fire th_ice th_psy th_cyber th_steel th_shield th_holy th_beast th_blast th_beam th_heal zap thunder whoosh chime boom crack growl glitch sizzle clang heal spring wind swish thud laser bubble howl choir ice gulp buzz coin magic horn tick crunch roar fire firework screech cackle warble whistle groan jingle slash crackle saw chain shatter psywave flame spike digital disc holy starfall bite'.split(' ');   // v301 (demande de l'utilisateur) : bruitages ElevenLabs, son/<clé>.mp3 ; le son fabriqué reste en secours
+  const SMP = {}, SMP_OFF = {}, SMP_LEN = {}, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
   function smpLoad(k) {
     if (SMP[k] || SMP_K.indexOf(k) < 0 || !ctx) return; SMP[k] = 1;
-    fetch('son/' + k + '.ogg?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
+    fetch('son/' + k + '.mp3?v=4').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
       .then(buf => { const d = buf.getChannelData(0); let i = 0, pk = 0; for (let j = 0; j < d.length; j++) pk = Math.max(pk, Math.abs(d[j])); while (i < d.length && Math.abs(d[i]) < pk * .06) i++; SMP[k] = { buf, off: Math.max(i / buf.sampleRate, SMP_OFF[k] || 0), pk }; })
       .catch(() => { SMP[k] = 2; });
   }
   function smpPlay(k, t) {
     const s = SMP[k]; if (!s || !s.buf) return false;
-    const a = ctx, src = a.createBufferSource(), g = a.createGain(), L = Math.min(SMP_LEN[k] || 1.1, s.buf.duration - s.off), v = (SMP_VOL[k] || .9) * Math.min(2.5, .7 / Math.max(.05, s.pk));
+    const a = ctx, src = a.createBufferSource(), g = a.createGain(), L = Math.min(SMP_LEN[k] || 9, s.buf.duration - s.off), v = (SMP_VOL[k] || .9) * Math.min(2.5, .7 / Math.max(.05, s.pk));
     src.buffer = s.buf; src.playbackRate.value = rnd(.95, 1.05);
     g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + L * .6); g.gain.linearRampToValueAtTime(0, t + L);
     src.connect(g); g.connect(sfxBus); src.start(t, s.off, L + .05); bye(src, [src, g]); return true;
