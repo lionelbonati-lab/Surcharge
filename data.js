@@ -284,7 +284,7 @@ const SEASONS = [
   { key: '2027-01', n: 'Bonnes Résolutions', cards: ['recordwoman', 'coach', 'amnesie', 'receleur'] },
   { key: '2027-02', n: 'Court-Jus', cards: ['fusible', 'vaillant', 'cupidon', 'contrebande'] },
   { key: '2027-03', n: 'Giboulées', cards: ['giboulee', 'paratonnerre', 'somnambule', 'demolisseur'] },
-  { key: '2027-04', n: 'Poisson d’Avril', cards: ['farceuse', 'armurier', 'poissonavril', 'clown'] },
+  { key: '2027-04', n: 'Poisson d’Avril', cards: ['farceuse', 'poissonavril'] },
   { key: '2027-05', n: 'Sous Tension', cards: ['apex', 'forteresse', 'reveur', 'matrice'] },
 ];
 hero('aurore', 'Aurore', 'foudre', 'R', 3, 40, 7, 11, 'T', 'psy', { c: '#19b99a', cape: '#b98cff', hair: '#6ef3ff', skin: '#f6d7bd', emblem: 'star', ec: '#ffffff', grin: 1 }, k => `Entrée : inflige ${k(5)} dégâts Foudre à tous les héros adverses.`, { enter: (G, u) => G.foes(u.own).forEach(f => G.hurt(f, G.sc(u, 5), 'foudre')) });
