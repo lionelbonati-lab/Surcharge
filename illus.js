@@ -142,6 +142,26 @@ const ILLUS_FOND = {
 /* Position de la tête dans chaque image détourée : [x, y] en fraction de l'image, puis l'échelle de l'image dans la carte.
    La carte pose ce point sur le centre des rayons du fond de rareté, pour que tous les héros soient cadrés pareil. */
 const ILLUS_HEAD = {
+  /* v255 (l'utilisateur : « certaines variantes sont mal centrées ») : repères des variantes qui n'en avaient pas, calculés à partir du repère
+     de l'image normale et de l'écart entre les deux silhouettes. Clown Triste et Armurier : cadrage plus large, pour voir les ballons, le bouclier et les plaques. */
+  clown: [0.580, 0.220, 1.30], 'clown-variante': [0.522, 0.218, 1.30], armurier: [0.500, 0.220, 1.25], 'armurier-variante': [0.500, 0.220, 1.25],
+  'farceuse-variante': [0.545, 0.098, 1.71], 'aurore-variante': [0.528, 0.094, 1.71], 'paratonnerre-variante': [0.580, 0.200, 1.85], 'generatrice-variante': [0.475, 0.160, 1.85], 'arcvolt-variante': [0.581, 0.160, 1.53],
+  'foudroyeur-variante': [0.523, 0.147, 1.60], 'coursier-variante': [0.572, 0.141, 1.65], 'fusible-variante': [0.496, 0.104, 1.55], 'etincelante-variante': [0.547, 0.132, 1.85], 'voltige-variante': [0.593, 0.193, 1.54],
+  'permafrost-variante': [0.514, 0.344, 1.35], 'coeurgivre-variante': [0.481, 0.146, 1.75], 'sorciereneige-variante': [0.517, 0.250, 1.75], 'patineuse-variante': [0.719, 0.267, 1.53],
+  'glaconfarceur-variante': [0.583, 0.522, 1.30], 'cryo-variante': [0.522, 0.102, 1.71], 'iceberg-variante': [0.478, 0.216, 1.65], 'flocon-variante': [0.535, 0.115, 1.71], 'bucheron-variante': [0.520, 0.272, 1.72],
+  'glacier-variante': [0.524, 0.079, 1.80], 'fenrir-variante': [0.295, 0.523, 1.35], 'tigredents-variante': [0.341, 0.530, 1.35], 'lycan-variante': [0.509, 0.190, 1.55], 'chamane-variante': [0.537, 0.184, 1.55],
+  'baronr-variante': [0.529, 0.276, 1.75], 'matrice-variante': [0.497, 0.130, 1.60], 'fossoyeur-variante': [0.525, 0.125, 1.75], 'essaim-variante': [0.507, 0.167, 1.68], 'demolisseur-variante': [0.486, 0.128, 1.55],
+  'pyro-variante': [0.520, 0.132, 1.53], 'sniper-variante': [0.334, 0.174, 1.53], 'mecha-variante': [0.487, 0.094, 1.60], 'voyou-variante': [0.500, 0.104, 1.71],
+  'hackeuse-variante': [0.505, 0.082, 1.88], 'casseur-variante': [0.541, 0.185, 1.85], 'cupidon-variante': [0.493, 0.221, 1.75], 'insomnie-variante': [0.562, 0.102, 1.71], 'cauchemar-variante': [0.582, 0.160, 1.80],
+  'exorciste-variante': [0.537, 0.148, 1.85], 'mentaliste-variante': [0.524, 0.146, 1.76], 'miroir-variante': [0.542, 0.138, 1.85], 'hypno-variante': [0.540, 0.121, 1.69], 'apprentie-variante': [0.516, 0.107, 1.71],
+  'oracle-variante': [0.547, 0.125, 1.88], 'somnambule-variante': [0.509, 0.102, 1.53], 'marchand-variante': [0.554, 0.099, 1.58], 'forgeron-variante': [0.577, 0.139, 1.71],
+  'riveteuse-variante': [0.452, 0.120, 1.71], 'ferrailleur-variante': [0.508, 0.117, 1.61], 'soudeuse-variante': [0.475, 0.126, 1.85], 'bouclier-variante': [0.502, 0.092, 1.69], 'solaris-variante': [0.498, 0.134, 1.75],
+  'cendre-variante': [0.510, 0.127, 1.75], 'ameardente-variante': [0.500, 0.174, 1.75], 'magma-variante': [0.493, 0.153, 1.35], 'boxeur-variante': [0.569, 0.210, 1.65], 'flammejumelle-variante': [0.475, 0.256, 1.60],
+  'flambeur-variante': [0.529, 0.110, 1.74], 'fondeuse-variante': [0.464, 0.228, 1.75], 'artificiere-variante': [0.521, 0.250, 1.97], 'allumette-variante': [0.493, 0.169, 1.53], 'cracheuse-variante': [0.605, 0.227, 1.71],
+  'petard-variante': [0.601, 0.219, 1.75], 'brasero-variante': [0.503, 0.096, 1.69], 'seraphin-variante': [0.506, 0.203, 1.85], 'pretresse-variante': [0.522, 0.167, 2.00], 'archange-variante': [0.533, 0.260, 1.85],
+  'novice-variante': [0.514, 0.104, 1.53], 'gardienlum-variante': [0.516, 0.107, 1.85], 'paladin-variante': [0.474, 0.170, 1.53], 'tonnerre-variante': [0.499, 0.203, 1.83], 'zenith-variante': [0.499, 0.132, 1.95],
+  'apex-variante': [0.706, 0.235, 1.90], 'recordwoman-variante': [0.596, 0.190, 1.61], 'tempete-variante': [0.583, 0.188, 1.53], 'flash-variante': [0.536, 0.222, 1.65], 'magnetar-variante': [0.523, 0.123, 1.85],
+  'tempestaire-variante': [0.536, 0.122, 1.53], 'ohm-variante': [0.607, 0.193, 1.53], 'etincelle-variante': [0.556, 0.110, 1.79], 'dynamo-variante': [0.527, 0.114, 1.64],
   dameblanche: [0.510, 0.167, 1.75], 'dameblanche-variante': [0.512, 0.162, 1.75], brumeuse: [0.517, 0.188, 1.75], 'brumeuse-variante': [0.517, 0.178, 1.75], reineglace: [0.494, 0.180, 1.75], 'reineglace-variante': [0.494, 0.174, 1.75],
   spectre: [0.487, 0.135, 1.65], 'spectre-variante': [0.481, 0.150, 1.65], voleuse: [0.527, 0.180, 1.75], 'voleuse-variante': [0.512, 0.176, 1.75], golem: [0.506, 0.194, 1.35], 'golem-variante': [0.500, 0.196, 1.35],
   kamikaze: [0.506, 0.160, 1.75], 'kamikaze-variante': [0.506, 0.153, 1.75], colosse: [0.531, 0.135, 1.55], 'colosse-variante': [0.535, 0.132, 1.55], feudejoie: [0.531, 0.262, 1.75], 'feudejoie-variante': [0.531, 0.256, 1.75],
@@ -157,7 +177,7 @@ const ILLUS_HEAD = {
   recrue: [0.560, 0.165, 1.72], 'recrue-variante': [0.560, 0.148, 1.72], mammouth: [0.600, 0.300, 1.40], 'mammouth-variante': [0.590, 0.296, 1.40], glitch: [0.420, 0.155, 1.96], 'glitch-variante': [0.415, 0.135, 1.96],
   morphee: [0.498, 0.145, 2.02], 'morphee-variante': [0.503, 0.146, 2.02], receleur: [0.494, 0.165, 1.96], 'receleur-variante': [0.494, 0.165, 1.96],
   airain: [0.495, 0.080, 1.76], 'airain-variante': [0.494, 0.071, 1.74], allumette: [0.493, 0.169, 1.53], apex: [0.730, 0.235, 1.90],
-  apprentie: [0.511, 0.123, 1.71], archange: [0.530, 0.260, 1.85], arcvolt: [0.520, 0.129, 1.53], armurier: [0.514, 0.176, 1.85],
+  apprentie: [0.511, 0.123, 1.71], archange: [0.530, 0.260, 1.85], arcvolt: [0.520, 0.129, 1.53],
   artificiere: [0.524, 0.250, 1.97], atlas: [0.493, 0.076, 1.65], 'atlas-variante': [0.492, 0.075, 1.74], aurore: [0.518, 0.101, 1.71],
   bastion: [0.529, 0.241, 1.65], blindor: [0.500, 0.140, 1.64], 'blindor-variante': [0.500, 0.140, 1.64], bonhomme: [0.500, 0.100, 1.69], bouclier: [0.502, 0.092, 1.69],
   boxeur: [0.568, 0.210, 1.65], brasero: [0.503, 0.096, 1.69], brouilleur: [0.500, 0.446, 1.20], bucheron: [0.520, 0.263, 1.72],
@@ -192,7 +212,7 @@ const ILLUS_HEAD = {
   // v210 : repères des 56 images qui n'en avaient pas (demande de l'utilisateur : « plusieurs héros sont mal centrés »).
   // Sans repère, la carte posait l'image au milieu sans viser la tête. Point visé : entre les yeux (le museau pour les bêtes).
   ameardente: [0.503, 0.174, 1.75], astreaube: [0.500, 0.185, 1.75], 'astreaube-variante': [0.500, 0.185, 1.75], baronr: [0.523, 0.257, 1.75], behemoth: [0.290, 0.420, 1.35], 'behemoth-variante': [0.350, 0.440, 1.35],
-  binaire: [0.500, 0.183, 1.75], 'binaire-variante': [0.500, 0.185, 1.75], cendre: [0.510, 0.127, 1.75], clown: [0.461, 0.210, 1.75], coeurgivre: [0.503, 0.161, 1.75], cupidon: [0.487, 0.227, 1.75],
+  binaire: [0.500, 0.183, 1.75], 'binaire-variante': [0.500, 0.185, 1.75], cendre: [0.510, 0.127, 1.75], coeurgivre: [0.503, 0.161, 1.75], cupidon: [0.487, 0.227, 1.75],
   demolisseur: [0.500, 0.156, 1.55], fenrir: [0.305, 0.435, 1.35], flammejumelle: [0.476, 0.256, 1.60], fondeuse: [0.463, 0.227, 1.75], fossoyeur: [0.510, 0.125, 1.75], glaconfarceur: [0.598, 0.415, 1.30],
   hiverneur: [0.538, 0.152, 1.75], 'hiverneur-variante': [0.538, 0.147, 1.75], jugement: [0.497, 0.213, 1.75], 'jugement-variante': [0.490, 0.210, 1.75], lumiere: [0.500, 0.157, 1.75], 'lumiere-variante': [0.500, 0.161, 1.75],
   lycan: [0.518, 0.195, 1.55], magma: [0.495, 0.158, 1.35], neant: [0.500, 0.202, 1.75], 'neant-variante': [0.500, 0.190, 1.75], oracleaube: [0.553, 0.196, 1.75], 'oracleaube-variante': [0.559, 0.180, 1.75],
