@@ -23,6 +23,7 @@ const ILLUS_CUT = {
   bastion: 'bastion-detoure.png', magnetar: 'magnetar-detoure.png', aurore: 'aurore-detoure.png', bonhomme: 'bonhomme-detoure.png',
   coach: 'coach-detoure.png', paratonnerre: 'paratonnerre-detoure.png', farceuse: 'farceuse-detoure.png', generatrice: 'generatrice-detoure.png',
   'farceuse-variante': 'farceuse-variante-detoure.png', 'aurore-variante': 'aurore-variante-detoure.png', 'paratonnerre-variante': 'paratonnerre-variante-detoure.png', 'generatrice-variante': 'generatrice-variante-detoure.png',   // v247 : planche de variantes 1
+  'arcvolt-variante': 'arcvolt-variante-detoure.png', 'foudroyeur-variante': 'foudroyeur-variante-detoure.png', 'coursier-variante': 'coursier-variante-detoure.png', 'fusible-variante': 'fusible-variante-detoure.png', 'etincelante-variante': 'etincelante-variante-detoure.png', 'voltige-variante': 'voltige-variante-detoure.png', 'permafrost-variante': 'permafrost-variante-detoure.png', 'coeurgivre-variante': 'coeurgivre-variante-detoure.png', 'sorciereneige-variante': 'sorciereneige-variante-detoure.png', 'patineuse-variante': 'patineuse-variante-detoure.png', 'glaconfarceur-variante': 'glaconfarceur-variante-detoure.png', 'cryo-variante': 'cryo-variante-detoure.png',   // v248 : planches de variantes 2, 3 et 4
   commandant: 'commandant-detoure.png', 'commandant-variante': 'commandant-variante-detoure.png', arcvolt: 'arcvolt-detoure.png',
   atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
   // planche n° 1 (2 héros, version normale et variante sur la même image)
