@@ -1928,8 +1928,9 @@ function chShowFx() {
     if (gx && CARDS[gx[1]] && !host.querySelector('.ch-fig')) {
       delete CHU.gone[gk]; const hit = Date.now() + d * 1000; (CHU.ghosts = CHU.ghosts || []).push({ s: f.s, j: f.j, x: gx, hit, end: hit + 560 }); chGhostPaint();
     }
-    if (f.k !== 'flow') {
-      const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = d + 's';
+    const fnum = ((f.t || '').match(/[+\-−]?\d+/) || [''])[0];   // v276 (demande de l'utilisateur) : plus de mots (Gelé, Brûlé, Repoussé…), seulement les chiffres
+    if (f.k !== 'flow' && fnum) {
+      const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = fnum; x.style.animationDelay = d + 's';
       host.appendChild(x); setTimeout(() => x.remove(), (d + 1.8) * 1000);
     }
     const th = f.th && !CH_RM ? f.th : '';
