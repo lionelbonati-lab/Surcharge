@@ -1978,6 +1978,20 @@ function chNrgFly(L, a, b, d) {
 /* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
 /* v287 (demande de l'utilisateur) : fin de partie, les points de chaque accumulateur volent vers le score de son camp, qui monte à chaque arrivée. */
 /* v290 : les cartes détruites du deck sortent de la jauge du joueur, se montrent un instant, puis brûlent. Rend la durée ajoutée. */
+/* v294 (idée de l'utilisateur) : à la révélation, la carte apparaît en grand au-dessus de sa case, inclinée, puis s'y écrase :
+   petit tremblement du plateau, anneau de poussière et impact sourd. Dure 0,65 s, pendant le retournement de la case. */
+function chRevBig(id, s, i) {
+  const host = chHostOf(s, i); if (!host || !CARDS[id]) return; const r = host.getBoundingClientRect(); if (!r.width) return;
+  const W = Math.min(170, innerWidth * .4), w1 = r.width * .9, c = document.createElement('div'); c.className = 'ch-mill ch-rvbig'; c.innerHTML = chCardHTML(id);
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, lift = Math.min(90, cy - W * .75 - 8) > 0 ? -60 : 0;
+  c.style.cssText = `left:${cx}px;top:${cy}px;--cs:${W / 15.6}px`; document.body.appendChild(c);
+  const k1 = w1 / W, T = (y, sc, rx, ry, rz) => `translate(-50%, -50%) translateY(${y}px) perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`, ry0 = s === 0 ? -18 : 18;
+  c.animate([{ transform: T(lift + 20, .55, 20, ry0, -4), opacity: 0 }, { transform: T(lift, 1, 8, ry0 * .5, -2), opacity: 1, offset: .25 }, { transform: T(lift - 6, 1.03, 4, ry0 * .3, -1), opacity: 1, offset: .6 }, { transform: T(0, k1, 0, 0, 0), opacity: 1, offset: .88 }, { transform: T(0, k1 * .96, 0, 0, 0), opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.5, 0, .7, 1)', fill: 'both' }).onfinish = () => c.remove();
+  setTimeout(() => { const B = document.querySelector('.ch-b'); if (B && B.animate) B.animate([{ transform: 'translate(0, 0)' }, { transform: 'translate(-3px, 2px)' }, { transform: 'translate(3px, -2px)' }, { transform: 'translate(-2px, 1px)' }, { transform: 'translate(0, 0)' }], { duration: 240, easing: 'ease-out' });
+    const f = document.createElement('i'); f.className = 'ha ha-spr'; f.style.cssText = `left:${cx}px;top:${cy + r.height * .18}px;width:${r.width * 1.5}px;height:${r.width * 1.5}px;background-image:url(vfx/commun4.png)`; chFxLayer().appendChild(f);
+    f.animate([{ opacity: .9, transform: 'translate(-50%, -50%) scale(.5, .3)' }, { opacity: 0, transform: 'translate(-50%, -50%) scale(1.2, .7)' }], { duration: 500, easing: 'ease-out', fill: 'both' }).onfinish = () => f.remove();
+    SFX.play('stomp'); }, 560);
+}
 function chMillShow(host, ids, d) {
   const M = chMid(host), n = ids.length, w = Math.min(150, (innerWidth - 40) / (n + .6));
   ids.forEach((id, k) => {
@@ -2236,6 +2250,7 @@ function chRevStep() {
     CH = chView(S, M.vr); S.fx = []; CHU.fxEnd = 0;
     if (ok) SFX.play(st[1].k === 'play' ? 'card' : 'click');
     chRedraw();
+    if (ok && st[1].k === 'play' && CHU.flip && !CH_RM) chRevBig(st[1].id, CHU.flip.s, CHU.flip.i);   // v294 : la carte se montre en grand puis s'écrase sur sa case
     // v264 (demande de l'utilisateur) : la carte suivante attend que les animations de celle-ci soient finies, plus une courte pause.
     const base = !ok ? 60 : nfx > 1 ? Math.min(2400 + (nfx - 2) * 120, 3200) : st[1].k === 'play' ? 1500 : 950, left = CHU.fxEnd ? CHU.fxEnd - Date.now() + 700 : 0;
     CHU.aiT = Date.now(); setTimeout(chRevStep, ok ? Math.min(Math.max(base, left), 5200) : base);
