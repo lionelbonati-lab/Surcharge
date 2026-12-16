@@ -210,7 +210,21 @@ function chParse(s) {
   });
   return { fx, kw };
 }
-function chCard(id) {
+/* v307 (demande de l'utilisateur) : pouvoir alternatif d'un héros, débloqué au niveau ALT_LV et choisi sur sa fiche. Même coût, même force,
+   même portée : seul l'effet change (CHX2 : ce qui suit « | » dans CHX). S.p[pi].alt : les héros de ce camp joués avec leur pouvoir alternatif. */
+const ALT_LV = 25, CHX2 = {
+  // Meute (pilote, v307) : le nombre, autrement
+  mammouth: 'arr sum louveteau 1;perm pow toks 1', louveteau: 'jn pow self 1', loupgris: 'fin pow adj 1', ours: 'perm pow self 1 xtok', faucon: 'fd pow allies 1',
+  alpha: 'fin pow allies 1', chamane: 'fin pow toks 2', tigredents: 'arr pow face -3;fd pow self 3', fenrir: 'arr eat weak', hyene: 'fd pow self 2',
+  chacal: 'ally pow self 3', lycan: 'deb pow self 2', behemoth: 'arr pow self 2 xadj',
+};
+const chAlt = (S, pi, id) => !!(S && S.p[pi] && S.p[pi].alt && S.p[pi].alt.includes(id) && CHX2[id]);
+function chCard(id, alt) {
+  if (alt && CHX2[id] && CHX[id]) {
+    const k = id + '~2'; if (CH_CACHE[k]) return CH_CACHE[k];
+    const b = chCard(id), p = chParse(CHX2[id]), d = Object.assign({}, b, { fx: p.fx, kw: p.kw, alt: 1 }); d.txt = chText(d);
+    return (CH_CACHE[k] = d);
+  }
   if (CH_CACHE[id]) return CH_CACHE[id];
   const c = CARDS[id], hero = c.type === 'hero';
   let s = CHX[id];
@@ -390,13 +404,14 @@ function chText(d) {
 /* v232 : la règle « un pouvoir par carte » se vérifie ici. La forme d'un pouvoir : ses effets (moment, action, cible, multiplicateur,
    condition), sans les nombres, mais avec leur signe (gagner de la force et en retirer sont deux pouvoirs) ; un sort et une « Arrivée »
    comptent pour le même moment. Renvoie les groupes de cartes jouables qui partagent une forme, et les cartes sans pouvoir à elles. */
-function chForme(id) {
-  const d = chCard(id);
+function chForme(id, alt) {
+  const d = chCard(id, alt);
   return d.fx.map(e => [e.w === 'arr' || !d.hero ? 'arr' : e.w, e.a + (e.n < 0 ? '-' : ''), String(e.t).replace(/^rnd\d$/, 'rnd'), e.m ? 'x' + e.m : '', e.q ? '?' + e.q : '', e.k || ''].filter(Boolean).join(' ')).join(';');
 }
 function chDoublons() {
   const g = {};
   Object.keys(CARDS).filter(id => CARDS[id].rar !== 'T' && (CARDS[id].f === 'neutre' || (typeof PLAYABLE !== 'undefined' && PLAYABLE.includes(CARDS[id].f)))).forEach(id => { const s = chForme(id); (g[s] = g[s] || []).push(id); });
+  Object.keys(CHX2).forEach(id => { if (!CARDS[id]) return; const s = chForme(id, 1); (g[s] = g[s] || []).push(id + ' (pouvoir 2)'); });   // v307 : les pouvoirs alternatifs aussi
   return Object.entries(g).filter(([s, l]) => !s || l.length > 1).map(([s, l]) => (s || 'sans pouvoir') + ' : ' + l.join(', '));
 }
 
@@ -826,7 +841,7 @@ function chNew(sides, terr, ev, o) {
     let deck = sd.deck.filter(id => CARDS[id]);
     if (new Set(deck).size < deck.length) deck = typeof soloDeck === 'function' ? soloDeck(deck) : [...new Set(deck)];   // v171 : une seule carte de chaque par deck (seul un pouvoir en donne une deuxième)
     for (let i = deck.length - 1; i > 0; i--) { const j = chRi(S, i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', imp: sd.imp || [], tr: sd.tr || {}, hn: 0, rh: 0, a0: sd.a0 || 0, fb: sd.nofb ? '' : chFbOf(sd.fac, deck), chef: sd.chef || '' });
+    S.p.push({ name: sd.name, fac: sd.fac, ai: sd.ai || 0, deck, alt: Array.isArray(sd.alt) ? sd.alt.filter(x => typeof x === 'string' && CHX2[x] && deck.includes(x)) : [], hand: [], nrg: 1, nx: 0, nmax: 0, acc: [0, 0], gain: [0, 0], b: Array(11).fill(null), dead: [], played: 0, hm: {}, eq: sd.eq || {}, art: sd.art || '', imp: sd.imp || [], tr: sd.tr || {}, hn: 0, rh: 0, a0: sd.a0 || 0, fb: sd.nofb ? '' : chFbOf(sd.fac, deck), chef: sd.chef || '' });
   });
   const tk = Object.keys(CH_TERR); S.terr = CH_TERR[terr] ? terr : tk[chRi(S, tk.length)];
   { const ek = chEvKeys(S.terr); S.evk = ev === '' ? '' : Object.prototype.hasOwnProperty.call(CH_EV, ev || '') ? ev : ek[chRi(S, ek.length)]; S.ev = ''; }   // v223 : l'événement de mi-partie, tiré dès le début (ev '' : aucun)
@@ -845,8 +860,8 @@ function chDraw(S, p, n, kind) {
   }
 }
 function chUnit(S, id, o) {
-  const d = chCard(id), tok = o && o.tok;
-  const u = { id, f: o && o.f != null ? o.f : d.f, f0: d.f, r: d.r, rb: 0, fx: tok ? [] : d.fx.map(e => Object.assign({}, e)), kw: Object.assign({}, tok ? {} : d.kw, o && o.kw), frz: 0, brn: 0, mv: 0, uid: ++S.uid };
+  const d = chCard(id, o && o.alt), tok = o && o.tok;
+  const u = { id, alt: d.alt ? 1 : undefined, f: o && o.f != null ? o.f : d.f, f0: d.f, r: d.r, rb: 0, fx: tok ? [] : d.fx.map(e => Object.assign({}, e)), kw: Object.assign({}, tok ? {} : d.kw, o && o.kw), frz: 0, brn: 0, mv: 0, uid: ++S.uid };
   if (tok) u.tok = 1;
   const T = chT(S); if (T.mob) u.kw.mob = 1; if (T.shd) u.kw.shd = 1;
   u.shd = u.kw.shd ? 1 : 0;
@@ -1117,7 +1132,7 @@ function chJoin(S, pi, t, u) {
 }
 /* v232 : « En main ». Au début d'une manche, chaque carte restée dans la main change (force gagnée, coût baissé), une fois par carte. */
 function chMainTick(S, p) {
-  [...new Set(p.hand)].forEach(id => chCard(id).fx.forEach(e => {
+  [...new Set(p.hand)].forEach(id => chCard(id, p.alt && p.alt.includes(id)).fx.forEach(e => {
     if (e.w !== 'main') return;
     const n = e.n == null ? 1 : e.n, m = (p.hm = p.hm || {})[id] = p.hm[id] || { f: 0, c: 0 };
     if (e.a === 'frc') m.f += n; else if (e.a === 'cst') m.c -= n;
@@ -1212,7 +1227,7 @@ function chSummon(S, pi, i, id, n, f, kw) {
 }
 /* Pose un héros (ses effets d'Arrivée s'appliquent). */
 function chPut(S, pi, id, t, fb, hand) {
-  const u = chUnit(S, id); if (fb) u.f += fb; if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
+  const u = chUnit(S, id, { alt: chAlt(S, pi, id) }); if (fb) u.f += fb; if (hand) chGearArrive(S, pi, u); S.p[pi].b[t] = u; chFx(S, pi, t, 'in');   // hand : joué depuis la main (objets, artéfact)
   u.fx.filter(e => e.w === 'arr').forEach(e => S.p[pi].b.includes(u) && chDo(S, pi, S.p[pi].b.indexOf(u), e, u));
   if (S.p[pi].b.includes(u)) chJoin(S, pi, S.p[pi].b.indexOf(u), u);   // v209 : ses alliés réagissent à son arrivée
   const at = S.p[pi].b.indexOf(u), q = 1 - pi;   // v251 : « Adverse révélé dans la rangée opposée » (la Sangsue), pour le camp d'en face
@@ -1415,20 +1430,25 @@ cardHTML = function (id, o) {
   o = o || {};
   const c = CARDS[id];
   if (CUR === 'battle' || !c) return cardHTML0(id, o);   // v201 : les invoqués aussi au format des autres cartes
-  return chCardHTML(id, Object.assign({}, o, { own: 1, lv: o.lv || (c.type === 'hero' ? hlv(id) : 1) }));
+  return chCardHTML(id, Object.assign({ alt: typeof altOn === 'function' && altOn(id) }, o, { own: 1, lv: o.lv || (c.type === 'hero' ? hlv(id) : 1) }));
 };
 /* Fiche d'un héros (collection) : ce qu'il fait en partie. */
 function chSheetHTML(id) {
-  const d = chCard(id), kw = [];
+  const on = typeof altOn === 'function' && altOn(id), d = chCard(id, on), kw = [];
   if (d.kw.mob) kw.push('<b>Mobile</b> : une fois par manche, il peut changer de case (glisse-le sur une case vide).');
   return `<h3 class="sub">En partie</h3>
     <div class="chsh"><span><small>Coût</small><b>${d.cost}</b></span><span><small>Force</small><b>${d.f}</b></span><span><small>Portée</small><b>${d.r}</b></span></div>
-    <p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>${kw.map(k => `<p class="muted">${k}</p>`).join('')}${chSumHTML(id, 'sh')}`;
+    ${CHX2[id] ? chAltPick(id, on) : `<p class="chsh-t">${d.txt || '<i>Pas d’effet : il compte par sa force.</i>'}</p>`}${kw.map(k => `<p class="muted">${k}</p>`).join('')}${chSumHTML(id, 'sh', on)}`;
+}
+/* v307 : les deux pouvoirs du héros, le second verrouillé avant le niveau ALT_LV. */
+function chAltPick(id, on) {
+  const ok = hlv(id) >= ALT_LV, row = (k, txt) => `<button class="altp-b${(k === 1) === !!on ? ' on' : ''}${k && !ok ? ' lockd' : ''}" data-act="altp" data-id="${id}" data-k="${k}"${k && !ok ? ' disabled' : ''}><small>Pouvoir ${k + 1}${k && !ok ? ` · ${icon('lock')}Niv. ${ALT_LV}` : ''}</small><span>${txt || '<i>Pas d’effet.</i>'}</span></button>`;
+  return `<div class="altp">${row(0, chCard(id).txt)}${row(1, chCard(id, 1).txt)}</div>`;
 }
 /* Carte du mode Charge : le cadre des cartes du jeu, avec le coût, la force, la portée et le texte du mode Charge. */
 function chCardHTML(id, o) {
   o = o || {};
-  const d = chCard(id), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt, cost = o.cost != null ? o.cost : d.cost;
+  const d = chCard(id, o.alt), f = o.f != null ? o.f : d.f, r = o.r != null ? o.r : d.r, txt = o.txt != null ? o.txt : d.txt, cost = o.cost != null ? o.cost : d.cost;
   let h = cardHTML0(id, { lv: o.lv || 1, fin: o.own && o.fin === undefined ? undefined : o.fin || 0, act: o.act, cls: 'chcard' + (o.cls ? ' ' + o.cls : ''), attr: o.attr || '', badge: o.badge });
   h = h.replace(/^(<\w+ class="[^"]*?) tl\b/, '$1').replace(/<span class="c-cost[^"]*">[^<]*<\/span>/, `<span class="c-cost${cost < d.cost ? ' cheap' : cost > d.cost ? ' dear' : ''}">${cost}</span>`);
   if (d.hero) h = h.replace(/<span class="c-stats[^"]*">[\s\S]*?<\/span>(?=\s*<span class="c-text)/, `<span class="c-stats n2 chstats"><b class="c-atq${f > d.f ? ' up' : f < d.f ? ' dn' : ''}" title="Force">${icon('fist')}${f}</b><b class="c-spd${r > d.r ? ' up' : r < d.r ? ' dn' : ''}" title="Portée : nombre de cases jusqu’à un accumulateur">${icon('target')}${r}</b></span>`);
@@ -1443,14 +1463,14 @@ function chCardHTML(id, o) {
 }
 /* v203 (demande de l'utilisateur) : la carte qu'un héros ou un sort invoque, montrée sous son aperçu et dans la fiche du héros,
    avec la force et le mot-clé que l'invocation lui donne. Une carte qui invoque une copie d'elle-même ne se répète pas. */
-function chSumList(id) {
+function chSumList(id, alt) {
   if (!CARDS[id]) return [];
   const out = [];
-  chCard(id).fx.forEach(e => { if ((e.a === 'sum' || e.a === 'gft') && e.t !== id && CARDS[e.t] && !out.some(x => x.t === e.t && x.n2 === e.n2 && x.k === e.k)) out.push(e); });
+  chCard(id, alt).fx.forEach(e => { if ((e.a === 'sum' || e.a === 'gft') && e.t !== id && CARDS[e.t] && !out.some(x => x.t === e.t && x.n2 === e.n2 && x.k === e.k)) out.push(e); });
   return out;
 }
-function chSumHTML(id, cls) {
-  const L = chSumList(id); if (!L.length) return '';
+function chSumHTML(id, cls, alt) {
+  const L = chSumList(id, alt); if (!L.length) return '';
   return `<div class="ch-sum${cls ? ' ' + cls : ''}">${L.map(e => {
     const d = chCard(e.t), n = e.n || 1, tok = CARDS[e.t].rar === 'T' && /^<b>Invoqué<\/b>/.test(d.txt);
     const txt = e.k ? chText({ hero: d.hero, fx: d.fx, kw: Object.assign({}, d.kw, { [e.k]: 1 }) }) : tok ? '<b>Invoqué</b> : il compte par sa force.' : d.txt;
@@ -1568,7 +1588,7 @@ function chSpOut(host, s, j, d) {
 const chSpTile = id => chSpImg(id) ? `<span class="ch-spa" style="background-image:url('${chSpImg(id)}')"></span>` : `<span class="ch-spl">${icon(CARDS[id].icon || 'star')}</span>`;
 /* v212 (règle de l'utilisateur) : une carte posée reste au format carte jusqu'à sa révélation (x : { id, f : force prévue, c : énergie payée }).
    cls 'ov' : un sort posé sur un héros (décalé, par-dessus) ; 'und' : le héros sous ce sort. */
-const chPdCardHTML = (x, cls, S) => `<span class="ch-pdc${cls ? ' ' + cls : ''}">${chCardHTML(x.id, { f: chCard(x.id).hero && x.f != null ? x.f : undefined, r: S && chCard(x.id).hero ? chRangeAt(S, 0, x.id, x.t) : undefined, cost: x.c != null ? x.c : undefined })}</span>`;
+const chPdCardHTML = (x, cls, S) => `<span class="ch-pdc${cls ? ' ' + cls : ''}">${chCardHTML(x.id, { alt: S && chAlt(S, 0, x.id), f: chCard(x.id).hero && x.f != null ? x.f : undefined, r: S && chCard(x.id).hero ? chRangeAt(S, 0, x.id, x.t) : undefined, cost: x.c != null ? x.c : undefined })}</span>`;
 const chSpOv = id => chSpImg(id) ? `<span class="ch-spa ov hold" style="background-image:url('${chSpImg(id)}')"></span>` : `<span class="ch-spl ov">${icon(CARDS[id].icon || 'star')}</span>`;
 /* v188 : où peut aller la carte hi de ta main ? Un héros : camp 0, case vide (v190 : ni réservée par un héros en attente). Un sort : son camp (1 pour une attaque), toute case. */
 const chCardSide = (S, hi) => { const id = S.p[0].hand[hi]; return id && !chCard(id).hero && chSpFoe(id) ? 1 : 0; };
@@ -1692,7 +1712,7 @@ function chBoardHTML(S, s, pv) {
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S), dw = chDrawMark(S);
-  return p.hand.map((id, hi) => chCardHTML(id, { act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  return p.hand.map((id, hi) => chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
 }
 /* v212 (demande de l'utilisateur) : animation de pioche. Une carte qui arrive dans la main (main de départ, pioche de chaque manche,
    effet qui pioche) part du deck (en haut, sous ton nom) et vient se poser dans la main. Une carte reprise du terrain n'est pas une pioche.
@@ -1986,7 +2006,7 @@ const RV_ALL = ['slam', 'drop', 'spin', 'pulse', 'dash', 'rise', 'glitch'];
 function chRevSty(id) { const L = RV_STY[CARDS[id] && CARDS[id].f] || RV_ALL; let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return L[h % L.length]; }
 function chRevBig(id, s, i) {
   const host = chHostOf(s, i); if (!host || !CARDS[id]) return; const r = host.getBoundingClientRect(); if (!r.width) return;
-  const sty = chRevSty(id), fa = CARDS[id].f, W = Math.min(170, innerWidth * .4), k1 = r.width * .9 / W, c = document.createElement('div'); c.className = 'ch-mill ch-rvbig'; c.innerHTML = chCardHTML(id);
+  const sty = chRevSty(id), fa = CARDS[id].f, W = Math.min(170, innerWidth * .4), k1 = r.width * .9 / W, c = document.createElement('div'); c.className = 'ch-mill ch-rvbig'; c.innerHTML = chCardHTML(id, { alt: typeof CHM !== 'undefined' && CHM && chAlt(CHM.S, s, id) });
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2, lift = cy - W * .75 - 8 > 60 ? -60 : 0, sd = s === 0 ? -1 : 1;
   c.style.cssText = `left:${cx}px;top:${cy}px;--cs:${W / 15.6}px`; document.body.appendChild(c);
   const T = (x, y, sc, rx, ry, rz) => `translate(-50%, -50%) translate(${x}px, ${y}px) perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`;
@@ -2359,7 +2379,7 @@ function chStart(cfg) {
     const sd = cfg.sides.map((s, i) => ({ name: i === 0 && mode === 'ai' ? 'Toi' : s.name, fac: s.fac || (i === 0 ? info.fac : chFacOf(s.chefId, s.deck)), ai: mode === 'ai' && i === 1 ? (s.ai === 1 ? 1 : 2) : 0, deck: (s.deck || info.deck).slice(),
       chef: CHEFS[s.chefId] ? s.chefId : '', nofb: s.fb === '',
       imp: mode === 'ai' && Array.isArray(s.imp) ? s.imp.filter(x => CH_IMP[x]) : [], tr: mode === 'ai' && s.tr ? s.tr : {},   // patrouille : implants et entraînement
-      eq: {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '', a0: mode === 'ai' && i === 1 ? Math.max(0, s.a0 | 0) : 0 }));   // v177 : plus d'objets de héros (mis de côté) ; l'artéfact du chef reste, contre l'IA seulement
+      eq: {}, art: mode === 'ai' && typeof artCode === 'function' ? artCode(s.art || '') : '', alt: mode === 'ai' && i === 0 && typeof myAlt === 'function' ? myAlt((s.deck || info.deck)) : [], a0: mode === 'ai' && i === 1 ? Math.max(0, s.a0 | 0) : 0 }));   // v177 : plus d'objets de héros (mis de côté) ; l'artéfact du chef reste, contre l'IA seulement
     CHM.S = chNew(sd, cfg.terr || info.terr, cfg.first === 0 ? '' : cfg.ev);   // v223 : pas d'événement à la toute première partie de l'histoire
     if (cfg.first === 0) CHM.S.first = 0;   // premier combat de l'histoire : tes cartes se révèlent en premier
   }
@@ -2433,14 +2453,14 @@ function chZoom(html) {
 }
 function chZoomHand(hi) {
   const S = CH, id = S.p[0].hand[hi]; if (!id) return;
-  chZoom(chCardHTML(id, { act: 'close', cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id) }) + chSumHTML(id));
+  chZoom(chCardHTML(id, { act: 'close', alt: chAlt(S, 0, id), cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id) }) + chSumHTML(id, '', chAlt(S, 0, id)));
 }
 function chZoomUnit(s, i) {
   const S = CH, u = S.p[s].b[i];
   const L = chMy(S) && chPdLast(S, 0);   // v212 : la dernière carte posée (elle se reprend en la glissant)
-  if (L && L.s === s && L.t === i) { chZoom(chCardHTML(L.id, { act: 'close', cost: L.c, f: chCard(L.id).hero ? L.f : undefined, r: chRangeAt(S, 0, L.id, L.t) }) + chSumHTML(L.id)); return; }
+  if (L && L.s === s && L.t === i) { chZoom(chCardHTML(L.id, { act: 'close', alt: chAlt(S, 0, L.id), cost: L.c, f: chCard(L.id).hero ? L.f : undefined, r: chRangeAt(S, 0, L.id, L.t) }) + chSumHTML(L.id)); return; }
   if (!u) {
-    const w = chPdAt(S, 0, s, i).pop(); if (w) { chZoom(chCardHTML(w.id, { act: 'close', f: chCard(w.id).hero && w.f != null ? w.f : undefined, r: chRangeAt(S, 0, w.id, w.t) }) + chSumHTML(w.id)); return; }   // v190
+    const w = chPdAt(S, 0, s, i).pop(); if (w) { chZoom(chCardHTML(w.id, { act: 'close', alt: chAlt(S, 0, w.id), f: chCard(w.id).hero && w.f != null ? w.f : undefined, r: chRangeAt(S, 0, w.id, w.t) }) + chSumHTML(w.id)); return; }   // v190
     const x = chSpls(S, s, i).pop(); if (x) chZoom(chCardHTML(x.id, { act: 'close' })); return;
   }
   if (u.sp) { chZoom(chCardHTML(u.sp, { act: 'close' })); return; }
@@ -2486,7 +2506,7 @@ document.addEventListener('pointermove', e => {
     const r = D.el.getBoundingClientRect();
     chRedraw();
     D.g = document.createElement('div'); D.g.className = 'ch-ghost' + (D.k === 'mv' ? ' unit' : '');
-    D.g.innerHTML = D.k === 'card' ? chCardHTML(S.p[0].hand[D.hi], { cost: chCost(S, 0, S.p[0].hand[D.hi]), f: chHandF(S, 0, S.p[0].hand[D.hi]) }) : `<span class="ch-fig">${figure(heroArt(CARDS[S.p[0].b[D.from].id], 1))}</span>`;
+    D.g.innerHTML = D.k === 'card' ? chCardHTML(S.p[0].hand[D.hi], { alt: chAlt(S, 0, S.p[0].hand[D.hi]), cost: chCost(S, 0, S.p[0].hand[D.hi]), f: chHandF(S, 0, S.p[0].hand[D.hi]) }) : `<span class="ch-fig">${figure(heroArt(CARDS[S.p[0].b[D.from].id], 1))}</span>`;
     D.g.style.setProperty('--cs', Math.min(r.width, 110) / 15.6 + 'px');
     document.body.appendChild(D.g);
     SFX.play('click');

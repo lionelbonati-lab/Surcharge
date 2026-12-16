@@ -7,7 +7,7 @@
    Après chaque manche, l'hôte envoie l'état obtenu : l'invité le reprend s'il diffère.
    Un message peut se perdre : chacun est numéroté et renvoyé tant qu'il n'est pas accusé.
    Les données reçues viennent d'un autre navigateur : elles sont vérifiées avant usage et jamais insérées comme balisage. */
-const CN_V = 241, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
+const CN_V = 242, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
 const CN = { on: false };
 const cnRid = () => Math.random().toString(36).slice(2, 10);
 const cnCode = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
@@ -105,7 +105,7 @@ async function cnOpen(code, host, rnd, co) {
 }
 function cnHello() {
   const f = META.fac;
-  return { t: 'hello', id: CN.id, v: CN_V, co: CN.co ? 1 : 0, n: myName(), f, d: deckOf(f).slice(), rk: !CN.co && typeof rkWire === 'function' ? rkWire() : 0 };   // rk : ton rang (rangs.js)
+  return { t: 'hello', id: CN.id, v: CN_V, co: CN.co ? 1 : 0, n: myName(), f, d: deckOf(f).slice(), a: myAlt(deckOf(f)), rk: !CN.co && typeof rkWire === 'function' ? rkWire() : 0 };   // rk : ton rang (rangs.js)
 }
 const cnAway = () => CN.started && !!CN.rx && Date.now() - CN.rx > 25000;
 function cnTick() {
@@ -216,7 +216,7 @@ function cnSide(d) {
     if (typeof id !== 'string' || !(id in CARDS) || CARDS[id].rar === 'T' || (CARDS[id].ex && CARDS[id].f !== d.f)) throw new Error('carte');
     n[id] = (n[id] || 0) + 1; if (n[id] > maxCopies(CARDS[id])) throw new Error('copies');
   });
-  return { name: cleanName(d.n), fac: d.f, deck: d.d.slice() };
+  return { name: cleanName(d.n), fac: d.f, deck: d.d.slice(), alt: Array.isArray(d.a) ? d.a.filter(x => typeof x === 'string' && d.d.includes(x)) : [] };   // v307 : ses héros au pouvoir alternatif
 }
 const cnInfo = () => ({ kind: 'net', fac: META.fac, deck: deckOf(META.fac).slice(), oppLv: deckLv(META.fac), act: 2, title: 'Duel en ligne !', color: '#2196e8' });
 const cnPack = S => { const T = JSON.parse(JSON.stringify(S)); delete T.cfg; T.fx = []; return T; };
@@ -224,7 +224,7 @@ function cnHostStart(d) {
   if (d.v !== CN_V) { cnEmit(CN.room, { t: 'ver', id: CN.id, v: CN_V }); cnVer(); return; }
   let g; try { g = cnSide(d); } catch (e) { return; }   // un bonjour invalide est ignoré
   CN.opp = d.id; CN.started = true; CN.rx = Date.now();
-  const f = META.fac, S = chNew([{ name: myName(), fac: f, deck: deckOf(f).slice() }, g]);
+  const f = META.fac, S = chNew([{ name: myName(), fac: f, deck: deckOf(f).slice(), alt: myAlt(deckOf(f)) }, g]);
   cnSend({ t: 'start', to: d.id, v: CN_V, st: cnPack(S), rk: typeof rkWire === 'function' ? rkWire() : 0 });
   if (typeof rkStart === 'function') rkStart(d.rk);   // rangs en ligne (rangs.js) : partie classée ou non, rang de l'adversaire
   closeModal();
@@ -239,6 +239,7 @@ function cnState(S) {
   S.p.forEach(p => {
     if (!p || typeof p.name !== 'string' || !FACTIONS[p.fac] || ![p.hand, p.deck, p.dead, p.b, p.acc, p.gain].every(Array.isArray) || p.b.length !== 11) throw new Error('st');
     if (![...p.hand, ...p.deck, ...p.dead].every(id) || !p.acc.every(num) || !num(p.nrg)) throw new Error('st');
+    if (p.alt != null && !(Array.isArray(p.alt) && p.alt.every(id))) throw new Error('st');
     p.name = p.name.slice(0, 20);
     p.b.forEach(u => { if (u === null) return; if (typeof u !== 'object' || (u.sp ? !id(u.sp) : !(id(u.id) && num(u.f) && num(u.r) && Array.isArray(u.fx) && u.kw && typeof u.kw === 'object'))) throw new Error('st'); });
   });

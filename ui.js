@@ -3,7 +3,7 @@
 
 const KEY = 'surcharge3', BOOSTER_PRICE = 300, ARENA_LV = 25;
 const KIND = { m: ['Mêlée', 'fist'], d: ['Distance', 'target'], s: ['Statut', 'star'] };
-const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, sh: 0, bo: 0, ohm: OHM.start, qd: null, qw: null, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, tips: {}, hs: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
+const DEF = () => ({ v: 3, name: '', fac: null, col: {}, hl: {}, alt: {}, sh: 0, bo: 0, ohm: OHM.start, qd: null, qw: null, decks: {}, done: {}, cnt: {}, claimed: {}, plv: {}, seas: {}, daily: { d: '', w: 0, c: 0 }, sfx: true, fu: {}, auto: false, aet: true, arts: {}, artq: {}, comic: {}, tips: {}, hs: {}, skin: {}, trial: {}, pat: {}, fin: {}, it: {}, eq: {}, inv: {}, ark: {} });
 let META = DEF(), REPAIRED = 0;
 /* Répare une sauvegarde : cartes disparues retirées, niveau créé pour chaque héros possédé, decks nettoyés. */
 function repair() {
@@ -141,6 +141,9 @@ function addCopy(id) {
   if (!owned(id) && CARDS[id].type === 'hero') META.hl[id] = { lv: Math.max(1, Math.round(avgLv() * 0.8)), xp: 0 };
   META.col[id] = 1;
 }
+/* v307 : héros joués avec leur pouvoir alternatif (choisi sur la fiche, à partir du niveau ALT_LV). */
+const altOn = id => !!(META.alt && META.alt[id] && typeof CHX2 !== 'undefined' && CHX2[id] && hlv(id) >= ALT_LV);
+const myAlt = deck => (deck || []).filter(altOn);
 /* Carte déjà obtenue : un héros gagne de l'XP ; un objet, ou un héros déjà au niveau maximum, donne des Volts. */
 function dupGain(id) {
   const c = CARDS[id], h = META.hl[id];
@@ -1183,6 +1186,7 @@ Object.assign(ACT, {
   tab: el => { TAB = el.dataset.f; draw(); },
   sheet: el => CARDS[el.dataset.id].type === 'hero' ? openModal(sheetHTML(el.dataset.id)) : ACT.czoom(el),   // un objet n'a pas de fiche : il s'agrandit
   vsel: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || finOf(id) < 2) return; META.vsel = META.vsel || {}; if (k) delete META.vsel[id]; else META.vsel[id] = 0; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
+  altp: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || typeof CHX2 === 'undefined' || !CHX2[id] || (k && hlv(id) < ALT_LV)) return; META.alt = META.alt || {}; if (k) META.alt[id] = 1; else delete META.alt[id]; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   skin: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || !SKINS_ALT[k] || hlv(id) < SKINS_ALT[k].lv) return; META.skin[id] = k; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   train: el => {
     // Un appui dépense le plus de Volts possible : jusqu'au niveau max, en multiples de TRAIN_MUL (1 point d'XP).

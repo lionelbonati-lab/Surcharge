@@ -3501,3 +3501,10 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-mill .card { font-size: var(--cs); }
 /* v294 : la carte révélée en grand */
 .ch-rvbig { z-index: 97; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .55)); }
+/* v307 : les deux pouvoirs d'un héros sur sa fiche (le second se débloque au niveau 25). */
+.altp { display: grid; gap: 6px; margin: 6px 0; }
+.altp-b { display: block; width: 100%; text-align: left; padding: 7px 10px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper-2, #efe8d8); font: inherit; cursor: pointer; }
+.altp-b small { display: flex; align-items: center; gap: 4px; font-weight: 800; text-transform: uppercase; font-size: .72rem; opacity: .75; }
+.altp-b small .ico { width: 12px; height: 12px; }
+.altp-b.on { background: #ffd21f; box-shadow: 3px 3px 0 var(--ink); }
+.altp-b.lockd { opacity: .55; cursor: default; }
