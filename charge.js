@@ -80,7 +80,7 @@ const CHX = {
   colosse: '5 9 1|arr duel face', chasseuse: '5 4 2|arr kill strong 8', origine: '6 8 3|perm rng allies 1', firmament: '6 10 3|arr pow foes -2',
   eternite: '6 12 1|perm prot allies',
   // Psy : déplacer, endormir, renvoyer, posséder
-  apprentie: '1 2 2|arr push face', oracle: '2 4 2|kw vis;arr draw self 1', insomnie: '2 4 2|arr pow face -2;arr hpow foe -1', somnambule: '2 3 2|kw mob;psh pow self 2',
+  apprentie: '1 2 2|arr push face', oracle: '2 4 2|kw vis;arr draw self 1', insomnie: '2 4 2|arr slp face;arr hpow foe -1', somnambule: '2 3 2|kw mob;psh pow self 2',
   marchand: '3 3 2|arr frz faceN', cauchemar: '3 4 1|arr push face;psh pow it -2', exorciste: '3 4 2|arr sil face;arr cln adj', mentaliste: '3 4 2|arr dis foe 1;arr pow faceN -1',
   miroir: '4 5 2|arr mir row', cupidon: '4 4 2|arr stl weak', brumeuse: '4 5 2|arr shd allies', hypno: '5 6 2|fin frz strong',
   reveur: '6 9 2|arr pow allies 1;arr pow foes -1', sibylle: '6 8 2|arr pick foe 1;perm pow self 1 xfhand', morphee: '6 9 2|arr frz row;arr pow row -2', psyche: '6 7 2|arr stl strong',
@@ -308,6 +308,7 @@ function chPhrase(e, sp) {
     case 'cln': return `soigne ${T.o}`;
     case 'push': return `repousse ${T.o} loin des accumulateurs`;
     case 'sil': return `réduit au silence ${T.o}`;
+    case 'slp': return `endort ${T.o}`;
     case 'stl': return `prend ${T.o}${lim(e.n, pl)}`;
     case 'rtn': return `renvoie ${T.o} dans la main de son joueur${lim(e.n, pl)}`;
     case 'back': return 'revient dans ta main';
@@ -1013,7 +1014,7 @@ function chCol(i) {
   return out;
 }
 
-const CH_HOST = new Set(['pow', 'set', 'kill', 'eat', 'frz', 'brn', 'push', 'sil', 'thx', 'stl', 'rtn', 'rtd', 'swp', 'duel', 'prc', 'inv', 'sap']);
+const CH_HOST = new Set(['pow', 'set', 'kill', 'eat', 'frz', 'brn', 'push', 'sil', 'slp', 'thx', 'stl', 'rtn', 'rtd', 'swp', 'duel', 'prc', 'inv', 'sap']);
 const CH_IMMA = new Set(['kill', 'eat', 'push', 'stl', 'rtn', 'rtd', 'duel']);
 function chCond(S, pi, i, q) {
   const p = S.p[pi];
@@ -1147,7 +1148,9 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'mob': u.kw.mob = 1; chFx(S, s, j, 'up', 'Mobile', 'move'); break;
     case 'cln': u.frz = 0; u.brn = 0; chFx(S, s, j, 'up', 'Soin', 'heal');   /* v281 (demande de l'utilisateur) : le soin retire seulement les statuts, il ne rend plus la force perdue */ chTrig(S, s, 'heal', [s, j], u); break;   // « Allié soigné » : un autre de tes héros
     case 'push': chPush(S, s, j); break;
-    case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence', 'sil'); break;
+    case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; u.zz = 0; chFx(S, s, j, 'dn', 'Silence', 'sil'); break;
+    /* v282 (demande de l'utilisateur) : Endormi : ses effets et mots-clés sont mis de côté, rendus à la fin de la manche */
+    case 'slp': if (!u.slp) { u.zz = { fx: u.fx, kw: u.kw }; u.fx = []; u.kw = {}; } u.slp = 1; chFx(S, s, j, 'dn', 'Endormi', 'slp'); break;
     case 'thx': if (me && meAt >= 0) { me.fx = me.fx.filter(x => x.a !== 'thx').concat(JSON.parse(JSON.stringify(u.fx))); Object.keys(u.kw).forEach(k => { me.kw[k] = 1; }); if (u.shd) me.shd = 1; chFx(S, pi, meAt, 'up', 'Pouvoir', 'copy'); } u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Volé', 'sil'); break;   // v233
     case 'stl': if (!e.n || chF(S, s, j) <= e.n) chSteal(S, s, j, pi); break;
     case 'rtn': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok && S.p[s].hand.length < CH_HANDMAX) S.p[s].hand.push(u.id); chFx(S, s, j, 'dn', 'Renvoyé', 'warp'); } break;
@@ -1266,7 +1269,7 @@ function chEndRound(S) {
   if (T.fin) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (T.fin > 0 && u.frz > 0) return; const f = u.f + T.fin; if (f !== u.f) chFx(S, pi, i, T.fin > 0 ? 'up' : 'dn', T.fin > 0 ? '+' + T.fin : chMinus(T.fin)); u.f = f; }));
   chGearCharge(S);   // bonus de faction, artéfacts et implants qui agissent en fin de manche
   if (T.fin || T.nrg || T.draw) chFx(S, 0, -8, 'terr');   // le terrain agit : éclair sur le fond
-  [0, 1].forEach(pi => { S.p[pi].spl = []; S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; u.mv = 0; }); });
+  [0, 1].forEach(pi => { S.p[pi].spl = []; S.p[pi].b.forEach((u, i) => { if (!u) return; if (u.sp) { S.p[pi].b[i] = null; return; } if (u.frz > 0) u.frz--; if (u.slp) { u.slp = 0; if (u.zz) { u.fx = u.zz.fx.concat(u.fx); u.kw = Object.assign({}, u.zz.kw, u.kw); } u.zz = 0; } u.mv = 0; }); });
   S.r++;
   const E = S.r === CH_EVR && S.evk && Object.prototype.hasOwnProperty.call(CH_EV, S.evk) ? CH_EV[S.ev = S.evk] : null, T2 = E ? chT(S) : T;   // v223 : l'événement de mi-partie tombe
   // Celui qui mène (si la partie finissait maintenant) révèle en premier ; égalité : au hasard.
@@ -1402,7 +1405,7 @@ const chAiDo = (S, pi, a) => (a.k === 'play' ? chPlay(S, pi, a.hi, a.t) : chMove
 /* ---------- Écran ---------- */
 const chMy = S => !!S && S.ph === 'plan' && !S.done[0] && !S.over && !CHU.busy && !CHU.pass;   // tu prépares ta manche
 const chMovable = (S, i) => { const u = S.p[0].b[i]; return chMy(S) && chHero(u) && !!u.kw.mob && !u.mv && !(u.frz > 0); };
-const chIco = u => [u.shd ? ['shd', icon('shield')] : 0, u.frz > 0 ? ['frz', icon('snow')] : 0, u.brn > 0 ? ['brn', icon('flame') + (u.brn > 1 ? '<small>' + u.brn + '</small>' : '')] : 0, u.sil ? ['sil', icon('mask')] : 0, u.kw.gar ? ['kw', icon('wall')] : 0, u.kw.imm ? ['kw', icon('lock')] : 0, u.kw.elus ? ['kw', icon('eye')] : 0].filter(Boolean).map(([k, x]) => `<span class="i-${k}">${x}</span>`).join('');
+const chIco = u => [u.shd ? ['shd', icon('shield')] : 0, u.frz > 0 ? ['frz', icon('snow')] : 0, u.brn > 0 ? ['brn', icon('flame') + (u.brn > 1 ? '<small>' + u.brn + '</small>' : '')] : 0, u.sil ? ['sil', icon('mask')] : 0, u.slp ? ['slp', icon('moon')] : 0, u.kw.gar ? ['kw', icon('wall')] : 0, u.kw.imm ? ['kw', icon('lock')] : 0, u.kw.elus ? ['kw', icon('eye')] : 0].filter(Boolean).map(([k, x]) => `<span class="i-${k}">${x}</span>`).join('');
 /* Tout le jeu se joue en mode Charge : hors du combat classique (duel en ligne ou à deux sur le même écran),
    chaque carte montre sa version Charge (coût, force, portée, texte), avec la finition et l'allure choisies par le joueur. */
 const cardHTML0 = cardHTML;
@@ -1520,7 +1523,7 @@ function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
         if (pvc.length) cls += ' pvx';
       }
     }
-    cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
+    cls += ' hero' + (u.shd ? ' shd' : '') + (u.frz > 0 ? ' frz' : '') + (u.brn > 0 ? ' brn' : '') + (u.sil ? ' sil' : '') + (u.slp ? ' slp' : '') + (dl > 0 ? ' buff' : dl < 0 ? ' debuff' : '') + (mv && !pv ? ' mob' : '') + (s === 0 && CHU.mv === i && !pv ? ' on' : '');
     inner += `${pick}${chFigHTML(c, s === 0 ? undefined : 0, u.av)}${u.shd ? '<i class="ch-shd"></i>' : ''}<i class="ch-r">${'◆'.repeat(Math.min(r, 4))}</i>
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}${f < 0 ? ' neg' : ''}">${f < 0 ? chMinus(f) : f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
@@ -1782,7 +1785,7 @@ function chAvHTML(S, pi) {
 const CH_RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CH_VIS = { up: 'buff', dn: 'debuff', frz: 'frz', brn: 'brn', shd: 'shd', kill: 'kill', in: 'land', sp: 'spell', chg: 'chg', drn: 'drn' };
 const CH_VCOL = { buff: '#46e07a', debuff: '#ff4a3a', frz: '#9fe0ff', brn: '#ff8a1f', shd: '#7ff3ff', brk: '#7ff3ff', blk: '#ffd21f', kill: '#ff5a3a', dbl: '#ffd21f',
-  set: '#c8cbe0', heal: '#b8ffcf', sil: '#b0b4c8', warp: '#7ab8ff', swap: '#c78bff', copy: '#7ff3ff', prc: '#ff4a3a', rng: '#5abeff', eat: '#c060ff', push: '#ffffff',
+  set: '#c8cbe0', heal: '#b8ffcf', sil: '#b0b4c8', slp: '#a99bff', warp: '#7ab8ff', swap: '#c78bff', copy: '#7ff3ff', prc: '#ff4a3a', rng: '#5abeff', eat: '#c060ff', push: '#ffffff',
   steal: '#c78bff', chg: '#7dff9b', drn: '#ff4a3a', vol: '#ffd21f', flow: '#ffe14a', cardin: '#7dff9b', cardout: '#ff8a7a', nrg: '#ffd21f', spell: '#b98bff', land: '#ffffff', move: '#3dff8a' };
 /* Particules de chaque visuel : nombre, et le signe qu'elles portent (vide : un point). */
 const CH_VPART = { buff: [3, '▲'], debuff: [3, '▼'], frz: [6, '❄'], brn: [6, ''], brk: [7, ''], kill: [10, ''], heal: [4, '✚'], prc: [6, ''], chg: [8, ''], drn: [8, ''],
@@ -1839,7 +1842,7 @@ function chZap(L, a, b, d) {
 }
 /* v277 (demande de l'utilisateur) : les effets tracés par le code sont remplacés par les effets dessinés (vfx/<nom><1-4>.png). */
 const CH_VSPR = { buff: 'statut21', dbl: 'statut21', debuff: 'statut22', drn: 'statut22', frz: 'statut11', brn: 'statut12', shd: 'statut13', kill: 'statut14', brk: 'givre4', blk: 'neon21',
-  set: 'commun23', heal: 'commun3', sil: 'psy23', warp: 'statut23', swap: 'statut23', copy: 'psy21', prc: 'acier24', rng: 'neon23', eat: 'meute3', push: 'statut24',
+  set: 'commun23', heal: 'commun3', sil: 'psy23', slp: 'psy21', warp: 'statut23', swap: 'statut23', copy: 'psy21', prc: 'acier24', rng: 'neon23', eat: 'meute3', push: 'statut24',
   steal: 'statut33', vol: 'statut33', chg: 'statut31', nrg: 'statut31', cardin: 'statut34', cardout: 'commun24', spell: 'statut34' };
 const CH_THSPR = { bolt: 'foudre1', fire: 'brasier1', ice: 'givre4', psy: 'psy2', cyber: 'neon1', steel: 'acier1', shield: 'statut13', holy: 'celeste4', beast: 'meute1',
   blast: 'commun21', beam: 'foudre24', heal: 'commun3', smoke: 'commun2', coins: 'statut33', slash: 'meute1', target: 'acier24' };
@@ -1938,6 +1941,7 @@ function chSumFly(L, a, b, d) {
   const fg = b.querySelector('.ch-fig'); if (!fg) return 0;
   const A = chMid(a), B = chMid(b), r = b.getBoundingClientRect(), dx = A.x - B.x, dy = A.y - B.y, ms = 700;
   const cl = document.createElement('i'); cl.className = 'ch-sumfly'; cl.style.cssText = `left:${B.x}px;top:${B.y}px;width:${r.width}px;height:${r.height}px`; cl.innerHTML = fg.outerHTML; L.appendChild(cl);
+  { const cs = getComputedStyle(b), cp = cs.clipPath && cs.clipPath !== 'none' ? cs.clipPath : 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'; const f2 = cl.firstElementChild; f2.style.clipPath = cp; f2.style.overflow = 'hidden'; }   // v282 : la figure garde la découpe de sa case (sinon elle déborde)
   const T = (x, y, k) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${k})`;
   cl.animate([{ transform: T(dx, dy, .35), opacity: 0 }, { transform: T(dx * .85, dy * .85 - 10, .6), opacity: 1, offset: .12 }, { transform: T(dx * .45, dy * .45 - Math.max(40, Math.hypot(dx, dy) * .25), 1.05), opacity: 1, offset: .55 }, { transform: T(0, -6, 1.08), opacity: 1, offset: .88 }, { transform: T(0, 0, 1), opacity: 1 }], { duration: ms, delay: d * 1000, easing: 'ease-in-out', fill: 'both' }).onfinish = () => cl.remove();
   fg.animate([{ opacity: 0 }, { opacity: 0 }], { duration: d * 1000 + ms - 20 });
@@ -2306,7 +2310,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même rangée.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Un fin <b>cercle jaune</b> autour de chaque héros montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. <b>Mode auto :</b> appui long sur le bouton « Fin du tour ». Il disparaît après la révélation ; seules les auras restent.</p>
-  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; au décompte final, il compte quand même, avec la force qu’il a. Brûlure : il perd 1 force par brûlure à chaque fin de manche, puis une brûlure s’éteint (à entretenir). Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure.</p>
+  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; au décompte final, il compte quand même, avec la force qu’il a. Brûlure : il perd 1 force par brûlure à chaque fin de manche, puis une brûlure s’éteint (à entretenir). Silence : il perd ses effets et ses mots-clés. Endormi : ses effets et ses mots-clés sont en pause jusqu’à la fin de la manche. Soin : retire Gel et Brûlure.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
   <h3 class="sub">Conseils</h3>
