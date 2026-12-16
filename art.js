@@ -895,10 +895,10 @@ const SFX = (function () {
   /* v281 (demande de l'utilisateur) : de vrais sons enregistrés (son/<clé>.mp3), chargés au premier besoin ; tant qu'un son
      n'est pas prêt, le son fabriqué le remplace. Le silence du début est sauté, la fin coupée en fondu. */
   const SMP_K = 'buff ult card nope draw coin hurt energy drain zap thunder whoosh chime boom crack growl glitch sizzle clang heal spring wind swish thud laser bubble howl choir ice gulp buzz magic horn tick crunch roar fire firework screech cackle warble whistle groan jingle slash crackle saw chain shatter psywave flame spike digital disc holy starfall bite stomp'.split(' ');
-  const SMP = {}, SMP_OFF = { bite: .85 }, SMP_LEN = { stomp: .6, chain: .8, disc: 1, saw: 1, ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
+  const SMP = {}, SMP_OFF = {}, SMP_LEN = { whoosh: .45, fire: .7, flame: .6, sizzle: .5, roar: .8, disc: .7, saw: .7, bubble: .6, ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
   function smpLoad(k) {
     if (SMP[k] || SMP_K.indexOf(k) < 0 || !ctx) return; SMP[k] = 1;
-    fetch('son/' + k + '.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
+    fetch('son/' + k + '.ogg?v=3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
       .then(buf => { const d = buf.getChannelData(0); let i = 0, pk = 0; for (let j = 0; j < d.length; j++) pk = Math.max(pk, Math.abs(d[j])); while (i < d.length && Math.abs(d[i]) < pk * .06) i++; SMP[k] = { buf, off: Math.max(i / buf.sampleRate, SMP_OFF[k] || 0), pk }; })
       .catch(() => { SMP[k] = 2; });
   }
@@ -914,14 +914,14 @@ const SFX = (function () {
     set on(v) { on = !!v; sync(); },
     get musicOn() { return musOn; },
     set musicOn(v) { musOn = !!v; sync(); },
-    wake() { woke = true; if (ac()) sync(); ['card', 'draw', 'buff', 'coin', 'nope', 'ult'].forEach(smpLoad); },
+    wake() { woke = true; if (ac()) sync(); ['card', 'draw', 'buff', 'coin', 'nope', 'ult'].forEach(smpLoad); setTimeout(() => SMP_K.forEach(smpLoad), 1500); },   // v298 : tous les sons sont prêts avant d'en avoir besoin
     play(name, delayMs) {
       if (!on) return;
-      const f = S[name], a = f && ac(); if (!a) return;
+      const f = S[name], sk0 = ALIAS[name] || name, a = (f || SMP_K.indexOf(sk0) >= 0) && ac(); if (!a) return;   // v298 : un son enregistré sans équivalent synthétisé joue aussi
       try {
         const t = a.currentTime + .005 + (delayMs || 0) / 1000;
         if (Math.abs(t - (last[name] || -1)) < .03) return;   // même son au même instant : un seul
-        last[name] = t; const sk = ALIAS[name] || name; smpLoad(sk); if (!smpPlay(sk, t)) f(t);
+        last[name] = t; const sk = ALIAS[name] || name; smpLoad(sk); if (!smpPlay(sk, t) && f) f(t);
       } catch (e) {}
     },
     // v263 : déclare un son de plus, fabriqué avec les briques ci-dessus (sons propres aux héros)
