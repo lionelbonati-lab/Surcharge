@@ -1838,16 +1838,34 @@ function chZap(L, a, b, d) {
   o.innerHTML = chBoltSVG(1); L.appendChild(o); setTimeout(() => o.remove(), d * 1000 + 950);
 }
 /* v277 (demande de l'utilisateur) : les effets tracés par le code sont remplacés par les effets dessinés (vfx/<nom><1-4>.png). */
-const CH_VSPR = { buff: 'statut21', dbl: 'statut21', debuff: 'statut22', drn: 'statut22', frz: 'statut11', brn: 'statut12', shd: 'statut13', kill: 'statut14', brk: 'givre14', blk: 'neon21',
-  set: 'commun23', heal: 'commun13', sil: 'psy23', warp: 'statut23', swap: 'statut23', copy: 'psy21', prc: 'acier24', rng: 'neon23', eat: 'meute13', push: 'statut24',
+const CH_VSPR = { buff: 'statut21', dbl: 'statut21', debuff: 'statut22', drn: 'statut22', frz: 'statut11', brn: 'statut12', shd: 'statut13', kill: 'statut14', brk: 'givre4', blk: 'neon21',
+  set: 'commun23', heal: 'commun3', sil: 'psy23', warp: 'statut23', swap: 'statut23', copy: 'psy21', prc: 'acier24', rng: 'neon23', eat: 'meute3', push: 'statut24',
   steal: 'statut33', vol: 'statut33', chg: 'statut31', nrg: 'statut31', cardin: 'statut34', cardout: 'commun24', spell: 'statut34' };
-const CH_THSPR = { bolt: 'foudre11', fire: 'brasier11', ice: 'givre14', psy: 'psy12', cyber: 'neon11', steel: 'acier11', shield: 'statut13', holy: 'celeste14', beast: 'meute11',
-  blast: 'commun21', beam: 'foudre24', heal: 'commun13', smoke: 'commun12', coins: 'statut33', slash: 'meute11', target: 'acier24' };
+const CH_THSPR = { bolt: 'foudre1', fire: 'brasier1', ice: 'givre4', psy: 'psy2', cyber: 'neon1', steel: 'acier1', shield: 'statut13', holy: 'celeste4', beast: 'meute1',
+  blast: 'commun21', beam: 'foudre24', heal: 'commun3', smoke: 'commun2', coins: 'statut33', slash: 'meute1', target: 'acier24' };
+/* v280 (demande de l'utilisateur) : chaque effet bouge selon ce qu'il montre (les flèches montent, la glace tombe, l'onde s'étale…), sans tournoyer. */
+const SPR_MV = {};
+[['up', ['statut21', 'commun3', 'statut31', 'celeste3', 'psy4']], ['down', ['statut22']], ['fall', ['givre23', 'celeste24', 'foudre1', 'foudre22']],
+  ['rise', ['celeste2', 'brasier2', 'statut34', 'brasier21', 'givre1', 'meute23']], ['spin', ['statut23', 'psy1', 'psy23', 'celeste23', 'acier4', 'givre21']],
+  ['ground', ['statut12', 'foudre23', 'meute21', 'commun4', 'givre22', 'foudre4', 'psy2', 'neon3']], ['sweep', ['statut24', 'neon23', 'foudre21', 'foudre24', 'neon22', 'commun22', 'meute24']]]
+  .forEach(([k, l]) => l.forEach(n => { SPR_MV[n] = k; }));
+function sprKf(name, h) {
+  const T = (x, y, sx, sy, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sx}, ${sy}) rotate(${r || 0}deg)`, F = (t, o, off) => off == null ? { transform: t, opacity: o } : { transform: t, opacity: o, offset: off };
+  switch (SPR_MV[name] || 'pop') {
+    case 'up': return [F(T(0, h * .35, .8, .8), 0), F(T(0, h * .1, 1, 1), 1, .25), F(T(0, -h * .25, 1, 1), 1, .7), F(T(0, -h * .45, 1, 1), 0)];
+    case 'down': return [F(T(0, -h * .35, .8, .8), 0), F(T(0, -h * .1, 1, 1), 1, .25), F(T(0, h * .25, 1, 1), 1, .7), F(T(0, h * .45, 1, 1), 0)];
+    case 'fall': return [F(T(0, -h * .9, 1, 1), 0), F(T(0, 0, 1, 1), 1, .3), F(T(0, 0, 1.06, .94), 1, .4), F(T(0, 0, 1, 1), 1, .75), F(T(0, 0, 1.04, 1.04), 0)];
+    case 'rise': return [F(T(0, h * .35, 1, .15), 0), F(T(0, 0, 1, 1.05), 1, .35), F(T(0, -h * .05, 1, 1), 1, .75), F(T(0, -h * .12, 1, 1.08), 0)];
+    case 'spin': return [F(T(0, 0, .4, .4, -90), 0), F(T(0, 0, 1, 1, 0), 1, .3), F(T(0, 0, 1.05, 1.05, 110), 1, .75), F(T(0, 0, 1.1, 1.1, 180), 0)];
+    case 'ground': return [F(T(0, 0, .3, .3), 0), F(T(0, 0, 1, 1), 1, .3), F(T(0, 0, 1.15, 1.15), .9, .7), F(T(0, 0, 1.3, 1.3), 0)];
+    case 'sweep': return [F(T(-h * .6, 0, .9, 1), 0), F(T(-h * .1, 0, 1, 1), 1, .3), F(T(h * .2, 0, 1, 1), 1, .7), F(T(h * .6, 0, 1, 1), 0)];
+    default: { const r = Math.random() * 10 - 5; return [F(T(0, 0, .3, .3, r), 0), F(T(0, 0, 1.08, 1.08, r), 1, .2), F(T(0, 0, 1.12, 1.12, r), .95, .6), F(T(0, 0, 1.2, 1.2, r), 0)]; }
+  }
+}
 function chSpr(L, host, name, d, k) {
   const M = chMid(host), w = Math.max(M.w, 34) * (k || .9), e = document.createElement('i'), r = Math.random() * 30 - 15;
   e.className = 'ha ha-spr'; e.style.cssText = `left:${M.x}px;top:${M.y}px;width:${w}px;height:${w}px;background-image:url(vfx/${name}.png)`; L.appendChild(e);
-  const T = (k2, rr) => `translate(-50%, -50%) scale(${k2}) rotate(${rr}deg)`;
-  e.animate([{ transform: T(.3, r - 15), opacity: 0 }, { transform: T(1.05, r), opacity: 1, offset: .2 }, { transform: T(1.1, r + 4), opacity: .95, offset: .6 }, { transform: T(1.18, r + 8), opacity: 0 }], { duration: 900, delay: d * 1000, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove();
+  e.animate(sprKf(name, w), { duration: 900, delay: d * 1000, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove();
 }
 function chSprFly(L, a, b, name, d) {
   const A = chMid(a), B = chMid(b), w = Math.max(A.w, 34) * .5, e = document.createElement('i');
@@ -2570,7 +2588,7 @@ function chRoundBanner(S) {
   const E = S.r === CH_EVR ? chE(S) : null, ms = 2600 + (E ? 2000 : 0), M = CHM, end = Date.now() + ms, A = CH_AMB[S.terr] || CH_AMB0;
   document.querySelectorAll('.ch-tban').forEach(x => x.remove());
   const b = document.createElement('div'); b.className = 'ch-tban rnd' + (E ? ' ev' : ''); b.setAttribute('role', 'status'); b.style.setProperty('--ac', E ? '#ff7a3d' : A.ac); b.style.animationDuration = ms + 'ms';
-  b.innerHTML = `<i>${E ? icon(E.i) : `<span class="rn">${S.r}</span>`}</i><span><small>Manche ${S.r} sur ${CH_ROUNDS}</small><b>${S.r === CH_ROUNDS ? 'Dernière manche' : E ? esc(E.n) : 'Manche ' + S.r}</b>${E ? `<em>${esc(E.d)}</em>` : ''}</span>`;
+  b.innerHTML = `<i>${E ? icon(E.i) : `<span class="rn">${S.r}</span>`}</i><span>${E ? '<small>Événement</small>' : ''}<b>${S.r === CH_ROUNDS ? 'Dernière manche' : E ? esc(E.n) : 'Manche ' + S.r}</b>${E ? `<em>${esc(E.d)}</em>` : ''}</span>`;
   document.body.appendChild(b); if (E) { SFX.play('ult'); chAmbBurst(); }
   CHU.cd = end; if (M) M.aiT0 = end;
   setTimeout(() => { b.remove(); if (CHM !== M || CUR !== 'charge') return; if (CHU.cd === end) CHU.cd = 0; CHU.tEnd = 0; CHU.tLast = 0; if (CH && chAutoOn() && CH.ph === 'plan' && !CHU.busy) chAutoGo(); chRedraw(); }, ms);

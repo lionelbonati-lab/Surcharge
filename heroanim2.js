@@ -349,7 +349,7 @@
   const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; [1, 2, 3, 4, 21, 22, 23, 24].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
   const vimg = (L, name, x, y, w) => { const e = mk(L, 'ha-spr', x, y); e.style.width = e.style.height = Math.round(w) + 'px'; e.style.backgroundImage = `url(vfx/${name}.png)`; return e; };
   const vhit = (L, h, name, d, k) => { const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
-    go(e, [{ transform: C(0, 0, .25, r - 20), opacity: 0 }, { transform: C(0, 0, 1.08, r), opacity: 1, offset: .2 }, { transform: C(0, 0, 1.1, r + 6), opacity: .95, offset: .55 }, { transform: C(0, 0, 1.18, r + 10), opacity: 0 }], 820, d); };
+    go(e, typeof sprKf === 'function' ? sprKf(name, M.t * (k || .85)) : [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], 820, d); };   // v280 : le mouvement propre à l'effet
   const vfly = (L, s, h, name, ga, d, t) => { const A = P(s), B = P(h), dx = B.x - A.x, dy = B.y - A.y, an = Math.atan2(dy, dx) * 180 / Math.PI, e = vimg(L, name, A.x, A.y, A.t * .55), r = ga == null ? 0 : an - ga;
     go(e, [{ transform: C(0, 0, .4, r), opacity: 0 }, { transform: C(dx * .12, dy * .12, 1, ga == null ? 60 : r), opacity: 1, offset: .15 }, { transform: C(dx, dy, 1, ga == null ? 400 : r), opacity: 1, offset: .96 }, { transform: C(dx, dy, .8, ga == null ? 420 : r), opacity: 0 }], Math.max(220, t * 1000), d, { easing: 'linear' }); };
   const facOf = id => { const c = typeof CARDS !== 'undefined' && CARDS[id]; return vfK(c && c.f); };
