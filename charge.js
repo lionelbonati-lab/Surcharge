@@ -717,17 +717,20 @@ function chAmbCenter() {
   a.style.setProperty('--bx', Math.round(rc.left + rc.width / 2 - ra.left) + 'px'); a.style.setProperty('--by', Math.round(rc.top + rc.height / 2 - ra.top) + 'px');
 }
 addEventListener('resize', () => setTimeout(chAmbCenter, 60));
+/* v235 : fonds dessinés par l'utilisateur, illus/terrains/<terrain>-l.jpg (paysage) ou -p.jpg (portrait) ; sinon l'autre sens. */
+const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'p', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'l', raffinerie: 'lp', jardin: 'lp' };
+function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p'; return `illus/terrains/${k}-${o.includes(w) ? w : o[0]}.jpg`; }
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
   setTimeout(chAmbCenter, 0);
-  const A = CH_AMB[S.terr] || CH_AMB0, T = chT(S), hot = T.last2 && S.r === CH_ROUNDS, key = S.terr + (hot ? '!' : '');
+  const A = CH_AMB[S.terr] || CH_AMB0, T = chT(S), hot = T.last2 && S.r === CH_ROUNDS, img = chTerrImg(S.terr), key = S.terr + (hot ? '!' : '') + img;
   let el = document.getElementById('chamb');
   if (el && el.dataset.k === key) return;
   if (!el) { el = document.createElement('div'); el.id = 'chamb'; el.setAttribute('aria-hidden', 'true'); app.insertBefore(el, app.firstChild); }
-  const sky = T.bg && typeof skyline === 'function' ? skyline(T.bg) : '';
+  const sky = img || (T.bg && typeof skyline === 'function' ? skyline(T.bg) : '');
   el.dataset.k = key; el.className = hot ? 'hot' : '';
   el.style.cssText = `--ac:${A.ac};${sky ? `--sky:url('${sky}');` : ''}`;
-  el.innerHTML = `<b style="background:linear-gradient(${A.t[0]},${A.t[1]})"></b>` + A.l.map((l, n) => chAmbLayer(l, n, S.terr || 'x')).join('');
+  el.innerHTML = `<b style="background:linear-gradient(${img ? 'rgba(14,12,26,.12),rgba(14,12,26,.5)' : A.t[0] + ',' + A.t[1]})"></b>` + A.l.map((l, n) => chAmbLayer(l, n, S.terr || 'x')).join('');
 }
 const chAmbOff = () => { const el = document.getElementById('chamb'); if (el) el.remove(); };
 /* Le terrain agit (énergie, pioche, force, charge double) : un éclair à sa couleur traverse le fond. */
