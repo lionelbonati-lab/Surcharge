@@ -17,6 +17,9 @@ const ILLUS_ALT = {
    Sur les cartes, ils remplacent l'illustration : la carte dessine elle-même le fond de rareté, et le héros peut vraiment sortir du cadre.
    Clé : identifiant du héros, ou identifiant + '-variante'. */
 const ILLUS_CUT = {
+  // v258 : Vestale, Polarité, Siphonneuse, Sangsue (planches de l'utilisateur)
+  vestale: 'vestale-detoure.png', 'vestale-variante': 'vestale-variante-detoure.png', polarite: 'polarite-detoure.png', 'polarite-variante': 'polarite-variante-detoure.png',
+  siphon: 'siphon-detoure.png', 'siphon-variante': 'siphon-variante-detoure.png', sangsue: 'sangsue-detoure.png', 'sangsue-variante': 'sangsue-variante-detoure.png',
   // v257 : Père Noël et son Cadeau (planche de l'utilisateur)
   perenoel: 'perenoel-detoure.png', 'perenoel-variante': 'perenoel-variante-detoure.png', cadeau: 'cadeau-detoure.png', 'cadeau-variante': 'cadeau-variante-detoure.png',
   // héros Foudre et Acier générés (style de la maison)
@@ -146,6 +149,8 @@ const ILLUS_FOND = {
 const ILLUS_HEAD = {
   /* v255 (l'utilisateur : « certaines variantes sont mal centrées ») : repères des variantes qui n'en avaient pas, calculés à partir du repère
      de l'image normale et de l'écart entre les deux silhouettes. Clown Triste et Armurier : cadrage plus large, pour voir les ballons, le bouclier et les plaques. */
+  vestale: [0.540, 0.340, 1.20], 'vestale-variante': [0.540, 0.340, 1.20], polarite: [0.500, 0.190, 1.60], 'polarite-variante': [0.500, 0.190, 1.60],   // v258
+  siphon: [0.500, 0.180, 1.70], 'siphon-variante': [0.500, 0.180, 1.70], sangsue: [0.460, 0.150, 1.60], 'sangsue-variante': [0.460, 0.150, 1.60],
   perenoel: [0.520, 0.230, 1.45], 'perenoel-variante': [0.520, 0.225, 1.45], cadeau: [0.500, 0.470, 1.15], 'cadeau-variante': [0.500, 0.470, 1.15],   // v257
   clown: [0.580, 0.220, 1.30], 'clown-variante': [0.522, 0.218, 1.30], armurier: [0.500, 0.220, 1.25], 'armurier-variante': [0.500, 0.220, 1.25],
   'farceuse-variante': [0.545, 0.098, 1.71], 'aurore-variante': [0.528, 0.094, 1.71], 'paratonnerre-variante': [0.580, 0.200, 1.85], 'generatrice-variante': [0.475, 0.160, 1.85], 'arcvolt-variante': [0.581, 0.160, 1.53],
