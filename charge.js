@@ -1145,7 +1145,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'give': if (CH_KW[e.k] && !u.kw[e.k]) { u.kw[e.k] = 1; u.gk = (u.gk || 0) + 1; if (e.k === 'shd') u.shd = 1; chFx(S, s, j, 'up', CH_KW[e.k][0]); } break;   // v232 : donne un mot-clé (gk : pour l'IA)
     case 'ward': u.wd = S.r; chFx(S, s, j, 'shd', 'Protégé'); break;   // v232 : protégé jusqu'à la fin de la manche (chPerm)
     case 'mob': u.kw.mob = 1; chFx(S, s, j, 'up', 'Mobile', 'move'); break;
-    case 'cln': u.frz = 0; u.brn = 0; u.f = Math.max(u.f, u.f0); chFx(S, s, j, 'up', 'Soin', 'heal'); chTrig(S, s, 'heal', [s, j], u); break;   // « Allié soigné » : un autre de tes héros
+    case 'cln': u.frz = 0; u.brn = 0; chFx(S, s, j, 'up', 'Soin', 'heal');   /* v281 (demande de l'utilisateur) : le soin retire seulement les statuts, il ne rend plus la force perdue */ chTrig(S, s, 'heal', [s, j], u); break;   // « Allié soigné » : un autre de tes héros
     case 'push': chPush(S, s, j); break;
     case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence', 'sil'); break;
     case 'thx': if (me && meAt >= 0) { me.fx = me.fx.filter(x => x.a !== 'thx').concat(JSON.parse(JSON.stringify(u.fx))); Object.keys(u.kw).forEach(k => { me.kw[k] = 1; }); if (u.shd) me.shd = 1; chFx(S, pi, meAt, 'up', 'Pouvoir', 'copy'); } u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Volé', 'sil'); break;   // v233
@@ -2306,7 +2306,7 @@ const CH_RULES = `<h2 class="caption">Mode Charge</h2><i class="ch-rules" hidden
   <p><b>En face :</b> le héros adverse sur la même case, sinon le plus proche sur la même rangée.</p>
   <p><b>Effets :</b> Arrivée (quand il est posé), Fin de manche (à la dernière manche, avant le décompte), Après la manche, Permanent (tant qu’il est là), Détruit (quand il est détruit).</p>
   <p><b>Sur le terrain :</b> la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse, avec l’écart à côté. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure. Un cercle qui pulse autour d’un héros : son <b>aura</b> (effet Permanent), de la taille de ce qu’elle touche ; verte, elle renforce, rouge, elle affaiblit, cyan, elle protège. Un fin <b>cercle jaune</b> autour de chaque héros montre sa <b>portée</b> : il englobe les accumulateurs que le héros atteint. <b>Mode auto :</b> appui long sur le bouton « Fin du tour ». Il disparaît après la révélation ; seules les auras restent.</p>
-  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; au décompte final, il compte quand même, avec la force qu’il a. Brûlure : il perd 1 force par brûlure à chaque fin de manche, puis une brûlure s’éteint (à entretenir). Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure et rend la force perdue.</p>
+  <p><b>États :</b> Gelé : tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; au décompte final, il compte quand même, avec la force qu’il a. Brûlure : il perd 1 force par brûlure à chaque fin de manche, puis une brûlure s’éteint (à entretenir). Silence : il perd ses effets et ses mots-clés. Soin : retire Gel et Brûlure.</p>
   <p><b>Terrain :</b> chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.</p>
   <p>${Object.values(CH_KW).map(k => `<b>${k[0]}</b> : ${k[1]}`).join('<br>')}</p>
   <h3 class="sub">Conseils</h3>

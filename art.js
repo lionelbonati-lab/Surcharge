@@ -891,23 +891,40 @@ const SFX = (function () {
     } catch (e) {}
   });
 
+  /* v281 (demande de l'utilisateur) : de vrais sons enregistrés (son/<clé>.mp3), chargés au premier besoin ; tant qu'un son
+     n'est pas prêt, le son fabriqué le remplace. Le silence du début est sauté, la fin coupée en fondu. */
+  const SMP_K = 'buff ult card nope draw coin hurt energy drain zap thunder whoosh chime boom crack growl glitch sizzle clang heal spring wind swish thud laser bubble howl choir ice gulp buzz magic horn tick crunch roar fire firework screech cackle warble whistle groan jingle'.split(' ');
+  const SMP = {}, SMP_LEN = { ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
+  function smpLoad(k) {
+    if (SMP[k] || SMP_K.indexOf(k) < 0 || !ctx) return; SMP[k] = 1;
+    fetch('son/' + k + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
+      .then(buf => { const d = buf.getChannelData(0); let i = 0, pk = 0; for (let j = 0; j < d.length; j++) pk = Math.max(pk, Math.abs(d[j])); while (i < d.length && Math.abs(d[i]) < pk * .06) i++; SMP[k] = { buf, off: i / buf.sampleRate, pk }; })
+      .catch(() => { SMP[k] = 2; });
+  }
+  function smpPlay(k, t) {
+    const s = SMP[k]; if (!s || !s.buf) return false;
+    const a = ctx, src = a.createBufferSource(), g = a.createGain(), L = Math.min(SMP_LEN[k] || 1.1, s.buf.duration - s.off), v = (SMP_VOL[k] || .9) * Math.min(2.5, .7 / Math.max(.05, s.pk));
+    src.buffer = s.buf; src.playbackRate.value = rnd(.95, 1.05);
+    g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + L * .6); g.gain.linearRampToValueAtTime(0, t + L);
+    src.connect(g); g.connect(sfxBus); src.start(t, s.off, L + .05); bye(src, [src, g]); return true;
+  }
   return {
     get on() { return on; },
     set on(v) { on = !!v; sync(); },
     get musicOn() { return musOn; },
     set musicOn(v) { musOn = !!v; sync(); },
-    wake() { woke = true; if (ac()) sync(); },
+    wake() { woke = true; if (ac()) sync(); ['card', 'draw', 'buff', 'coin', 'nope', 'ult'].forEach(smpLoad); },
     play(name, delayMs) {
       if (!on) return;
       const f = S[name], a = f && ac(); if (!a) return;
       try {
         const t = a.currentTime + .005 + (delayMs || 0) / 1000;
         if (Math.abs(t - (last[name] || -1)) < .03) return;   // même son au même instant : un seul
-        last[name] = t; f(t);
+        last[name] = t; const sk = ALIAS[name] || name; smpLoad(sk); if (!smpPlay(sk, t)) f(t);
       } catch (e) {}
     },
     // v263 : déclare un son de plus, fabriqué avec les briques ci-dessus (sons propres aux héros)
-    def(name, mk) { if (!S[name]) S[name] = t => mk({ voice, bell, hiss, kick, snare, clap, hat, brass, rnd, pick, cbuf, nbuf }, t); },
+    def(name, mk, key) { if (key) ALIAS[name] = key; if (!S[name]) S[name] = t => mk({ voice, bell, hiss, kick, snare, clap, hat, brass, rnd, pick, cbuf, nbuf }, t); },
     // Ambiance : 'menu', 'battle' ou null (arrêt en fondu) ; même ambiance = rien ne change
     music(mood) { M.want = MOODS[mood] ? mood : null; sync(); },
   };

@@ -3480,3 +3480,6 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-sumfly .ch-fig { position: absolute; inset: 0; overflow: visible; }
 /* v278 : panneau de manche */
 .ch-tban.rnd > i .rn { font: 2rem/1 var(--font-display); color: #16131f; }
+/* v281 : impacts animés (vidéo sur fond noir fondue en mode écran) */
+.ha-vid { position: fixed; z-index: 96; pointer-events: none; transform: translate(-50%, -50%); mix-blend-mode: screen; opacity: 0; object-fit: contain; background: #000; }
+.ha-vid.on { opacity: 1; }

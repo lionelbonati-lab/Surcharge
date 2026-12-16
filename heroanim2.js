@@ -282,7 +282,7 @@
   // Les 8 héros de la démo : seulement leur son
   const SND8 = { foudroyeur: 'thunder 1.15', tempete: 'wind .9', flash: 'whoosh 1.6', zenith: 'choir 1.6', marchand: 'magic .7', morphee: 'warble .45', cupidon: 'spring 1.4', miroir: 'ice 1.8' };
 
-  const def = (id, s, p) => { if (typeof SFX !== 'undefined' && SFX.def && SN[s]) { SFX.def('ha_' + id, (X, t) => { try { SN[s](X, t, p); } catch (e) { console.warn('son', id, e.message); } }); HA[id].snd = 'ha_' + id; HA[id].sk = s; } };
+  const def = (id, s, p) => { if (typeof SFX !== 'undefined' && SFX.def && SN[s]) { SFX.def('ha_' + id, (X, t) => { try { SN[s](X, t, p); } catch (e) { console.warn('son', id, e.message); } }, s); HA[id].snd = 'ha_' + id; HA[id].sk = s; } };
   Object.keys(SND8).forEach(id => { if (HA[id]) { const [s, p] = SND8[id].split(' '); def(id, s, +p); } });
   Object.keys(SPEC).forEach(id => {
     if (HA[id]) return;
@@ -346,10 +346,24 @@
   const VF = { foudre: { rv: [2, 4, 22, 23], go: 3, ga: null, hit: 1 }, acier: { rv: [1, 4, 22, 23], go: 21, ga: 0, hit: 1 }, psy: { rv: [1, 2, 21, 23], go: 3, ga: null, hit: 2 }, brasier: { rv: [1, 2, 21, 22], go: 3, ga: -18, hit: 1 },
     givre: { rv: [1, 2, 21, 22], go: 3, ga: -22, hit: 4 }, neon: { rv: [1, 3, 21, 24], go: 2, ga: 148, hit: 1 }, celeste: { rv: [1, 2, 21, 23], go: 4, ga: null, hit: 4 }, meute: { rv: [2, 4, 21, 22], go: 0, hit: 1 }, commun: { rv: [1, 4, 21, 23], go: 0, hit: 1 } };
   const vfK = f => VF[f] ? f : 'commun', VSEEN = {};
-  const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; [1, 2, 3, 4, 21, 22, 23, 24].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
+  const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; vvpre(f); [1, 2, 3, 4, 21, 22, 23, 24].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
   const vimg = (L, name, x, y, w) => { const e = mk(L, 'ha-spr', x, y); e.style.width = e.style.height = Math.round(w) + 'px'; e.style.backgroundImage = `url(vfx/${name}.png)`; return e; };
   const vhit = (L, h, name, d, k) => { const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
     go(e, typeof sprKf === 'function' ? sprKf(name, M.t * (k || .85)) : [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], 820, d); };   // v280 : le mouvement propre à l'effet
+  /* v281 (demande de l'utilisateur) : impacts animés (vidéos Kie sur fond noir, posées en mode « écran » : le noir disparaît).
+     Hors du calque des effets, qui isolerait le mélange. Une par faction ; sinon l'image fixe. */
+  const VANIM = { foudre: 'foudre2', acier: 'acier1', psy: 'psy2', brasier: 'brasier1', givre: 'givre4', neon: 'neon1', celeste: 'celeste4', meute: 'meute1' }, VVPRE = {};
+  const vvpre = f => { const n = VANIM[f]; if (!n || VVPRE[n]) return; const v = document.createElement('video'); v.preload = 'auto'; v.muted = true; v.src = `vfx/anim/${n}.mp4`; VVPRE[n] = v; };
+  const vvid = (h, name, d, k) => {
+    if (typeof CH_RM !== 'undefined' && CH_RM) return false;
+    const M = P(h), w = Math.round(M.t * k * 1.5), e = document.createElement('video');
+    e.className = 'ha-vid'; e.muted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.src = `vfx/anim/${name}.mp4`;
+    e.style.cssText = `left:${M.x}px;top:${M.y}px;width:${w}px;height:${w}px`; document.body.appendChild(e);
+    const kill = () => e.remove();
+    setTimeout(() => { if (!e.isConnected) return; e.playbackRate = 1.8; e.classList.add('on'); const p = e.play(); if (p && p.catch) p.catch(kill); }, d * 1000);
+    e.addEventListener('timeupdate', () => { if (e.currentTime > 3.3) kill(); }); e.onerror = kill; setTimeout(kill, d * 1000 + 2600);
+    return true;
+  };
   const vfly = (L, s, h, name, ga, d, t) => { const A = P(s), B = P(h), dx = B.x - A.x, dy = B.y - A.y, an = Math.atan2(dy, dx) * 180 / Math.PI, e = vimg(L, name, A.x, A.y, A.t * .55), r = ga == null ? 0 : an - ga;
     go(e, [{ transform: C(0, 0, .4, r), opacity: 0 }, { transform: C(dx * .12, dy * .12, 1, ga == null ? 60 : r), opacity: 1, offset: .15 }, { transform: C(dx, dy, 1, ga == null ? 400 : r), opacity: 1, offset: .96 }, { transform: C(dx, dy, .8, ga == null ? 420 : r), opacity: 0 }], Math.max(220, t * 1000), d, { easing: 'linear' }); };
   const facOf = id => { const c = typeof CARDS !== 'undefined' && CARDS[id]; return vfK(c && c.f); };
@@ -367,6 +381,7 @@
       if (!self) react(h, f || {}, d + t);
       { const k = (f && f.k) || ''; vpre(fa);
         if (!self && V.go) vfly(L, s, h, fa + V.go, V.ga, d, t);
+        if (k !== 'up' && k !== 'shd' && VANIM[fa] && vvid(h, VANIM[fa], d + t, self ? .95 : .85)) return;
         vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : fa + V.hit, d + t, self ? .95 : .85); }
       return t;
     };
