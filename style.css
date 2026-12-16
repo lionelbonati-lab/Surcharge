@@ -3464,3 +3464,4 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .pcard.xpg.lvup .card { animation: pxpGlow .7s ease-out; }
 @keyframes pxpUp { 0% { opacity: 0; scale: .4; } 15% { opacity: 1; scale: 1.25; } 30% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 1; } }
 @keyframes pxpGlow { 0% { filter: none; } 30% { filter: brightness(1.5) drop-shadow(0 0 1em #ffd21f); } 100% { filter: none; } }
+.ha-spr { z-index: 4; background: center / contain no-repeat; }   /* v272 : effets dessinés */
