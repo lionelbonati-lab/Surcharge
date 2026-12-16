@@ -244,7 +244,7 @@ const HS_LES_F = {   // chapitres 2 et 3 : la faction du récit (parties 9 et 11
     'Tes accumulateurs commencent à 1 charge chacun : tu as un peu d’avance dès la première manche. Défends-la plutôt que de courir après.'],
   meute: ['Tes héros à 2 énergie ou moins arrivent avec +1 force : un deck plein de petits héros remplit vite le terrain.',
     'Avec beaucoup de petits héros, garde des cases libres pour la dernière manche : chaque héros posé là compte tout de suite au décompte.'],
-  celeste: ['Un Soin retire Gel et Brûlure : garde-le pour après l’attaque adverse.',
+  celeste: ['Un Soin retire Gel, Brûlure et Endormi : garde-le pour après l’attaque adverse.',
     'À la fin des manches 1, 3 et 5, ton héros le plus faible gagne +1 force : un petit héros posé tôt grandit tout seul.'],
 };
 function hsLesson(f, k) {
