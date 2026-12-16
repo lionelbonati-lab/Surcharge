@@ -2284,7 +2284,7 @@ function chRevStep() {
   const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
   // v278 : l'événement s'annonce dans le panneau de la manche (chRoundBanner)
   if (S.over) { CHU.busy = 0; { const V = CH; setTimeout(() => chScoreFly(V), 500 + fw); } setTimeout(chEndGame, 5000 + fw); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { CHU.cd = Date.now() + 9000; chPlanStart(); if (CH && M.stage !== 'plan') CHU.cd = 0; if (CH && M.stage === 'plan') { chRoundBanner(CH); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, 2400 + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { CHU.cd = Date.now() + 9000; chPlanStart(); if (CH && M.stage !== 'plan') CHU.cd = 0; if (CH && M.stage === 'plan') { chRoundBanner(CH); chRoundSay(CH); } } }, 2400 + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
 function chKick() {
