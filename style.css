@@ -3465,3 +3465,8 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 @keyframes pxpUp { 0% { opacity: 0; scale: .4; } 15% { opacity: 1; scale: 1.25; } 30% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 1; } }
 @keyframes pxpGlow { 0% { filter: none; } 30% { filter: brightness(1.5) drop-shadow(0 0 1em #ffd21f); } 100% { filter: none; } }
 .ha-spr { z-index: 4; background: center / contain no-repeat; }   /* v272 : effets dessinés */
+/* v273 (demande de l'utilisateur) : les costumes se voient sur les illustrations des héros */
+.fig.figimg.skin-1 { filter: brightness(.6) saturate(.8) contrast(1.2) drop-shadow(0 0 .3em #ff4fd8) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.figimg.skin-2 { filter: grayscale(1) contrast(1.35) brightness(1.15) drop-shadow(0 0 .3em #6ab8ff) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+.fig.figimg.skin-3 { filter: hue-rotate(290deg) saturate(2.2) contrast(1.15) drop-shadow(0 0 .3em #6ef3ff) drop-shadow(0 0 .6em #ff4fa3); }
+.fig.figimg.skin-4 { filter: sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.12) contrast(1.1) drop-shadow(0 0 .45em #ffd21f) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }

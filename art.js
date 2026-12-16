@@ -93,6 +93,7 @@ function skinArt(art, k) {
   if (!S || !S.map) return art;
   const o = Object.assign({}, art), m = S.map(art);
   for (const key in m) if (m[key]) o[key] = m[key];
+  o.sk = k;   // v273 : le costume se voit aussi sur les illustrations (classe skin-k)
   return o;
 }
 /* sk : costume ; non précisé, celui choisi par le joueur pour ce héros. */
