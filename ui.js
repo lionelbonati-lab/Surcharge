@@ -18,8 +18,9 @@ function repair() {
   for (const id of Object.keys(META.col)) {
     if (!CARDS[id]) { delete META.col[id]; continue; }
     const h = META.hl[id];
+    if (h && h.hs) { META.sh += h.hs; delete h.hs; REPAIRED = 1; }   // v305 (demande de l'utilisateur) : plus d'éclats ; ceux qui restent deviennent des Volts (1 pour 1, leur valeur à l'entraînement)
     if (CARDS[id].type === 'hero' && !(h && h.lv)) META.hl[id] = Object.assign({}, h || {}, { lv: 1, xp: (h && h.xp) || 0 });
-    // Ancienne sauvegarde : un 2ᵉ exemplaire devient des éclats (ceux du héros, ou des Volts pour un objet).
+    // Ancienne sauvegarde : un 2ᵉ exemplaire devient de l'XP (ou des Volts pour un objet).
     if (META.col[id] > 1) { const x = META.col[id] - 1; META.col[id] = 1; for (let i = 0; i < x; i++) dupGain(id); REPAIRED = 1; }
   }
   // Les decks de base ont changé (une seule carte de chaque) : chaque faction recrutée reçoit les cartes de son deck de base.
@@ -140,13 +141,10 @@ function addCopy(id) {
   if (!owned(id) && CARDS[id].type === 'hero') META.hl[id] = { lv: Math.max(1, Math.round(avgLv() * 0.8)), xp: 0 };
   META.col[id] = 1;
 }
-/* Carte déjà obtenue : un héros donne des éclats à son nom, qui ne servent qu'à l'entraîner (trois fois plus que des Volts) ;
-   un objet, ou un héros déjà au niveau maximum, donne des Volts. */
-const HS_MUL = 3;
-const heroSh = id => (META.hl[id] && META.hl[id].hs) || 0;
+/* Carte déjà obtenue : un héros gagne de l'XP ; un objet, ou un héros déjà au niveau maximum, donne des Volts. */
 function dupGain(id) {
   const c = CARDS[id], h = META.hl[id];
-  // v271 (demande de l'utilisateur) : un héros en double donne directement de l'XP (autant que les éclats valaient à l'entraînement)
+  // v271 (demande de l'utilisateur) : un héros en double donne directement de l'XP
   if (c.type === 'hero' && h && h.lv < MAX_LV) { const n = RAR[c.rar].dup, lv0 = h.lv, x0 = h.xp, up = addXp(id, n); return { xp: n, lv0, x0, lv1: h.lv, x1: h.xp, up }; }
   META.sh += RAR[c.rar].dup;
   return { sh: RAR[c.rar].dup };
@@ -223,7 +221,7 @@ function addXp(id, xp) {
   const from = h.lv, c = CARDS[id];
   h.xp += xp;
   while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)) { h.xp -= xpNeed(h.lv); h.lv++; }
-  if (h.lv >= MAX_LV) { h.xp = 0; if (h.hs) { META.sh += Math.round(h.hs / HS_MUL); delete h.hs; } }   // niveau max : ses éclats restants redeviennent des Volts
+  if (h.lv >= MAX_LV) h.xp = 0;
   if (h.lv === from) return null;
   const learned = c.pwn ? [] : knownMoves(c, h.lv).slice(movesKnown(from));
   if (learned.length && h.mv) h.nw = 1;
@@ -700,7 +698,7 @@ function colList() {
 }
 const colCard = c => {
   const n = owned(c.id), h = META.hl[c.id];
-  return cardHTML(c.id, { act: 'czoom', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' && h ? `Niv. ${h.lv}${h.nw ? ' ★' : ''}${h.hs ? ` · ${h.hs} éclats` : ''}` : '') : 'Non obtenue' });
+  return cardHTML(c.id, { act: 'czoom', cls: n ? '' : 'lockd', badge: n ? (c.type === 'hero' && h ? `Niv. ${h.lv}${h.nw ? ' ★' : ''}` : '') : 'Non obtenue' });
 };
 /* Collection : toucher une carte l'agrandit. Un héros a aussi sa fiche (toucher la grande carte, ou le bouton) ; un objet n'en a pas. */
 function zoomHTML(id) {
@@ -957,17 +955,6 @@ SCR.season = el => {
   </div>`;
 };
 let PULL = null;
-/* Éclat de cristal dessiné, aux couleurs d'un héros (jusqu'à 3) : corps, traits, facette de droite.
-   Coursière Éclair : bleu avec des traits jaunes. La monnaie, elle, s'appelle les Volts (icône éclair). */
-function shardCols(id) {
-  const a = (CARDS[id] && CARDS[id].art) || {}, out = [];
-  [a.c, a.ec, a.cape || a.c2].forEach(x => { if (x && !out.includes(x)) out.push(x); });
-  return out.length ? out : ['#7fe9ff'];
-}
-const shardSVG = (cols, cls) => {
-  cols = [].concat(cols);
-  return `<svg class="${cls || 'dm-shard'}" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1 21 11 16 31 7 28 3 12z" fill="${cols[0]}"/><path d="M12 1 21 11 12 20z" fill="${cols[2] || 'rgba(255,255,255,.28)'}"/><path d="M3 12 12 20 7 28z" fill="rgba(0,0,0,.18)"/><path d="M12 1v19l4 11M12 20 3 12m9 8 9-9" fill="none" stroke="${cols[1] || 'rgba(255,255,255,.65)'}" stroke-width="1.6" stroke-linecap="round"/><path d="M12 1 21 11 16 31 7 28 3 12z" fill="none" stroke="#16131f" stroke-width="2" stroke-linejoin="round"/></svg>`;
-};
 const voltSVG = cls => `<svg class="${cls || 'dm-shard'}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS.volt}" fill="#ffd21f" stroke="#16131f" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 /* Carte tirée d'un booster ; si elle était déjà dans la collection, elle est grisée et barrée en oblique de ce qu'elle a rapporté. */
 /* v274 : fiche du héros : l'image classique et la variante (grisée tant qu'on ne la possède pas). */
@@ -998,9 +985,7 @@ function pullCard(p) {
   if (p.isNew || !p.got) return card;
   if (p.got.xp) { const g = p.got, a = g.x0 / xpNeed(g.lv0);   // v271 : la barre d'XP monte sur la carte, le nouveau niveau s'affiche
     return `<div class="pcard xpg" data-lv0="${g.lv0}" data-x0="${g.x0}" data-n="${g.xp}">${card}<div class="pxp"><span class="pxp-h"><b>+${g.xp} XP</b><em>Niv. ${g.lv0}</em></span><span class="pxp-t"><i style="width:${(a * 100).toFixed(1)}%"></i></span><span class="pxp-up"></span></div></div>`; }
-  const hs = !!p.got.hs, cols = hs ? shardCols(p.id) : ['#ffd21f'];
-  const what = hs ? `<b>+${p.got.hs}</b> éclats <em>${esc(c.name)}</em> obtenus` : `<b>+${p.got.sh}</b> Volts obtenus`;
-  return `<div class="pcard dup">${card}<span class="dupmark" style="--sc:${cols[0]}"><span class="dm-band">${hs ? shardSVG(cols) : voltSVG()}<span class="dm-t">${what}</span></span></span></div>`;
+  return `<div class="pcard dup">${card}<span class="dupmark" style="--sc:#ffd21f"><span class="dm-band">${voltSVG()}<span class="dm-t"><b>+${p.got.sh}</b> Volts obtenus</span></span></span></div>`;
 }
 SCR.boosters = el => {
   el.innerHTML = `<div class="page">
@@ -1060,15 +1045,15 @@ function sheetHTML(id) {
   const c = CARDS[id], n = owned(id);
   if (c.type !== 'hero') return `${mhead(esc(c.name))}<div class="sheet"><div class="cards">${cardHTML(id)}</div><div class="sh-info"><div class="row">${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span></div>${n ? '' : '<p class="muted">Tu ne possèdes pas encore cette carte.</p>'}</div></div>`;
   const h = META.hl[id], lv = h ? h.lv : 1, eq = h ? equipped(id) : autoMoves(c, 1), ls = learnset(c), st = heroStats(c, lv);
-  const T = Object.assign({}, TYPES[c.ty], { c: (FACTIONS[c.f] || FACTIONS.neutre).c }), hs = heroSh(id), purse = META.sh + hs, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
+  const T = Object.assign({}, TYPES[c.ty], { c: (FACTIONS[c.f] || FACTIONS.neutre).c }), purse = META.sh, tmax = h && lv < MAX_LV ? trainCost(id, MAX_LV) : null;
   // Attaques et pouvoir : sous le héros, dans la colonne de gauche.
   const moves = CHG() ? chSheetHTML(id) : c.pwn ? pwSheetHTML(c, lv) : `<h3 class="sub">Attaques <small>${h ? `${eq.length} équipée${eq.length > 1 ? 's' : ''} sur 4` : '2 au départ, puis une tous les 5 niveaux'}</small></h3>
     <div class="mlist">${ls.map((m, i) => {
       const need = i < 2 ? 1 : (i - 1) * 5, known = h && lv >= need, on = known && eq.includes(m);
       return moveRow(m, lv, { cls: known ? (on ? 'on' : '') : 'lockd', right: known ? `<button class="btn small${on ? ' primary' : ' alt'}" data-act="equip" data-id="${id}" data-m="${m}">${on ? 'Équipée' : 'Équiper'}</button>` : `<span class="mr-lock">${icon('lock')}Niv. ${need}</span>` });
     }).join('')}</div>`;
-  // Bouton Volts : un appui dépense tout ce qui est possible (éclats du héros d'abord), plusieurs niveaux d'un coup si besoin.
-  const shBtn = tmax ? `<button class="shbtn" data-act="train" data-id="${id}"${purse >= TRAIN_MUL ? '' : ' disabled'} title="Entraîner : ${hs} éclats du héros (dépensés en premier) et ${META.sh} Volts" aria-label="Entraîner : ${hs} éclats du héros et ${META.sh} Volts">${shardSVG(shardCols(id), 'shb-ico')}<b class="shb-hs">${hs}</b><b class="shb-v">${icon('volt')}${META.sh > 9999 ? Math.floor(META.sh / 1000) + 'k' : META.sh}</b></button>` : '';
+  // Bouton Volts : un appui dépense tout ce qui est possible, plusieurs niveaux d'un coup si besoin.
+  const shBtn = tmax ? `<button class="shbtn" data-act="train" data-id="${id}"${purse >= TRAIN_MUL ? '' : ' disabled'} title="Entraîner : ${META.sh} Volts" aria-label="Entraîner : ${META.sh} Volts">${voltSVG('shb-ico')}<b class="shb-v">${icon('volt')}${META.sh > 9999 ? Math.floor(META.sh / 1000) + 'k' : META.sh}</b></button>` : '';
   return `${mhead(esc(c.name))}
     <div class="sheet"><div class="sh-left"><div class="sh-hero rar-${c.rar}" style="--sc:${T.c}"><span class="sh-cost" title="Coût en Énergie">${cCost(c)}</span>${typeof facLogo === 'function' ? `<span class="sh-fac" title="${esc(FACTIONS[c.f].n)}" aria-label="Faction : ${esc(FACTIONS[c.f].n)}">${facLogo(c.f)}</span>` : ''}${figure(Object.assign(heroArt(c, lv), { cut: 1 }))}</div>
     <div class="sh-moves">${moves}</div></div>
@@ -1107,7 +1092,7 @@ function helpHTML() {
     ${sec('6. Mots-clés et états', [list(Object.values(CH_KW)), list([['Gelé', 'tant qu’il est gelé, il ne gagne pas de force et ses effets Fin de manche et Permanent sont bloqués ; le gel fond à la fin de la manche ; encore gelé au décompte final, il compte quand même avec la force qu’il a'], ['Brûlure', 'il perd 1 force par brûlure à chaque fin de manche, puis une brûlure s’éteint : il faut l’entretenir'], ['Endormi', 'ses effets et ses mots-clés sont en pause jusqu’à ce qu’il soit soigné'], ['Silence', 'il perd ses effets et ses mots-clés'], ['Soin', 'retire Gel, Brûlure et Endormi']]), 'Sur le terrain, la force est verte quand elle dépasse celle de la carte, rouge quand elle est plus basse. Hexagone d’énergie bleu : Bouclier. Bleu glacé : Gelé. Orange : Brûlure.', 'Un cercle qui pulse autour d’un héros, c’est son <b>aura</b> (effet Permanent) : sa taille montre ce qu’elle touche (sa case, ses voisins ou tout son camp). Verte, elle renforce ; rouge, elle affaiblit ; cyan, elle protège ; bleue, elle donne de la portée. En pointillé : un de tes héros visé par une aura adverse.', 'Un fin <b>cercle jaune</b> autour de chaque héros montre sa <b>portée</b> : il englobe les accumulateurs que ce héros atteint. Il disparaît après la révélation ; seules les auras restent.'])}
     ${sec('7. Les terrains', [`Chaque partie se joue sur un terrain tiré au hasard parmi ${terr.length}, avec une règle pour les deux camps. Touche le numéro de manche (en haut, au milieu) pour la relire. Les cases favorisées portent son icône.`, terr.map(t => `${icon(t.i)}<b>${t.n}</b> : ${t.d}`).join('<br>'), ...(typeof CH_EV !== 'undefined' ? [`<b>L’événement de mi-partie</b> : au début de la manche ${CH_EVR}, une deuxième règle tombe, la même pour les deux camps, jusqu’à la fin de la partie. Elle est tirée au hasard parmi ${Object.keys(CH_EV).length}.`, Object.values(CH_EV).map(t => `${icon(t.i)}<b>${t.n}</b> : ${t.d}`).join('<br>')] : [])])}
     ${sec('8. Les modes de jeu', ['<b>Histoire, Épreuves et Patrouille</b> : contre l’IA, chaque adversaire avec son propre deck.', '<b>Duel contre l’IA</b> : tu choisis la faction adverse et la difficulté.', '<b>Duel à deux sur cet appareil</b> : chacun prépare sa manche à son tour. Un écran de passage cache la main de l’autre ; passe l’appareil quand il apparaît. Pas de mode auto.', '<b>Duel en ligne</b> : « Adversaire au hasard » te met en face du premier joueur qui cherche une partie ; ou crée une partie et donne son code à un ami, qui la rejoint avec ce code. Les deux joueurs doivent avoir la même version du jeu. Si ton adversaire quitte la partie, tu gagnes.', 'Abandonner une partie compte comme une défaite.'])}
-    ${sec('9. Récompenses et progression', ['Chaque partie rapporte des Volts (plus en cas de victoire) et de l’expérience aux héros <b>entrés en jeu</b>, jusqu’au niveau 50. Le niveau d’un héros ne change ni sa force ni sa portée : en partie, une carte vaut la même chose pour tout le monde.', 'Ta collection garde <b>une seule carte</b> de chaque héros ou sort, et un deck ne contient qu’une fois chaque carte.', `Un héros déjà obtenu, tiré à nouveau dans un booster, gagne de l’<b>XP</b> (10 pour un Commun, 20 pour un Rare, 40 pour un Épique…). Les éclats déjà gagnés servent toujours à l’entraîner, avant tes Volts. Un sort déjà obtenu donne des Volts.`])}
+    ${sec('9. Récompenses et progression', ['Chaque partie rapporte des Volts (plus en cas de victoire) et de l’expérience aux héros <b>entrés en jeu</b>, jusqu’au niveau 50. Le niveau d’un héros ne change ni sa force ni sa portée : en partie, une carte vaut la même chose pour tout le monde.', 'Ta collection garde <b>une seule carte</b> de chaque héros ou sort, et un deck ne contient qu’une fois chaque carte.', `Un héros déjà obtenu, tiré à nouveau dans un booster, gagne de l’<b>XP</b> (10 pour un Commun, 20 pour un Rare, 40 pour un Épique…). Un sort déjà obtenu donne des Volts.`])}
     ${sec('10. Patrouille de nuit', ['Un mode à part : trois quartiers, une carte à embranchements, un boss au bout de chacun. Tu pars avec un petit deck de 10 cartes et tu choisis une carte après chaque victoire. Ta collection ne compte pas : tout le monde part à égalité.', 'Tes PV de patrouille se gardent d’une partie à l’autre : une victoire en coûte un peu, selon les points marqués par l’adversaire ; une défaite en coûte plus. Après une défaite, tu passes sans butin, ou tu peux retenter le boss. À 0 PV, la patrouille s’arrête. Planques, marchands et événements t’aident à tenir.', 'Chaque patrouille, même perdue, rapporte de la <b>Réputation</b> et des Volts. Réussir une patrouille débloque le niveau d’<b>Alerte</b> suivant, jusqu’à 10. La <b>Patrouille du jour</b> est la même pour tout le monde, un essai par jour, avec un classement.'])}
     ${sec('11. Artéfacts et bonus de faction', ['Contre l’IA (histoire, épreuves, patrouille, duels contre l’IA), le chef de ta faction porte un <b>artéfact</b> de l’Armurerie : charge de départ sur les accumulateurs, énergie ou cartes en plus, Boucliers, cartes chères moins chères… Son icône est à côté de ton portrait : touche-la pour relire son effet. L’IA a aussi les siens, selon son niveau.', `<b>Bonus de faction</b> : un deck qui compte au moins ${FB_MIN} cartes de la faction de son chef reçoit son bonus (la liste est à l’Armurerie). Il ne dépend que du deck : il vaut dans toutes les parties.`, 'En duel en ligne et à deux, on joue à armes égales : pas d’artéfact (le bonus de faction, lui, compte). Les objets de héros sont mis de côté : ils ne jouent plus en partie.'])}
     </div>`;
@@ -1197,12 +1182,10 @@ Object.assign(ACT, {
     // Un appui dépense le plus de Volts possible : jusqu'au niveau max, en multiples de TRAIN_MUL (1 point d'XP).
     const id = el.dataset.id, h = META.hl[id];
     if (!h || h.lv >= MAX_LV) return;
-    const purse = META.sh + heroSh(id), cost = Math.min(trainCost(id, MAX_LV).cost, Math.floor(purse / TRAIN_MUL) * TRAIN_MUL);
+    const purse = META.sh, cost = Math.min(trainCost(id, MAX_LV).cost, Math.floor(purse / TRAIN_MUL) * TRAIN_MUL);
     if (cost <= 0) return;
-    const own = Math.min(heroSh(id), cost), from = h.lv;
-    // Les éclats du héros partent en premier, les Volts complètent.
-    h.hs = heroSh(id) - own; if (!h.hs) delete h.hs;
-    META.sh -= cost - own;
+    const from = h.lv;
+    META.sh -= cost;
     const up = addXp(id, cost / TRAIN_MUL);
     save(); SFX.play('buff'); draw(); openModal(sheetHTML(id));
     toast(up && up.to > from ? `${CARDS[id].name} : niveau ${up.to} (+${up.to - from}) · ${cost} Volts` : `${CARDS[id].name} : +${cost / TRAIN_MUL} XP · ${cost} Volts`);

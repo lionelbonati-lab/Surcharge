@@ -2061,12 +2061,11 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 @media (max-width: 640px) { .sheet > .sh-left { width: 100%; } .sh-left > .sh-hero { height: 300px; } }
 .sh-moves .pwtiers b { white-space: nowrap; }
 @media (max-width: 640px) { .sheet > .sh-left { display: contents; } .sheet .sh-hero { order: 1; } .sheet > .sh-info { order: 2; } .sheet .sh-moves { order: 3; width: 100%; } }
-/* v136 : faction en haut à droite du héros (en face de l'Énergie), bouton à l'éclat du héros (ses couleurs), éclats du héros + Volts. */
+/* v136 : faction en haut à droite du héros (en face de l'Énergie), bouton d.entraînement (Volts). */
 .sh-hero .sh-fac { position: absolute; z-index: 2; top: 4px; right: 4px; width: 40px; height: 40px; }
 .sh-hero .sh-fac svg { width: 40px; height: 40px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .5)); }
 .shbtn { width: 58px; height: 58px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #fff, #e9e3d3); }
-.shbtn .shb-ico { width: 34px; height: 46px; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .9)); }
-.shbtn .shb-hs { position: absolute; right: -10px; top: -9px; }
+.shbtn .shb-ico { width: 38px; height: 38px; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .9)); }
 .shbtn .shb-v { position: absolute; top: auto; right: -12px; bottom: -9px; display: inline-flex; align-items: center; gap: 1px; min-width: 0; padding: 1px 5px 1px 3px; border: 2px solid var(--ink); border-radius: 12px; background: var(--yellow); color: var(--ink); font-size: 11px; line-height: 1.2; }
 .shbtn .shb-v .ico { width: 11px; height: 11px; filter: none; color: var(--ink); }
 .lvrow { padding-right: 10px; }

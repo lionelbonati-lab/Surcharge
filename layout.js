@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 304;
+const LAY_V = 305;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -203,7 +203,7 @@ const FXF = [
   ['shd', 'Protège', d => !!(d.kw && (d.kw.shd || d.kw.gar || d.kw.imm)) || d.fx.some(e => ['shd', 'prot'].includes(e.a))],
 ];
 const CORDER = {}; Object.keys(CARDS).forEach((id, i) => { CORDER[id] = i; });
-const canUp = id => { const c = CARDS[id], h = META.hl[id]; return c.type === 'hero' && owned(id) && h && h.lv < MAX_LV && META.sh + heroSh(id) >= trainCost(id, 1).cost; };
+const canUp = id => { const c = CARDS[id], h = META.hl[id]; return c.type === 'hero' && owned(id) && h && h.lv < MAX_LV && META.sh >= trainCost(id, 1).cost; };
 const cfN = F => F.fx.length + F.e.length + F.f.length + F.r.length + (F.q ? 1 : 0) + (F.k ? 1 : 0) + (F.show ? 1 : 0);
 function cfOk(c, F) {
   const d = chCard(c.id);
