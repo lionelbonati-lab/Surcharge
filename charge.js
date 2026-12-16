@@ -1904,10 +1904,10 @@ function chGhostPaint() {
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
   let list = S.fx.splice(0);
-  if (S.ph === 'plan') list = list.filter(f => f.v === 'move');   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
+  if (S.ph === 'plan' && !CHU.endFx) list = list.filter(f => f.v === 'move');   // v268 : sauf les effets de fin de manche (CHU.endFx)   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
   if (!list.length) return;
   const flow = list.some(f => f.k === 'flow'), L = chFxLayer();
-  let shots = 0, snd = ''; const heard = {}; let endT = 0;   // v264 : quand la dernière animation de la série se termine (s)
+  let shots = 0, snd = ''; const heard = {}; const grp = {}; let endT = 0;   // v264 : quand la dernière animation de la série se termine (s)
   // v207 : à la révélation, la carte se retourne d'abord (0,6 s) ; ses effets ne partent qu'ensuite, pour qu'on les voie.
   const rv0 = S.ph === 'rev' && CHU.flip && Date.now() - CHU.flip.t < 300 && !CH_RM ? 0.6 : 0;
   list.forEach((f, k) => {
@@ -1915,6 +1915,7 @@ function chShowFx() {
     const host = chHostOf(f.s, f.j); if (!host) return;
     let v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
     let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
+    if (CHU.endFx) { const gk2 = (f.h || '') + '@' + (f.o ? f.o.join(':') : f.s + ':' + f.j); if (!(gk2 in grp)) grp[gk2] = Object.keys(grp).length; d += Math.min(grp[gk2], 6) * .8; }   // v268 : fin de manche, un héros après l'autre
     if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
@@ -2092,16 +2093,20 @@ function chRevStep() {
     return;
   }
   M.q = null; M.cur = -1; S.fx = [];
+  const pre = S.p.map(p => p.b.map(u => u && !u.sp ? [u.uid, u.id, u.av] : null));   // v268 : héros détruits en fin de manche, visibles jusqu'à l'impact
   chEndRound(S);
+  CHU.gone = {}; pre.forEach((b, pi) => b.forEach((x, j) => { const u = x && S.p[pi] && S.p[pi].b[j]; if (x && (!u || u.uid !== x[0])) CHU.gone[(M.vr ? 1 - pi : pi) + ':' + j] = x; }));
   CH = chView(S, M.vr); S.fx = [];
   if (M.mode === 'net' && typeof cnSync === 'function') cnSync();
   if (M.co && typeof coProg === 'function') coProg(S);   // v212 coopération : ton score de la manche part chez ton coéquipier
-  M.stage = S.over ? 'end' : 'gap'; CHU.aiT = Date.now();
+  M.stage = S.over ? 'end' : 'gap';
+  // v268 (demande de l'utilisateur) : les effets de fin de manche s'affichent, un héros après l'autre ; la suite attend qu'ils soient finis.
+  CHU.endFx = 1; CHU.fxEnd = 0; SFX.play('buff'); chRedraw(); CHU.endFx = 0;
+  const fw = CHU.fxEnd ? Math.min(Math.max(0, CHU.fxEnd - Date.now()), 6000) : 0; CHU.aiT = Date.now() + fw;
   const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
-  if (evNow) setTimeout(() => { if (CHM === M && M.stage === 'gap') chEvBanner(CH); }, 1200);
-  if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, evNow ? 5200 : 2400);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
-  SFX.play('buff'); chRedraw();
+  if (evNow) setTimeout(() => { if (CHM === M && M.stage === 'gap') chEvBanner(CH); }, 1200 + fw);
+  if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200 + fw); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, (evNow ? 5200 : 2400) + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
 function chKick() {
