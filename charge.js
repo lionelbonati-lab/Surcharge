@@ -719,7 +719,9 @@ function chAmbCenter() {
 addEventListener('resize', () => setTimeout(chAmbCenter, 60));
 /* v235 : fonds dessinés par l'utilisateur, illus/terrains/<terrain>-l.jpg (paysage) ou -p.jpg (portrait) ; sinon l'autre sens. */
 const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'p', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'l', raffinerie: 'lp', jardin: 'lp' };
-function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p'; return `illus/terrains/${k}-${o.includes(w) ? w : o[0]}.jpg`; }
+const CH_TLEFT = {};   // v237 : terrains dont l'image paysage est la verticale prolongée à droite → calée à gauche, sous le plateau (ex. toits: 1)
+const CH_TIMG_V = { 'toits-p': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
+function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p', f = `${k}-${o.includes(w) ? w : o[0]}`; return `illus/terrains/${f}.jpg${CH_TIMG_V[f] ? '?' + CH_TIMG_V[f] : ''}`; }
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
   setTimeout(chAmbCenter, 0);
@@ -729,7 +731,7 @@ function chAmb(S) {
   if (!el) { el = document.createElement('div'); el.id = 'chamb'; el.setAttribute('aria-hidden', 'true'); app.insertBefore(el, app.firstChild); }
   const sky = img || (T.bg && typeof skyline === 'function' ? skyline(T.bg) : '');
   el.dataset.k = key; el.className = hot ? 'hot' : '';
-  el.style.cssText = `--ac:${A.ac};${sky ? `--sky:url('${sky}');` : ''}`;
+  el.style.cssText = `--ac:${A.ac};${sky ? `--sky:url('${sky}');` : ''}${img && CH_TLEFT[S.terr] && /-l\.jpg/.test(img) ? '--skx:0%;' : ''}`;
   el.innerHTML = `<b style="background:linear-gradient(${img ? 'rgba(14,12,26,.12),rgba(14,12,26,.5)' : A.t[0] + ',' + A.t[1]})"></b>` + A.l.map((l, n) => chAmbLayer(l, n, S.terr || 'x')).join('');
 }
 const chAmbOff = () => { const el = document.getElementById('chamb'); if (el) el.remove(); };

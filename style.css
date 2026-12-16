@@ -2429,7 +2429,7 @@ p.muted:empty { display: none; }
 .ch-hand .card { z-index: 0; isolation: isolate; }
 .ch-hand .card.sel { z-index: 3; }
 /* ---------- v171 : fond et ambiance animée de chaque terrain (calque #chamb derrière l'écran de jeu) ---------- */
-#chamb { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #16131f var(--sky, none) 50% 100% / cover no-repeat; }
+#chamb { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #16131f var(--sky, none) var(--skx, 50%) 100% / cover no-repeat; }   /* v237 : --skx 0% = fond dessiné en paysage calé à gauche, sous le plateau */
 #chamb > b { position: absolute; inset: 0; }
 #chamb > i { position: absolute; display: block; animation-timing-function: linear; animation-iteration-count: infinite; }
 #chamb .mv { animation-name: ambmv; will-change: transform; }
