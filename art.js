@@ -894,12 +894,12 @@ const SFX = (function () {
 
   /* v281 (demande de l'utilisateur) : de vrais sons enregistrés (son/<clé>.mp3), chargés au premier besoin ; tant qu'un son
      n'est pas prêt, le son fabriqué le remplace. Le silence du début est sauté, la fin coupée en fondu. */
-  const SMP_K = 'buff ult card nope draw coin hurt energy drain zap thunder whoosh chime boom crack growl glitch sizzle clang heal spring wind swish thud laser bubble howl choir ice gulp buzz magic horn tick crunch roar fire firework screech cackle warble whistle groan jingle'.split(' ');
-  const SMP = {}, SMP_LEN = { ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
+  const SMP_K = 'buff ult card nope draw coin hurt energy drain zap thunder whoosh chime boom crack growl glitch sizzle clang heal spring wind swish thud laser bubble howl choir ice gulp buzz magic horn tick crunch roar fire firework screech cackle warble whistle groan jingle slash crackle saw chain shatter psywave flame spike digital disc holy starfall bite stomp'.split(' ');
+  const SMP = {}, SMP_OFF = { bite: .85 }, SMP_LEN = { stomp: .6, chain: .8, disc: 1, saw: 1, ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
   function smpLoad(k) {
     if (SMP[k] || SMP_K.indexOf(k) < 0 || !ctx) return; SMP[k] = 1;
-    fetch('son/' + k + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
-      .then(buf => { const d = buf.getChannelData(0); let i = 0, pk = 0; for (let j = 0; j < d.length; j++) pk = Math.max(pk, Math.abs(d[j])); while (i < d.length && Math.abs(d[i]) < pk * .06) i++; SMP[k] = { buf, off: i / buf.sampleRate, pk }; })
+    fetch('son/' + k + '.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => ctx.decodeAudioData(b, ok, ko)))
+      .then(buf => { const d = buf.getChannelData(0); let i = 0, pk = 0; for (let j = 0; j < d.length; j++) pk = Math.max(pk, Math.abs(d[j])); while (i < d.length && Math.abs(d[i]) < pk * .06) i++; SMP[k] = { buf, off: Math.max(i / buf.sampleRate, SMP_OFF[k] || 0), pk }; })
       .catch(() => { SMP[k] = 2; });
   }
   function smpPlay(k, t) {

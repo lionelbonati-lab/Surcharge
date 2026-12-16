@@ -346,7 +346,7 @@
   const VF = { foudre: { rv: [2, 4, 22, 23], go: 3, ga: null, hit: 1 }, acier: { rv: [1, 4, 22, 23], go: 21, ga: 0, hit: 1 }, psy: { rv: [1, 2, 21, 23], go: 3, ga: null, hit: 2 }, brasier: { rv: [1, 2, 21, 22], go: 3, ga: -18, hit: 1 },
     givre: { rv: [1, 2, 21, 22], go: 3, ga: -22, hit: 4 }, neon: { rv: [1, 3, 21, 24], go: 2, ga: 148, hit: 1 }, celeste: { rv: [1, 2, 21, 23], go: 4, ga: null, hit: 4 }, meute: { rv: [2, 4, 21, 22], go: 0, hit: 1 }, commun: { rv: [1, 4, 21, 23], go: 0, hit: 1 } };
   const vfK = f => VF[f] ? f : 'commun', VSEEN = {};
-  const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; vvpre(f); [1, 2, 3, 4, 21, 22, 23, 24].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
+  const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; vvpre(f); [1, 2, 3, 4, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
   const vimg = (L, name, x, y, w) => { const e = mk(L, 'ha-spr', x, y); e.style.width = e.style.height = Math.round(w) + 'px'; e.style.backgroundImage = `url(vfx/${name}.png)`; return e; };
   const vhit = (L, h, name, d, k) => { if (typeof vfxSnd === 'function') vfxSnd(name, d); const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
     go(e, typeof sprKf === 'function' ? sprKf(name, M.t * (k || .85)) : [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], 820, d); };   // v280 : le mouvement propre à l'effet
@@ -374,14 +374,14 @@
      (dessiné ou animé) et son geste, pris dans le thème de sa faction ; deux héros d'une faction n'ont jamais la même combinaison.
      Projectiles : [image, angle de l'image] (null : pas tourné) ; 0 = pas de projectile (corps à corps). V = l'impact animé de la faction. */
   const HPOOL = {
-    foudre: { fly: [['foudre3', null], ['foudre21', null], 0], hit: ['foudre1', 'foudre2', 'V', 'foudre4', 'foudre22', 'foudre23'] },
-    acier: { fly: [['acier3', 150], ['acier23', null], 0], hit: ['acier1', 'V', 'acier4', 'acier22', 'acier2', 'acier24'] },
-    psy: { fly: [['psy3', null], ['psy4', null], 0], hit: ['psy2', 'V', 'psy1', 'psy23', 'psy22', 'psy24'] },
-    brasier: { fly: [['brasier3', -18], ['brasier4', null], 0], hit: ['brasier1', 'V', 'brasier2', 'brasier21', 'brasier24', 'brasier23'] },
-    givre: { fly: [['givre3', -22], ['givre2', null], 0], hit: ['givre4', 'V', 'givre1', 'givre22', 'givre21', 'givre24'] },
-    neon: { fly: [['neon2', 148], ['neon4', null], 0], hit: ['neon1', 'V', 'neon3', 'neon22', 'neon21', 'neon24'] },
-    celeste: { fly: [['celeste4', null], ['celeste3', null], 0], hit: ['celeste1', 'V', 'celeste2', 'celeste22', 'celeste21', 'celeste23'] },
-    meute: { fly: [0, ['meute4', null], ['meute2', null]], hit: ['meute1', 'V', 'meute3', 'meute21', 'meute23', 'meute24'] },
+    foudre: { fly: [['foudre32', 0], ['foudre3', null], 0, ['foudre21', null]], hit: ['foudre31', 'foudre1', 'V', 'foudre33', 'foudre2', 'foudre34', 'foudre4', 'foudre22', 'foudre23'] },
+    acier: { fly: [['acier33', null], ['acier3', 150], 0, ['acier23', null]], hit: ['acier31', 'acier1', 'V', 'acier32', 'acier4', 'acier34', 'acier22', 'acier24'] },
+    psy: { fly: [['psy32', 0], ['psy3', null], 0, ['psy4', null]], hit: ['psy31', 'psy2', 'V', 'psy33', 'psy1', 'psy34', 'psy23', 'psy22', 'psy24'] },
+    brasier: { fly: [['brasier3', -18], ['brasier4', null], 0], hit: ['brasier31', 'brasier1', 'V', 'brasier32', 'brasier2', 'brasier33', 'brasier21', 'brasier34', 'brasier22', 'brasier23'] },
+    givre: { fly: [['givre34', 0], ['givre3', -22], 0, ['givre2', null]], hit: ['givre31', 'givre4', 'V', 'givre32', 'givre1', 'givre33', 'givre22', 'givre21', 'givre24'] },
+    neon: { fly: [['neon33', null], ['neon2', 148], 0, ['neon4', null]], hit: ['neon31', 'neon1', 'V', 'neon32', 'neon3', 'neon34', 'neon22', 'neon21', 'neon24'] },
+    celeste: { fly: [['celeste31', 0], ['celeste4', null], 0], hit: ['celeste32', 'celeste1', 'V', 'celeste33', 'celeste2', 'celeste34', 'celeste22', 'celeste21', 'celeste23'] },
+    meute: { fly: [0, ['meute4', null]], hit: ['meute31', 'meute32', 'meute1', 'V', 'meute34', 'meute3', 'meute33', 'meute21', 'meute23', 'meute24'] },
     commun: { fly: [['commun22', null], 0, ['commun23', null]], hit: ['commun1', 'commun21', 'commun4', 'commun2', 'commun24', 'commun23'] }
   };
   const GEST = ['cast', 'lunge', 'hop', 'pump'], HPROF = {}, HRANK = {};

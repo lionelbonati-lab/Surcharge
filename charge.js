@@ -1889,7 +1889,11 @@ const SPR_SND = {};
  + 'celeste1 choir,celeste2 choir,celeste3 swish,celeste4 chime,celeste21 swish,celeste22 chime,celeste23 magic,celeste24 clang,'
  + 'meute1 swish,meute2 wind,meute3 crunch,meute4 wind,meute21 crunch,meute22 howl,meute23 crunch,meute24 howl,'
  + 'commun1 crunch,commun2 whoosh,commun3 heal,commun4 wind,commun21 boom,commun22 whoosh,commun23 chime,commun24 bubble,'
- + 'statut11 ice,statut12 fire,statut13 bubble,statut14 boom,statut21 buff,statut22 groan,statut23 warble,statut24 wind,statut31 zap,statut32 bubble,statut33 coin,statut34 magic')
+ + 'statut11 ice,statut12 fire,statut13 bubble,statut14 boom,statut21 buff,statut22 groan,statut23 warble,statut24 wind,statut31 zap,statut32 bubble,statut33 coin,statut34 magic'
+ + ',acier31 slash,acier32 clang,acier33 saw,acier34 chain,brasier31 flame,brasier32 flame,brasier33 flame,brasier34 sizzle,celeste31 holy,celeste32 holy,celeste33 starfall,celeste34 slash,'
+ + 'foudre31 crackle,foudre32 crackle,foudre33 crackle,foudre34 zap,givre31 slash,givre32 spike,givre33 ice,givre34 ice,meute31 bite,meute32 swish,meute33 crack,meute34 stomp,'
+ + 'neon31 slash,neon32 digital,neon33 disc,neon34 digital,psy31 psywave,psy32 slash,psy33 shatter,psy34 psywave,'
+ + 'meute1 slash,celeste24 slash,brasier2 flame,brasier3 flame,brasier21 flame,brasier23 sizzle,statut12 flame,psy1 psywave,psy2 psywave,neon1 digital,neon4 digital,neon22 digital,acier3 crackle,foudre2 crackle')
   .split(',').forEach(p => { const [n, s] = p.split(' '); SPR_SND[n] = s; });
 const VSND = [];
 function vfxSnd(name, d) {
