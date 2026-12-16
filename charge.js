@@ -1984,7 +1984,24 @@ const chStash = () => document.getElementById('chstash') || document.body.append
 function chRedraw() {
   if (CUR !== 'charge') return;
   if (CHDRAG && CHDRAG.el && SCREEN.contains(CHDRAG.el)) chStash().appendChild(CHDRAG.el);
-  draw(); chShowFx();
+  draw(); chShowFx(); chHandFx();
+}
+/* v279 (demande de l'utilisateur) : la main change (carte piochée, gagnée, perdue) : un effet dessiné sur la carte qui arrive,
+   une tache d'encre sur la main quand une carte part sans avoir été jouée. hSnap : la main au début de la révélation. */
+function chHandFx() {
+  const S = CH; if (!S || !S.p || !S.p[0] || CH_RM) return;
+  const h = S.p[0].hand || [];
+  if (S.ph !== 'plan') { if (S.ph === 'rev' && !CHU.hSnap) CHU.hSnap = { h: h.slice(), pd: chPd(S, 0).map(x => x.id) }; return; }
+  const prev = CHU.hSnap ? CHU.hSnap.h : CHU.hLast;
+  if (prev) {
+    const pool = prev.slice(), added = [];
+    h.forEach((id, i) => { const k = pool.indexOf(id); if (k >= 0) pool.splice(k, 1); else added.push(i); });
+    if (CHU.hSnap) CHU.hSnap.pd.forEach(id => { const k = pool.indexOf(id); if (k >= 0) pool.splice(k, 1); });   // les cartes jouées ne comptent pas comme perdues
+    const L = chFxLayer();
+    added.forEach((i, n) => { const el = SCREEN.querySelector(`.ch-hand .card[data-hi="${i}"]`); if (el) chSpr(L, el, 'statut34', .35 + n * .15, 1.1); });
+    if (CHU.hSnap && pool.length) { const hd = SCREEN.querySelector('.ch-hand'); if (hd) { const r = hd.getBoundingClientRect(); chSpr(L, hd, 'commun24', .2, Math.min(1, 120 / Math.max(r.width, 34))); } }
+  }
+  CHU.hSnap = null; CHU.hLast = h.slice();
 }
 /* Fin d'un glisser, quelle qu'elle soit : plus de carte fantôme ni d'élément mis de côté. */
 function chDragKill() {
