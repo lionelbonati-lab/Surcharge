@@ -404,7 +404,7 @@ const CH_TERR = {
   tempete: { n: 'Tempête magnétique', i: 'volt', bg: 9, d: 'Les sorts coûtent 1 énergie de moins.', spc: 1 },
   raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'À la fin de chaque manche (sauf la dernière), chaque héros perd 1 force.', fin: -1 },
   jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'À la fin de chaque manche (sauf la dernière), chaque héros gagne 1 force.', fin: 1 },
-  stade: { n: 'Stade de Néo-Lutèce', i: 'crown', bg: 7, d: 'Les points se comptent à la fin de chaque manche et s’additionnent.', cum: 1 },   // v233 (demande de l'utilisateur) ; fond provisoire
+  stade: { n: 'Stade de Néo-Lutèce', i: 'crown', bg: 7, d: 'Les points se comptent à la fin de chaque manche et s’additionnent.', cum: 1 },   // v233 (demande de l'utilisateur) ; v246 : son image vue de dessus
 };
 /* ---------- v223 (demande de l'utilisateur) : l'événement de mi-partie ----------
    Au début de la manche CH_EVR, une deuxième règle tombe pour les deux camps, jusqu'à la fin de la partie. Elle est tirée dès le
@@ -718,9 +718,9 @@ function chAmbCenter() {
 }
 addEventListener('resize', () => setTimeout(chAmbCenter, 60));
 /* v235 : fonds dessinés par l'utilisateur, illus/terrains/<terrain>-l.jpg (paysage) ou -p.jpg (portrait) ; sinon l'autre sens. */
-const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'lp', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'l', raffinerie: 'lp', jardin: 'lp' };
+const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'lp', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'lp', raffinerie: 'lp', jardin: 'lp', stade: 'lp' };
 const CH_TLEFT = {};   // v237 : terrains dont l'image paysage est la verticale prolongée à droite → calée à gauche, sous le plateau (ex. toits: 1)
-const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 3, 'ruelle-p': 2, 'ruelle-l': 2, 'pont-p': 2, 'pont-l': 2, 'labo-p': 2, 'metro-p': 2, 'metro-l': 2, 'centrale-p': 2, 'centrale-l': 2, 'marche-p': 2, 'marche-l': 2, 'antenne-p': 2, 'antenne-l': 2, 'gare-p': 2, 'gare-l': 2, 'bunker-p': 2, 'bunker-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
+const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 3, 'ruelle-p': 2, 'ruelle-l': 2, 'pont-p': 2, 'pont-l': 2, 'labo-p': 2, 'metro-p': 2, 'metro-l': 2, 'centrale-p': 2, 'centrale-l': 2, 'marche-p': 2, 'marche-l': 2, 'antenne-p': 2, 'antenne-l': 2, 'gare-p': 2, 'gare-l': 2, 'bunker-p': 2, 'bunker-l': 2, 'jardin-p': 2, 'jardin-l': 2, 'raffinerie-p': 2, 'raffinerie-l': 2, 'tempete-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
 function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p', f = `${k}-${o.includes(w) ? w : o[0]}`; return `illus/terrains/${f}.jpg${CH_TIMG_V[f] ? '?' + CH_TIMG_V[f] : ''}`; }
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
