@@ -1892,7 +1892,7 @@ function chShowFx() {
   if (S.ph === 'plan') list = list.filter(f => f.v === 'move');   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
   if (!list.length) return;
   const flow = list.some(f => f.k === 'flow'), L = chFxLayer();
-  let shots = 0, snd = ''; const heard = {};
+  let shots = 0, snd = ''; const heard = {}; let endT = 0;   // v264 : quand la dernière animation de la série se termine (s)
   // v207 : à la révélation, la carte se retourne d'abord (0,6 s) ; ses effets ne partent qu'ensuite, pour qu'on les voie.
   const rv0 = S.ph === 'rev' && CHU.flip && Date.now() - CHU.flip.t < 300 && !CH_RM ? 0.6 : 0;
   list.forEach((f, k) => {
@@ -1920,8 +1920,10 @@ function chShowFx() {
     if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
     else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
+    endT = Math.max(endT, d + (hr ? 1.4 : f.k === 'flow' ? .6 : 1.1));
     if (!snd) snd = f.k === 'sp' && f.th ? 'th_' + f.th : f.k === 'chg' ? 'charge' : f.k === 'drn' ? 'drain' : v === 'nrg' ? 'energy' : '';
   });
+  CHU.fxEnd = Math.max(CHU.fxEnd || 0, Date.now() + endT * 1000);
   if (snd) SFX.play(snd);
 }
 /* Pendant un glisser, la carte (ou le héros) touchée au départ ne doit pas quitter la page : le téléphone continue
@@ -2065,10 +2067,13 @@ function chRevStep() {
     M.cur = st[0] === M.vr ? 0 : 1;
     // v207 : la révélation prend son temps (retournement, puis effets) : 2,4 à 3,2 s pour une carte à effets, 1,5 s pour une carte seule, 0,95 s pour un déplacement.
     const nfx = S.fx.filter(f => f.k !== 'flow').length;
-    CHU.aiT = Date.now(); setTimeout(chRevStep, !ok ? 60 : nfx > 1 ? Math.min(2400 + (nfx - 2) * 120, 3200) : st[1].k === 'play' ? 1500 : 950);
-    CH = chView(S, M.vr); S.fx = [];
+    CH = chView(S, M.vr); S.fx = []; CHU.fxEnd = 0;
     if (ok) SFX.play(st[1].k === 'play' ? 'card' : 'click');
-    chRedraw(); return;
+    chRedraw();
+    // v264 (demande de l'utilisateur) : la carte suivante attend que les animations de celle-ci soient finies, plus une courte pause.
+    const base = !ok ? 60 : nfx > 1 ? Math.min(2400 + (nfx - 2) * 120, 3200) : st[1].k === 'play' ? 1500 : 950, left = CHU.fxEnd ? CHU.fxEnd - Date.now() + 700 : 0;
+    CHU.aiT = Date.now(); setTimeout(chRevStep, ok ? Math.min(Math.max(base, left), 5200) : base);
+    return;
   }
   M.q = null; M.cur = -1; S.fx = [];
   chEndRound(S);
