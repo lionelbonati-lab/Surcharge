@@ -22,6 +22,7 @@ const ILLUS_CUT = {
   tempete: 'tempete-detoure.png', recordwoman: 'recordwoman-detoure.png', forteresse: 'forteresse-detoure.png', flash: 'flash-detoure.png',
   bastion: 'bastion-detoure.png', magnetar: 'magnetar-detoure.png', aurore: 'aurore-detoure.png', bonhomme: 'bonhomme-detoure.png',
   coach: 'coach-detoure.png', paratonnerre: 'paratonnerre-detoure.png', farceuse: 'farceuse-detoure.png', generatrice: 'generatrice-detoure.png',
+  'farceuse-variante': 'farceuse-variante-detoure.png', 'aurore-variante': 'aurore-variante-detoure.png', 'paratonnerre-variante': 'paratonnerre-variante-detoure.png', 'generatrice-variante': 'generatrice-variante-detoure.png',   // v247 : planche de variantes 1
   commandant: 'commandant-detoure.png', 'commandant-variante': 'commandant-variante-detoure.png', arcvolt: 'arcvolt-detoure.png',
   atlas: 'atlas-detoure.png', 'atlas-variante': 'atlas-variante-detoure.png',
   // planche n° 1 (2 héros, version normale et variante sur la même image)
