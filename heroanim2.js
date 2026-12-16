@@ -360,8 +360,8 @@
   /* v281 (demande de l'utilisateur) : impacts animés (vidéos Kie sur fond noir, posées en mode « écran » : le noir disparaît).
      Hors du calque des effets, qui isolerait le mélange. Une par faction ; sinon l'image fixe. */
   const VANIM = { foudre: 'foudre2', acier: 'acier1', psy: 'psy2', brasier: 'brasier1', givre: 'givre4', neon: 'neon1', celeste: 'celeste4', meute: 'meute1' }, VVPRE = {};
-  /* v303 (demande de l'utilisateur) : 19 impacts dessinés de plus ont leur vidéo ; un héros dont l'impact est l'un d'eux le voit animé. */
-  const VIMG = new Set('acier33 brasier31 brasier32 brasier33 celeste32 celeste33 foudre32 foudre33 givre31 givre32 givre33 meute31 meute32 meute33 neon31 neon32 neon33 psy31 psy33'.split(' '));
+  /* v303 (demande de l'utilisateur) : 23 impacts dessinés de plus (v304 : 4 refaits) ont leur vidéo ; un héros dont l'impact est l'un d'eux le voit animé. */
+  const VIMG = new Set('acier32 acier33 celeste31 foudre31 psy32 brasier31 brasier32 brasier33 celeste32 celeste33 foudre32 foudre33 givre31 givre32 givre33 meute31 meute32 meute33 neon31 neon32 neon33 psy31 psy33'.split(' '));
   const vvpre = f => { [VANIM[f], ...[...VIMG].filter(x => x.startsWith(f))].forEach(n => { if (!n || VVPRE[n]) return; const v = document.createElement('video'); v.preload = 'auto'; v.muted = true; v.src = `vfx/anim/${n}.mp4`; VVPRE[n] = v; }); };
   const vvid = (h, name, d, k) => {
     if (typeof CH_RM !== 'undefined' && CH_RM) return false;
