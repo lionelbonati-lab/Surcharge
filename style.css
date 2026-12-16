@@ -3497,3 +3497,6 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 /* v289 (demande de l'utilisateur) : plus de fond violet sous un sort : seule l'image de la carte se voit, puis plus rien */
 .ch-b .ch-t.spl:not(.pick):not(.over):not(.pvt):not(.pvz), .ch-b .ch-t.spl.pd:not(.pick) { --bg: transparent; --bd: transparent; }
 .ch-b .ch-t.spl .ch-in { background: transparent; }
+/* v290 : cartes détruites du deck, montrées un instant puis brûlées */
+.ch-mill { position: fixed; z-index: 96; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }
+.ch-mill .card { font-size: var(--cs); }

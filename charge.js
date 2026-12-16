@@ -1051,7 +1051,7 @@ function chDo(S, pi, i, e, me, src) {
       case 'thf': { const o = S.p[q]; for (let k = 0; k < n && o.hand.length && p.hand.length < CH_HANDMAX; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; p.hand.push(id); chHMdel(o, id); } return; }
       /* Main et deck : les tiens (self) ou ceux de l'adversaire (foe). */
       case 'dis': { const s = e.t === 'self' ? pi : q, o = S.p[s]; let k = 0; for (; k < n && o.hand.length; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; chHMdel(o, id); } if (k) chFx(S, s, -9, 'dn', `Défausse ${k}`); return; }
-      case 'mill': { const s = e.t === 'self' ? pi : q, k = S.p[s].deck.splice(0, n).length; if (k) chFx(S, s, -9, 'dn', `Deck ${chMinus(k)}`); return; }
+      case 'mill': { const s = e.t === 'self' ? pi : q, gone = S.p[s].deck.splice(0, n), k = gone.length; if (k) { chFx(S, s, -9, 'dn', `Deck ${chMinus(k)}`); const lf = S.fx[S.fx.length - 1]; if (lf) lf.mc = gone; } return; }   // v290 : les cartes détruites se montrent (mc)
       case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
       case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
@@ -1973,6 +1973,17 @@ function chNrgFly(L, a, b, d) {
 }
 /* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
 /* v287 (demande de l'utilisateur) : fin de partie, les points de chaque accumulateur volent vers le score de son camp, qui monte à chaque arrivée. */
+/* v290 : les cartes détruites du deck sortent de la jauge du joueur, se montrent un instant, puis brûlent. Rend la durée ajoutée. */
+function chMillShow(host, ids, d) {
+  const M = chMid(host), n = ids.length, w = Math.min(150, (innerWidth - 40) / (n + .6));
+  ids.forEach((id, k) => {
+    const c = document.createElement('div'); c.className = 'ch-mill'; c.innerHTML = chCardHTML(id); c.style.cssText = `left:${M.x}px;top:${M.y}px;--cs:${w / 15.6}px`; document.body.appendChild(c);
+    const tx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 12), ty = innerHeight * .42 - M.y, T = (x, y, s, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`, st = (d + k * .2) * 1000;
+    c.animate([{ transform: T(0, 0, .2, 0), opacity: 0, filter: 'none' }, { transform: T(tx, ty, 1, -3), opacity: 1, filter: 'none', offset: .22 }, { transform: T(tx, ty, 1, -3), opacity: 1, filter: 'none', offset: .62 }, { transform: T(tx, ty - 10, 1.04, -3), opacity: 1, filter: 'sepia(1) saturate(4) hue-rotate(-30deg) brightness(1.3)', offset: .78 }, { transform: T(tx, ty - 40, .6, 6), opacity: 0, filter: 'sepia(1) saturate(6) hue-rotate(-40deg) brightness(.4) blur(2px)' }], { duration: 2100, delay: st, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+    setTimeout(() => { const r = c.getBoundingClientRect(); if (r.width) { const f = document.createElement('i'); f.className = 'ha ha-spr'; f.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${r.width * 1.3}px;height:${r.width * 1.3}px;background-image:url(vfx/brasier4.png)`; chFxLayer().appendChild(f); f.animate([{ opacity: 0, transform: 'translate(-50%, -50%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%, -60%) scale(1.1)', offset: .4 }, { opacity: 0, transform: 'translate(-50%, -80%) scale(1.3)' }], { duration: 900, fill: 'both' }).onfinish = () => f.remove(); if (typeof vfxSnd === 'function') vfxSnd('brasier4', 0); } }, st + 2100 * .62);
+  });
+  return Math.min(1.4, .4 + n * .2);
+}
 function chScoreFly(S) {
   if (CH !== S || CUR !== 'charge') return; const L = chFxLayer(); let k = 0;
   [0, 1].forEach(pi => {
@@ -2051,6 +2062,7 @@ function chShowFx() {
     if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
     else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
+    if (f.mc && f.mc.length && !CH_RM) d += chMillShow(host, f.mc, d);   // v290 (demande de l'utilisateur) : on voit les cartes détruites du deck
     if (f.k === 'sp' && f.j >= 0 && host.querySelector('.ch-spa, .ch-spl')) chSpOut(host, f.s, f.j, d);
     else if (src && f.o && f.o[1] >= 0 && src.classList.contains('spl') && src.querySelector('.ch-spa, .ch-spl')) chSpOut(src, f.o[0], f.o[1], d);   // v288 : un sort qui agit depuis sa case (Pot-de-vin…) part aussi   // v287 : la carte du sort part avec son effet
     endT = Math.max(endT, d + (hr ? 1.4 : f.k === 'flow' ? .6 : 1.1));
