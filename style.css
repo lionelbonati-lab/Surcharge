@@ -3483,3 +3483,6 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 /* v281 : impacts animés (vidéo sur fond noir fondue en mode écran) */
 .ha-vid { position: fixed; z-index: 96; pointer-events: none; transform: translate(-50%, -50%); mix-blend-mode: screen; opacity: 0; object-fit: contain; background: #000; }
 .ha-vid.on { opacity: 1; }
+/* v286 (demande de l'utilisateur) : les cases vides n'ont plus de fond ; elles n'apparaissent que pour poser une carte (cases proposées) */
+.ch-b .ch-t:not(.hero):not(.spl):not(.pick):not(.over):not(.pd):not(.pdo):not(.fd):not(.pvt):not(.pvz):not(.pvx) { --bd: transparent; --bg: transparent; }
+.ch-t.pick.near { --bg: rgba(255, 210, 31, .5); }
