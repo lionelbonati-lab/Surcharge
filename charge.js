@@ -1891,7 +1891,7 @@ const SPR_SND = {};
  + 'commun1 crunch,commun2 whoosh,commun3 heal,commun4 wind,commun21 boom,commun22 whoosh,commun23 chime,commun24 bubble,'
  + 'statut11 ice,statut12 fire,statut13 bubble,statut14 boom,statut21 buff,statut22 groan,statut23 warble,statut24 wind,statut31 zap,statut32 bubble,statut33 coin,statut34 magic'
  + ',acier31 slash,acier32 clang,acier33 saw,acier34 chain,brasier31 flame,brasier32 flame,brasier33 flame,brasier34 sizzle,celeste31 holy,celeste32 holy,celeste33 starfall,celeste34 slash,'
- + 'foudre31 crackle,foudre32 crackle,foudre33 crackle,foudre34 zap,givre31 slash,givre32 spike,givre33 ice,givre34 ice,meute31 bite,meute32 swish,meute33 crack,meute34 stomp,'
+ + 'foudre31 crackle,foudre32 crackle,foudre33 crackle,foudre34 zap,givre31 slash,givre32 spike,givre33 ice,givre34 ice,meute31 bite,meute32 swish,meute33 crack,meute34 crunch,'
  + 'neon31 slash,neon32 digital,neon33 disc,neon34 digital,psy31 psywave,psy32 slash,psy33 shatter,psy34 psywave,'
  + 'meute1 slash,celeste24 slash,brasier2 flame,brasier3 flame,brasier21 flame,brasier23 sizzle,statut12 flame,psy1 psywave,psy2 psywave,neon1 digital,neon4 digital,neon22 digital,acier3 crackle,foudre2 crackle')
   .split(',').forEach(p => { const [n, s] = p.split(' '); SPR_SND[n] = s; });
@@ -1991,7 +1991,7 @@ function chRevBig(id, s, i) {
   c.style.cssText = `left:${cx}px;top:${cy}px;--cs:${W / 15.6}px`; document.body.appendChild(c);
   const T = (x, y, sc, rx, ry, rz) => `translate(-50%, -50%) translate(${x}px, ${y}px) perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`;
   const K = (x, y, sc, rx, ry, rz, o, off, f) => { const k = { transform: T(x, y, sc, rx, ry, rz), opacity: o }; if (off != null) k.offset = off; if (f) k.filter = f; return k; };
-  let kf, land = 560, dur = 650, snd = 'stomp', spr = 'commun4', shake = 0, sp = { y: r.height * .18, k: 1.5, sy: .6 };
+  let kf, land = 560, dur = 650, snd = 'card', spr = 'commun4', shake = 0, sp = { y: r.height * .18, k: 1.5, sy: .6 };
   if (sty === 'slam') { kf = [K(0, lift + 20, .55, 20, sd * 18, -4, 0), K(0, lift, 1, 8, sd * 9, -2, 1, .25), K(0, lift - 6, 1.03, 4, sd * 5, -1, 1, .6), K(0, 0, k1, 0, 0, 0, 1, .88), K(0, 0, k1 * .96, 0, 0, 0, 0)]; shake = 1; }
   else if (sty === 'drop') { const y0 = -(cy + W); kf = [K(0, y0, .9, 0, 0, sd * 14, 1), K(0, 0, k1, 0, 0, 0, 1, .7), K(0, -14, k1 * 1.04, 0, 0, sd * -3, 1, .82), K(0, 0, k1, 0, 0, 0, 1, .92), K(0, 0, k1, 0, 0, 0, 0)]; land = 460; spr = 'commun2'; sp.sy = .5; shake = 1; }
   else if (sty === 'spin') { kf = [K(0, lift - 20, .4, 0, 0, 0, 0), K(0, lift, 1, 0, 300, 0, 1, .4), K(0, 0, k1, 0, 720, 0, 1, .88), K(0, 0, k1, 0, 720, 0, 0)]; snd = 'magic'; spr = 'commun23'; sp = { y: 0, k: 1.6, sy: 1 }; }
@@ -2262,7 +2262,7 @@ function chRevStep() {
     // v207 : la révélation prend son temps (retournement, puis effets) : 2,4 à 3,2 s pour une carte à effets, 1,5 s pour une carte seule, 0,95 s pour un déplacement.
     const nfx = S.fx.filter(f => f.k !== 'flow').length;
     CH = chView(S, M.vr); S.fx = []; CHU.fxEnd = 0;
-    if (ok) SFX.play(st[1].k === 'play' ? 'card' : 'click');
+    if (ok && !(st[1].k === 'play' && CHU.flip && !CH_RM)) SFX.play(st[1].k === 'play' ? 'card' : 'click');   // v296 : une carte révélée en grand sonne à son arrivée (chRevBig)
     chRedraw();
     if (ok && st[1].k === 'play' && CHU.flip && !CH_RM) chRevBig(st[1].id, CHU.flip.s, CHU.flip.i);   // v294 : la carte se montre en grand puis s'écrase sur sa case
     // v264 (demande de l'utilisateur) : la carte suivante attend que les animations de celle-ci soient finies, plus une courte pause.
