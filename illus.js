@@ -263,6 +263,17 @@ const ILLUS_SORT = [
   'blaster', 'bouclierplasma', 'generateur', 'champneutre', 'grappin', 'reacteur', 'omega', 'frappeorbitale',
   'bombefrag', 'ondechoc',
 ];
+/* v251 (demande de l'utilisateur) : les ballons du Clown Triste et les armes de l'Armurier ont une image normale et une variante.
+   Une carte variante pose ses variantes : si ton Clown (ou ton Armurier) est en variante, ses ballons (ses armes) prennent
+   illus/sort-<id>-variante.jpg. ILLUS_SORT_V : celles dont l'image variante est arrivée. */
+const ILLUS_SORT_BY = { ballonpetard: 'clown', ballongivre: 'clown', ballonpile: 'clown', ballongonfle: 'clown', balloncalin: 'clown', ballonbrise: 'clown',
+  marteau: 'armurier', clous: 'armurier', grappin: 'armurier', gantelet: 'armurier', chalumeau: 'armurier' };
+const ILLUS_SORT_V = [];
+const sortImg = id => {
+  if (!ILLUS_SORT.includes(id)) return '';
+  const by = ILLUS_SORT_BY[id], v = by && ILLUS_SORT_V.includes(id) && typeof altOf === 'function' && altOf(by) >= 0;
+  return `illus/sort-${id}${v ? '-variante' : ''}.jpg`;
+};
 
 /* Personnages non-héros : chefs de faction et méchants (illus/chef-<clé>.png, fond transparent). Clé : celle de CHEFS. */
 const ILLUS_CHEF = {

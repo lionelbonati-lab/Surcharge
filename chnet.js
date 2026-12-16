@@ -7,7 +7,7 @@
    Après chaque manche, l'hôte envoie l'état obtenu : l'invité le reprend s'il diffère.
    Un message peut se perdre : chacun est numéroté et renvoyé tant qu'il n'est pas accusé.
    Les données reçues viennent d'un autre navigateur : elles sont vérifiées avant usage et jamais insérées comme balisage. */
-const CN_V = 234, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
+const CN_V = 235, CN_LOBBY = 'sc-lob1', CN_LOBBY2 = 'sc-lob2';   // CN_V : à monter quand les règles du mode Charge changent (deux versions ne calculeraient pas la même partie). CN_LOBBY2 : coopération (v212)
 const CN = { on: false };
 const cnRid = () => Math.random().toString(36).slice(2, 10);
 const cnCode = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };

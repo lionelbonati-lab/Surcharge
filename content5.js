@@ -66,3 +66,19 @@ obj('clous', 'Pistolet à Clous', 'acier', 'T', 1, 'burst', () => 'Arme de l’A
 obj('grappin', 'Grappin', 'acier', 'T', 1, 'speed', () => 'Arme de l’Armurier.', () => {});
 obj('gantelet', 'Gantelet de Choc', 'acier', 'T', 1, 'bolt', () => 'Arme de l’Armurier.', () => {});
 obj('chalumeau', 'Chalumeau', 'acier', 'T', 1, 'flame', () => 'Arme de l’Armurier.', () => {});
+/* v251 (demande de l'utilisateur) : les 6 ballons du Clown Triste, qu'on n'obtient que par lui (rareté T). Leurs effets : CH_BAL (charge.js). */
+obj('ballonpetard', 'Ballon Pétard', 'neon', 'T', 1, 'flame', () => 'Ballon du Clown Triste.', () => {});
+obj('ballongivre', 'Ballon Givré', 'neon', 'T', 1, 'snow', () => 'Ballon du Clown Triste.', () => {});
+obj('ballonpile', 'Ballon Pile', 'neon', 'T', 1, 'bolt', () => 'Ballon du Clown Triste.', () => {});
+obj('ballongonfle', 'Ballon Gonflé', 'neon', 'T', 1, 'up', () => 'Ballon du Clown Triste.', () => {});
+obj('balloncalin', 'Ballon Câlin', 'neon', 'T', 1, 'heart', () => 'Ballon du Clown Triste.', () => {});
+obj('ballonbrise', 'Ballon Crevé', 'neon', 'T', 1, 'down', () => 'Ballon du Clown Triste.', () => {});
+/* v251 (idées de l'utilisateur) : quatre héros à pouvoir nouveau. Leurs effets du mode Charge : CHX (charge.js). */
+hero('sangsue', 'Sangsue', 'psy', 'R', 2, 34, 9, 7, 'C', 'neon', { c: '#2f9e57', c2: '#3a2a6b', skin: '#c9a27a', hair: '#16131f', maskc: '#3a2a6b', eye: '#ff4fa3', emblem: 'spiral', ec: '#ff4fa3' }, '',
+  { pwn: 'Saignée', pp: 'reaching out with one clawed hand as a glowing pink stream of energy is drained from an unseen enemy into her palm', bio: 'Elle a appris à boire l’énergie des autres en sentant venir leurs coups. Ceux qui se placent en face d’elle repartent toujours un peu plus faibles.' });
+hero('polarite', 'Polarité', 'foudre', 'E', 4, 46, 8, 11, 'T', 'acier', { c: '#1b2f6b', c2: '#e8392f', cape: '#e8392f', hair: '#ffffff', skin: '#8d5a3c', emblem: 'bolt', ec: '#e8392f' }, '',
+  { pwn: 'Inversion', pp: 'holding up two crackling hands, one glowing red and one glowing blue, a magnetic field line arcing between them, flipping the polarity of everything in front of her', bio: 'Ingénieure du réseau devenue aimant vivant. Elle retourne la charge de ce qui se dresse devant elle : la force devient faiblesse, et le contraire.' });
+hero('siphon', 'Siphonneuse', 'neon', 'R', 3, 40, 10, 8, 'S', 'psy', { c: '#16131f', c2: '#6ef3ff', hood: '#16131f', skin: '#e9c3a5', eye: '#6ef3ff', emblem: 'echo', ec: '#6ef3ff' }, '',
+  { pwn: 'Pompe à force', pp: 'standing with arms spread wide as thin cyan energy cables plug into her back and pull glowing streams of power from above and below her', bio: 'Pirate des réseaux de l’Onde, elle se branche sur tout ce qui l’entoure. Amis ou ennemis, sur sa ligne, tout le monde paie sa part.' });
+hero('vestale', 'Vestale', 'celeste', 'R', 4, 44, 6, 9, 'S', 'psy', { c: '#f4f4f4', cape: '#ffb300', hair: '#ffd21f', skin: '#6b4330', eye: '#ffb300', emblem: 'star', ec: '#ffb300' }, '',
+  { pwn: 'Offrande', pp: 'kneeling with both hands raised, pouring a radiant stream of golden light from her palms into a glowing energy vessel beside her', bio: 'Gardienne de la flamme de l’Aube. À chaque fin de manche, elle verse sa propre lumière dans l’accumulateur le plus proche.' });
