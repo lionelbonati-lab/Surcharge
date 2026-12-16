@@ -3446,3 +3446,9 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-nrgfly svg { width: 30px; height: 30px; }
 .ch-nrgfly b { position: absolute; right: -8px; bottom: -6px; font: 900 18px/1 var(--font-display); color: #ffd21f; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; }
 .ch-nrgsp { position: absolute; width: 9px; height: 9px; background: #fff6b0; box-shadow: 0 0 8px #ffd21f; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none; }
+/* v267 : onomatopée de BD (bulle en étoile) et lignes de vitesse à l'impact */
+.ha-ono { z-index: 5; display: grid; place-items: center; padding: .35em .7em; font-family: var(--font-display); font-style: normal; line-height: 1; white-space: nowrap; }
+.ha-ono s { position: absolute; inset: -.55em -.6em; clip-path: polygon(50% 0, 58% 22%, 78% 6%, 74% 30%, 100% 24%, 84% 45%, 100% 62%, 76% 64%, 86% 92%, 62% 76%, 50% 100%, 40% 76%, 14% 94%, 24% 66%, 0 64%, 16% 46%, 0 22%, 26% 30%, 20% 4%, 42% 22%); background: #16131f; }
+.ha-ono s + s { inset: -.38em -.42em; background: #fffbea; }
+.ha-ono b { position: relative; color: var(--c); -webkit-text-stroke: .16em #16131f; paint-order: stroke fill; text-shadow: .08em .08em 0 #16131f; letter-spacing: .02em; }
+.ha-focus { width: var(--w); height: var(--w); border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .95) 0 1.6deg, transparent 1.6deg 11deg); -webkit-mask: radial-gradient(circle, transparent 30%, #000 42%, #000 58%, transparent 72%); mask: radial-gradient(circle, transparent 30%, #000 42%, #000 58%, transparent 72%); }

@@ -282,7 +282,7 @@
   // Les 8 héros de la démo : seulement leur son
   const SND8 = { foudroyeur: 'thunder 1.15', tempete: 'wind .9', flash: 'whoosh 1.6', zenith: 'choir 1.6', marchand: 'magic .7', morphee: 'warble .45', cupidon: 'spring 1.4', miroir: 'ice 1.8' };
 
-  const def = (id, s, p) => { if (typeof SFX !== 'undefined' && SFX.def && SN[s]) { SFX.def('ha_' + id, (X, t) => { try { SN[s](X, t, p); } catch (e) { console.warn('son', id, e.message); } }); HA[id].snd = 'ha_' + id; } };
+  const def = (id, s, p) => { if (typeof SFX !== 'undefined' && SFX.def && SN[s]) { SFX.def('ha_' + id, (X, t) => { try { SN[s](X, t, p); } catch (e) { console.warn('son', id, e.message); } }); HA[id].snd = 'ha_' + id; HA[id].sk = s; } };
   Object.keys(SND8).forEach(id => { if (HA[id]) { const [s, p] = SND8[id].split(' '); def(id, s, +p); } });
   Object.keys(SPEC).forEach(id => {
     if (HA[id]) return;
@@ -300,5 +300,58 @@
       sp,
     };
     def(id, sp.s, sp.p);
+  });
+
+  /* ---------- v267 (piste 1) : les héros jouent leur pouvoir, les cibles réagissent, une onomatopée de BD claque à l'impact ---------- */
+  const ONO = { zap: 'BZZT !', thunder: 'KRAKOOM !', whoosh: 'FWOUCH !', chime: 'TING !', boom: 'BOUM !', crack: 'CRAC !', growl: 'GRRR !', glitch: 'BZZRT !',
+    sizzle: 'PSSHHH !', clang: 'KLANG !', heal: 'TILIN !', spring: 'BOÏNG !', wind: 'FIOUUU !', swish: 'SHLAK !', thud: 'BAM !', laser: 'PIOU !', bubble: 'BLOP !',
+    howl: 'AOUUU !', choir: 'AAAH !', ice: 'CRIC !', gulp: 'SLURP !', buzz: 'VRRR !', coin: 'KLING !', magic: 'PLING !', horn: 'TAAA !', tick: 'TIC TIC !',
+    crunch: 'KRATCH !', roar: 'ROAAAR !', fire: 'FWOOM !', firework: 'PAN !', screech: 'KRIII !', cackle: 'HA HA !', warble: 'WOUOUOU !', whistle: 'TWIIIT !',
+    groan: 'HOUUU !', jingle: 'DING DING !' };
+  const COL8 = { foudroyeur: ['#ffe14a', '#3a3550'], tempete: ['#bfe6ff', '#2196e8'], flash: ['#ff2a2a', '#ffd21f'], zenith: ['#ffd21f', '#ff9a1f'],
+    marchand: ['#ffd75e', '#b98cff'], morphee: ['#c9b8ff', '#3a2a6b'], cupidon: ['#ff4fa3', '#16131f'], miroir: ['#e8fbff', '#6ab8d8'] };
+  const lum = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
+  // la couleur du texte : celle du héros, sauf si elle est trop sombre pour se lire
+  const tcol = (a, b) => lum(a) > .35 ? a : lum(b) > .35 ? b : '#ffd21f';
+  const fig = h => h && h.querySelector && h.querySelector('.ch-fig .fig');
+  const tile = h => h && h.classList && h.classList.contains('ch-t') ? h : null;
+  // Le héros joue : il prend son élan vers sa cible (attaque au contact), recule en lançant (tir), ou se gonfle (pouvoir sur lui-même).
+  const act = (s, h, kind, d, c) => {
+    const T = tile(s); if (!T || !T.animate) return; const A = chMid(s), B = chMid(h), dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, z = T.style.zIndex;
+    T.style.zIndex = 30; setTimeout(() => { T.style.zIndex = z; }, d * 1000 + 700);
+    const kf = kind === 'lunge' ? [{ translate: '0 0', scale: 1 }, { translate: `${-ux * 8}px ${-uy * 8}px`, scale: .95, offset: .2 }, { translate: `${ux * Math.min(l * .45, 90)}px ${uy * Math.min(l * .45, 90)}px`, scale: 1.12, offset: .45 }, { translate: '0 0', scale: 1 }]
+      : kind === 'pump' ? [{ scale: 1 }, { scale: .92, offset: .2 }, { scale: 1.16, offset: .45 }, { scale: 1 }]
+      : kind === 'hop' ? [{ translate: '0 0', scale: 1 }, { translate: '0 -18px', scale: 1.08, offset: .35 }, { translate: '0 4px', scale: .96, offset: .6 }, { translate: '0 0', scale: 1 }]
+      : [{ translate: '0 0', scale: 1 }, { translate: `${-ux * 10}px ${-uy * 10}px`, scale: .94, offset: .25 }, { translate: `${ux * 14}px ${uy * 14}px`, scale: 1.1, offset: .45 }, { translate: '0 0', scale: 1 }];
+    T.animate(kf, { duration: 620, delay: d * 1000, easing: 'cubic-bezier(.3,.7,.4,1)' });
+    const im = fig(s); if (im && im.animate) im.animate([{ filter: 'none' }, { filter: `drop-shadow(0 0 3px ${c}) drop-shadow(0 0 10px ${c}) brightness(1.25)`, offset: .3 }, { filter: `drop-shadow(0 0 3px ${c}) drop-shadow(0 0 10px ${c}) brightness(1.25)`, offset: .7 }, { filter: 'none' }], { duration: 800, delay: d * 1000 });
+  };
+  // La cible réagit : secouée et blanchie si elle est frappée, un petit bond si elle est renforcée.
+  const react = (h, f, d) => {
+    const T = tile(h); if (!T || !T.animate) return;
+    if (f.k === 'up' || f.k === 'shd') { T.animate([{ translate: '0 0' }, { translate: '0 -10px', offset: .4 }, { translate: '0 0' }], { duration: 420, delay: d * 1000, easing: 'ease-out' }); return; }
+    T.animate([{ translate: '0 0' }, { translate: '-7px 0', offset: .15 }, { translate: '6px 0', offset: .35 }, { translate: '-4px 0', offset: .55 }, { translate: '3px 0', offset: .75 }, { translate: '0 0' }], { duration: 420, delay: d * 1000 });
+    const im = fig(h); if (im && im.animate) im.animate([{ filter: 'none' }, { filter: 'brightness(2.6) saturate(.3)', offset: .12 }, { filter: 'none', offset: .5 }], { duration: 380, delay: d * 1000 });
+  };
+  // Onomatopée de BD : le mot dans une bulle en étoile, avec des lignes de vitesse autour de l'impact.
+  const ono = (L, h, word, c1, c2, d) => {
+    const M = P(h), x = M.x + R(-.15, .15) * M.t, y = M.y - M.t * .5, r = R(-12, 12);
+    const fo = mk(L, 'ha-focus', M.x, M.y); W(fo, M.t * 2.4);
+    go(fo, [{ transform: C(0, 0, .5, r), opacity: 0 }, { transform: C(0, 0, 1, r), opacity: .9, offset: .25 }, { transform: C(0, 0, 1.15, r), opacity: 0 }], 420, d);
+    const e = mk(L, 'ha-ono', x, y, '<s></s><s></s><b></b>'); e.querySelector('b').textContent = word; e.style.setProperty('--c', tcol(c1, c2)); e.style.fontSize = Math.round(Math.max(22, M.t * .3)) + 'px';
+    go(e, [{ transform: C(0, 0, .1, r - 25), opacity: 0 }, { transform: C(0, 0, 1.3, r), opacity: 1, offset: .12 }, { transform: C(0, 0, 1, r), opacity: 1, offset: .22 }, { transform: C(0, -6, 1.02, r), opacity: 1, offset: .8 }, { transform: C(0, -16, .9, r), opacity: 0 }], 1150, d, { easing: 'ease-out' });
+  };
+  const lastOno = {};
+  Object.keys(HA).forEach(id => {
+    const H = HA[id], pw0 = H.pw; if (!pw0 || H.pw1) return;
+    const c = H.sp ? H.sp.c : (COL8[id] || ['#ffd21f'])[0], c2 = H.sp ? H.sp.c2 : (COL8[id] || [0, '#ffffff'])[1], word = ONO[H.sk] || 'PAF !', mv = H.sp ? H.sp.pw : '';
+    H.pw1 = 1;
+    H.pw = (L, s, h, f, d) => {
+      const self = s === h, t = pw0(L, s, h, f, d) || 0;
+      act(s, h, self ? 'pump' : (mv === 'dash' || mv === 'slash') ? 'lunge' : mv === 'drop' ? 'hop' : 'cast', d, c);
+      if (!self) react(h, f || {}, d + t);
+      const now = Date.now(); if (!(now - (lastOno[id] || 0) < 300)) { lastOno[id] = now; ono(L, h, word, c, c2, d + t); }
+      return t;
+    };
   });
 })();
