@@ -347,9 +347,9 @@
   const vfK = f => VF[f] ? f : 'commun', VSEEN = {};
   const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; for (let i = 1; i <= 4; i++) { const im = new Image(); im.src = `vfx/${f}${i}.png`; } };
   const vimg = (L, name, x, y, w) => { const e = mk(L, 'ha-spr', x, y); e.style.width = e.style.height = Math.round(w) + 'px'; e.style.backgroundImage = `url(vfx/${name}.png)`; return e; };
-  const vhit = (L, h, name, d, k) => { const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || 1.5));
-    go(e, [{ transform: C(0, 0, .25, r - 20), opacity: 0 }, { transform: C(0, 0, 1.08, r), opacity: 1, offset: .2 }, { transform: C(0, 0, 1.18, r + 6), opacity: .95, offset: .55 }, { transform: C(0, 0, 1.32, r + 10), opacity: 0 }], 820, d); };
-  const vfly = (L, s, h, name, ga, d, t) => { const A = P(s), B = P(h), dx = B.x - A.x, dy = B.y - A.y, an = Math.atan2(dy, dx) * 180 / Math.PI, e = vimg(L, name, A.x, A.y, A.t * .95), r = ga == null ? 0 : an - ga;
+  const vhit = (L, h, name, d, k) => { const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
+    go(e, [{ transform: C(0, 0, .25, r - 20), opacity: 0 }, { transform: C(0, 0, 1.08, r), opacity: 1, offset: .2 }, { transform: C(0, 0, 1.1, r + 6), opacity: .95, offset: .55 }, { transform: C(0, 0, 1.18, r + 10), opacity: 0 }], 820, d); };
+  const vfly = (L, s, h, name, ga, d, t) => { const A = P(s), B = P(h), dx = B.x - A.x, dy = B.y - A.y, an = Math.atan2(dy, dx) * 180 / Math.PI, e = vimg(L, name, A.x, A.y, A.t * .55), r = ga == null ? 0 : an - ga;
     go(e, [{ transform: C(0, 0, .4, r), opacity: 0 }, { transform: C(dx * .12, dy * .12, 1, ga == null ? 60 : r), opacity: 1, offset: .15 }, { transform: C(dx, dy, 1, ga == null ? 400 : r), opacity: 1, offset: .96 }, { transform: C(dx, dy, .8, ga == null ? 420 : r), opacity: 0 }], Math.max(220, t * 1000), d, { easing: 'linear' }); };
   const facOf = id => { const c = typeof CARDS !== 'undefined' && CARDS[id]; return vfK(c && c.f); };
   if (typeof chStart === 'function' && !window.chStart.vf) { const cs0 = window.chStart; window.chStart = function (o) { try { vpre('commun'); o.S.p.forEach(p => vpre(p.fac || (p.deck && p.deck[0] && facOf(p.deck[0])))); } catch (e) { } return cs0.apply(this, arguments); }; window.chStart.vf = 1; }
@@ -359,14 +359,14 @@
     const c = H.sp ? H.sp.c : (COL8[id] || ['#ffd21f'])[0], c2 = H.sp ? H.sp.c2 : (COL8[id] || [0, '#ffffff'])[1], word = ONO[H.sk] || 'PAF !', mv = H.sp ? H.sp.pw : '';
     H.pw1 = 1;
     const fa = facOf(id), V = VF[fa], rv0 = H.rv, pick = V.rv[(id.length + id.charCodeAt(0)) % V.rv.length];
-    if (rv0) H.rv = (L, host, d) => { vpre(fa); const r = rv0(L, host, d); vhit(L, host, fa + pick, d + .05, 1.9); return r; };
+    if (rv0) H.rv = (L, host, d) => { vpre(fa); const r = rv0(L, host, d); vhit(L, host, fa + pick, d + .05, 1); return r; };
     H.pw = (L, s, h, f, d) => {
       const self = s === h, t = pw0(L, s, h, f, d) || 0;
       act(s, h, self ? 'pump' : (mv === 'dash' || mv === 'slash') ? 'lunge' : mv === 'drop' ? 'hop' : 'cast', d, c);
       if (!self) react(h, f || {}, d + t);
       { const k = (f && f.k) || ''; vpre(fa);
         if (!self && V.go && t >= .15) vfly(L, s, h, fa + V.go, V.ga, d, t);
-        vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : fa + V.hit, d + t, self ? 1.7 : 1.45); }
+        vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : fa + V.hit, d + t, self ? .95 : .85); }
       const now = Date.now(); if (!(now - (lastOno[id] || 0) < 300)) { lastOno[id] = now; ono(L, h, word, c, c2, d + t); }
       return t;
     };
