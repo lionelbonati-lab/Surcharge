@@ -160,8 +160,8 @@ heroPower('cupidon', {
 });
 heroPower('miroir', {
   pp: 'elegant woman in a silver mirror mask raising a shimmering hexagonal mirror, an enemy energy beam bouncing straight back at the shooter',
-  n: 'Retour à l’envoyeur',
-  bio: 'Restauratrice de miroirs anciens au musée, elle est passée de l’autre côté du verre pendant l’Onde. Elle en est revenue avec un reflet qui renvoie chaque coup à son auteur.',
+  n: 'Reflets',
+  bio: 'Restauratrice de miroirs anciens au musée, elle est passée de l’autre côté du verre pendant l’Onde. Elle en est revenue capable de tirer un reflet de chaque héros qui lui fait face, et de le faire combattre à ses côtés.',
   txt: (k, t) => `Chaque ${t >= 1 ? 'attaque subie est renvoyée' : 'tir subi est renvoyé'} ${t >= 3 ? 'en entier' : 'à moitié'} à son auteur. Fin de tour : Champ de force${t >= 2 ? '' : ' (un tour sur deux)'}.`,
   up: ['Renvoie aussi les coups de mêlée', 'Récupère son Champ de force à chaque tour', 'Renvoie les coups en entier'],
   on: {
