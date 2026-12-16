@@ -348,7 +348,7 @@
   const vfK = f => VF[f] ? f : 'commun', VSEEN = {};
   const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; vvpre(f); [1, 2, 3, 4, 21, 22, 23, 24].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
   const vimg = (L, name, x, y, w) => { const e = mk(L, 'ha-spr', x, y); e.style.width = e.style.height = Math.round(w) + 'px'; e.style.backgroundImage = `url(vfx/${name}.png)`; return e; };
-  const vhit = (L, h, name, d, k) => { const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
+  const vhit = (L, h, name, d, k) => { if (typeof vfxSnd === 'function') vfxSnd(name, d); const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
     go(e, typeof sprKf === 'function' ? sprKf(name, M.t * (k || .85)) : [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], 820, d); };   // v280 : le mouvement propre à l'effet
   /* v281 (demande de l'utilisateur) : impacts animés (vidéos Kie sur fond noir, posées en mode « écran » : le noir disparaît).
      Hors du calque des effets, qui isolerait le mélange. Une par faction ; sinon l'image fixe. */
@@ -360,11 +360,12 @@
     e.className = 'ha-vid'; e.muted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.src = `vfx/anim/${name}.mp4`;
     e.style.cssText = `left:${M.x}px;top:${M.y}px;width:${w}px;height:${w}px`; document.body.appendChild(e);
     const kill = () => e.remove();
+    if (typeof vfxSnd === 'function') vfxSnd(name, d);   // v287 : le son de l'impact animé
     setTimeout(() => { if (!e.isConnected) return; e.playbackRate = 1.8; e.classList.add('on'); const p = e.play(); if (p && p.catch) p.catch(kill); }, d * 1000);
     e.addEventListener('timeupdate', () => { if (e.currentTime > 3.3) kill(); }); e.onerror = kill; setTimeout(kill, d * 1000 + 2600);
     return true;
   };
-  const vfly = (L, s, h, name, ga, d, t) => { const A = P(s), B = P(h), dx = B.x - A.x, dy = B.y - A.y, an = Math.atan2(dy, dx) * 180 / Math.PI, e = vimg(L, name, A.x, A.y, A.t * .55), r = ga == null ? 0 : an - ga;
+  const vfly = (L, s, h, name, ga, d, t) => { if (typeof vfxSnd === 'function') vfxSnd('commun22', d); const A = P(s), B = P(h), dx = B.x - A.x, dy = B.y - A.y, an = Math.atan2(dy, dx) * 180 / Math.PI, e = vimg(L, name, A.x, A.y, A.t * .55), r = ga == null ? 0 : an - ga;
     go(e, [{ transform: C(0, 0, .4, r), opacity: 0 }, { transform: C(dx * .12, dy * .12, 1, ga == null ? 60 : r), opacity: 1, offset: .15 }, { transform: C(dx, dy, 1, ga == null ? 400 : r), opacity: 1, offset: .96 }, { transform: C(dx, dy, .8, ga == null ? 420 : r), opacity: 0 }], Math.max(220, t * 1000), d, { easing: 'linear' }); };
   const facOf = id => { const c = typeof CARDS !== 'undefined' && CARDS[id]; return vfK(c && c.f); };
   if (typeof chStart === 'function' && !window.chStart.vf) { const cs0 = window.chStart; window.chStart = function (o) { try { vpre('commun'); o.S.p.forEach(p => vpre(p.fac || (p.deck && p.deck[0] && facOf(p.deck[0])))); } catch (e) { } return cs0.apply(this, arguments); }; window.chStart.vf = 1; }

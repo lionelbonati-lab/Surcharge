@@ -3486,3 +3486,11 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 /* v286 (demande de l'utilisateur) : les cases vides n'ont plus de fond ; elles n'apparaissent que pour poser une carte (cases proposées) */
 .ch-b .ch-t:not(.hero):not(.spl):not(.pick):not(.over):not(.pd):not(.pdo):not(.fd):not(.pvt):not(.pvz):not(.pvx) { --bd: transparent; --bg: transparent; }
 .ch-t.pick.near { --bg: rgba(255, 210, 31, .5); }
+/* v287 : fin de partie, les points volent des accumulateurs vers le score */
+.ch-scfly { position: fixed; z-index: 97; pointer-events: none; font: 900 26px 'SC Chiffres', Bangers, cursive; color: #ffd21f; -webkit-text-stroke: 1.5px #1a1206; text-shadow: 0 3px 0 #1a1206, 0 0 14px rgba(255, 210, 31, .8); }
+.ch-scfly.foe { color: #ff8a7a; text-shadow: 0 3px 0 #1a1206, 0 0 14px rgba(255, 90, 70, .8); }
+.ch-scfly.neg { color: #b0b4c8; }
+.ch-sc.bump { animation: chScBump .45s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes chScBump { 0% { transform: scale(1); } 40% { transform: scale(1.45); filter: brightness(1.8); } 100% { transform: scale(1); } }
+/* v287 (demande de l'utilisateur) : les effets dessinés et animés sont découpés en hexagone, bords adoucis : plus de bord carré visible */
+.ha-spr, .ha-vid { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }

@@ -1262,7 +1262,7 @@ function chEndRound(S) {
   if (S.r >= CH_ROUNDS) {
     const P = chPerm(S);
     // v180 : au décompte, l'énergie de chaque héros file vers les accumulateurs qu'il atteint.
-    if (!S.sim) [0, 1].forEach(pi => chUnits(S, pi).forEach(({ i }) => { chReach(S, pi, i, P).forEach(a => S.fx.push({ s: pi, j: -1 - a, k: 'flow', t: '', v: 'flow', o: [pi, i] })); }));
+    // v287 (demande de l'utilisateur) : plus d'effet « flow » des héros vers les accumulateurs ; les points volent ensuite vers le score (chScoreFly)
     [0, 1].forEach(pi => { const g = chRate(S, pi, P, true); S.p[pi].acc[0] += g[0]; S.p[pi].acc[1] += g[1]; S.p[pi].gain = g; g.forEach((v, a) => chFx(S, pi, -1 - a, 'chg', v < 0 ? chMinus(v) : '+' + v)); });
     [0, 1].forEach(pi => { S.p[pi].b.forEach((u, i) => { if (u && u.sp) S.p[pi].b[i] = null; }); S.p[pi].spl = []; });
     S.over = 1; S.r = CH_ROUNDS; S.ph = 'end'; return;
@@ -1530,7 +1530,7 @@ function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
       <b class="ch-f${dl > 0 ? ' up' : dl < 0 ? ' dn' : ''}${f < 0 ? ' neg' : ''}">${f < 0 ? chMinus(f) : f}</b>${dl ? `<i class="ch-d ${dl > 0 ? 'up' : 'dn'}">${dl > 0 ? '+' + dl : chMinus(dl)}</i>` : ''}
       <i class="ch-st">${chIco(u)}</i>${u.eqn ? `<i class="ch-eqd" title="Équipé">${icon('hex')}</i>` : ''}${mv && !pv ? `<i class="ch-mv" title="Mobile : glisse-le sur une case vide">${icon('speed')}</i>` : ''}${pvc.length ? `<i class="ch-pvs">${pvc.join('')}</i>` : ''}`;
     if (sps.length) { cls += ' pdo'; inner += chPdCardHTML(spTop, 'ov'); }   // v212 : un sort posé sur ce héros, au format carte
-    else if (spl.length) {   // v188 : un sort révélé sur ce héros : son image passe sur la case, puis s'efface
+    else if (spl.length && !chSpGone(S, s, i)) {   // v188 : un sort révélé sur ce héros : son image passe sur la case, puis s'efface
       const x = spl[spl.length - 1], T0 = CHU.spT || (CHU.spT = {}), t0 = T0[x.uid] || (T0[x.uid] = Date.now());
       inner += `<span class="ch-spa ov" style="background-image:url('${chSpImg(x.id)}');animation-delay:-${((Date.now() - t0) / 1000).toFixed(2)}s"></span>`;
     }
@@ -1538,10 +1538,10 @@ function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
     cls += ' hero pd' + (pdH.g ? ' pvnew' : '');
     inner += pick + chPdCardHTML(pdH, sps.length ? 'und' : '', S);
     if (sps.length) inner += chPdCardHTML(spTop, 'ov');
-  } else if (!u && (sps.length || spl.length)) {   // un sort sur une case vide : le tien en attente, ou un sort révélé (jusqu'à la fin de la manche)
+  } else if (!u && (sps.length || (spl.length && !chSpGone(S, s, i)))) {   // un sort sur une case vide : le tien en attente, ou un sort révélé (jusqu'à la fin de la manche)
     cls += ' spl' + (sps.length ? ' pd' : '') + (gh && !chCard(gh).hero ? ' pvnew' : '');
     inner += (sps.length ? chPdCardHTML(spTop) : chSpTile(spl[spl.length - 1].id)) + pick;
-  } else if (u && u.sp) {   // v184 : un sort révélé montre son image sur sa case
+  } else if (u && u.sp && !chSpGone(S, s, i)) {   // v184 : un sort révélé montre son image sur sa case
     cls += ' spl';
     inner += chSpTile(u.sp);
   }
@@ -1555,6 +1555,14 @@ function chTileHTML(S, s, i, P, hint, pv, fd, rb) {
   return `<button class="ch-t${cls}" data-act="chtile" data-s="${s}" data-i="${i}" style="--cx:${cx};--ry:${ry}${fst}" aria-label="Case ${i + 1}${chHero(u) ? ' : ' + esc(CARDS[u.id].name) : pdH ? ' : ' + esc(CARDS[pdH.id].name) + ' (en attente)' : rb ? ' : carte face cachée' : ''}">${inner}</button>`;
 }
 const chSpImg = id => typeof sortImg === 'function' ? sortImg(id) : '';   // v251 : image variante des ballons et des armes
+/* v287 (demande de l'utilisateur) : un sort lancé disparaît avec son effet ; il ne revient plus sur sa case de la manche. */
+const chSpGone = (S, s, i) => !!(CHU.spGone && CHU.spGone.r === S.r && CHU.spGone[s + ':' + i]);
+function chSpOut(host, s, j, d) {
+  if (!CHU.spGone || CHU.spGone.r !== CH.r) CHU.spGone = { r: CH.r };
+  const el = host.querySelector('.ch-spa, .ch-spl'); setTimeout(() => { CHU.spGone[s + ':' + j] = 1; }, d * 1000 + 700);
+  if (!el || CH_RM) return;
+  el.animate([{ transform: 'scale(1)', opacity: 1, filter: 'none' }, { transform: 'scale(1.18)', opacity: 1, filter: 'brightness(2.2)', offset: .35 }, { transform: 'scale(.2) rotate(-20deg)', opacity: 0, filter: 'brightness(3) blur(2px)' }], { duration: 700, delay: d * 1000 + 250, easing: 'ease-in', fill: 'forwards' });
+}
 const chSpTile = id => chSpImg(id) ? `<span class="ch-spa" style="background-image:url('${chSpImg(id)}')"></span>` : `<span class="ch-spl">${icon(CARDS[id].icon || 'star')}</span>`;
 /* v212 (règle de l'utilisateur) : une carte posée reste au format carte jusqu'à sa révélation (x : { id, f : force prévue, c : énergie payée }).
    cls 'ov' : un sort posé sur un héros (décalé, par-dessus) ; 'und' : le héros sous ce sort. */
@@ -1867,12 +1875,35 @@ function sprKf(name, h) {
     default: { const r = Math.random() * 10 - 5; return [F(T(0, 0, .3, .3, r), 0), F(T(0, 0, 1.08, 1.08, r), 1, .2), F(T(0, 0, 1.12, 1.12, r), .95, .6), F(T(0, 0, 1.2, 1.2, r), 0)]; }
   }
 }
+/* v287 (demande de l'utilisateur) : le son suit l'image : chaque effet dessiné joue le son de ce qu'il montre, au moment où il apparaît.
+   Pas plus de deux sons à la fois, pas deux fois le même son collé. */
+const SPR_SND = {};
+('foudre1 thunder,foudre2 zap,foudre3 zap,foudre4 zap,foudre21 zap,foudre22 thunder,foudre23 zap,foudre24 laser,'
+ + 'acier1 clang,acier2 clang,acier3 boom,acier4 clang,acier21 whoosh,acier22 thud,acier23 clang,acier24 tick,'
+ + 'psy1 warble,psy2 warble,psy3 magic,psy4 magic,psy21 magic,psy22 magic,psy23 warble,psy24 chime,'
+ + 'brasier1 boom,brasier2 fire,brasier3 fire,brasier4 sizzle,brasier21 fire,brasier22 roar,brasier23 sizzle,brasier24 boom,'
+ + 'givre1 ice,givre2 ice,givre3 ice,givre4 ice,givre21 wind,givre22 ice,givre23 crack,givre24 wind,'
+ + 'neon1 glitch,neon2 laser,neon3 buzz,neon4 glitch,neon21 buzz,neon22 glitch,neon23 laser,neon24 warble,'
+ + 'celeste1 choir,celeste2 choir,celeste3 swish,celeste4 chime,celeste21 swish,celeste22 chime,celeste23 magic,celeste24 clang,'
+ + 'meute1 swish,meute2 thud,meute3 crunch,meute4 wind,meute21 thud,meute22 howl,meute23 crunch,meute24 howl,'
+ + 'commun1 boom,commun2 whoosh,commun3 heal,commun4 thud,commun21 boom,commun22 whoosh,commun23 chime,commun24 bubble,'
+ + 'statut11 ice,statut12 fire,statut13 bubble,statut14 boom,statut21 buff,statut22 drain,statut23 warble,statut24 wind,statut31 energy,statut32 sizzle,statut33 coin,statut34 magic')
+  .split(',').forEach(p => { const [n, s] = p.split(' '); SPR_SND[n] = s; });
+const VSND = [];
+function vfxSnd(name, d) {
+  const k = SPR_SND[name]; if (!k || typeof SFX === 'undefined') return;
+  const now = performance.now(), t = now + (d || 0) * 1000; while (VSND.length && VSND[0].t < now - 400) VSND.shift();
+  if (VSND.filter(x => Math.abs(x.t - t) < 220).length >= 2 || VSND.some(x => x.k === k && Math.abs(x.t - t) < 160)) return;
+  VSND.push({ k, t }); VSND.sort((a, b) => a.t - b.t); SFX.play(k, (d || 0) * 1000);
+}
 function chSpr(L, host, name, d, k) {
+  vfxSnd(name, d);
   const M = chMid(host), w = Math.max(M.w, 34) * (k || .9), e = document.createElement('i'), r = Math.random() * 30 - 15;
   e.className = 'ha ha-spr'; e.style.cssText = `left:${M.x}px;top:${M.y}px;width:${w}px;height:${w}px;background-image:url(vfx/${name}.png)`; L.appendChild(e);
   e.animate(sprKf(name, w), { duration: 900, delay: d * 1000, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove();
 }
 function chSprFly(L, a, b, name, d) {
+  vfxSnd('commun22', d);   // v287 : le projectile part dans un souffle ; son impact sonne à l'arrivée
   const A = chMid(a), B = chMid(b), w = Math.max(A.w, 34) * .5, e = document.createElement('i');
   e.className = 'ha ha-spr'; e.style.cssText = `left:${A.x}px;top:${A.y}px;width:${w}px;height:${w}px;background-image:url(vfx/${name}.png)`; L.appendChild(e);
   const T = (x, y, k2, rr) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${k2}) rotate(${rr}deg)`, dx = B.x - A.x, dy = B.y - A.y;
@@ -1939,6 +1970,24 @@ function chNrgFly(L, a, b, d) {
   return 1.05;
 }
 /* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
+/* v287 (demande de l'utilisateur) : fin de partie, les points de chaque accumulateur volent vers le score de son camp, qui monte à chaque arrivée. */
+function chScoreFly(S) {
+  if (CH !== S || CUR !== 'charge') return; const L = chFxLayer(); let k = 0;
+  [0, 1].forEach(pi => {
+    const sc = SCREEN.querySelector('.ch-sc.' + (pi ? 'foe' : 'me')); if (!sc) return;
+    const g = chAccNow(S, pi); let run = S.p[pi].bank || 0; sc.textContent = chNum(run);
+    g.forEach((v, a) => {
+      const src = SCREEN.querySelector(`.ch-acc[data-s="${pi}"][data-a="${a}"]`); if (!src || !v) { run += v; sc.textContent = chNum(run); return; }
+      const A = chMid(src), B = chMid(sc), d = k++ * 420, t = document.createElement('b');
+      t.className = 'ch-scfly' + (pi ? ' foe' : '') + (v < 0 ? ' neg' : ''); t.textContent = v < 0 ? chMinus(v) : '+' + v; t.style.cssText = `left:${A.x}px;top:${A.y}px`; L.appendChild(t);
+      const dx = B.x - A.x, dy = B.y - A.y, T = (x, y, s) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s})`;
+      t.animate([{ transform: T(0, 0, .4), opacity: 0 }, { transform: T(0, -14, 1.3), opacity: 1, offset: .25 }, { transform: T(dx * .5, dy * .5 - 50, 1.1), opacity: 1, offset: .6 }, { transform: T(dx, dy, .7), opacity: 1 }], { duration: 900, delay: d, easing: 'ease-in-out', fill: 'both' }).onfinish = () => {
+        t.remove(); run += v; if (sc.isConnected) { sc.textContent = chNum(run); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+        SFX.play(v < 0 ? 'drain' : 'coin');
+      };
+    });
+  });
+}
 function chSumFly(L, a, b, d, s, j) {
   const fg = b.querySelector('.ch-fig'); if (!fg) return 0;
   const A = chMid(a), B = chMid(b), r = b.getBoundingClientRect(), dx = A.x - B.x, dy = A.y - B.y, ms = 700;
@@ -1985,7 +2034,7 @@ function chShowFx() {
     else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else chSprFly(L, src, host, (f.th && CH_THSPR[f.th]) || CH_VSPR[v] || 'commun23', d); if (!hp) d += 0.46; shots++; }   // v277 : un projectile dessiné
     else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
     const hs = v !== 'land' && f.h && ha && ha[f.h] && ha[f.h].snd;   // v263 : le son propre au pouvoir de ce héros, au moment de l'impact
-    if (hs && !heard[f.h] && Object.keys(heard).length < 2) { heard[f.h] = 1; SFX.play(hs, d * 1000); }
+    // v287 : plus de son propre au héros à l'impact : le son vient de l'effet dessiné (vfxSnd)
     const gk = f.s + ':' + f.j, gx = CHU.gone && CHU.gone[gk];   // v260 : le héros touché reste visible jusqu'à l'impact
     if (gx && CARDS[gx[1]] && !host.querySelector('.ch-fig')) {
       delete CHU.gone[gk]; const hit = Date.now() + d * 1000; (CHU.ghosts = CHU.ghosts || []).push({ s: f.s, j: f.j, x: gx, hit, end: hit + 560 }); chGhostPaint();
@@ -2000,11 +2049,12 @@ function chShowFx() {
     if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
     else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
+    if (f.k === 'sp' && f.j >= 0 && host.querySelector('.ch-spa, .ch-spl')) chSpOut(host, f.s, f.j, d);   // v287 : la carte du sort part avec son effet
     endT = Math.max(endT, d + (hr ? 1.4 : f.k === 'flow' ? .6 : 1.1));
     if (!snd) snd = f.k === 'sp' && f.th ? 'th_' + f.th : f.k === 'chg' ? 'charge' : f.k === 'drn' ? 'drain' : v === 'nrg' ? 'energy' : '';
   });
   CHU.fxEnd = Math.max(CHU.fxEnd || 0, Date.now() + endT * 1000);
-  if (snd) SFX.play(snd);
+  // v287 : le son de la série vient des effets dessinés (vfxSnd)
 }
 /* Pendant un glisser, la carte (ou le héros) touchée au départ ne doit pas quitter la page : le téléphone continue
    d'envoyer « doigt bougé / levé » à cet élément-là. On la met de côté, invisible, au lieu de la laisser remplacer. */
@@ -2185,7 +2235,7 @@ function chRevStep() {
   const fw = CHU.fxEnd ? Math.min(Math.max(0, CHU.fxEnd - Date.now()), 6000) : 0; CHU.aiT = Date.now() + fw;
   const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
   // v278 : l'événement s'annonce dans le panneau de la manche (chRoundBanner)
-  if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200 + fw); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
+  if (S.over) { CHU.busy = 0; { const V = CH; setTimeout(() => chScoreFly(V), 500 + fw); } setTimeout(chEndGame, 5000 + fw); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
   else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundBanner(CH); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, 2400 + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
