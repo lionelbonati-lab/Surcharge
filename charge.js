@@ -340,7 +340,7 @@ function chPhrase(e, sp) {
     case 'sap': return `vole ${n} force ${T.d}`;
     case 'bnk': return `verse sa force en charge ${T.d}`;
     case 'holo': return 'crée une copie de lui-même sur une case vide au hasard';
-    case 'mir': return `copie dans ton camp ${T.o}`;   // v259 : Dame Miroir
+    case 'mir': return `copie ${T.o} sur les cases libres en face, avec leur effet d’Arrivée`;   // v259 : Dame Miroir
     case 'thx': return `prend le pouvoir ${T.g} (il le perd)`;
     case 'port': return 'pose gratuitement le héros le plus cher de ta main';
     case 'rng': return `${n > 0 ? '+' + n : chMinus(n)} portée ${T.d}`;
@@ -1066,7 +1066,7 @@ function chDo(S, pi, i, e, me, src) {
       case 'arm': { const L = CH_ARM.slice(); let k = 0; for (; k < n && L.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(L.splice(chRi(S, L.length), 1)[0]); if (k) chFx(S, pi, -9, 'up', `+${k} arme${k > 1 ? 's' : ''}`, 'cardin'); return; }   // v233 : armes différentes, tirées au hasard
       case 'holo': { const b = p.b, o = b[i], em = chEmpty(S, pi); if (!chHero(o) || !em.length) return; const t = em[chRi(S, em.length)], c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.fx = c.fx.filter(x => x.a !== 'holo'); b[t] = c; chFx(S, pi, t, 'in'); chJoin(S, pi, t, c); return; }   // v233 : la copie telle qu'il est à cet instant
       // v259 (idée de l'utilisateur) : Dame Miroir. Chaque héros adverse visé est copié tel quel (force du moment, pouvoirs) sur une case vide de ton camp, de préférence dans sa rangée.
-      case 'mir': { const b = p.b; chTargets(S, pi, i, e).forEach(([s, j]) => { const o = S.p[s].b[j], em = chEmpty(S, pi); if (s !== q || !chHero(o) || !em.length) return; const rw = em.filter(t => CHT[t].y === CHT[i].y), t = (rw.length ? rw : em)[0], c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.frz = 0; c.brn = 0; c.fx = c.fx.filter(x => x.a !== 'mir'); b[t] = c; chFx(S, pi, t, 'in', 'Reflet'); chJoin(S, pi, t, c); }); return; }
+      case 'mir': { const b = p.b; chTargets(S, pi, i, e).forEach(([s, j]) => { const o = S.p[s].b[j], t = j; if (s !== q || !chHero(o) || b[t]) return; const c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.frz = 0; c.brn = 0; c.fx = c.fx.filter(x => x.a !== 'mir'); b[t] = c; chFx(S, pi, t, 'in', 'Reflet'); c.fx.filter(x => x.w === 'arr').forEach(x => b[t] === c && chDo(S, pi, t, x, c)); if (b[t] === c) chJoin(S, pi, t, c);   /* v300 (demande de l'utilisateur) : le reflet va sur la case d'en face, seulement si elle est libre, et rejoue son Arrivée */ }); return; }
       case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) { p.hand.push(me.id); const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); } return;   // revenu en main : il n'est plus parmi les détruits
       case 'rez':
         if (e.t === 'dead') { const id = p.dead.pop(); if (!id) return; const t = chBestTile(S, pi, chCard(id), i); if (t < 0) { p.dead.push(id); return; } p.b[t] = chUnit(S, id); chFx(S, pi, t, 'in'); chJoin(S, pi, t, p.b[t]); }
