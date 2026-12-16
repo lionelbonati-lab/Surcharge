@@ -3453,3 +3453,14 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ha-ono b { position: relative; color: var(--c); -webkit-text-stroke: .16em #16131f; paint-order: stroke fill; text-shadow: .08em .08em 0 #16131f; letter-spacing: .02em; }
 .ha-focus { width: var(--w); height: var(--w); border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .95) 0 1.6deg, transparent 1.6deg 11deg); -webkit-mask: radial-gradient(circle, transparent 30%, #000 42%, #000 58%, transparent 72%); mask: radial-gradient(circle, transparent 30%, #000 42%, #000 58%, transparent 72%); }
 .quest .q-rw .q-rw1 { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }   /* v270 : l'icône reste collée à sa récompense */
+/* v271 : héros reçu en double : barre d'XP qui monte sur la carte, nouveau niveau affiché */
+.pcard.xpg .pxp { position: absolute; z-index: 8; left: .9em; right: .9em; top: 12.6em; padding: .45em .6em .55em; border: .18em solid #16131f; border-radius: .5em; background: rgba(22, 19, 31, .92); color: #fff; box-shadow: .2em .2em 0 #16131f; }
+.pxp-h { display: flex; align-items: baseline; justify-content: space-between; font-family: var(--font-display); font-size: 1.35em; line-height: 1; margin-bottom: .3em; }
+.pxp-h b { font-weight: 400; color: #46e07a; } .pxp-h em { font-style: normal; color: #ffd21f; }
+.pxp-t { display: block; height: .9em; border-radius: .45em; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.pxp-t i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2bc36a, #9cff6a); box-shadow: 0 0 .6em #6aff8a; }
+.pxp-up { position: absolute; left: 50%; bottom: 100%; translate: -50% -.3em; white-space: nowrap; font-family: var(--font-display); font-size: 1.9em; color: #ffd21f; -webkit-text-stroke: .12em #16131f; paint-order: stroke fill; text-shadow: .08em .08em 0 #16131f; opacity: 0; pointer-events: none; }
+.pcard.xpg.lvup .pxp-up { animation: pxpUp 1.6s ease-out both; }
+.pcard.xpg.lvup .card { animation: pxpGlow .7s ease-out; }
+@keyframes pxpUp { 0% { opacity: 0; scale: .4; } 15% { opacity: 1; scale: 1.25; } 30% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes pxpGlow { 0% { filter: none; } 30% { filter: brightness(1.5) drop-shadow(0 0 1em #ffd21f); } 100% { filter: none; } }
