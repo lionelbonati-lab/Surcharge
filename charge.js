@@ -1559,6 +1559,8 @@ const chSpImg = id => typeof sortImg === 'function' ? sortImg(id) : '';   // v25
 const chSpGone = (S, s, i) => !!(CHU.spGone && CHU.spGone.r === S.r && CHU.spGone[s + ':' + i]);
 function chSpOut(host, s, j, d) {
   if (!CHU.spGone || CHU.spGone.r !== CH.r) CHU.spGone = { r: CH.r };
+  if (CHU.spGone[s + ':' + j] === 0) return; CHU.spGone[s + ':' + j] = 0;   // déjà en train de partir
+  setTimeout(() => { if (host.isConnected && !host.classList.contains('hero')) host.classList.remove('spl'); }, d * 1000 + 950);   // la case perd aussi son fond violet
   const el = host.querySelector('.ch-spa, .ch-spl'); setTimeout(() => { CHU.spGone[s + ':' + j] = 1; }, d * 1000 + 700);
   if (!el || CH_RM) return;
   el.animate([{ transform: 'scale(1)', opacity: 1, filter: 'none' }, { transform: 'scale(1.18)', opacity: 1, filter: 'brightness(2.2)', offset: .35 }, { transform: 'scale(.2) rotate(-20deg)', opacity: 0, filter: 'brightness(3) blur(2px)' }], { duration: 700, delay: d * 1000 + 250, easing: 'ease-in', fill: 'forwards' });
@@ -2049,7 +2051,8 @@ function chShowFx() {
     if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
     else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
-    if (f.k === 'sp' && f.j >= 0 && host.querySelector('.ch-spa, .ch-spl')) chSpOut(host, f.s, f.j, d);   // v287 : la carte du sort part avec son effet
+    if (f.k === 'sp' && f.j >= 0 && host.querySelector('.ch-spa, .ch-spl')) chSpOut(host, f.s, f.j, d);
+    else if (src && f.o && f.o[1] >= 0 && src.classList.contains('spl') && src.querySelector('.ch-spa, .ch-spl')) chSpOut(src, f.o[0], f.o[1], d);   // v288 : un sort qui agit depuis sa case (Pot-de-vin…) part aussi   // v287 : la carte du sort part avec son effet
     endT = Math.max(endT, d + (hr ? 1.4 : f.k === 'flow' ? .6 : 1.1));
     if (!snd) snd = f.k === 'sp' && f.th ? 'th_' + f.th : f.k === 'chg' ? 'charge' : f.k === 'drn' ? 'drain' : v === 'nrg' ? 'energy' : '';
   });
@@ -2236,7 +2239,7 @@ function chRevStep() {
   const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
   // v278 : l'événement s'annonce dans le panneau de la manche (chRoundBanner)
   if (S.over) { CHU.busy = 0; { const V = CH; setTimeout(() => chScoreFly(V), 500 + fw); } setTimeout(chEndGame, 5000 + fw); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundBanner(CH); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, 2400 + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { CHU.cd = Date.now() + 9000; chPlanStart(); if (CH && M.stage !== 'plan') CHU.cd = 0; if (CH && M.stage === 'plan') { chRoundBanner(CH); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, 2400 + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
 function chKick() {
