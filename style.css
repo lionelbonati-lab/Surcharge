@@ -3494,3 +3494,6 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 @keyframes chScBump { 0% { transform: scale(1); } 40% { transform: scale(1.45); filter: brightness(1.8); } 100% { transform: scale(1); } }
 /* v287 (demande de l'utilisateur) : les effets dessinés et animés sont découpés en hexagone, bords adoucis : plus de bord carré visible */
 .ha-spr, .ha-vid { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
+/* v289 (demande de l'utilisateur) : plus de fond violet sous un sort : seule l'image de la carte se voit, puis plus rien */
+.ch-b .ch-t.spl:not(.pick):not(.over):not(.pvt):not(.pvz), .ch-b .ch-t.spl.pd:not(.pick) { --bg: transparent; --bd: transparent; }
+.ch-b .ch-t.spl .ch-in { background: transparent; }
