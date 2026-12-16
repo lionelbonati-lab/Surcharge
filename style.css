@@ -3384,3 +3384,40 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .dly-ok .ico { width: 18px; height: 18px; }
 .dly-go .btn { margin-top: 8px; }
 @media (max-width: 560px) { .dly-vs { grid-template-columns: 1fr; } }
+
+/* v261 : animations propres à chaque héros (heroanim.js) */
+.ha { position: absolute; display: block; pointer-events: none; transform: translate(-50%, -50%); will-change: transform, opacity; }
+.ha-flash { width: 110px; height: 110px; border-radius: 50%; mix-blend-mode: screen; filter: blur(6px); }
+.ha-txt { font-family: var(--font-display); font-size: 64px; font-style: normal; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; text-shadow: 4px 4px 0 #000; white-space: nowrap; }
+.ha-bolt svg { width: 100%; height: 100%; overflow: visible; }
+.ha-bolt .g { fill: none; stroke: var(--c); stroke-width: 9; opacity: .45; filter: blur(3px); }
+.ha-bolt .c { fill: none; stroke: #fff; stroke-width: 3.5; }
+.ha-cloud { width: var(--w); height: calc(var(--w) * .45); border-radius: 50%; background: radial-gradient(ellipse at 50% 60%, #3a3550 0 45%, #1c1828 70%, transparent 72%);
+  box-shadow: calc(var(--w) * -.28) calc(var(--w) * .04) 0 calc(var(--w) * -.06) #2b2740, calc(var(--w) * .3) calc(var(--w) * .05) 0 calc(var(--w) * -.07) #2b2740, 0 0 24px rgba(255, 225, 74, .35); }
+.ha-spark { width: 11px; height: 11px; background: #fff6b0; box-shadow: 0 0 8px #ffe14a; transform: translate(-50%, -50%) rotate(45deg); }
+.ha-ring { width: var(--w); height: var(--w); border-radius: 50%; border: 4px solid transparent; border-top-color: var(--c); border-left-color: var(--c); filter: drop-shadow(0 0 6px var(--c)); }
+.ha-rain { width: 3px; height: 26px; background: linear-gradient(#fff0, #bfe6ff); border-radius: 2px; }
+.ha-gust { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(from 0deg, #fff0, #dff3ff, #7fc8ff, #fff0 70%); filter: drop-shadow(0 0 8px #bfe6ff); }
+.ha-streak { position: absolute; background: linear-gradient(90deg, #fff0, var(--c) 30%, #fff 50%, var(--c) 70%, #fff0); border-radius: 6px; box-shadow: 0 0 12px var(--c); transform: translateY(-50%); }
+.ha-echo { overflow: hidden; border-radius: 12px; filter: sepia(1) saturate(6) hue-rotate(-40deg); }
+.ha-echo .fig { position: absolute; left: 3%; top: 4%; width: 94%; height: 140%; object-fit: cover; object-position: 50% 3%; }
+.ha-rays { width: var(--w); height: var(--w); border-radius: 50%; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 74, .75) 0 8deg, rgba(255, 214, 74, 0) 8deg 22deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); }
+.ha-sun { width: var(--w); height: var(--w); border-radius: 50%; background: radial-gradient(circle at 40% 38%, #fffbe0, #ffd21f 45%, #ff9a1f 75%); box-shadow: 0 0 30px #ffb020, 0 0 70px rgba(255, 176, 32, .6); border: 4px solid #16131f; }
+.ha-grain { width: 11px; height: 11px; border-radius: 50%; background: #ffd75e; border: 1.5px solid #6b4a10; box-shadow: 0 0 8px #ffb300; }
+.ha-dune { width: var(--w); height: calc(var(--w) * .3); border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: linear-gradient(#ffe7a0, #e0b04a); border: 2px solid #16131f; border-bottom: 0; }
+.ha-z { font-family: var(--font-display); font-style: normal; color: #c9b8ff; -webkit-text-stroke: 2px #16131f; paint-order: stroke fill; }
+.ha-night { width: var(--w); height: var(--w); border-radius: 50%; background: radial-gradient(circle, rgba(30, 20, 80, .85), rgba(30, 20, 80, 0) 70%); mix-blend-mode: multiply; }
+.ha-moon { width: var(--w); height: var(--w); border-radius: 50%; box-shadow: calc(var(--w) * .22) calc(var(--w) * -.08) 0 0 #fff4c2; filter: drop-shadow(0 0 10px #fff4c2); }
+.ha-star { color: #fff4c2; font-style: normal; font-size: 24px; text-shadow: 0 0 8px #fff; }
+.ha-wave { width: var(--w); height: calc(var(--w) * .7); border-radius: 50%; background: radial-gradient(ellipse, rgba(120, 90, 255, .8), rgba(60, 30, 160, .4) 50%, transparent 72%); box-shadow: 0 0 30px rgba(150, 120, 255, .7); }
+.ha-heart { color: #e0185f; font-style: normal; font-size: 40px; line-height: 1; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; filter: drop-shadow(0 0 8px #ff3a7a); }
+.ha-heart.big { font-size: 72px; }
+.ha-feather { width: 16px; height: 40px; border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%; background: linear-gradient(#5a3a5a, #1a0a1a); border: 2px solid #ff3a7a; box-shadow: 0 0 8px #ff3a7a; }
+.ha-arrow { width: 120px; height: 8px; background: linear-gradient(90deg, #ff9fc0, #2a0a1a); border-radius: 2px; box-shadow: 0 0 8px #ff3a7a; }
+.ha-arrow b { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-left: 22px solid #ff3a7a; border-top: 13px solid transparent; border-bottom: 13px solid transparent; filter: drop-shadow(0 0 2px #16131f); }
+.ha-pane { width: var(--w); height: var(--w); filter: drop-shadow(0 0 1.5px #16131f) drop-shadow(0 0 1.5px #16131f) drop-shadow(0 0 12px #9fe8ff); }
+.ha-pane b { position: absolute; inset: 0; clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); background: linear-gradient(135deg, #ffffff, #8fd0ee 40%, #ffffff 52%, #4aa0c8); }
+.ha-shine { width: calc(var(--w) * .25); height: calc(var(--w) * 1.4); background: linear-gradient(90deg, #fff0, #fff, #fff0); mix-blend-mode: screen; filter: blur(2px); }
+.ha-shard { width: 30px; height: 44px; filter: drop-shadow(0 0 1px #16131f) drop-shadow(0 0 1px #16131f) drop-shadow(0 0 6px #e8fbff); }
+.ha-shard b { position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); background: linear-gradient(135deg, #fff, #8fd0ee); }

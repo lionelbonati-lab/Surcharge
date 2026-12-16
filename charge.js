@@ -1028,7 +1028,8 @@ function chCond(S, pi, i, q) {
   return true;
 }
 /* v180 : chaque effet affiché note aussi son visuel (v) et la case du héros ou du sort qui l'a lancé (o), d'où part un projectile. */
-const chFx = (S, s, j, k, t, v) => { if (!S.sim) S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '' }); };   // th (v189) : le thème du sort qui agit
+const chFx = (S, s, j, k, t, v) => { if (S.sim) return; const su = S.src && S.p[S.src[0]] && S.p[S.src[0]].b[S.src[1]];
+  S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '', h: su && !su.sp && CARDS[su.id] && CARDS[su.id].type === 'hero' ? su.id : '' }); };   // h (v261) : le héros d'où part l'effet   // th (v189) : le thème du sort qui agit
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
 function chDo(S, pi, i, e, me, src) {
@@ -1901,7 +1902,8 @@ function chShowFx() {
     let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
     if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
-    if (src && src !== host && !CH_RM) { if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); d += 0.46; shots++; }
+    const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
+    if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); if (!hp) d += 0.46; shots++; }
     const gk = f.s + ':' + f.j, gx = CHU.gone && CHU.gone[gk];   // v260 : le héros touché reste visible jusqu'à l'impact
     if (gx && CARDS[gx[1]] && !host.querySelector('.ch-fig')) {
       delete CHU.gone[gk]; const hit = Date.now() + d * 1000; (CHU.ghosts = CHU.ghosts || []).push({ s: f.s, j: f.j, x: gx, hit, end: hit + 560 }); chGhostPaint();
@@ -1911,7 +1913,9 @@ function chShowFx() {
       host.appendChild(x); setTimeout(() => x.remove(), (d + 1.8) * 1000);
     }
     const th = f.th && !CH_RM ? f.th : '';
-    if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
+    const lu = v === 'land' && ha && CH.p[f.s] && CH.p[f.s].b[f.j], hr = lu && ha[lu.id] && ha[lu.id].rv;   // v261 : la révélation propre au héros
+    if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
+    else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
     if (!snd) snd = f.k === 'sp' && f.th ? 'th_' + f.th : f.k === 'chg' ? 'charge' : f.k === 'drn' ? 'drain' : v === 'nrg' ? 'energy' : '';
   });
