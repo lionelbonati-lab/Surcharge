@@ -3421,3 +3421,23 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ha-shine { width: calc(var(--w) * .25); height: calc(var(--w) * 1.4); background: linear-gradient(90deg, #fff0, #fff, #fff0); mix-blend-mode: screen; filter: blur(2px); }
 .ha-shard { width: 30px; height: 44px; filter: drop-shadow(0 0 1px #16131f) drop-shadow(0 0 1px #16131f) drop-shadow(0 0 6px #e8fbff); }
 .ha-shard b { position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); background: linear-gradient(135deg, #fff, #8fd0ee); }
+/* v263 : formes des animations propres à chaque héros (heroanim2.js) ; --c / --c2 = couleurs du héros */
+.ha-g { font: 900 30px/1 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Noto Sans Symbols', system-ui, sans-serif; font-style: normal; font-variant-emoji: text; color: var(--c); -webkit-text-stroke: 2.5px #16131f; paint-order: stroke fill; text-shadow: 0 0 10px var(--c2); white-space: nowrap; }
+.ha-o { width: var(--w); height: var(--w); border-radius: 50%; border: 5px solid var(--c); box-shadow: 0 0 12px var(--c2), inset 0 0 12px var(--c2); }
+.ha-col { width: var(--w); height: calc(var(--w) * 1.6); border-radius: 40%; background: linear-gradient(0deg, var(--c), transparent); mix-blend-mode: screen; filter: blur(4px); }
+.ha-pil { background: linear-gradient(90deg, transparent, var(--c) 25%, #fff 50%, var(--c) 75%, transparent); box-shadow: 0 0 20px var(--c2); transform-origin: 50% 100%; }
+.ha-ell { width: var(--w); height: calc(var(--w) * .35); border-radius: 50%; border: 5px solid var(--c); box-shadow: 0 0 10px var(--c2); }
+.ha-dust { width: 14px; height: 14px; border-radius: 50%; background: var(--c2); border: 2px solid #16131f; }
+.ha-tongue { width: 22px; height: 46px; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: linear-gradient(0deg, var(--c2), var(--c) 60%, #fff6b0); border: 2px solid #16131f; transform-origin: 50% 100%; }
+.ha-crys { filter: drop-shadow(0 0 1.5px #16131f) drop-shadow(0 0 1.5px #16131f) drop-shadow(0 0 8px var(--c)); }
+.ha-crys b { position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(#fff, var(--c) 45%, var(--c2)); }
+.ha-claw { height: 8px; border-radius: 50%; background: linear-gradient(90deg, transparent, #fff 30%, var(--c) 70%, transparent); box-shadow: 0 0 10px var(--c); }
+.ha-blk { background: var(--c); box-shadow: 0 0 8px var(--c2); }
+.ha-bub { width: var(--w); height: var(--w); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c) 40%, var(--c2)); border: 2.5px solid #16131f; }
+.ha-halo { width: var(--w); height: calc(var(--w) * .32); border-radius: 50%; border: 6px solid var(--c); box-shadow: 0 0 14px var(--c), inset 0 0 8px var(--c2); }
+.ha-puff { width: var(--w); height: var(--w); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 60%, #c8cede) 0, color-mix(in srgb, var(--c) 50%, transparent) 45%, transparent 70%); }
+.ha-zipl { height: 5px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--c), #fff); box-shadow: 0 0 6px var(--c2); }
+.ha-dome { width: var(--w); height: calc(var(--w) * .6); border-radius: 50% 50% 0 0 / 100% 100% 0 0; border: 5px solid var(--c); border-bottom: none; background: linear-gradient(color-mix(in srgb, var(--c) 40%, transparent), transparent); box-shadow: 0 -4px 14px var(--c2); transform-origin: 50% 100%; }
+.ha-orb { width: var(--w); height: var(--w); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--c) 45%, var(--c2)); border: 2.5px solid #16131f; box-shadow: 0 0 16px var(--c); }
+.ha-beam { background: linear-gradient(transparent, var(--c) 25%, #fff 50%, var(--c) 75%, transparent); box-shadow: 0 0 14px var(--c2); border-radius: 8px; }
+.ha-wv { width: var(--w); height: var(--w); border-radius: 50%; border: 6px solid var(--c); border-left-color: transparent; border-right-color: transparent; box-shadow: 0 0 10px var(--c2); }

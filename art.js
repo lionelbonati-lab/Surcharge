@@ -905,6 +905,8 @@ const SFX = (function () {
         last[name] = t; f(t);
       } catch (e) {}
     },
+    // v263 : déclare un son de plus, fabriqué avec les briques ci-dessus (sons propres aux héros)
+    def(name, mk) { if (!S[name]) S[name] = t => mk({ voice, bell, hiss, kick, snare, clap, hat, brass, rnd, pick, cbuf, nbuf }, t); },
     // Ambiance : 'menu', 'battle' ou null (arrêt en fondu) ; même ambiance = rien ne change
     music(mood) { M.want = MOODS[mood] ? mood : null; sync(); },
   };

@@ -1892,7 +1892,7 @@ function chShowFx() {
   if (S.ph === 'plan') list = list.filter(f => f.v === 'move');   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
   if (!list.length) return;
   const flow = list.some(f => f.k === 'flow'), L = chFxLayer();
-  let shots = 0, snd = '';
+  let shots = 0, snd = ''; const heard = {};
   // v207 : à la révélation, la carte se retourne d'abord (0,6 s) ; ses effets ne partent qu'ensuite, pour qu'on les voie.
   const rv0 = S.ph === 'rev' && CHU.flip && Date.now() - CHU.flip.t < 300 && !CH_RM ? 0.6 : 0;
   list.forEach((f, k) => {
@@ -1904,6 +1904,9 @@ function chShowFx() {
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); if (!hp) d += 0.46; shots++; }
+    else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
+    const hs = v !== 'land' && f.h && ha && ha[f.h] && ha[f.h].snd;   // v263 : le son propre au pouvoir de ce héros, au moment de l'impact
+    if (hs && !heard[f.h] && Object.keys(heard).length < 2) { heard[f.h] = 1; SFX.play(hs, d * 1000); }
     const gk = f.s + ':' + f.j, gx = CHU.gone && CHU.gone[gk];   // v260 : le héros touché reste visible jusqu'à l'impact
     if (gx && CARDS[gx[1]] && !host.querySelector('.ch-fig')) {
       delete CHU.gone[gk]; const hit = Date.now() + d * 1000; (CHU.ghosts = CHU.ghosts || []).push({ s: f.s, j: f.j, x: gx, hit, end: hit + 560 }); chGhostPaint();
