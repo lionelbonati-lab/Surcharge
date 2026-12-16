@@ -720,7 +720,7 @@ addEventListener('resize', () => setTimeout(chAmbCenter, 60));
 /* v235 : fonds dessinés par l'utilisateur, illus/terrains/<terrain>-l.jpg (paysage) ou -p.jpg (portrait) ; sinon l'autre sens. */
 const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'lp', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'l', raffinerie: 'lp', jardin: 'lp' };
 const CH_TLEFT = {};   // v237 : terrains dont l'image paysage est la verticale prolongée à droite → calée à gauche, sous le plateau (ex. toits: 1)
-const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 3, 'ruelle-p': 2, 'ruelle-l': 2, 'pont-p': 2, 'pont-l': 2, 'labo-p': 2, 'metro-p': 2, 'metro-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
+const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 3, 'ruelle-p': 2, 'ruelle-l': 2, 'pont-p': 2, 'pont-l': 2, 'labo-p': 2, 'metro-p': 2, 'metro-l': 2, 'centrale-p': 2, 'centrale-l': 2, 'marche-p': 2, 'marche-l': 2, 'antenne-p': 2, 'antenne-l': 2, 'gare-p': 2, 'gare-l': 2, 'bunker-p': 2, 'bunker-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
 function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p', f = `${k}-${o.includes(w) ? w : o[0]}`; return `illus/terrains/${f}.jpg${CH_TIMG_V[f] ? '?' + CH_TIMG_V[f] : ''}`; }
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
