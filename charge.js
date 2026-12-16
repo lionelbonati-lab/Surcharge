@@ -1763,6 +1763,7 @@ SCR.charge = el => {
     </div>
   </div>`;
   chDrawFly(el);
+  chGhostPaint();
 };
 /* Portrait rond du chef d'un camp, avec son artéfact en pastille. */
 function chAvHTML(S, pi) {
@@ -1875,6 +1876,15 @@ function chVis(L, host, v, f, d) {
   }
   L.appendChild(x); setTimeout(() => x.remove(), (d + 1.7) * 1000);
 }
+/* v260 : les héros détruits restent peints sur leur case jusqu'à l'impact, même si l'écran est redessiné entre-temps. */
+function chGhostPaint() {
+  const now = Date.now(); CHU.ghosts = (CHU.ghosts || []).filter(g => now < g.end); if (CUR !== 'charge') return;
+  CHU.ghosts.forEach(g => {
+    const host = chHostOf(g.s, g.j); if (!host || host.querySelector('.ch-fig')) return;
+    host.insertAdjacentHTML('beforeend', chFigHTML(CARDS[g.x[1]], g.s === 0 ? undefined : 0, g.x[2]));
+    const e = host.lastElementChild; e.classList.add('ch-gone'); e.style.animationDelay = (g.hit - now) / 1000 + 's'; setTimeout(() => e.remove(), g.end - now + 40);
+  });
+}
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
   let list = S.fx.splice(0);
@@ -1892,6 +1902,10 @@ function chShowFx() {
     if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     if (src && src !== host && !CH_RM) { if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); d += 0.46; shots++; }
+    const gk = f.s + ':' + f.j, gx = CHU.gone && CHU.gone[gk];   // v260 : le héros touché reste visible jusqu'à l'impact
+    if (gx && CARDS[gx[1]] && !host.querySelector('.ch-fig')) {
+      delete CHU.gone[gk]; const hit = Date.now() + d * 1000; (CHU.ghosts = CHU.ghosts || []).push({ s: f.s, j: f.j, x: gx, hit, end: hit + 560 }); chGhostPaint();
+    }
     if (f.k !== 'flow') {
       const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = f.t || ''; x.style.animationDelay = d + 's';
       host.appendChild(x); setTimeout(() => x.remove(), (d + 1.8) * 1000);
@@ -2028,7 +2042,11 @@ function chRevStep() {
   const S = M.S, st = M.q.shift();
   if (st) {
     S.fx = []; const u0 = S.uid;
+    // v260 (remarque de l'utilisateur) : un héros détruit restait invisible pendant que le sort partait vers lui. On garde son image
+    // sur sa case (camp de l'écran : case) jusqu'à l'impact ; chShowFx la fait disparaître au moment où l'effet le touche.
+    const pre = S.p.map(p => p.b.map(u => u && !u.sp ? [u.uid, u.id, u.av] : null));
     const ok = chApply(S, st[0], st[1]);
+    CHU.gone = {}; if (ok && st[1].k === 'play') pre.forEach((b, pi) => b.forEach((x, j) => { const u = x && S.p[pi].b[j]; if (x && (!u || u.uid !== x[0])) CHU.gone[(M.vr ? 1 - pi : pi) + ':' + j] = x; }));
     if (ok && st[1].k === 'play' && S.last) {   // le héros qui vient d'être révélé : son cercle de portée
       const nu = S.p[st[0]].b.find(u => u && !u.sp && u.uid > u0 && u.id === S.last.id);
       if (nu) { (M.rvu = M.rvu || []).push(nu.uid); CHU.rvT = Date.now(); }

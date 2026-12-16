@@ -2205,6 +2205,9 @@ button.pimp { font: inherit; font-size: .8rem; font-weight: 700; display: inline
 .ch-t.over { --bd: #fff; } .ch-t.over .ch-in { background: rgba(255, 255, 255, .6); animation: none; }
 .ch-t.spl { --bg: rgba(170, 120, 255, .3); --bd: #a070ff; }
 .ch-fig { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+.ch-fig.ch-gone { pointer-events: none; animation: chGone .5s ease-in both; }   /* v260 : héros détruit, visible jusqu'à l'impact */
+@keyframes chGone { 0% { opacity: 1; filter: none; transform: none; } 30% { opacity: 1; filter: brightness(2.2); } 100% { opacity: 0; filter: brightness(2.2); transform: scale(.75) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .ch-fig.ch-gone { animation-duration: .01s; } }
 .ch-fig .fig { position: absolute; left: 3%; top: 4%; width: 94%; height: 140%; max-width: none; object-fit: cover; object-position: 50% 3%; }
 .ch-fig svg.fig { height: 112%; top: 2%; }
 .ch-f { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); min-width: 1.5em; padding: 0 .22em; border-radius: 1em; background: #111; border: 2px solid var(--bd); font: calc(var(--hw) * .3) 'SC Chiffres', Bangers, cursive; line-height: 1.2; text-align: center; z-index: 4; }
