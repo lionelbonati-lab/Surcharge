@@ -123,7 +123,7 @@ Object.assign(CHX, {
   binaire: '6 9 2|arr vol accEs 2',   // volait 3 charges à chacun des deux accumulateurs (12 points d'écart d'un coup)
   brasero: '3 5 1|fin brn burning 1', salamandre: '2 4 1|fin brn face 1', pyromane: '2 3 1|fbrn pow self 1',
   allumette: '1 3 1|arr brn face 2', cracheuse: '2 3 2|arr brn row 1', cracheur: '2 4 1|arr brn face 2', artificiere: '4 6 2|arr brn rnd3 1',
-  hyene: '1 2 1|join pow self 1', alpha: '4 6 1|perm pow self 1 xallies', chamane: '3 4 2|arr sum louveteau 2',
+  hyene: '1 1 1|arr thx face', alpha: '4 6 1|perm pow self 1 xallies', chamane: '3 4 2|arr sum louveteau 2',
   cauchemar: '3 5 1|arr push face;psh pow it -2', hypno: '5 7 2|fin frz strong',
 });
 /* v228 (demande de l'utilisateur : rééquilibrage) : le Front Polaire gagnait 76 % de ses parties (matrice IA contre IA). Son bonus passe à
@@ -161,11 +161,11 @@ Object.assign(CHX, {
   // Garde d'Acier
   recrue: '1 3 1|kw shd imm;main frc self 1', bouclier: '3 6 1|kw gar shd imm;jn shd it', bonhomme: '2 6 1|kw imm;arr give adj imm',
   plastron: '1|arr shd adjbest;arr give adjbest imm', bastion: '6 11 1|kw mob shd;fin shd adj', aimantation: '1|arr give adjbest gar',
-  armurier: '2 3 2|arr drawH self 1', blindage: '2|arr pow shielded 3',
+  armurier: '2 3 2|arr arm self 2', blindage: '2|arr pow shielded 3',
   // Cercle Onirique
   marchand: '3 3 2|arr frz face;arr hpow foe -1', migraine: '2|arr pow face -1 xfhand', brumeuse: '4 6 2|arr give allies elus',
   // Syndicat Néon
-  mecha: '5 10 1|kw gar shd;vol shd self', hologramme: '3 2 2|kw gar;perm prot self', potdevin: '1|arr nrgv self 1',
+  mecha: '5 10 1|kw gar shd;vol shd self', hologramme: '3 2 2|kw gar;arr holo self', potdevin: '1|arr nrgv self 1',
   piratage: '3|arr stl face ?sil', surtension: '2|arr vol accE 1;arr vol accE 2 ?behind', amplificateur: '3 1 2|jn pow it 3',
   // Incendiaires
   cocktail: '2|arr brn face 1;arr brn faceN 1', cracheur: '2 4 1|arr brn strong 2', magma: '6 12 1|kw imm;fin brn row 2',
@@ -320,6 +320,9 @@ function chPhrase(e, sp) {
     case 'rtd': return `renvoie ${T.o} dans le deck de son joueur${lim(e.n, pl)}`;
     case 'sum': { const c = CARDS[e.t], nm = c ? c.name : e.t; return `invoque ${n} ${n > 1 ? nm.replace(/^(\S+?)(eau)?(\b|$)/, (m, a, b) => a + (b ? 'eaux' : 's')) : nm}${e.n2 ? ` de ${e.n2} force` : ''}${e.k && CH_KW[e.k] ? ` avec ${CH_KW[e.k][0]}` : ''}`; }
     case 'rez': return e.t === 'dead' ? 'ramène en jeu ton dernier héros détruit' : `revient sur sa case${e.n ? ` avec ${e.n} force` : ''} (une fois)`;
+    case 'arm': return `ajoute ${n > 1 ? n + ' armes' : 'une arme'} au hasard à ta main`;
+    case 'holo': return 'crée une copie de lui-même sur une case vide au hasard';
+    case 'thx': return `prend le pouvoir ${T.g} (il le perd)`;
     case 'port': return 'pose gratuitement le héros le plus cher de ta main';
     case 'rng': return `${n > 0 ? '+' + n : chMinus(n)} portée ${T.d}`;
     case 'prot': return `${self ? 'il est protégé' : pl ? T.o + ' sont protégés' : T.o + ' est protégé'} des effets adverses`;
@@ -378,6 +381,11 @@ function chDoublons() {
   return Object.entries(g).filter(([s, l]) => !s || l.length > 1).map(([s, l]) => (s || 'sans pouvoir') + ' : ' + l.join(', '));
 }
 
+/* v233 (demande de l'utilisateur) : les 5 armes de l'Armurier. Elles n'existent que par lui (rareté T : jamais dans un deck). */
+const CH_ARM = ['marteau', 'clous', 'grappin', 'gantelet', 'chalumeau'];
+Object.assign(CHX, { marteau: '1|arr pow adjbest 2;arr shd adjbest', clous: '1|arr pow foes -1', grappin: '1|arr mob adjbest;arr rng adjbest 1',
+  gantelet: '1|arr frz face;arr pow adjbest 1', chalumeau: '1|arr brn face 2;arr pow face -1' });
+
 /* ---------- Terrains : chaque partie se joue sur un terrain tiré au hasard, avec une règle pour les deux camps ----------
    pow(S, pi, i, u) : force en plus · rng : portée en plus · tile(i) : cases marquées · nrg : énergie en plus par manche ·
    hand : cartes de départ en plus · draw : pioche en plus · mob : héros Mobiles · shd : héros avec Bouclier ·
@@ -396,6 +404,7 @@ const CH_TERR = {
   tempete: { n: 'Tempête magnétique', i: 'volt', bg: 9, d: 'Les sorts coûtent 1 énergie de moins.', spc: 1 },
   raffinerie: { n: 'Raffinerie en feu', i: 'flame', bg: 10, d: 'À la fin de chaque manche (sauf la dernière), chaque héros perd 1 force.', fin: -1 },
   jardin: { n: 'Jardin suspendu', i: 'heart', bg: 6, d: 'À la fin de chaque manche (sauf la dernière), chaque héros gagne 1 force.', fin: 1 },
+  stade: { n: 'Stade de Néo-Lutèce', i: 'crown', bg: 7, d: 'Les points se comptent à la fin de chaque manche et s’additionnent.', cum: 1 },   // v233 (demande de l'utilisateur) ; fond provisoire
 };
 /* ---------- v223 (demande de l'utilisateur) : l'événement de mi-partie ----------
    Au début de la manche CH_EVR, une deuxième règle tombe pour les deux camps, jusqu'à la fin de la partie. Elle est tirée dès le
@@ -445,7 +454,7 @@ const chT = S => {
   const k = S.terr + '|' + (e ? S.ev : '') + '|' + (m ? S.dm : ''); if (CH_TM[k]) return CH_TM[k];
   const M = Object.assign({}, t);
   ['nrg', 'draw', 'rng', 'fin', 'hc', 'spc', 'hand'].forEach(f => { const v = (t[f] || 0) + ((e || {})[f] || 0) + ((m || {})[f] || 0); if (v) M[f] = v; else delete M[f]; });
-  [e, m].forEach(x => { if (x && x.mob) M.mob = 1; if (x && x.shd) M.shd = 1; });
+  [e, m].forEach(x => { if (x && x.mob) M.mob = 1; if (x && x.cum) M.cum = 1; if (x && x.shd) M.shd = 1; });
   return (CH_TM[k] = M);
 };
 const chE = S => (S && S.ev && Object.prototype.hasOwnProperty.call(CH_EV, S.ev) && CH_EV[S.ev]) || null;
@@ -779,7 +788,7 @@ const chFree = (S, pi) => chEmpty(S, pi).filter(t => !chPdHero(S, pi, t));   // 
    maintenant » : sa réserve (la charge que les cartes y ont mise ou retirée) plus la force des héros qui l'atteignent (hors gelés).
    Partie finie : la réserve contient déjà le décompte final. */
 const chAccNow = (S, pi, P) => { const a = S.p[pi].acc; if (S.over) return a.slice(); const g = chRate(S, pi, P, true); return [a[0] + g[0], a[1] + g[1]]; };
-const chScore = (S, pi, P) => { const g = chAccNow(S, pi, P); return g[0] + g[1]; };
+const chScore = (S, pi, P) => { const g = chAccNow(S, pi, P); return g[0] + g[1] + (S.p[pi].bank || 0); };   // v233 : bank, les points des manches déjà comptées (terrain Stade)
 function chNew(sides, terr, ev, o) {
   const S = { terr: '', r: 1, first: 0, ph: 'plan', done: [0, 0], pl: [[], []], mn: [{}, {}], sts: [{ hero: 0, obj: 0 }, { hero: 0, obj: 0 }], seed: (Math.random() * 2147483647) | 0, over: 0, uid: 0, kills: 0, p: [], fx: [] };
   if (o && Number.isInteger(o.seed)) S.seed = o.seed & 0x7fffffff;   // v227 défi du jour : la même partie pour tout le monde
@@ -960,7 +969,7 @@ function chTargets(S, pi, i, e, R) {
   return out;
 }
 
-const CH_HOST = new Set(['pow', 'set', 'kill', 'eat', 'frz', 'brn', 'push', 'sil', 'stl', 'rtn', 'rtd', 'swp', 'duel', 'prc']);
+const CH_HOST = new Set(['pow', 'set', 'kill', 'eat', 'frz', 'brn', 'push', 'sil', 'thx', 'stl', 'rtn', 'rtd', 'swp', 'duel', 'prc']);
 const CH_IMMA = new Set(['kill', 'eat', 'push', 'stl', 'rtn', 'rtd', 'duel']);
 function chCond(S, pi, i, q) {
   const p = S.p[pi];
@@ -999,6 +1008,8 @@ function chDo(S, pi, i, e, me, src) {
       case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
       case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
+      case 'arm': { const L = CH_ARM.slice(); let k = 0; for (; k < n && L.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(L.splice(chRi(S, L.length), 1)[0]); if (k) chFx(S, pi, -9, 'up', `+${k} arme${k > 1 ? 's' : ''}`, 'cardin'); return; }   // v233 : armes différentes, tirées au hasard
+      case 'holo': { const b = p.b, o = b[i], em = chEmpty(S, pi); if (!chHero(o) || !em.length) return; const t = em[chRi(S, em.length)], c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.fx = c.fx.filter(x => x.a !== 'holo'); b[t] = c; chFx(S, pi, t, 'in'); chJoin(S, pi, t, c); return; }   // v233 : la copie telle qu'il est à cet instant
       case 'back': if (me && !me.tok && p.hand.length < CH_HANDMAX) { p.hand.push(me.id); const k = p.dead.lastIndexOf(me.id); if (k >= 0) p.dead.splice(k, 1); } return;   // revenu en main : il n'est plus parmi les détruits
       case 'rez':
         if (e.t === 'dead') { const id = p.dead.pop(); if (!id) return; const t = chBestTile(S, pi, chCard(id), i); if (t < 0) { p.dead.push(id); return; } p.b[t] = chUnit(S, id); chFx(S, pi, t, 'in'); chJoin(S, pi, t, p.b[t]); }
@@ -1081,6 +1092,7 @@ function chHit(S, pi, i, e, me, s, j) {
     case 'cln': u.frz = 0; u.brn = 0; u.f = Math.max(u.f, u.f0); chFx(S, s, j, 'up', 'Soin', 'heal'); chTrig(S, s, 'heal', [s, j], u); break;   // « Allié soigné » : un autre de tes héros
     case 'push': chPush(S, s, j); break;
     case 'sil': u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Silence', 'sil'); break;
+    case 'thx': if (me && meAt >= 0) { me.fx = me.fx.filter(x => x.a !== 'thx').concat(JSON.parse(JSON.stringify(u.fx))); Object.keys(u.kw).forEach(k => { me.kw[k] = 1; }); if (u.shd) me.shd = 1; chFx(S, pi, meAt, 'up', 'Pouvoir', 'copy'); } u.fx = []; u.kw = {}; u.shd = 0; u.sil = 1; chFx(S, s, j, 'dn', 'Volé', 'sil'); break;   // v233
     case 'stl': if (!e.n || chF(S, s, j) <= e.n) chSteal(S, s, j, pi); break;
     case 'rtn': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok && S.p[s].hand.length < CH_HANDMAX) S.p[s].hand.push(u.id); chFx(S, s, j, 'dn', 'Renvoyé', 'warp'); } break;
     case 'rtd': if (!e.n || chF(S, s, j) <= e.n) { b[j] = null; if (!u.tok) { const dk = S.p[s].deck; dk.splice(chRi(S, dk.length + 1), 0, u.id); } chFx(S, s, j, 'dn', 'Au deck', 'warp'); } break;
@@ -1177,6 +1189,7 @@ function chEndRound(S) {
   run('fin');
   [0, 1].forEach(pi => chUnits(S, pi).forEach(({ u, i }) => { if (u.brn > 0) { u.f -= u.brn; chFx(S, pi, i, 'brn', chMinus(u.brn)); u.brn--; } }));   // v209 : une brûlure s'éteint à chaque manche (à entretenir)
   const T = chT(S);
+  if (T.cum && S.r < CH_ROUNDS) [0, 1].forEach(pi => { const g = chAccNow(S, pi), v = g[0] + g[1]; S.p[pi].bank = (S.p[pi].bank || 0) + v; chFx(S, pi, -9, v < 0 ? 'dn' : 'up', v < 0 ? chMinus(v) : '+' + v); });   // v233 : terrain Stade, les points de la manche sont gardés
   if (S.r >= CH_ROUNDS) {
     const P = chPerm(S);
     // v180 : au décompte, l'énergie de chaque héros file vers les accumulateurs qu'il atteint.

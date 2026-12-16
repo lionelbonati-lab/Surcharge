@@ -60,3 +60,9 @@ obj('gracedivine', 'Grâce Divine', 'celeste', 'R', 3, 'plus', k => `Soigne ${k(
 obj('kitsurvie', 'Kit de Survie', 'neutre', 'C', 1, 'plus', k => `Soigne ${k(14)} PV à un héros allié.`, (G, k, t) => G.heal(t, k(14)), { target: 'allyUnit', ai: 'heal' });
 obj('leurre', 'Leurre Holographique', 'neutre', 'C', 2, 'eye', () => 'Invoque un Drone avec Garde.', (G, k, t, i) => { const d = G.sum(i, 'drone'); if (d) G.kw(d, 'g'); }, { aiok: (G, i) => canSum(i, 'drone') });
 obj('frappeorbitale', 'Frappe Orbitale', 'neutre', 'L', 6, 'target', k => `Inflige ${k(14)} dégâts à tous les ennemis, chef compris.`, (G, k, t, i) => G.enemies(i).forEach(x => G.hurt(x, k(14), 'neutre')), { aiok: several(2) });
+/* v233 (demande de l'utilisateur) : les 5 armes de l'Armurier, qu'on n'obtient que par lui (rareté T). Leurs effets du mode Charge : CH_ARM (charge.js). */
+obj('marteau', 'Marteau-pilon', 'acier', 'T', 1, 'fist', () => 'Arme de l’Armurier.', () => {});
+obj('clous', 'Pistolet à Clous', 'acier', 'T', 1, 'burst', () => 'Arme de l’Armurier.', () => {});
+obj('grappin', 'Grappin', 'acier', 'T', 1, 'speed', () => 'Arme de l’Armurier.', () => {});
+obj('gantelet', 'Gantelet de Choc', 'acier', 'T', 1, 'bolt', () => 'Arme de l’Armurier.', () => {});
+obj('chalumeau', 'Chalumeau', 'acier', 'T', 1, 'flame', () => 'Arme de l’Armurier.', () => {});

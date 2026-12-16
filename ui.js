@@ -763,7 +763,7 @@ function dkTags(id) {
   return out;
 }
 const DK_N = { self: 1, face: 1, adjbest: 1, strong: 1, weak: 1, weakA: 1, it: 1, foe: 1, acc: 1, accE: 1, adj: 2, faceN: 2, row: 2, both: 2, accs: 2, accEs: 2, rnd2: 2, allies: 3, foes: 3, rnd3: 3, rnd4: 4, frozen: 1, burning: 1, shielded: 2, toks: 2 };   // v232 : « tes héros avec Bouclier » vaut plusieurs héros (1,2 avant : le Blindage n'entrait dans aucun deck)
-const DK_A = { pow: 1, chg: 1, frz: 2.5, brn: 1.5, kill: 5, sil: 2, shd: 1.5, prot: 2, dbl: 4, stl: 1, drn: 1, cln: 1, push: 1.5, draw: 2, drawS: 2, nrg1: 1.5, nrgmax: 3, hcost: 1.5, rez: 3, rng: 1.5, mob: 1, vol: 2, hpow: 1, give: 1.2, ward: 1.2, pacc: 3, frc: 2, cst: 2, nrgv: 3, drawH: 2 };   // v232 : les nouvelles actions
+const DK_A = { pow: 1, chg: 1, frz: 2.5, brn: 1.5, kill: 5, sil: 2, shd: 1.5, prot: 2, dbl: 4, stl: 1, drn: 1, cln: 1, push: 1.5, draw: 2, drawS: 2, nrg1: 1.5, nrgmax: 3, hcost: 1.5, rez: 3, rng: 1.5, mob: 1, vol: 2, hpow: 1, give: 1.2, ward: 1.2, pacc: 3, frc: 2, cst: 2, nrgv: 3, drawH: 2, arm: 2.5, holo: 4, thx: 4 };   // v232 : les nouvelles actions ; v233 : armes, copie, vol de pouvoir
 const DK_W = { perm: 1.6, fin: 1.2, die: 0.5, mvs: 0.8, post: 0.8, deb: 1.2, jn: 1.2, fd: 0.9 };   // v232 : Début de manche, Voisin arrivé, Adverse détruit
 const DK_NX = { pow: 1, chg: 1, brn: 1, stl: 1, vol: 1, drn: 1, frc: 1 };   // effets dont le nombre compte (force, charge, brûlure…)
 /* Valeur d'une carte au-dessus de ce que vaut d'ordinaire son coût (un héros commun : force 2 × coût + 1, portée 1). */
