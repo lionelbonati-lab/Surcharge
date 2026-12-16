@@ -1912,7 +1912,7 @@ function chVis(L, host, v, f, d) {
     const u = CH && CH.p[f.s] && CH.p[f.s].b[f.j], c = u && u.id ? CARDS[u.id] : null, fac = c ? c.f : '', rk = c ? Math.max(0, RAR_ORD.indexOf(c.rar)) : 0;
     x.style.setProperty('--c', (FACTIONS[fac] || FACTIONS.neutre).c); x.classList.add('fa-' + (fac || 'neutre'), 'rk' + rk);
     n = 6 + rk * 2; g = CH_FACP[fac] || '';
-    host.style.setProperty('--d', d + 's'); host.classList.add('land');
+    if (!f.flew) { host.style.setProperty('--d', d + 's'); host.classList.add('land'); }   // v285 : un invoqué arrivé en vol ne refait pas le grossissement de la case
     if (rk >= 4) { const b = host.closest('.ch-b'); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 900); } }
   }
   if (CH_RM) n = 0;
@@ -1943,13 +1943,13 @@ function chSumFly(L, a, b, d, s, j) {
   const fg = b.querySelector('.ch-fig'); if (!fg) return 0;
   const A = chMid(a), B = chMid(b), r = b.getBoundingClientRect(), dx = A.x - B.x, dy = A.y - B.y, ms = 700;
   const cl = document.createElement('i'); cl.className = 'ch-sumfly'; cl.style.cssText = `left:${B.x}px;top:${B.y}px;width:${r.width}px;height:${r.height}px`; cl.innerHTML = fg.outerHTML; L.appendChild(cl);
-  { const cs = getComputedStyle(b), cp = cs.clipPath && cs.clipPath !== 'none' ? cs.clipPath : 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'; const f2 = cl.firstElementChild; f2.style.clipPath = cp; f2.style.overflow = 'hidden'; }   // v282 : la figure garde la découpe de sa case (sinon elle déborde)
+  { const cs = getComputedStyle(b), cp = cs.clipPath && cs.clipPath !== 'none' ? cs.clipPath : 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)'; const f2 = cl.firstElementChild; f2.style.clipPath = cp; f2.style.overflow = 'hidden'; const i0 = fg.querySelector('.fig'), i1 = f2.querySelector('.fig'); if (i0 && i1) { const c = getComputedStyle(i0); ['left', 'top', 'width', 'height', 'margin', 'transform', 'objectFit', 'objectPosition'].forEach(k => { i1.style[k] = c[k]; }); i1.style.maxWidth = 'none'; i1.style.position = 'absolute'; } }   // v282 : la figure garde la découpe de sa case ; v285 : et le même cadrage que sur le plateau
   const T = (x, y, k) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${k})`;
   cl.animate([{ transform: T(dx, dy, .35), opacity: 0 }, { transform: T(dx * .85, dy * .85 - 10, .6), opacity: 1, offset: .12 }, { transform: T(dx * .45, dy * .45 - Math.max(40, Math.hypot(dx, dy) * .25), 1.05), opacity: 1, offset: .55 }, { transform: T(0, -6, 1.08), opacity: 1, offset: .88 }, { transform: T(0, 0, 1), opacity: 1 }], { duration: ms, delay: d * 1000, easing: 'ease-in-out', fill: 'both' }).onfinish = () => cl.remove();
   fg.animate([{ opacity: 0 }, { opacity: 0 }], { duration: d * 1000 + ms - 20 });
   /* v284 (demande de l'utilisateur) : le plateau peut bouger pendant le vol (redessin) : le vol suit la case réelle et la figure redessinée reste cachée jusqu'à l'atterrissage */
   if (s != null) { const end = performance.now() + d * 1000 + ms - 20, x0 = B.x, y0 = B.y; let hid = null;
-    const tick = () => { if (!cl.isConnected) { if (hid) hid.style.opacity = ''; return; } const h = chHostOf(s, j); if (h && h.isConnected) { const M = chMid(h); cl.style.left = (M.x) + 'px'; cl.style.top = (M.y) + 'px'; const g = h.querySelector('.ch-fig'); if (g && g !== fg && g !== hid) { if (hid) hid.style.opacity = ''; hid = g; } if (hid) hid.style.opacity = performance.now() < end ? '0' : ''; } if (performance.now() < end + 60) requestAnimationFrame(tick); else if (hid) hid.style.opacity = ''; };
+    const tick = () => { if (!cl.isConnected) { if (hid) hid.style.opacity = ''; return; } const h = chHostOf(s, j); if (h && h.isConnected) { const M = chMid(h); cl.style.left = (M.x) + 'px'; cl.style.top = (M.y) + 'px'; const g = h.querySelector('.ch-fig'); if (g && g !== fg && g !== hid) { if (hid) hid.style.opacity = ''; hid = g; } if (hid) hid.style.opacity = performance.now() < end ? '0' : ''; } if (performance.now() >= end) { cl.remove(); if (hid) hid.style.opacity = ''; return; } if (performance.now() < end + 60) requestAnimationFrame(tick); else if (hid) hid.style.opacity = ''; };
     requestAnimationFrame(tick); }
   return ms / 1000;
 }
@@ -1980,7 +1980,7 @@ function chShowFx() {
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
     f.hp = !!hp;
-    if (f.k === 'in' && src && src !== host && !CH_RM && host.classList.contains('ch-t')) { d += chSumFly(L, src, host, d, f.s, f.j); shots++; }   // v277 (demande de l'utilisateur) : l'invoqué part de la case de son invocateur
+    if (f.k === 'in' && src && src !== host && !CH_RM && host.classList.contains('ch-t')) { f.flew = 1; d += chSumFly(L, src, host, d, f.s, f.j); shots++; }   // v277 (demande de l'utilisateur) : l'invoqué part de la case de son invocateur
     else if (f.v === 'nrgv') { if (src && !CH_RM) { d += chNrgFly(L, src, host, d); shots++; } v = 'nrg'; }   // v266 : Pot-de-vin
     else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else chSprFly(L, src, host, (f.th && CH_THSPR[f.th]) || CH_VSPR[v] || 'commun23', d); if (!hp) d += 0.46; shots++; }   // v277 : un projectile dessiné
     else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
