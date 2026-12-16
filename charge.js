@@ -2365,12 +2365,11 @@ function chStart(cfg) {
   }
   CHU = { sel: -1, mv: -1, busy: 0, undo: [], pass: 0 };
   if (!META.tips || typeof META.tips !== "object") META.tips = {};   // v217 : une sauvegarde sans « tips » (joueur avancé, ancienne sauvegarde) bloquait toutes les parties
-  const intro = !!META.tips.charge;
-  if (intro) CHU.cd = Date.now() + CH_CD * 1000 + 900;   // v191 : le décompte de début de partie (la première fois : les règles à la place)
+  CHU.cd = Date.now() + CH_CD * 1000 + 900;   // v302 (demande de l'utilisateur) : plus d'aide des règles au lancement, toujours le décompte
   go('charge');
   SFX.play('ult');
   chPlanStart();
-  if (!intro) { META.tips.charge = 1; save(); openModal(CH_RULES); } else chIntro(CH);
+  chIntro(CH);
 }
 /* Récompenses : on prête au calcul habituel (settle) un combat résumé, puis on remet B à zéro. */
 function chSettle(S) {
