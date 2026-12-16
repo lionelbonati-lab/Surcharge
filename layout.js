@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 253;
+const LAY_V = 254;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -243,18 +243,10 @@ SCR.collection = el => {
     ${cfBar()}
     <p class="cx-sub muted">${L.length} carte${L.length > 1 ? 's' : ''} · ${n} obtenue${n > 1 ? 's' : ''}. Touche une carte pour la voir en grand.</p>
     <div class="cards mini cx-grid"></div>
-    ${soonHTML()}
     ${fabsHTML()}
   </div>`;
   el.querySelector('.cx-grid').innerHTML = L.map(c => cardHTML(c.id, { act: 'czoom', cls: owned(c.id) ? '' : 'lockd' })).join('').replace(/<img /g, '<img loading="lazy" ') || '<p class="narr">Aucune carte ne correspond à ces filtres.</p>';
 };
-/* v253 (demande de l'utilisateur) : les cartes des saisons à venir, à consulter avant leur sortie, mois par mois. */
-function soonHTML() {
-  const S = SEASONS.slice(seasonIdx() + 1).map(s => ({ s, L: s.cards.filter(id => CARDS[id] && cfOk(CARDS[id], CFL)) })).filter(x => x.L.length);
-  if (!S.length) return '';
-  return `<h3 class="cx-soon">Cartes à venir</h3>` + S.map(({ s, L }) => `<p class="cx-sub cx-sn"><b>${esc(s.n)}</b> · ${monthName(s.key)}</p>
-    <div class="cards mini cx-grid">${L.map(id => cardHTML(id, { act: 'czoom', cls: 'lockd' })).join('').replace(/<img /g, '<img loading="lazy" ')}</div>`).join('');
-}
 ACT.dpkgo = el => { DPK = el.dataset.f; go('dpick'); };
 ACT.cfclear = () => { CFL = CFL0(); SCREEN.scrollTop = 0; draw(); };
 

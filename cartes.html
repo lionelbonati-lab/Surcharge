@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffd21f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=253">
+<link rel="stylesheet" href="style.css?v=254">
 <style>
 html, body { height: auto; min-height: 100%; }
 body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -webkit-user-select: auto; }
@@ -37,6 +37,9 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 .cv-grid .card { cursor: zoom-in; }
 .cv-grid .card > * { pointer-events: none; }
 .cv-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; opacity: .8; }
+.cv-soon h2 { font-family: var(--font-display, inherit); color: #ffd21f; margin: 40px 0 0; letter-spacing: .04em; }
+.cv-soon h3 { margin: 22px 0 0; font-size: 15px; }
+.cv-soon h3 small { font-weight: 400; opacity: .75; margin-left: 6px; }
 /* Relecture v232 (avant.js) : sous une carte modifiée, son ancien texte barré. */
 .cv-chg { display: grid; justify-items: center; align-content: start; gap: 8px; width: calc(var(--cs) * 15); }
 .cv-old { margin: 0; width: 100%; padding: 6px 7px; border: 2px solid #16131f; border-radius: 8px; background: #2a2540; box-shadow: 2px 2px 0 #000; font: 500 15px/1.3 'Barlow Condensed', sans-serif; color: #f4f1e8; text-align: left; overflow-wrap: anywhere; }
@@ -86,6 +89,7 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
     <div class="cv-row"><span>Rareté</span><div class="cv-seg" id="rar"></div><span style="min-width:0;margin-left:8px">Coût</span><div class="cv-seg" id="cost"></div></div>
   </div>
   <main class="cv-grid" id="grid"></main>
+  <section class="cv-soon" id="soon"></section>
   <p class="cv-note">Variante : chaque héros a la sienne. Quand elle n’est pas encore dessinée, c’est l’illustration normale recolorée avec sa palette. Hors-cadre : le héros sort du cadre.</p>
 </div>
 <div class="cv-z" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Carte agrandie">
@@ -97,29 +101,29 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
 </div>
 <div id="app" hidden><header id="hud" hidden></header><main id="screen"></main><div id="splash" hidden></div><div id="modal" hidden></div></div>
 <div id="fx" aria-hidden="true" hidden></div>
-<script src="art.js?v=253"></script>
-<script src="art2.js?v=253"></script>
-<script src="illus.js?v=253"></script>
-<script src="data.js?v=253"></script>
-<script src="faclogo.js?v=253"></script>
-<script src="core.js?v=253"></script>
-<script src="content.js?v=253"></script>
-<script src="content2.js?v=253"></script>
-<script src="content3.js?v=253"></script>
-<script src="content4.js?v=253"></script>
-<script src="content5.js?v=253"></script>
-<script src="content6.js?v=253"></script>
-<script src="powers.js?v=253"></script>
-<script src="powers-psy.js?v=253"></script>
-<script src="powers-neon.js?v=253"></script>
-<script src="powers-brasier.js?v=253"></script>
-<script src="powers-givre.js?v=253"></script>
-<script src="items.js?v=253"></script>
-<script src="items2.js?v=253"></script>
-<script src="ui.js?v=253"></script>
-<script src="itemart.js?v=253"></script>
-<script src="itemart2.js?v=253"></script>
-<script src="charge.js?v=253"></script>
+<script src="art.js?v=254"></script>
+<script src="art2.js?v=254"></script>
+<script src="illus.js?v=254"></script>
+<script src="data.js?v=254"></script>
+<script src="faclogo.js?v=254"></script>
+<script src="core.js?v=254"></script>
+<script src="content.js?v=254"></script>
+<script src="content2.js?v=254"></script>
+<script src="content3.js?v=254"></script>
+<script src="content4.js?v=254"></script>
+<script src="content5.js?v=254"></script>
+<script src="content6.js?v=254"></script>
+<script src="powers.js?v=254"></script>
+<script src="powers-psy.js?v=254"></script>
+<script src="powers-neon.js?v=254"></script>
+<script src="powers-brasier.js?v=254"></script>
+<script src="powers-givre.js?v=254"></script>
+<script src="items.js?v=254"></script>
+<script src="items2.js?v=254"></script>
+<script src="ui.js?v=254"></script>
+<script src="itemart.js?v=254"></script>
+<script src="itemart2.js?v=254"></script>
+<script src="charge.js?v=254"></script>
 <script>
 {
   save = () => {}; if (typeof cloudSoon === 'function') cloudSoon = () => {};
@@ -172,12 +176,18 @@ body { overflow: auto; overflow-x: clip; color: #f4f1e8; user-select: auto; -web
       : F.sort === 'rar' ? RAR_ORD.indexOf(b.c.rar) - RAR_ORD.indexOf(a.c.rar) || a.d.cost - b.d.cost
       : a.d.cost - b.d.cost || (a.c.type === 'hero' ? 0 : 1) - (b.c.type === 'hero' ? 0 : 1) || a.c.name.localeCompare(b.c.name, 'fr'));
   }
+  /* v254 (demande de l'utilisateur) : les cartes des saisons pas encore sorties, à part, en bas, saison par saison. */
+  const soon = c => typeof released === 'function' && !released(c);
   let SHOWN = [];
   function render() {
     SHOWN = list();
+    const all = SHOWN, main = all.filter(x => !soon(x.c)), later = SEASONS.filter(s => all.some(x => x.c.season === s.key && soon(x.c)));
+    SHOWN = main.concat(...later.map(s => all.filter(x => x.c.season === s.key && soon(x.c))));
+    const card = (x, k) => chCardHTML(x.c.id, { fin: x.c.type === 'hero' ? F.fin : 0, attr: ` data-k="${k}" aria-label="Agrandir ${esc(x.c.name)}"`, act: 'cvzoom' });
+    $id('soon').innerHTML = later.length ? '<h2>Cartes à venir</h2>' + later.map(s => `<h3>${esc(s.n)}<small>${monthName(s.key)}</small></h3><div class="cv-grid">${SHOWN.map((x, k) => [x, k]).filter(([x]) => x.c.season === s.key && soon(x.c)).map(([x, k]) => card(x, k)).join('')}</div>`).join('') : '';
     const heroes = ALL.filter(x => x.c.type === 'hero' && x.c.rar !== 'T'), nd = heroes.filter(x => drawn(x.c)).length;
     $id('count').innerHTML = `<b>${SHOWN.length}</b> carte${SHOWN.length > 1 ? 's' : ''} affichée${SHOWN.length > 1 ? 's' : ''}<br>${heroes.length} héros, ${ALL.filter(x => x.c.type !== 'hero' && x.c.rar !== 'T').length} sorts · ${nd} variantes dessinées`;
-    $id('grid').innerHTML = SHOWN.map(({ c, d }, k) => { const h = chCardHTML(c.id, { fin: c.type === 'hero' ? F.fin : 0, attr: ` data-k="${k}" aria-label="Agrandir ${esc(c.name)}"`, act: 'cvzoom' }); return AV[c.id] ? `<div class="cv-chg">${h}${avHTML(c, d)}</div>` : h; }).join('').replace(/<img /g, '<img loading="lazy" ')
+    $id('grid').innerHTML = SHOWN.slice(0, main.length).map(({ c, d }, k) => { const h = chCardHTML(c.id, { fin: c.type === 'hero' ? F.fin : 0, attr: ` data-k="${k}" aria-label="Agrandir ${esc(c.name)}"`, act: 'cvzoom' }); return AV[c.id] ? `<div class="cv-chg">${h}${avHTML(c, d)}</div>` : h; }).join('').replace(/<img /g, '<img loading="lazy" ')
       || '<p class="cv-empty">Aucune carte ne correspond à ces filtres.</p>';
   }
   let ZK = -1;
