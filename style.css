@@ -3465,8 +3465,13 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 @keyframes pxpUp { 0% { opacity: 0; scale: .4; } 15% { opacity: 1; scale: 1.25; } 30% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 1; } }
 @keyframes pxpGlow { 0% { filter: none; } 30% { filter: brightness(1.5) drop-shadow(0 0 1em #ffd21f); } 100% { filter: none; } }
 .ha-spr { z-index: 4; background: center / contain no-repeat; }   /* v272 : effets dessinés */
-/* v273 (demande de l'utilisateur) : les costumes se voient sur les illustrations des héros */
-.fig.figimg.skin-1 { filter: brightness(.6) saturate(.8) contrast(1.2) drop-shadow(0 0 .3em #ff4fd8) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
-.fig.figimg.skin-2 { filter: grayscale(1) contrast(1.35) brightness(1.15) drop-shadow(0 0 .3em #6ab8ff) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
-.fig.figimg.skin-3 { filter: hue-rotate(290deg) saturate(2.2) contrast(1.15) drop-shadow(0 0 .3em #6ef3ff) drop-shadow(0 0 .6em #ff4fa3); }
-.fig.figimg.skin-4 { filter: sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.12) contrast(1.1) drop-shadow(0 0 .45em #ffd21f) drop-shadow(.22em .18em 0 rgba(22, 19, 31, .3)); }
+/* v274 : fiche du héros, image classique et variante */
+.vrow { gap: 10px; align-items: flex-start; }
+.vthumb { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 92px; padding: 4px 4px 5px; border: 3px solid #16131f; border-radius: 10px; background: #2a2540; color: #fff; font: inherit; cursor: pointer; box-shadow: 3px 3px 0 #16131f; }
+.vthumb.on { background: #ffd21f; color: #16131f; }
+.vthumb .vt-img { position: relative; display: block; width: 100%; height: 112px; overflow: hidden; border-radius: 6px; background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, .25), transparent 70%); }
+.vthumb .vt-img .fig { position: absolute !important; left: 50% !important; top: 0 !important; width: 150% !important; height: auto !important; transform: translateX(-50%) !important; margin: 0 !important; scale: none !important; }
+.vthumb b { font-family: var(--font-display); font-weight: 400; font-size: .95rem; display: flex; align-items: center; gap: 3px; }
+.vthumb b .ico { width: 13px; height: 13px; }
+.vthumb.lockv { cursor: default; opacity: .8; }
+.vthumb.lockv .vt-img .fig { filter: grayscale(1) brightness(.55) !important; }

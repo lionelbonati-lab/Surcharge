@@ -111,7 +111,7 @@ const owned = id => META.col[id] || 0;
 /* Finitions rares d'un héros : 1 Hors-cadre (un bout du héros sort de la carte), 2 Variante (autres couleurs), 3 les deux. */
 const FIN_RATE = { 1: 1 / 40, 2: 1 / 600, 3: 1 / 3000 };
 const finOf = id => (META.fin && META.fin[id]) || (META.shiny && META.shiny[id] ? 2 : 0);
-const altOf = id => (finOf(id) >= 2 ? altIdx(id) : -1);
+const altOf = id => (finOf(id) >= 2 && !(META.vsel && META.vsel[id] === 0) ? altIdx(id) : -1);   // v274 : vsel[id] = 0, le joueur garde l'image classique
 const FIN_CAP = { 1: '✦ HORS-CADRE ! ✦', 2: '✦✦ VARIANTE ! ✦✦', 3: '✦✦✦ VARIANTE HORS-CADRE !!! ✦✦✦' };
 const hlv = id => (META.hl[id] ? META.hl[id].lv : 1);
 /* Factions : une au départ, les autres se recrutent en battant un adversaire de l'histoire, ou avec des Volts. */
@@ -120,7 +120,7 @@ const FUNLOCK = { foudre: 's2', acier: 's3', psy: 's6', neon: 's8', brasier: 's1
 /* Artéfact équipé sur le chef d'une faction (un seul par chef), code « type:rareté ». */
 const artOf = f => { const a = META.artq && artCode(META.artq[f]); return a && META.ark && META.ark[a] > 0 ? a : ''; };
 /* Costume choisi pour un héros (s’il est toujours débloqué à son niveau). */
-const skinOf = id => { const k = (META.skin && META.skin[id]) || 0; return SKINS_ALT[k] && hlv(id) >= SKINS_ALT[k].lv ? k : 0; };
+const skinOf = id => 0;   // v274 (demande de l'utilisateur) : plus de costumes, la fiche montre la variante
 const canDeck = (id, f) => { const c = CARDS[id]; return c.rar !== 'T' && (!c.ex || c.f === f); };
 const unlocked = f => f === 'neutre' || !!(META.fu && META.fu[f]);
 function lockText(f) { const s = STORY.find(x => x.id === FUNLOCK[f]); return `Bats ${CHEFS[s.chef].n} (histoire, chapitre ${s.ch}) pour recruter cette faction, ou recrute-la tout de suite pour ${RECRUIT} Volts.`; }
@@ -970,6 +970,14 @@ const shardSVG = (cols, cls) => {
 };
 const voltSVG = cls => `<svg class="${cls || 'dm-shard'}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS.volt}" fill="#ffd21f" stroke="#16131f" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 /* Carte tirée d'un booster ; si elle était déjà dans la collection, elle est grisée et barrée en oblique de ce qu'elle a rapporté. */
+/* v274 : fiche du héros : l'image classique et la variante (grisée tant qu'on ne la possède pas). */
+function vrow(id, c, lv) {
+  const has = finOf(id) >= 2, cur = altOf(id) >= 0 ? 1 : 0;
+  const th = k => { const f = figure(Object.assign(heroArt(c, lv, 0), { cut: 1, alt: k ? altIdx(id) : -1 })), n = k ? 'Variante' : 'Classique';
+    if (k && !has) return `<span class="vthumb lockv" title="1 chance sur 600 par carte de booster"><span class="vt-img">${f}</span><b>${icon('lock')} ${n}</b></span>`;
+    return `<button class="vthumb${cur === k ? ' on' : ''}" data-act="vsel" data-id="${id}" data-k="${k}"><span class="vt-img">${f}</span><b>${n}</b></button>`; };
+  return `<div class="row vrow">${th(0)}${th(1)}</div>`;
+}
 /* v271 : remplit les barres d'XP des héros reçus en double, niveau après niveau. */
 function pxpRun() {
   document.querySelectorAll('.pcard.xpg').forEach(async (E, k) => {
@@ -1067,7 +1075,7 @@ function sheetHTML(id) {
     <div class="sh-info">
       <div class="row">${CHG() ? `${rarChip(c.rar)}<span class="tchip" style="--tc:${FACTIONS[c.f].c}">${FACTIONS[c.f].n}</span>` : `${tyChip(c.ty)}${rarChip(c.rar)}<span class="tchip">${ROLES[c.role].n}</span>`}</div>
       ${CHG() ? '' : heroStatGrid(c, lv, h)}
-      ${h ? `<div class="row skins"><span class="lbl">Costume</span>${SKINS_ALT.map((S, k) => lv >= S.lv ? `<button class="pill${skinOf(id) === k ? ' on' : ''}" data-act="skin" data-id="${id}" data-k="${k}">${S.n}</button>` : `<span class="pill lock" title="Débloqué au niveau ${S.lv}">${icon('lock')} ${S.n} · niv. ${S.lv}</span>`).join('')}</div>` : ''}
+      ${h ? vrow(id, c, lv) : ''}
       ${CHG() ? '' : `<p>${T.beats.length ? `Fort contre ${typeNames(T.beats)}, fragile face à ${typeNames(weakTo(c.ty))}.` : 'Type Neutre : ni force ni faiblesse.'}</p>`}
       ${h ? `<div class="lvrow"><p class="lvline"><b>Niveau ${lv}</b> / ${MAX_LV}${lv < MAX_LV ? ` · ${h.xp} / ${xpNeed(lv)} XP` : ' · maximum'}</p>${shBtn}</div>
       <div class="track"><i style="width:${lv < MAX_LV ? h.xp / xpNeed(lv) * 100 : 100}%"></i></div>
@@ -1183,6 +1191,7 @@ Object.assign(ACT, {
   },
   tab: el => { TAB = el.dataset.f; draw(); },
   sheet: el => CARDS[el.dataset.id].type === 'hero' ? openModal(sheetHTML(el.dataset.id)) : ACT.czoom(el),   // un objet n'a pas de fiche : il s'agrandit
+  vsel: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || finOf(id) < 2) return; META.vsel = META.vsel || {}; if (k) delete META.vsel[id]; else META.vsel[id] = 0; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   skin: el => { const id = el.dataset.id, k = +el.dataset.k; if (!CARDS[id] || !SKINS_ALT[k] || hlv(id) < SKINS_ALT[k].lv) return; META.skin[id] = k; save(); SFX.play('buff'); draw(); openModal(sheetHTML(id)); },
   train: el => {
     // Un appui dépense le plus de Volts possible : jusqu'au niveau max, en multiples de TRAIN_MUL (1 point d'XP).
