@@ -894,7 +894,7 @@ const SFX = (function () {
 
   /* v281 (demande de l'utilisateur) : de vrais sons enregistrés (son/<clé>.mp3), chargés au premier besoin ; tant qu'un son
      n'est pas prêt, le son fabriqué le remplace. Le silence du début est sauté, la fin coupée en fondu. */
-  const SMP_K = 'buff ult card nope draw coin hurt energy drain zap thunder whoosh chime boom crack growl glitch sizzle clang heal spring wind swish thud laser bubble howl choir ice gulp buzz magic horn tick crunch roar fire firework screech cackle warble whistle groan jingle slash crackle saw chain shatter psywave flame spike digital disc holy starfall bite stomp'.split(' ');
+  const SMP_K = [];   // v299 (choix de l'utilisateur) : plus d'enregistrements, seulement les sons synthétisés
   const SMP = {}, SMP_OFF = {}, SMP_LEN = { whoosh: .45, fire: .7, flame: .6, sizzle: .5, roar: .8, disc: .7, saw: .7, bubble: .6, ult: 2.2, boom: 1.6, thunder: 1.6, howl: 1.5, choir: 1.5, roar: 1.3, cackle: 1.4 }, SMP_VOL = { click: .5, card: .7, draw: .7, tick: .6 }, ALIAS = {};
   function smpLoad(k) {
     if (SMP[k] || SMP_K.indexOf(k) < 0 || !ctx) return; SMP[k] = 1;

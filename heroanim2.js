@@ -210,6 +210,13 @@
     groan: (X, t, p) => { X.voice({ t, f: 90 * p, f2: 60 * p, w: 'sawtooth', det: [-30, 30], vib: [3, 20], fq: 500, q: 2, a: .2, d: .5, s: .6, r: .4, v: .1, rv: .4 }); X.hiss({ t, dur: .8, a: .3, ft: 'lowpass', f: 500, v: .08 }); },
     jingle: (X, t, p) => { for (let i = 0; i < 6; i++) X.bell({ t: t + i * .05, f: X.pick([2637, 3136, 3520, 2794]) * p, ratio: 3.5, ix: 1, dur: .35, v: .035, pan: X.rnd(-.5, .5), rv: .3 }); X.hat({ t, v: .04 }); },
   };
+  /* v299 (choix de l'utilisateur) : retour aux sons synthétisés : chaque recette devient un son du jeu, et les sons ajoutés
+     pour les nouveaux effets prennent la recette la plus proche. */
+  if (typeof SFX !== 'undefined' && SFX.def) {
+    Object.keys(SN).forEach(k => SFX.def(k, (X, t) => SN[k](X, t, 1)));
+    const NEAR = { slash: 'swish', crackle: 'zap', saw: 'buzz', chain: 'clang', shatter: 'ice', psywave: 'warble', flame: 'fire', spike: 'crack', digital: 'glitch', disc: 'buzz', holy: 'choir', starfall: 'chime', bite: 'crunch', stomp: 'thud' };
+    Object.keys(NEAR).forEach(k => SFX.def(k, (X, t) => SN[NEAR[k]](X, t, 1)));
+  }
 
   /* ---------- Les héros : 'couleur couleur2 symbole arrivée pouvoir son hauteur' ---------- */
   const SPEC = {
