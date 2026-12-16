@@ -360,7 +360,9 @@
   /* v281 (demande de l'utilisateur) : impacts animés (vidéos Kie sur fond noir, posées en mode « écran » : le noir disparaît).
      Hors du calque des effets, qui isolerait le mélange. Une par faction ; sinon l'image fixe. */
   const VANIM = { foudre: 'foudre2', acier: 'acier1', psy: 'psy2', brasier: 'brasier1', givre: 'givre4', neon: 'neon1', celeste: 'celeste4', meute: 'meute1' }, VVPRE = {};
-  const vvpre = f => { const n = VANIM[f]; if (!n || VVPRE[n]) return; const v = document.createElement('video'); v.preload = 'auto'; v.muted = true; v.src = `vfx/anim/${n}.mp4`; VVPRE[n] = v; };
+  /* v303 (demande de l'utilisateur) : 19 impacts dessinés de plus ont leur vidéo ; un héros dont l'impact est l'un d'eux le voit animé. */
+  const VIMG = new Set('acier33 brasier31 brasier32 brasier33 celeste32 celeste33 foudre32 foudre33 givre31 givre32 givre33 meute31 meute32 meute33 neon31 neon32 neon33 psy31 psy33'.split(' '));
+  const vvpre = f => { [VANIM[f], ...[...VIMG].filter(x => x.startsWith(f))].forEach(n => { if (!n || VVPRE[n]) return; const v = document.createElement('video'); v.preload = 'auto'; v.muted = true; v.src = `vfx/anim/${n}.mp4`; VVPRE[n] = v; }); };
   const vvid = (h, name, d, k) => {
     if (typeof CH_RM !== 'undefined' && CH_RM) return false;
     const M = P(h), w = Math.round(M.t * k * 1.5), e = document.createElement('video');
@@ -409,6 +411,7 @@
       { const k = (f && f.k) || ''; vpre(fa);
         if (!self && PR.fly) vfly(L, s, h, PR.fly[0], PR.fly[1], d, t);
         if (k !== 'up' && k !== 'shd' && PR.hit === 'V' && VANIM[fa] && vvid(h, VANIM[fa], d + t, self ? .95 : .85)) return;
+        if (k !== 'up' && k !== 'shd' && VIMG.has(PR.hit) && vvid(h, PR.hit, d + t, self ? .95 : .85)) return;
         vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : PR.hit === 'V' ? fa + V.hit : PR.hit, d + t, self ? .95 : .85); }
       return t;
     };
