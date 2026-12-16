@@ -262,13 +262,15 @@ const ILLUS_SORT = [
   'serum', 'remontant', 'kitsurvie', 'adrenaline', 'gants', 'lunette', 'gilet', 'katana',
   'blaster', 'bouclierplasma', 'generateur', 'champneutre', 'grappin', 'reacteur', 'omega', 'frappeorbitale',
   'bombefrag', 'ondechoc',
+  'marteau', 'clous', 'gantelet', 'chalumeau',   // v252 : armes de l'Armurier (le Grappin avait déjà la sienne, refaite)
+  'ballonpetard', 'ballongivre', 'ballonpile', 'ballongonfle', 'balloncalin', 'ballonbrise',   // v252 : ballons du Clown Triste
 ];
 /* v251 (demande de l'utilisateur) : les ballons du Clown Triste et les armes de l'Armurier ont une image normale et une variante.
    Une carte variante pose ses variantes : si ton Clown (ou ton Armurier) est en variante, ses ballons (ses armes) prennent
    illus/sort-<id>-variante.jpg. ILLUS_SORT_V : celles dont l'image variante est arrivée. */
 const ILLUS_SORT_BY = { ballonpetard: 'clown', ballongivre: 'clown', ballonpile: 'clown', ballongonfle: 'clown', balloncalin: 'clown', ballonbrise: 'clown',
   marteau: 'armurier', clous: 'armurier', grappin: 'armurier', gantelet: 'armurier', chalumeau: 'armurier' };
-const ILLUS_SORT_V = [];
+const ILLUS_SORT_V = ['marteau', 'clous', 'grappin', 'gantelet', 'chalumeau', 'ballonpetard', 'ballongivre', 'ballonpile', 'ballongonfle', 'balloncalin', 'ballonbrise'];
 const sortImg = id => {
   if (!ILLUS_SORT.includes(id)) return '';
   const by = ILLUS_SORT_BY[id], v = by && ILLUS_SORT_V.includes(id) && typeof altOf === 'function' && altOf(by) >= 0;
