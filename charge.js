@@ -743,7 +743,7 @@ addEventListener('resize', () => setTimeout(chAmbCenter, 60));
 /* v235 : fonds dessinés par l'utilisateur, illus/terrains/<terrain>-l.jpg (paysage) ou -p.jpg (portrait) ; sinon l'autre sens. */
 const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'lp', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'lp', raffinerie: 'lp', jardin: 'lp', stade: 'lp' };
 const CH_TLEFT = {};   // v237 : terrains dont l'image paysage est la verticale prolongée à droite → calée à gauche, sous le plateau (ex. toits: 1)
-const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 3, 'ruelle-p': 2, 'ruelle-l': 2, 'pont-p': 2, 'pont-l': 2, 'labo-p': 2, 'metro-p': 2, 'metro-l': 2, 'centrale-p': 2, 'centrale-l': 2, 'marche-p': 2, 'marche-l': 2, 'antenne-p': 2, 'antenne-l': 2, 'gare-p': 2, 'gare-l': 2, 'bunker-p': 2, 'bunker-l': 2, 'jardin-p': 2, 'jardin-l': 2, 'raffinerie-p': 2, 'raffinerie-l': 2, 'tempete-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
+const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 3, 'ruelle-p': 2, 'ruelle-l': 2, 'pont-p': 2, 'pont-l': 2, 'labo-p': 3, 'labo-l': 3, 'metro-p': 2, 'metro-l': 2, 'centrale-p': 2, 'centrale-l': 2, 'marche-p': 2, 'marche-l': 2, 'antenne-p': 2, 'antenne-l': 2, 'gare-p': 2, 'gare-l': 2, 'bunker-p': 2, 'bunker-l': 2, 'jardin-p': 2, 'jardin-l': 2, 'raffinerie-p': 2, 'raffinerie-l': 2, 'tempete-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
 function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p', f = `${k}-${o.includes(w) ? w : o[0]}`; return `illus/terrains/${f}.jpg${CH_TIMG_V[f] ? '?' + CH_TIMG_V[f] : ''}`; }
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
@@ -1029,6 +1029,7 @@ function chCond(S, pi, i, q) {
 }
 /* v180 : chaque effet affiché note aussi son visuel (v) et la case du héros ou du sort qui l'a lancé (o), d'où part un projectile. */
 const chFx = (S, s, j, k, t, v) => { if (S.sim) return; const su = S.src && S.p[S.src[0]] && S.p[S.src[0]].b[S.src[1]];
+  if ((j === -1 || j === -2) && (k === 'chg' || k === 'drn') && su && su.id && !S.over && S.p[s]) { const n = parseInt(String(t).replace('−', '-'), 10); if (n) { const L = S.p[s].accl = S.p[s].accl || [[], []]; L[-1 - j].push([su.id, n]); } }   // v277 (demande de l'utilisateur) : d'où vient la réserve d'un accumulateur
   S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '', h: su && !su.sp && CARDS[su.id] && CARDS[su.id].type === 'hero' ? su.id : '' }); };   // h (v261) : le héros d'où part l'effet   // th (v189) : le thème du sort qui agit
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
@@ -1836,7 +1837,27 @@ function chZap(L, a, b, d) {
   o.className = 'ch-zap'; o.style.cssText = `left:${A.x}px;top:${A.y}px;width:${len}px;transform:rotate(${Math.atan2(dy, dx)}rad);--d:${d}s`;
   o.innerHTML = chBoltSVG(1); L.appendChild(o); setTimeout(() => o.remove(), d * 1000 + 950);
 }
+/* v277 (demande de l'utilisateur) : les effets tracés par le code sont remplacés par les effets dessinés (vfx/<nom><1-4>.png). */
+const CH_VSPR = { buff: 'statut21', dbl: 'statut21', debuff: 'statut22', drn: 'statut22', frz: 'statut11', brn: 'statut12', shd: 'statut13', kill: 'statut14', brk: 'givre14', blk: 'neon21',
+  set: 'commun23', heal: 'commun13', sil: 'psy23', warp: 'statut23', swap: 'statut23', copy: 'psy21', prc: 'acier24', rng: 'neon23', eat: 'meute13', push: 'statut24',
+  steal: 'statut33', vol: 'statut33', chg: 'statut31', nrg: 'statut31', cardin: 'statut34', cardout: 'commun24', spell: 'statut34' };
+const CH_THSPR = { bolt: 'foudre11', fire: 'brasier11', ice: 'givre14', psy: 'psy12', cyber: 'neon11', steel: 'acier11', shield: 'statut13', holy: 'celeste14', beast: 'meute11',
+  blast: 'commun21', beam: 'foudre24', heal: 'commun13', smoke: 'commun12', coins: 'statut33', slash: 'meute11', target: 'acier24' };
+function chSpr(L, host, name, d, k) {
+  const M = chMid(host), w = Math.max(M.w, 34) * (k || .9), e = document.createElement('i'), r = Math.random() * 30 - 15;
+  e.className = 'ha ha-spr'; e.style.cssText = `left:${M.x}px;top:${M.y}px;width:${w}px;height:${w}px;background-image:url(vfx/${name}.png)`; L.appendChild(e);
+  const T = (k2, rr) => `translate(-50%, -50%) scale(${k2}) rotate(${rr}deg)`;
+  e.animate([{ transform: T(.3, r - 15), opacity: 0 }, { transform: T(1.05, r), opacity: 1, offset: .2 }, { transform: T(1.1, r + 4), opacity: .95, offset: .6 }, { transform: T(1.18, r + 8), opacity: 0 }], { duration: 900, delay: d * 1000, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove();
+}
+function chSprFly(L, a, b, name, d) {
+  const A = chMid(a), B = chMid(b), w = Math.max(A.w, 34) * .5, e = document.createElement('i');
+  e.className = 'ha ha-spr'; e.style.cssText = `left:${A.x}px;top:${A.y}px;width:${w}px;height:${w}px;background-image:url(vfx/${name}.png)`; L.appendChild(e);
+  const T = (x, y, k2, rr) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${k2}) rotate(${rr}deg)`, dx = B.x - A.x, dy = B.y - A.y;
+  e.animate([{ transform: T(0, 0, .4, 0), opacity: 0 }, { transform: T(dx * .1, dy * .1, 1, 40), opacity: 1, offset: .15 }, { transform: T(dx, dy, 1, 360), opacity: 1, offset: .95 }, { transform: T(dx, dy, .7, 380), opacity: 0 }], { duration: 460, delay: d * 1000, easing: 'linear', fill: 'both' }).onfinish = () => e.remove();
+  return .46;
+}
 function chThVis(L, host, th, d, src) {
+  if (CH_THSPR[th]) { chSpr(L, host, CH_THSPR[th], d, src ? .8 : 1); return; }   // v277
   // v207 : effets plus grands (ils débordent de la case), et la case touchée s'allume dans la couleur du sort
   const M = chMid(host), x = document.createElement('i'), tw = Math.max(M.w, 34), w = tw * (src ? 1.05 : 1.4), R = (a, b) => a + Math.random() * (b - a);
   // v190 : src : la case d'où part le sort (une charge qui s'allume) ; sinon l'impact sur la cible
@@ -1860,6 +1881,7 @@ function chThVis(L, host, th, d, src) {
 }
 /* Le visuel d'un effet sur sa case (ou son accumulateur, ou l'avatar du joueur). */
 function chVis(L, host, v, f, d) {
+  if (CH_VSPR[v]) { chSpr(L, host, CH_VSPR[v], d, f && f.hp ? .65 : .9); return; }   // v277 : l'effet dessiné du statut
   const M = chMid(host), x = document.createElement('i');
   x.className = 'ch-vx v-' + v; x.style.cssText = `left:${M.x}px;top:${M.y}px;--w:${Math.max(M.w, 34)}px;--c:${CH_VCOL[v] || '#fff'};--d:${d}s`;
   let [n, g] = CH_VPART[v] || [0, ''];
@@ -1893,6 +1915,16 @@ function chNrgFly(L, a, b, d) {
   SFX.play('drain', d * 1000); SFX.play('energy', (d + 1.05) * 1000);
   return 1.05;
 }
+/* v277 : un invoqué s'envole de la case de son invocateur jusqu'à la sienne ; sa vraie image n'apparaît qu'à l'atterrissage. Renvoie la durée du vol (s). */
+function chSumFly(L, a, b, d) {
+  const fg = b.querySelector('.ch-fig'); if (!fg) return 0;
+  const A = chMid(a), B = chMid(b), r = b.getBoundingClientRect(), dx = A.x - B.x, dy = A.y - B.y, ms = 700;
+  const cl = document.createElement('i'); cl.className = 'ch-sumfly'; cl.style.cssText = `left:${B.x}px;top:${B.y}px;width:${r.width}px;height:${r.height}px`; cl.innerHTML = fg.outerHTML; L.appendChild(cl);
+  const T = (x, y, k) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${k})`;
+  cl.animate([{ transform: T(dx, dy, .35), opacity: 0 }, { transform: T(dx * .85, dy * .85 - 10, .6), opacity: 1, offset: .12 }, { transform: T(dx * .45, dy * .45 - Math.max(40, Math.hypot(dx, dy) * .25), 1.05), opacity: 1, offset: .55 }, { transform: T(0, -6, 1.08), opacity: 1, offset: .88 }, { transform: T(0, 0, 1), opacity: 1 }], { duration: ms, delay: d * 1000, easing: 'ease-in-out', fill: 'both' }).onfinish = () => cl.remove();
+  fg.animate([{ opacity: 0 }, { opacity: 0 }], { duration: d * 1000 + ms - 20 });
+  return ms / 1000;
+}
 function chGhostPaint() {
   const now = Date.now(); CHU.ghosts = (CHU.ghosts || []).filter(g => now < g.end); if (CUR !== 'charge') return;
   CHU.ghosts.forEach(g => {
@@ -1919,8 +1951,10 @@ function chShowFx() {
     if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
-    if (f.v === 'nrgv') { if (src && !CH_RM) { d += chNrgFly(L, src, host, d); shots++; } v = 'nrg'; }   // v266 : Pot-de-vin
-    else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); if (!hp) d += 0.46; shots++; }
+    f.hp = !!hp;
+    if (f.k === 'in' && src && src !== host && !CH_RM && host.classList.contains('ch-t')) { d += chSumFly(L, src, host, d); shots++; }   // v277 (demande de l'utilisateur) : l'invoqué part de la case de son invocateur
+    else if (f.v === 'nrgv') { if (src && !CH_RM) { d += chNrgFly(L, src, host, d); shots++; } v = 'nrg'; }   // v266 : Pot-de-vin
+    else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else chSprFly(L, src, host, (f.th && CH_THSPR[f.th]) || CH_VSPR[v] || 'commun23', d); if (!hp) d += 0.46; shots++; }   // v277 : un projectile dessiné
     else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
     const hs = v !== 'land' && f.h && ha && ha[f.h] && ha[f.h].snd;   // v263 : le son propre au pouvoir de ce héros, au moment de l'impact
     if (hs && !heard[f.h] && Object.keys(heard).length < 2) { heard[f.h] = 1; SFX.play(hs, d * 1000); }
@@ -2105,9 +2139,9 @@ function chRevStep() {
   CHU.endFx = 1; CHU.fxEnd = 0; SFX.play('buff'); chRedraw(); CHU.endFx = 0;
   const fw = CHU.fxEnd ? Math.min(Math.max(0, CHU.fxEnd - Date.now()), 6000) : 0; CHU.aiT = Date.now() + fw;
   const evNow = !S.over && S.r === CH_EVR && !!chE(S);   // v223 : l'événement de mi-partie vient de tomber
-  if (evNow) setTimeout(() => { if (CHM === M && M.stage === 'gap') chEvBanner(CH); }, 1200 + fw);
+  // v278 : l'événement s'annonce dans le panneau de la manche (chRoundBanner)
   if (S.over) { CHU.busy = 0; setTimeout(chEndGame, 3200 + fw); toast(`Décompte final : ${chNum(chScore(CH, 0))} à ${chNum(chScore(CH, 1))}`); }
-  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, (evNow ? 5200 : 2400) + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
+  else setTimeout(() => { if (CHM === M && M.stage === 'gap') { chPlanStart(); if (CH && M.stage === 'plan') { chRoundBanner(CH); chRoundSay(CH); if (CH.r === CH_EVR - 1 && CH.evk) setTimeout(() => { if (CHM === M && CH && CH.r === CH_EVR - 1) toast(`Au début de la manche ${CH_EVR}, un événement va tomber !`); }, 2600); } } }, 2400 + fw);   // v207 : 2,4 s pour voir le décompte de la manche (v223 : 5,2 s quand l'événement tombe)
 }
 /* Le chien de garde relance l'étape en cours si rien n'a bougé depuis 6 s. */
 function chKick() {
@@ -2384,7 +2418,10 @@ ACT.chacc = el => {
   const line = (n, v, c) => `<p${c ? ` class="${c}"` : ''}><span>${n}</span><b class="${v < 0 ? 'neg' : ''}">${c === 'tot' ? chNum(v) : v < 0 ? chMinus(v) : '+' + v}</b></p>`;
   chAccPopKill(); SFX.play('click');
   const x = document.createElement('div'); x.className = 'ch-accpop s' + s;
-  x.innerHTML = (base ? line('Réserve', base) : '') + rows.map(r => line(esc(r.n), r.f)).join('') + line('=', tot, 'tot');
+  // v277 : la réserve est détaillée par le pouvoir qui l'a changée ; le reste (départ, bonus) reste « Réserve »
+  const lg = {}; ((S.p[s].accl && S.p[s].accl[a]) || []).forEach(([id, v]) => { lg[id] = (lg[id] || 0) + v; });
+  const lgl = Object.keys(lg).filter(id => lg[id]).map(id => ({ n: (CARDS[id] || {}).name || id, f: lg[id] })), rest = base - lgl.reduce((t, r) => t + r.f, 0);
+  x.innerHTML = (rest ? line('Réserve', rest) : '') + lgl.map(r => line(esc(r.n), r.f)).join('') + rows.map(r => line(esc(r.n), r.f)).join('') + line('=', tot, 'tot');
   document.body.appendChild(x);
   const r = el.getBoundingClientRect(), w = x.offsetWidth, h = x.offsetHeight;
   x.style.left = Math.round(a === 0 ? Math.min(innerWidth - w - 6, r.right + 8) : Math.max(6, r.left - w - 8)) + 'px';
@@ -2509,6 +2546,18 @@ ACT.chterr = () => {
     <div class="row"><button class="btn primary" data-act="close">OK</button></div>`, true);
 };
 /* v223 : l'événement de mi-partie s'annonce au milieu de l'écran, comme le terrain. */
+/* v278 (demande de l'utilisateur) : à chaque manche, un panneau « Manche N » reste quelques secondes ; à la manche de l'événement,
+   il montre l'événement et reste 2 s de plus pour qu'on lise son texte. Pendant le panneau, ni chrono, ni IA, ni mode auto. */
+function chRoundBanner(S) {
+  if (!S || S.over) return;
+  const E = S.r === CH_EVR ? chE(S) : null, ms = 2600 + (E ? 2000 : 0), M = CHM, end = Date.now() + ms, A = CH_AMB[S.terr] || CH_AMB0;
+  document.querySelectorAll('.ch-tban').forEach(x => x.remove());
+  const b = document.createElement('div'); b.className = 'ch-tban rnd' + (E ? ' ev' : ''); b.setAttribute('role', 'status'); b.style.setProperty('--ac', E ? '#ff7a3d' : A.ac); b.style.animationDuration = ms + 'ms';
+  b.innerHTML = `<i>${E ? icon(E.i) : `<span class="rn">${S.r}</span>`}</i><span><small>Manche ${S.r} sur ${CH_ROUNDS}</small><b>${S.r === CH_ROUNDS ? 'Dernière manche' : E ? esc(E.n) : 'Manche ' + S.r}</b>${E ? `<em>${esc(E.d)}</em>` : ''}</span>`;
+  document.body.appendChild(b); if (E) { SFX.play('ult'); chAmbBurst(); }
+  CHU.cd = end; if (M) M.aiT0 = end;
+  setTimeout(() => { b.remove(); if (CHM !== M || CUR !== 'charge') return; if (CHU.cd === end) CHU.cd = 0; CHU.tEnd = 0; CHU.tLast = 0; if (CH && chAutoOn() && CH.ph === 'plan' && !CHU.busy) chAutoGo(); chRedraw(); }, ms);
+}
 function chEvBanner(S) {
   const E = chE(S); if (!E) return;
   document.querySelectorAll('.ch-tban').forEach(x => x.remove());

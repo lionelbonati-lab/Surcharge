@@ -3475,3 +3475,8 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .vthumb b .ico { width: 13px; height: 13px; }
 .vthumb.lockv { cursor: default; opacity: .8; }
 .vthumb.lockv .vt-img .fig { filter: grayscale(1) brightness(.55) !important; }
+/* v277 : l'invoqué en vol, de son invocateur à sa case */
+.ch-sumfly { position: fixed; z-index: 60; display: block; pointer-events: none; transform: translate(-50%, -50%); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .5)); }
+.ch-sumfly .ch-fig { position: absolute; inset: 0; overflow: visible; }
+/* v278 : panneau de manche */
+.ch-tban.rnd > i .rn { font: 2rem/1 var(--font-display); color: #16131f; }

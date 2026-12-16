@@ -342,10 +342,11 @@
   };
   /* ---------- v272 (piste 2) : effets dessinés (vfx/*.png, 4 par faction + 4 communs) par-dessus les motifs ---------- */
   // rv : effets d'arrivée ; go : projectile (0 = aucun) et son angle « vers l'avant » dans l'image (null = rond, il tourne) ; hit : impact
-  const VF = { foudre: { rv: [2, 4], go: 3, ga: null, hit: 1 }, acier: { rv: [1, 4], go: 0, hit: 1 }, psy: { rv: [1, 2], go: 3, ga: null, hit: 2 }, brasier: { rv: [1, 2], go: 3, ga: -18, hit: 1 },
-    givre: { rv: [1, 2], go: 3, ga: -22, hit: 4 }, neon: { rv: [1, 3], go: 2, ga: 148, hit: 1 }, celeste: { rv: [1, 2], go: 4, ga: null, hit: 4 }, meute: { rv: [2, 4], go: 0, hit: 1 }, commun: { rv: [1, 4], go: 0, hit: 1 } };
+  // v278 : 2e planche par faction (suffixes 21 à 24) ajoutée aux arrivées ; l'Acier tire une roquette
+  const VF = { foudre: { rv: [2, 4, 22, 23], go: 3, ga: null, hit: 1 }, acier: { rv: [1, 4, 22, 23], go: 21, ga: 0, hit: 1 }, psy: { rv: [1, 2, 21, 23], go: 3, ga: null, hit: 2 }, brasier: { rv: [1, 2, 21, 22], go: 3, ga: -18, hit: 1 },
+    givre: { rv: [1, 2, 21, 22], go: 3, ga: -22, hit: 4 }, neon: { rv: [1, 3, 21, 24], go: 2, ga: 148, hit: 1 }, celeste: { rv: [1, 2, 21, 23], go: 4, ga: null, hit: 4 }, meute: { rv: [2, 4, 21, 22], go: 0, hit: 1 }, commun: { rv: [1, 4, 21, 23], go: 0, hit: 1 } };
   const vfK = f => VF[f] ? f : 'commun', VSEEN = {};
-  const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; for (let i = 1; i <= 4; i++) { const im = new Image(); im.src = `vfx/${f}${i}.png`; } };
+  const vpre = f => { f = vfK(f); if (VSEEN[f]) return; VSEEN[f] = 1; [1, 2, 3, 4, 21, 22, 23, 24].forEach(i => { const im = new Image(); im.src = `vfx/${f}${i}.png`; }); if (!VSEEN._s) { VSEEN._s = 1; ['statut'].forEach(s => [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34].forEach(i => { const im = new Image(); im.src = `vfx/${s}${i}.png`; })); } };
   const vimg = (L, name, x, y, w) => { const e = mk(L, 'ha-spr', x, y); e.style.width = e.style.height = Math.round(w) + 'px'; e.style.backgroundImage = `url(vfx/${name}.png)`; return e; };
   const vhit = (L, h, name, d, k) => { const M = P(h), r = R(-25, 25), e = vimg(L, name, M.x, M.y, M.t * (k || .85));
     go(e, [{ transform: C(0, 0, .25, r - 20), opacity: 0 }, { transform: C(0, 0, 1.08, r), opacity: 1, offset: .2 }, { transform: C(0, 0, 1.1, r + 6), opacity: .95, offset: .55 }, { transform: C(0, 0, 1.18, r + 10), opacity: 0 }], 820, d); };
@@ -359,15 +360,14 @@
     const c = H.sp ? H.sp.c : (COL8[id] || ['#ffd21f'])[0], c2 = H.sp ? H.sp.c2 : (COL8[id] || [0, '#ffffff'])[1], word = ONO[H.sk] || 'PAF !', mv = H.sp ? H.sp.pw : '';
     H.pw1 = 1;
     const fa = facOf(id), V = VF[fa], rv0 = H.rv, pick = V.rv[(id.length + id.charCodeAt(0)) % V.rv.length];
-    if (rv0) H.rv = (L, host, d) => { vpre(fa); const r = rv0(L, host, d); vhit(L, host, fa + pick, d + .05, 1); return r; };
+    H.rv = (L, host, d) => { vpre(fa); vhit(L, host, fa + pick, d + .05, 1); };   // v277 (demande de l'utilisateur) : seulement l'effet dessiné, plus les motifs tracés par le code
     H.pw = (L, s, h, f, d) => {
-      const self = s === h, t = pw0(L, s, h, f, d) || 0;
+      const self = s === h, A0 = chMid(s), B0 = chMid(h), dist = Math.hypot(B0.x - A0.x, B0.y - A0.y), t = self ? 0 : Math.min(.6, Math.max(.25, dist / 900));   // v277 : plus de motif tracé (pw0), le temps de vol vient de la distance
       act(s, h, self ? 'pump' : (mv === 'dash' || mv === 'slash') ? 'lunge' : mv === 'drop' ? 'hop' : 'cast', d, c);
       if (!self) react(h, f || {}, d + t);
       { const k = (f && f.k) || ''; vpre(fa);
-        if (!self && V.go && t >= .15) vfly(L, s, h, fa + V.go, V.ga, d, t);
+        if (!self && V.go) vfly(L, s, h, fa + V.go, V.ga, d, t);
         vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : fa + V.hit, d + t, self ? .95 : .85); }
-      const now = Date.now(); if (!(now - (lastOno[id] || 0) < 300)) { lastOno[id] = now; ono(L, h, word, c, c2, d + t); }
       return t;
     };
   });
