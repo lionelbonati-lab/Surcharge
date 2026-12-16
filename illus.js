@@ -208,7 +208,7 @@ const ILLUS_HEAD = {
   tonnerre: [0.499, 0.203, 1.83], voltige: [0.590, 0.190, 1.54], voyou: [0.500, 0.101, 1.71], zenith: [0.499, 0.132, 1.95],
   // v200 : nouvelles images seulement (les cartes déjà validées ne bougent pas)
   vaillant: [0.380, 0.320, 1.65], solaris: [0.498, 0.125, 1.75], matrice: [0.492, 0.130, 1.60],
-  poisson: [0.570, 0.370, 1.35], braise: [0.300, 0.570, 1.35], drone: [0.474, 0.170, 1.55],
+  poisson: [0.570, 0.370, 1.35], braise: [0.300, 0.570, 1.35], drone: [0.480, 0.700, 1.45],
   // v204 : nouvelles variantes, réglées comme leur héros normal (même pose)
   'titan-variante': [0.539, 0.176, 1.85], 'forteresse-variante': [0.500, 0.089, 1.65], 'bastion-variante': [0.502, 0.276, 1.65], 'medic-variante': [0.543, 0.101, 1.71],
   'chasseuse-variante': [0.474, 0.101, 1.53], 'brouilleur-variante': [0.470, 0.457, 1.20],

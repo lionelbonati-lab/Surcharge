@@ -3441,3 +3441,8 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ha-orb { width: var(--w); height: var(--w); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--c) 45%, var(--c2)); border: 2.5px solid #16131f; box-shadow: 0 0 16px var(--c); }
 .ha-beam { background: linear-gradient(transparent, var(--c) 25%, #fff 50%, var(--c) 75%, transparent); box-shadow: 0 0 14px var(--c2); border-radius: 8px; }
 .ha-wv { width: var(--w); height: var(--w); border-radius: 50%; border: 6px solid var(--c); border-left-color: transparent; border-right-color: transparent; box-shadow: 0 0 10px var(--c2); }
+/* v266 : Pot-de-vin, l'énergie volée file d'un camp à l'autre */
+.ch-nrgfly { position: absolute; z-index: 3; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffbe0, #ffd21f 55%, #ff9a1f); border: 3px solid #16131f; box-shadow: 0 0 18px #ffd21f, 0 0 36px rgba(255, 210, 31, .6); color: #16131f; pointer-events: none; }
+.ch-nrgfly svg { width: 30px; height: 30px; }
+.ch-nrgfly b { position: absolute; right: -8px; bottom: -6px; font: 900 18px/1 var(--font-display); color: #ffd21f; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; }
+.ch-nrgsp { position: absolute; width: 9px; height: 9px; background: #fff6b0; box-shadow: 0 0 8px #ffd21f; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none; }

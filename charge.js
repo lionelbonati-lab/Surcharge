@@ -1042,7 +1042,7 @@ function chDo(S, pi, i, e, me, src) {
     switch (e.a) {
       case 'draw': case 'drawS': case 'drawH': { const h = p.hand.length; chDraw(S, p, n, e.a === 'drawS' ? 'S' : e.a === 'drawH' ? 'H' : undefined); const k = p.hand.length - h; if (k) chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); return; }
       case 'frc': case 'cst': case 'pacc': return;   // v232 : « En main » se joue au début de la manche (chMainTick) ; pacc se lit quand on vide un accumulateur
-      case 'nrgv': p.nx += n; S.p[q].nx -= n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); chFx(S, q, -7, 'dn', `${chMinus(n)} énergie`, 'nrg'); return;   // v232 : Pot-de-vin
+      case 'nrgv': { p.nx += n; S.p[q].nx -= n; const s0 = S.src; S.src = null; chFx(S, q, -7, 'dn', `${chMinus(n)} énergie`, 'nrg'); S.src = [q, -7]; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrgv'); S.src = s0; return; }   // v266 : l'énergie part de celui qui la perd vers celui qui la reçoit   // v232 : Pot-de-vin
       case 'nrg': p.nrg += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
       case 'nrg1': p.nx += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
       case 'nrgmax': p.nmax += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
@@ -1878,6 +1878,21 @@ function chVis(L, host, v, f, d) {
   L.appendChild(x); setTimeout(() => x.remove(), (d + 1.7) * 1000);
 }
 /* v260 : les héros détruits restent peints sur leur case jusqu'à l'impact, même si l'écran est redessiné entre-temps. */
+/* v266 (demande de l'utilisateur) : Pot-de-vin. Un éclair d'énergie est arraché à celui qui le perd (il rétrécit sur place),
+   puis file en cloche jusqu'à celui qui le reçoit. Rend le temps avant l'arrivée (s). */
+function chNrgFly(L, a, b, d) {
+  const A = chMid(a), B = chMid(b), e = document.createElement('i'); e.className = 'ch-nrgfly'; e.innerHTML = icon('bolt') + '<b>1</b>';
+  e.style.left = A.x + 'px'; e.style.top = A.y + 'px'; L.appendChild(e);
+  const h = Math.hypot(B.x - A.x, B.y - A.y) * .3 + 40, k = [];
+  k.push({ transform: 'translate(-50%, -50%) scale(.2)', opacity: 0, offset: 0 }, { transform: 'translate(-50%, -50%) scale(1.5)', opacity: 1, offset: .18 }, { transform: 'translate(-50%, -50%) scale(1.1) rotate(-12deg)', opacity: 1, offset: .3 });
+  for (let s = 1; s <= 6; s++) { const t = s / 6; k.push({ transform: `translate(-50%, -50%) translate(${(B.x - A.x) * t}px, ${(B.y - A.y) * t - Math.sin(t * Math.PI) * h}px) scale(${1.1 + Math.sin(t * Math.PI) * .4}) rotate(${-12 + t * 372}deg)`, opacity: 1, offset: .3 + t * .62 }); }
+  k.push({ transform: `translate(-50%, -50%) translate(${B.x - A.x}px, ${B.y - A.y}px) scale(.3)`, opacity: 0, offset: 1 });
+  if (e.animate) e.animate(k, { duration: 1150, delay: d * 1000, fill: 'both', easing: 'ease-in-out' }).onfinish = () => e.remove(); else setTimeout(() => e.remove(), 1500);
+  for (let i = 0; i < 6; i++) { const p = document.createElement('i'); p.className = 'ch-nrgsp'; p.style.left = A.x + 'px'; p.style.top = A.y + 'px'; L.appendChild(p); const a2 = i * 60 * Math.PI / 180;
+    if (p.animate) p.animate([{ transform: `translate(-50%, -50%) translate(${Math.cos(a2) * 34}px, ${Math.sin(a2) * 34}px) scale(1)`, opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.4)', opacity: 1 }], { duration: 330, delay: d * 1000, fill: 'both', easing: 'ease-in' }).onfinish = () => p.remove(); else p.remove(); }
+  SFX.play('drain', d * 1000); SFX.play('energy', (d + 1.05) * 1000);
+  return 1.05;
+}
 function chGhostPaint() {
   const now = Date.now(); CHU.ghosts = (CHU.ghosts || []).filter(g => now < g.end); if (CUR !== 'charge') return;
   CHU.ghosts.forEach(g => {
@@ -1898,12 +1913,13 @@ function chShowFx() {
   list.forEach((f, k) => {
     if (f.j === -8) { chAmbBurst(); return; }
     const host = chHostOf(f.s, f.j); if (!host) return;
-    const v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
+    let v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
     let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
     if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
     const ha = typeof HA !== 'undefined' && !CH_RM ? HA : null, hp = ha && !f.th && f.h && ha[f.h] && ha[f.h].pw;   // v261 : l'animation propre au héros qui agit
-    if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); if (!hp) d += 0.46; shots++; }
+    if (f.v === 'nrgv') { if (src && !CH_RM) { d += chNrgFly(L, src, host, d); shots++; } v = 'nrg'; }   // v266 : Pot-de-vin
+    else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else if (f.th === 'bolt') chZap(L, src, host, d); else chShot(L, src, host, f.th ? CH_THC[f.th] || '#fff' : CH_VCOL[v] || '#fff', d); if (!hp) d += 0.46; shots++; }
     else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
     const hs = v !== 'land' && f.h && ha && ha[f.h] && ha[f.h].snd;   // v263 : le son propre au pouvoir de ce héros, au moment de l'impact
     if (hs && !heard[f.h] && Object.keys(heard).length < 2) { heard[f.h] = 1; SFX.play(hs, d * 1000); }
