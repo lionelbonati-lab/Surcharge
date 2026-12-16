@@ -338,8 +338,7 @@
     const M = P(h), x = M.x + R(-.15, .15) * M.t, y = M.y - M.t * .5, r = R(-12, 12);
     const fo = mk(L, 'ha-focus', M.x, M.y); W(fo, M.t * 2.4);
     go(fo, [{ transform: C(0, 0, .5, r), opacity: 0 }, { transform: C(0, 0, 1, r), opacity: .9, offset: .25 }, { transform: C(0, 0, 1.15, r), opacity: 0 }], 420, d);
-    const e = mk(L, 'ha-ono', x, y, '<s></s><s></s><b></b>'); e.querySelector('b').textContent = word; e.style.setProperty('--c', tcol(c1, c2)); e.style.fontSize = Math.round(Math.max(22, M.t * .3)) + 'px';
-    go(e, [{ transform: C(0, 0, .1, r - 25), opacity: 0 }, { transform: C(0, 0, 1.3, r), opacity: 1, offset: .12 }, { transform: C(0, 0, 1, r), opacity: 1, offset: .22 }, { transform: C(0, -6, 1.02, r), opacity: 1, offset: .8 }, { transform: C(0, -16, .9, r), opacity: 0 }], 1150, d, { easing: 'ease-out' });
+    // v269 (demande de l'utilisateur) : plus de mot en bulle, seulement les lignes de vitesse
   };
   const lastOno = {};
   Object.keys(HA).forEach(id => {
