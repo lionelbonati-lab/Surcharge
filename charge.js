@@ -123,7 +123,7 @@ Object.assign(CHX, {
   binaire: '6 9 2|arr vol accEs 2',   // volait 3 charges à chacun des deux accumulateurs (12 points d'écart d'un coup)
   brasero: '3 5 1|fin brn burning 1', salamandre: '2 4 1|fin brn face 1', pyromane: '2 3 1|fbrn pow self 1',
   allumette: '1 3 1|arr brn face 2', cracheuse: '2 3 2|arr brn row 1', cracheur: '2 4 1|arr brn face 2', artificiere: '4 6 2|arr brn rnd3 1',
-  hyene: '1 1 1|arr thx face', alpha: '4 6 1|perm pow self 1 xallies', chamane: '3 4 2|arr sum louveteau 2',
+  hyene: '1 2 1|join pow self 1', alpha: '4 6 1|perm pow self 1 xallies', chamane: '3 4 2|arr sum louveteau 2',
   cauchemar: '3 5 1|arr push face;psh pow it -2', hypno: '5 7 2|fin frz strong',
 });
 /* v228 (demande de l'utilisateur : rééquilibrage) : le Front Polaire gagnait 76 % de ses parties (matrice IA contre IA). Son bonus passe à
@@ -137,7 +137,7 @@ Object.assign(CHX, {
    ses parties. Ses cartes de contrôle volent maintenant aussi de la charge, pour nourrir le Receleur et le Pirate des Ondes
    (« ce que tu voles te renforce ») ; leur force ne change pas. Mesure : 48 % sur 420 parties IA contre IA. */
 Object.assign(CHX, {
-  hackeuse: '2 3 2|kw vis;arr sil face;arr vol accE 1', demolisseur: '5 6 1|arr kill face;arr vol accE 1', baronr: '6 9 1|arr sil row;arr vol accEs 1',
+  hackeuse: '2 3 2|kw vis;arr thx face', demolisseur: '5 6 1|arr kill face;arr vol accE 1', baronr: '6 9 1|arr sil row;arr vol accEs 1',
   casseur: '3 5 1|arr kill face 4', hacktiviste: '4 5 2|arr sil strong;arr pow strong -2', potdevin: '0|arr nrg1 self 2',
 });
 /* v231 (demande de l'utilisateur : renforts de pouvoirs) : la Garde d'Acier ne gagnait que 20 % de ses parties contre le Cercle Onirique,
@@ -1680,6 +1680,7 @@ SCR.charge = el => {
           <div class="ch-pl me${mTurn ? ' turn' : ''}${lead === 0 ? ' lead' : ''}">${chAvHTML(S, 0)}<span class="ch-who"><b>${loc ? esc(me.name) : 'Toi'}</b><small>${me.deck.length} au deck</small></span><b class="ch-sc me" title="Ton score">${chNum(chScore(S, 0))}</b></div>
           <button class="ch-rnd${S.r === CH_ROUNDS ? ' last' : ''}" data-act="chterr" aria-label="Manche ${S.r} sur ${CH_ROUNDS}. Terrain : ${esc(T.n || '')}${chE(S) ? '. Événement : ' + esc(chE(S).n) : ''}">${T.i ? `<i class="ch-ti">${icon(T.i)}</i>` : ''}${chE(S) ? `<i class="ch-evi">${icon(chE(S).i)}</i>` : ''}<b>${S.r}<i>/${CH_ROUNDS}</i></b><small>Manche</small></button>
           <div class="ch-pl foe${fTurn ? ' turn' : ''}${lead === 1 ? ' lead' : ''}"><b class="ch-sc foe" title="Score de ${esc(foe.name)}">${chNum(chScore(S, 1))}</b><span class="ch-who"><b>${esc(foe.name)}</b><small>${nc} carte${nc > 1 ? 's' : ''} · ${icon('bolt')}${foe.nrg}</small></span>${chAvHTML(S, 1)}</div>
+          ${typeof msChipHTML === 'function' ? msChipHTML() : ''}
         </div>
         ${chBoardHTML(V, 1, pv)}
         <div class="ch-cen">${pv ? `<span class="ch-pvbox">${chPvText(pv)}</span>` : M.co ? coBarHTML(S, M) : ''}</div>
@@ -1934,6 +1935,7 @@ function chAutoNext(S) {
 /* Ta manche est prête (chrono touché, temps écoulé ou mode auto). */
 function chDone() {
   const M = CHM, S = CH; if (!M || !S || S.ph !== 'plan' || S.done[0]) return;
+  if (typeof msDone === 'function') msDone(M);   // mise « Surcharge » (mise.js) : finir sa préparation sans répondre à une Surcharge, c'est tenir
   Object.assign(CHU, { sel: -1, mv: -1, pv: null, undo: [], tEnd: 0, busy: 0 });
   S.done[0] = 1; M.pl[M.v] = S.pl[0].slice(); M.dn[M.v] = 1;
   if (M.mode === 'net' && typeof cnPlan === 'function') cnPlan(M.S.r, M.pl[M.v]);
@@ -1944,6 +1946,7 @@ function chDone() {
 /* Les deux camps ont fini : on révèle. */
 function chReveal() {
   const M = CHM, S = M.S;
+  if (typeof msHold === 'function' && msHold(M)) return;   // mise « Surcharge » (mise.js) : la révélation attend la réponse à une Surcharge
   S.pl = [M.pl[0] || [], M.pl[1] || []]; S.ph = 'rev'; S.fx = []; S.last = null;
   M.q = chQueue(S); M.vr = M.mode === 'local' ? 0 : M.v; M.stage = 'rev'; M.cur = -1; M.rvu = [];
   Object.assign(CHU, { busy: 1, pass: 0, sel: -1, mv: -1, pv: null, undo: [], tEnd: 0 });
@@ -2012,6 +2015,7 @@ function chEndGame() {
   const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b;
   SFX.play(win || M.mode === 'local' ? 'win' : 'lose');
   const r = chSettle(S);
+  if (typeof msEnd === 'function') msEnd(S, M, r);   // mise « Surcharge » (mise.js) : l'enjeu de la partie, avant les rangs
   if (M.mode === 'net' && typeof rkSettle === 'function') rkSettle(S, r);   // rangs en ligne (rangs.js)
   if (M.mode === 'net' && typeof cnClose === 'function') cnClose();
   if (M.co && typeof coClose === 'function') coClose();

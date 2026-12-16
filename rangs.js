@@ -62,7 +62,7 @@ function rkMeta() {
 function rkCheck() {
   const R = rkMeta(), k = rkKey();
   if (R.pend && R.pend.k !== RK.sess) {
-    const x = rkApply(R, { res: 'quit', ot: -1 });
+    const x = rkApply(R, { res: 'quit', ot: -1, mul: R.pend.m });
     R.pend = null;
     R.msg = `Ta dernière partie classée s’est arrêtée avant la fin : elle compte comme une défaite${x.d ? ` (${rkSgn(x.d)} points de rang)` : ''}.`;
     save(); rkPush();
@@ -90,7 +90,7 @@ function rkWire() { try { const R = rkCheck(); return { t: rkTier(R.p), h: rkHas
 /* Début d'un duel en ligne (chnet.js) : o vient de l'autre navigateur, il est vérifié. La partie est classée, ou dit pourquoi elle ne l'est pas. */
 function rkStart(o) {
   const R = rkCheck();
-  if (R.pend) { rkApply(R, { res: 'quit', ot: -1 }); R.pend = null; }   // une partie précédente jamais finie
+  if (R.pend) { rkApply(R, { res: 'quit', ot: -1, mul: R.pend.m }); R.pend = null; }   // une partie précédente jamais finie
   o = o && typeof o === 'object' ? o : {};
   const ot = Number.isInteger(o.t) && o.t >= 0 && o.t < RK_T.length ? o.t : -1, h = typeof o.h === 'string' && /^[a-z0-9]{1,13}$/.test(o.h) ? o.h : '';
   const vs = rkVs(R), why = !(typeof CN !== 'undefined' && CN.rnd) && !RK.code ? 'code' : h && h === rkHash() ? 'self' : h && (vs.o[h] || 0) >= RK.cap ? 'cap' : '';
@@ -109,8 +109,9 @@ function rkSettle(S, r) {
   R.pend = null;
   const a = chScore(S, 0), b = chScore(S, 1), win = S.win != null ? S.win === 0 : a > b;
   const off = !!S.left && navigator.onLine === false;   // « adversaire parti » alors que c'est ta connexion qui est coupée : un départ
-  const res = S.forfeit || off ? 'quit' : win ? 'win' : a === b ? 'tie' : 'loss';
-  const x = rkApply(R, { res, ot: cur.ot, close: Math.abs(a - b) <= RK.close });
+  const ms = r.ms || null, fold = !!ms && ms.fold >= 0;   // mise « Surcharge » (mise.js) : l'enjeu de la partie ; fold : un camp a lâché
+  const res = S.forfeit || off ? 'quit' : win ? 'win' : a === b && !fold ? 'tie' : 'loss';
+  const x = rkApply(R, { res, ot: cur.ot, close: !fold && Math.abs(a - b) <= RK.close, mul: ms ? ms.mul : 1 });
   if (off) x.off = 1;
   if (cur.h) { const vs = rkVs(R); vs.o[cur.h] = (vs.o[cur.h] || 0) + 1; }
   r.rk = x;
@@ -137,6 +138,7 @@ function rkApply(R, o) {
     if (o.res === 'loss' && l && o.close) { const g = Math.floor(l / 2); l -= g; if (g) L.push(['Défaite de justesse', g]); }
     d = -l;
   }
+  if ((o.mul === 2 || o.mul === 4) && d) { L.push([`Surcharge ×${o.mul}`, d * (o.mul - 1)]); d *= o.mul; }   // mise « Surcharge » (mise.js) : l'enjeu multiplie le gain comme la perte
   R.n++;
   let p1 = Math.max(0, p0 + d);
   const fl = rkFloor(p0);
