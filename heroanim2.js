@@ -370,20 +370,39 @@
   const facOf = id => { const c = typeof CARDS !== 'undefined' && CARDS[id]; return vfK(c && c.f); };
   if (typeof chStart === 'function' && !window.chStart.vf) { const cs0 = window.chStart; window.chStart = function (o) { try { vpre('commun'); o.S.p.forEach(p => vpre(p.fac || (p.deck && p.deck[0] && facOf(p.deck[0])))); } catch (e) { } return cs0.apply(this, arguments); }; window.chStart.vf = 1; }
   const lastOno = {};
+  /* v291 (demande de l'utilisateur) : chaque héros a sa propre animation : son effet d'arrivée, son projectile (ou aucun), son impact
+     (dessiné ou animé) et son geste, pris dans le thème de sa faction ; deux héros d'une faction n'ont jamais la même combinaison.
+     Projectiles : [image, angle de l'image] (null : pas tourné) ; 0 = pas de projectile (corps à corps). V = l'impact animé de la faction. */
+  const HPOOL = {
+    foudre: { fly: [['foudre3', null], ['foudre21', null], 0], hit: ['foudre1', 'foudre2', 'V', 'foudre4', 'foudre22', 'foudre23'] },
+    acier: { fly: [['acier3', 150], ['acier23', null], 0], hit: ['acier1', 'V', 'acier4', 'acier22', 'acier2', 'acier24'] },
+    psy: { fly: [['psy3', null], ['psy4', null], 0], hit: ['psy2', 'V', 'psy1', 'psy23', 'psy22', 'psy24'] },
+    brasier: { fly: [['brasier3', -18], ['brasier4', null], 0], hit: ['brasier1', 'V', 'brasier2', 'brasier21', 'brasier24', 'brasier23'] },
+    givre: { fly: [['givre3', -22], ['givre2', null], 0], hit: ['givre4', 'V', 'givre1', 'givre22', 'givre21', 'givre24'] },
+    neon: { fly: [['neon2', 148], ['neon4', null], 0], hit: ['neon1', 'V', 'neon3', 'neon22', 'neon21', 'neon24'] },
+    celeste: { fly: [['celeste4', null], ['celeste3', null], 0], hit: ['celeste1', 'V', 'celeste2', 'celeste22', 'celeste21', 'celeste23'] },
+    meute: { fly: [0, ['meute4', null], ['meute2', null]], hit: ['meute1', 'V', 'meute3', 'meute21', 'meute23', 'meute24'] },
+    commun: { fly: [['commun22', null], 0, ['commun23', null]], hit: ['commun1', 'commun21', 'commun4', 'commun2', 'commun24', 'commun23'] }
+  };
+  const GEST = ['cast', 'lunge', 'hop', 'pump'], HPROF = {}, HRANK = {};
+  Object.keys(HA).map(id => [facOf(id), id]).sort().forEach(([fa, id]) => { HRANK[fa] = HRANK[fa] || 0; const n = HRANK[fa]++, P = HPOOL[fa] || HPOOL.commun, nh = P.hit.length, nf = P.fly.length;
+    const hit = P.hit[n % nh], fly = P.fly[Math.floor(n / nh) % nf], arrs = P.hit.filter(x => x !== 'V' && x !== hit), arr = arrs[(n * 5 + 3) % arrs.length];
+    HPROF[id] = { hit, fly, arr, gest: GEST[(n + Math.floor(n / nh)) % GEST.length] }; });
   Object.keys(HA).forEach(id => {
     const H = HA[id], pw0 = H.pw; if (!pw0 || H.pw1) return;
     const c = H.sp ? H.sp.c : (COL8[id] || ['#ffd21f'])[0], c2 = H.sp ? H.sp.c2 : (COL8[id] || [0, '#ffffff'])[1], word = ONO[H.sk] || 'PAF !', mv = H.sp ? H.sp.pw : '';
     H.pw1 = 1;
-    const fa = facOf(id), V = VF[fa], rv0 = H.rv, pick = V.rv[(id.length + id.charCodeAt(0)) % V.rv.length];
-    H.rv = (L, host, d) => { vpre(fa); vhit(L, host, fa + pick, d + .05, 1); };   // v277 (demande de l'utilisateur) : seulement l'effet dessiné, plus les motifs tracés par le code
+    const fa = facOf(id), V = VF[fa], rv0 = H.rv, PR = HPROF[id] || { hit: fa + V.hit, fly: V.go ? [fa + V.go, V.ga] : 0, arr: fa + V.rv[0], gest: 'cast' };
+    H.prof = PR;
+    H.rv = (L, host, d) => { vpre(fa); vhit(L, host, PR.arr, d + .05, 1); };   // v291 : son effet d'arrivée à lui
     H.pw = (L, s, h, f, d) => {
       const self = s === h, A0 = chMid(s), B0 = chMid(h), dist = Math.hypot(B0.x - A0.x, B0.y - A0.y), t = self ? 0 : Math.min(.6, Math.max(.25, dist / 900));   // v277 : plus de motif tracé (pw0), le temps de vol vient de la distance
-      act(s, h, self ? 'pump' : (mv === 'dash' || mv === 'slash') ? 'lunge' : mv === 'drop' ? 'hop' : 'cast', d, c);
+      act(s, h, self ? 'pump' : PR.fly === 0 ? 'lunge' : PR.gest, d, c);   // v291 : son geste à lui (sans projectile : il bondit sur sa cible)
       if (!self) react(h, f || {}, d + t);
       { const k = (f && f.k) || ''; vpre(fa);
-        if (!self && V.go) vfly(L, s, h, fa + V.go, V.ga, d, t);
-        if (k !== 'up' && k !== 'shd' && VANIM[fa] && vvid(h, VANIM[fa], d + t, self ? .95 : .85)) return;
-        vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : fa + V.hit, d + t, self ? .95 : .85); }
+        if (!self && PR.fly) vfly(L, s, h, PR.fly[0], PR.fly[1], d, t);
+        if (k !== 'up' && k !== 'shd' && PR.hit === 'V' && VANIM[fa] && vvid(h, VANIM[fa], d + t, self ? .95 : .85)) return;
+        vhit(L, h, k === 'up' ? 'commun3' : k === 'shd' ? 'acier2' : PR.hit === 'V' ? fa + V.hit : PR.hit, d + t, self ? .95 : .85); }
       return t;
     };
   });
