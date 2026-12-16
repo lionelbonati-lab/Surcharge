@@ -720,7 +720,7 @@ addEventListener('resize', () => setTimeout(chAmbCenter, 60));
 /* v235 : fonds dessinés par l'utilisateur, illus/terrains/<terrain>-l.jpg (paysage) ou -p.jpg (portrait) ; sinon l'autre sens. */
 const CH_TIMG = { toits: 'lp', ruelle: 'lp', pont: 'lp', labo: 'p', metro: 'lp', centrale: 'lp', marche: 'lp', antenne: 'lp', gare: 'lp', bunker: 'lp', tempete: 'l', raffinerie: 'lp', jardin: 'lp' };
 const CH_TLEFT = { toits: 1 };   // v237 : terrains dont l'image paysage est la verticale prolongée à droite → calée à gauche, sous le plateau (ex. toits: 1)
-const CH_TIMG_V = { 'toits-p': 2, 'toits-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
+const CH_TIMG_V = { 'toits-p': 3, 'toits-l': 2 };   // v237 : image remplacée (vue de dessus) → nouveau numéro, pour ne pas garder l'ancienne en cache
 function chTerrImg(k) { const o = CH_TIMG[k]; if (!o) return ''; const w = innerWidth > innerHeight ? 'l' : 'p', f = `${k}-${o.includes(w) ? w : o[0]}`; return `illus/terrains/${f}.jpg${CH_TIMG_V[f] ? '?' + CH_TIMG_V[f] : ''}`; }
 function chAmb(S) {
   const app = document.getElementById('app'); if (!app || !S) return;
