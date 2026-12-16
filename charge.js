@@ -761,8 +761,8 @@ const chAmbOff = () => { const el = document.getElementById('chamb'); if (el) el
 /* Le terrain agit (énergie, pioche, force, charge double) : un éclair à sa couleur traverse le fond. */
 function chAmbBurst() {
   const el = document.getElementById('chamb'); if (!el) return;
-  el.classList.remove('burst'); void el.offsetWidth; el.classList.add('burst');
-  clearTimeout(chAmbBurst.t); chAmbBurst.t = setTimeout(() => el.classList.remove('burst'), 1200);
+  el.classList.remove('ambhit'); void el.offsetWidth; el.classList.add('ambhit');   // v265 : « burst » était déjà la bulle BOUM (132 px) : le fond rétrécissait
+  clearTimeout(chAmbBurst.t); chAmbBurst.t = setTimeout(() => el.classList.remove('ambhit'), 1200);
 }
 /* Début de partie : le terrain s'annonce en grand, puis s'efface. */
 function chTerrBanner(S) {
