@@ -263,7 +263,7 @@ function openBooster(forceL) {
     let fin = 0;
     if (c.type === 'hero') { const x = Math.random(); fin = x < FIN_RATE[3] ? 3 : x < FIN_RATE[3] + FIN_RATE[2] ? 2 : x < FIN_RATE[3] + FIN_RATE[2] + FIN_RATE[1] ? 1 : 0; }
     if (fin && fin > finOf(c.id)) { META.fin[c.id] = fin; META.cnt.fin = (META.cnt.fin || 0) + 1; } else fin = 0;
-    const got = grant(c.id);
+    const got = fin && !isNew ? null : grant(c.id);   // v270 (demande de l'utilisateur) : une finition nouvelle sur un héros déjà obtenu est la récompense, sans éclats
     out.push({ id: c.id, isNew, fin, got, tot: got && got.hs ? heroSh(c.id) : 0 });
   }
   META.bo--;
@@ -899,7 +899,7 @@ SCR.deck = (el, f) => {
 /* v191 : trois onglets : Journalières, Hebdomadaires, Autres. */
 let QTAB = '';
 SCR.quests = el => {
-  const reward = q => [q.sh ? `${icon('volt')}${q.sh} Volts` : '', q.oh ? `${ohmI()}${q.oh} Ohms` : '', q.b ? `${icon('cards')}${q.b} booster${q.b > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ');
+  const reward = q => [q.sh ? `${icon('volt')}${q.sh} Volts` : '', q.oh ? `${ohmI()}${q.oh} Ohms` : '', q.b ? `${icon('cards')}${q.b} booster${q.b > 1 ? 's' : ''}` : ''].filter(Boolean).map(x => `<span class="q-rw1">${x}</span>`).join('');   // v270 : icône et texte restent ensemble
   const N = { d: pqReady('d'), w: pqReady('w'), o: oqReady() };
   if (!QTAB) QTAB = N.d ? 'd' : N.w ? 'w' : N.o ? 'o' : 'd';
   const row = (id, n, desc, v, g, rw, claimed) => `<div class="panel quest${claimed ? ' done' : v >= g ? ' ready' : ''}"><div class="q-main"><b>${n}</b><span>${desc}</span><div class="track"><i style="width:${Math.min(100, v / g * 100)}%"></i></div></div>
@@ -984,7 +984,7 @@ SCR.boosters = el => {
     <button class="btn primary big" data-act="openb" data-n="${BOOST_X}"${META.bo >= BOOST_X ? '' : ' disabled'} title="Dix boosters d’un coup, avec au moins une carte Légendaire">Ouvrir ×${BOOST_X} · Légendaire assurée</button></div>
     <div class="row center"><button class="btn" data-act="buyb" data-n="1"${META.sh >= BOOSTER_PRICE ? '' : ' disabled'}>Acheter 1 · ${BOOSTER_PRICE} Volts</button>
     <button class="btn" data-act="buyb" data-n="${BOOST_X}"${META.sh >= BOOSTER_PRICE * BOOST_X ? '' : ' disabled'}>Acheter ${BOOST_X} · ${BOOSTER_PRICE * BOOST_X} Volts</button></div>
-    ${PULL ? `<div class="pulls${PULL.length > 1 ? ' many' : ''}">${PULL.map((b, j) => `<div class="cards pull">${b.map((p, i) => `<div class="slot" style="--i:${j * 3 + i}">${pullCard(p)}${p.fin ? `<span class="caption fincap f${p.fin}">${FIN_CAP[p.fin]}</span>` : ''}${p.isNew || !p.got ? '<span class="caption">Nouvelle carte !</span>' : ''}${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>`).join('')}</div>` : ''}
+    ${PULL ? `<div class="pulls${PULL.length > 1 ? ' many' : ''}">${PULL.map((b, j) => `<div class="cards pull">${b.map((p, i) => `<div class="slot" style="--i:${j * 3 + i}">${pullCard(p)}${p.fin ? `<span class="caption fincap f${p.fin}">${FIN_CAP[p.fin]}</span>` : ''}${p.isNew || (!p.got && !p.fin) ? '<span class="caption">Nouvelle carte !</span>' : ''}${rarChip(CARDS[p.id].rar)}</div>`).join('')}</div>`).join('')}</div>` : ''}
     <div class="panel"><h3>Chances par carte</h3><p>Commun 59 % · Rare 27 % · Épique 10 % · Légendaire 2,7 % · Mythique 1 % · Céleste 0,3 % ; la 3e carte est au moins Rare. En ouvrant ${BOOST_X} boosters d’un coup, au moins une carte Légendaire est assurée. On gagne des boosters dans l’histoire et les quêtes.</p><p>✦ <b>Finitions rares</b> (pour toujours, purement visuelles) : un héros peut sortir <b>Hors-cadre</b> (il déborde de la carte, 1 sur 40), en <b>Variante</b> (couleurs alternatives et reflets arc-en-ciel, 1 sur 600), ou en <b>Variante hors-cadre</b> (1 sur 3000). Tu en as ${Object.keys(META.fin).length}.</p></div>
   </div>`;
 };
