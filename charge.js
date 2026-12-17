@@ -1096,7 +1096,7 @@ const chFx = (S, s, j, k, t, v) => { if (S.sim) return; const su = S.src && S.p[
   S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '', h: su && !su.sp && CARDS[su.id] && CARDS[su.id].type === 'hero' ? su.id : '' }); };   // h (v261) : le héros d'où part l'effet   // th (v189) : le thème du sort qui agit
 /* v309 (demande de l'utilisateur) : une carte que reçoit la main par un pouvoir se montre (dc). op : visible même chez l'adversaire (carte volée). */
 const chDc = (S, ids, op) => { if (S.sim || !ids.length) return; const lf = S.fx[S.fx.length - 1]; if (lf) { lf.dc = ids.slice(); if (op) lf.op = 1;
-    if (lf.s === 0 && typeof CHU !== "undefined" && S === CH && !CH_RM && !(CHM && CHM.mode === "local")) { const t = Date.now() + 9000; CHU.dcx = (CHU.dcx || []).concat(ids.map(id => ({ id, s: "w", t }))); } } };   // v311 : pas dans la main avant son animation
+    if (lf.s === 0 && typeof CHU !== "undefined" && (S === CH || (typeof CHM !== "undefined" && CHM && S === CHM.S)) && !CH_RM && !(CHM && CHM.mode === "local")) { const t = Date.now() + 9000; CHU.dcx = (CHU.dcx || []).concat(ids.map(id => ({ id, s: "w", t }))); } } };   // v311 : pas dans la main avant son animation
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
 function chDo(S, pi, i, e, me, src) {
@@ -1764,16 +1764,19 @@ function chBoardHTML(S, s, pv) {
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S), dw = chDrawMark(S);
   const st = chDcState(S);   // v311 : une carte reçue par un pouvoir n'est pas encore dans la main (pas de trou) ; elle y entre quand son animation descend
-  return p.hand.map((id, hi) => st[hi] === 'w' ? '' : chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] && !st[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (st[hi] ? ' dcw' : dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  return p.hand.map((id, hi) => st[hi] === 'w' || st[hi] === 'd' ? '' : chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] && !st[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (st[hi] ? ' dcw' : dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
 }
 /* v311 : place dans la main → 'w' (pas encore arrivée : absente) ou 'i' (en train d'arriver : place prise, carte invisible).
    CHU.dcx : [{ id, s: 'w' | 'i' }] ; une carte reçue est l'une des dernières de la main portant cet id. */
 function chDcState(S) {
   const out = {}, L = (CHU.dcx = (CHU.dcx || []).filter(x => x.t > Date.now())).slice(), h = S.p[0].hand;
   for (let hi = h.length - 1; hi >= 0 && L.length; hi--) { const k = L.findIndex(x => x.id === h[hi]); if (k >= 0) { out[hi] = L[k].s; L.splice(k, 1); } }
+  // v315 : ta pioche qui attend la fin d'une carte reçue par un pouvoir n'est pas encore dans la main ('d')
+  const K = CHU.hk, now = Date.now(), key = CHM && CHM.mode === 'local' ? CHM.vr || 0 : 0;
+  if (K && CHU.dcEnd > now) h.forEach((id, hi) => { const t0 = K.t[key + ':' + id]; if (!(hi in out) && t0 >= CHU.dcEnd - 5 && t0 > now + 30) out[hi] = 'd'; });
   return out;
 }
-const chHandN = S => S.p[0].hand.length - Object.values(chDcState(S)).filter(v => v === 'w').length;
+const chHandN = S => S.p[0].hand.length - Object.values(chDcState(S)).filter(v => v === 'w' || v === 'd').length;
 /* v212 (demande de l'utilisateur) : animation de pioche. Une carte qui arrive dans la main (main de départ, pioche de chaque manche,
    effet qui pioche) part du deck (en haut, sous ton nom) et vient se poser dans la main. Une carte reprise du terrain n'est pas une pioche.
    Renvoie { place dans la main : heure de départ de son animation }. Chaque joueur de l'appareil a sa propre main (duel à deux). */
@@ -1785,13 +1788,26 @@ function chDrawMark(S) {
   p.hand.forEach((id, hi) => {
     const j = pool.indexOf(id), tk = key + ':' + id;
     if (j >= 0) { pool.splice(j, 1); const t0 = K.t[tk]; if (t0 && now - t0 < CH_DRW) out[hi] = t0; return; }
-    const t0 = Math.max(now, CHU.cd || 0) + (n++) * 170; K.t[tk] = t0; out[hi] = t0;
+    const t0 = Math.max(now, CHU.cd || 0, CHU.dcEnd || 0) + (n++) * 170;   // v315 : ta pioche attend que les cartes reçues par un pouvoir soient arrivées
+    K.t[tk] = t0; out[hi] = t0;
     if (!CH_RM) setTimeout(() => { if (CUR === 'charge') SFX.play('draw'); }, t0 - now + 60);
   });
   K.v[key] = p.hand.concat(chPd(S, 0).map(x => x.id));
   return out;
 }
 /* Après chaque dessin : d'où part chaque carte piochée (le compteur du deck) et où elle en est de son animation. */
+/* v315 (demande de l'utilisateur) : une carte reçue par un pouvoir (ballon…) se place d'abord ; ta pioche n'arrive qu'après (t). */
+function chDrawDelay(t) {
+  CHU.dcEnd = Math.max(CHU.dcEnd || 0, t);
+  const K = CHU.hk; if (!K || !CH) return;
+  const key = CHM && CHM.mode === 'local' ? CHM.vr || 0 : 0, now = Date.now(); let n = 0;
+  SCREEN.querySelectorAll('.ch-hand .card.drw[data-hi]').forEach(el => {
+    if (+el.dataset.dd >= CHU.dcEnd) return;
+    const t0 = CHU.dcEnd + (n++) * 170; K.t[key + ':' + CH.p[0].hand[+el.dataset.hi]] = t0; el.dataset.dd = t0;
+    setTimeout(() => { if (CUR === 'charge') SFX.play('draw'); }, t0 - now + 60);
+  });
+  if (n) { draw(); [...new Set(Object.values(K.t).filter(x => x >= CHU.dcEnd - 5 && x > now))].forEach(x => setTimeout(() => { if (CUR === 'charge') draw(); }, x - now + 10)); }
+}
 function chDrawFly(el) {
   const cs = el.querySelectorAll('.ch-hand .card.drw'); if (!cs.length) return;
   const dk = el.querySelector('.ch-pl.me .ch-who small') || el.querySelector('.ch-pl.me'), r0 = dk ? dk.getBoundingClientRect() : null, now = Date.now();
@@ -2129,6 +2145,7 @@ function chDrawShow(from, ids, s, d, op) {
       : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .3 }, { transform: T(cx, cy, 1, 0), opacity: 1 }];
     if (arm) chArmBuild(c, st, w, M.x + cx, M.y + cy);
     const a1 = c.animate(A, { duration: bal ? 2000 : arm ? 2100 : 1300, delay: st, easing: 'ease-in-out', fill: 'both' });
+    if (ent) chDrawDelay(Date.now() + st + (bal ? 2000 : arm ? 2100 : 1300) + 900);
     setTimeout(() => { if (CUR === 'charge' && typeof SFX !== 'undefined') SFX.play('draw'); }, st + 80);
     a1.onfinish = () => {
       const bi = c.querySelector('.ch-drb'); if (bi) bi.animate([{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) translateY(-6em)' }], { duration: 600, fill: 'both' });   // le ballon lâche la carte
