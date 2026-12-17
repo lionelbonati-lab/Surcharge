@@ -1093,7 +1093,8 @@ const chFx = (S, s, j, k, t, v) => { if (S.sim) return; const su = S.src && S.p[
   if ((j === -1 || j === -2) && (k === 'chg' || k === 'drn') && su && su.id && !S.over && S.p[s]) { const n = parseInt(String(t).replace('−', '-'), 10); if (n) { const L = S.p[s].accl = S.p[s].accl || [[], []]; L[-1 - j].push([su.id, n]); } }   // v277 (demande de l'utilisateur) : d'où vient la réserve d'un accumulateur
   S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '', h: su && !su.sp && CARDS[su.id] && CARDS[su.id].type === 'hero' ? su.id : '' }); };   // h (v261) : le héros d'où part l'effet   // th (v189) : le thème du sort qui agit
 /* v309 (demande de l'utilisateur) : une carte que reçoit la main par un pouvoir se montre (dc). op : visible même chez l'adversaire (carte volée). */
-const chDc = (S, ids, op) => { if (S.sim || !ids.length) return; const lf = S.fx[S.fx.length - 1]; if (lf) { lf.dc = ids.slice(); if (op) lf.op = 1; } };
+const chDc = (S, ids, op) => { if (S.sim || !ids.length) return; const lf = S.fx[S.fx.length - 1]; if (lf) { lf.dc = ids.slice(); if (op) lf.op = 1;
+    if (lf.s === 0 && typeof CHU !== "undefined" && S === CH && !CH_RM && !(CHM && CHM.mode === "local")) { const t = Date.now() + 9000; CHU.dcx = (CHU.dcx || []).concat(ids.map(id => ({ id, s: "w", t }))); } } };   // v311 : pas dans la main avant son animation
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
 function chDo(S, pi, i, e, me, src) {
@@ -1759,9 +1760,17 @@ function chBoardHTML(S, s, pv) {
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S), dw = chDrawMark(S);
-  const now = Date.now(), wt = id => (CHU.dcw && CHU.dcw[id] > now ? CHU.dcw[id] - now : 0);   // v309 : une carte reçue par un pouvoir attend que son animation arrive
-  return p.hand.map((id, hi) => chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${wt(id) ? ` style="--dw:${wt(id)}ms"` : dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (wt(id) ? ' dcw' : dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  const st = chDcState(S);   // v311 : une carte reçue par un pouvoir n'est pas encore dans la main (pas de trou) ; elle y entre quand son animation descend
+  return p.hand.map((id, hi) => st[hi] === 'w' ? '' : chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] && !st[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (st[hi] ? ' dcw' : dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
 }
+/* v311 : place dans la main → 'w' (pas encore arrivée : absente) ou 'i' (en train d'arriver : place prise, carte invisible).
+   CHU.dcx : [{ id, s: 'w' | 'i' }] ; une carte reçue est l'une des dernières de la main portant cet id. */
+function chDcState(S) {
+  const out = {}, L = (CHU.dcx = (CHU.dcx || []).filter(x => x.t > Date.now())).slice(), h = S.p[0].hand;
+  for (let hi = h.length - 1; hi >= 0 && L.length; hi--) { const k = L.findIndex(x => x.id === h[hi]); if (k >= 0) { out[hi] = L[k].s; L.splice(k, 1); } }
+  return out;
+}
+const chHandN = S => S.p[0].hand.length - Object.values(chDcState(S)).filter(v => v === 'w').length;
 /* v212 (demande de l'utilisateur) : animation de pioche. Une carte qui arrive dans la main (main de départ, pioche de chaque manche,
    effet qui pioche) part du deck (en haut, sous ton nom) et vient se poser dans la main. Une carte reprise du terrain n'est pas une pioche.
    Renvoie { place dans la main : heure de départ de son animation }. Chaque joueur de l'appareil a sa propre main (duel à deux). */
@@ -1838,7 +1847,7 @@ SCR.charge = el => {
         ${chBoardHTML(V, 0, pv)}
         <span class="ch-live" aria-live="polite">${chStatus(S)}</span>
       </div>
-      <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, me.hand.length) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div>
+      <div class="ch-panel"><div class="ch-hand" style="--n:${showHand ? Math.max(1, chHandN(S)) : 1}">${showHand ? chHandHTML(S) : `<p class="muted ch-empty">${rv ? 'Révélation…' : 'Mains cachées'}</p>`}</div>
         <div class="ch-bot">
           <span class="ch-bl"><button class="ch-menu" data-act="chmenu" aria-label="Menu : mode auto, conseils, abandon">${icon(ICONS.menu ? 'menu' : 'cards')}</button>${typeof cnEmoOn === 'function' && cnEmoOn() ? `<button class="ch-menu ch-emo" data-act="chemo" aria-label="Réactions" title="Réactions">${icon('echo')}</button>` : ''}${undo ? `<button class="ch-undo chundo" data-act="chundo" title="Reprendre ton dernier coup" aria-label="Annuler ton dernier coup">↶</button>` : ''}</span>
           <span class="ch-orb${me.nrg > 0 ? '' : ' z'}" title="Ton énergie" aria-label="Ton énergie : ${me.nrg}">${icon('bolt')}<b>${me.nrg}</b></span>
@@ -2084,32 +2093,39 @@ function chMillShow(host, ids, d) {
   });
   return Math.min(1.4, .4 + n * .2);
 }
-/* v309 : la carte reçue part du héros (ou du deck), se montre en grand, puis descend dans ta main ; chez l'adversaire elle reste de dos
-   (sauf une carte volée, déjà connue). Un ballon du Clown arrive accroché à un ballon (vfx/ballon.png), en se balançant. */
+/* v309-v311 : la carte reçue part du héros (ou du deck) et se montre en grand. La tienne descend ensuite dans la main : elle n'y est pas
+   avant (pas de trou), la main s'ouvre quand elle descend, et elle se pose à sa place. Chez l'adversaire elle part de dos vers son nom
+   (sauf une carte volée, déjà connue). Un ballon du Clown arrive accroché à un ballon (vfx/ballon.png), en se balançant, et le lâche au-dessus de la main. */
 function chDrawShow(from, ids, s, d, op) {
   const M = chMid(from), n = ids.length, w = Math.min(130, (innerWidth - 40) / (n + .6)), loc = CHM && CHM.mode === 'local', hide = s !== 0 && !op && !loc;
   const dest = s === 0 ? SCREEN.querySelector('.ch-hand') : SCREEN.querySelector('.ch-pl.foe'), E = dest ? chMid(dest) : M, fac = CH && CH.p[s] && FACTIONS[CH.p[s].fac] ? CH.p[s].fac : 'neutre';
+  const T = (x, y, sc, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc}) rotate(${r}deg)`;
   ids.forEach((id, k) => {
     const bal = CH_BAL.includes(id), c = document.createElement('div'); c.className = 'ch-mill ch-drs' + (bal ? ' bal' : ''); c.style.cssText = `left:${M.x}px;top:${M.y}px;--cs:${w / 15.6}px`;
     c.innerHTML = (bal ? `<img class="ch-drb" src="vfx/ballon.png?v=1" alt="" style="--hu:${CH_BAL.indexOf(id) * 60}deg" onerror="this.remove()">` : '')
       + (hide ? `<div class="ch-dbk" style="--bk:${FACTIONS[fac].c}">${typeof facLogo === 'function' ? facLogo(fac, 'ch-bkl') : ''}</div>` : chCardHTML(id, { alt: CH && chAlt(CH, s, id) }));
     document.body.appendChild(c);
-    const st = (d + k * .25) * 1000, dur = bal ? 2800 : 2000, mine = s === 0 && !loc;
-    // v309 : ta carte vise sa place exacte dans la main, et la carte de la main reste cachée jusqu'à son arrivée
-    let tg = null, sc1 = .35;
-    if (mine) {
-      const at = Date.now() + st + dur; (CHU.dcw = CHU.dcw || {})[id] = Math.max(CHU.dcw[id] || 0, at);
-      const hc = [...SCREEN.querySelectorAll('.ch-hand .card[data-hi]')].filter(e => CH.p[0].hand[+e.dataset.hi] === id && !e.classList.contains('dcw')).pop();
-      if (hc) { const r = hc.getBoundingClientRect(); tg = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; sc1 = r.width / (w * 15 / 15.6); hc.classList.remove('drw'); hc.classList.add('dcw'); hc.style.setProperty('--dw', (at - Date.now()) + 'ms'); }
-    }
-    const cx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 14), cy = innerHeight * (s === 0 ? .5 : .3) - M.y, ex = (tg ? tg.x : E.x) - M.x, ey = (tg ? tg.y : E.y) - M.y, eo = tg ? 1 : 0;
-    const T = (x, y, sc, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc}) rotate(${r}deg)`;
-    const kf = bal
-      ? [{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx * .5 - 30, cy * .5 - 60, .8, -8), opacity: 1, offset: .18 }, { transform: T(cx + 20, cy - 30, 1, 6), opacity: 1, offset: .38 }, { transform: T(cx - 15, cy - 10, 1, -5), opacity: 1, offset: .58 }, { transform: T(cx + 10, cy + 10, 1, 4), opacity: 1, offset: .72 }, { transform: T(ex, ey - (tg ? 7.5 * w / 15.6 * sc1 : 0), tg ? sc1 : .4, 0), opacity: eo }]
-      : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .2 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .7 }, { transform: T(ex, ey, tg ? sc1 : .35, 0), opacity: eo }];
-    c.animate(kf, { duration: dur, delay: st, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
-    const bi = bal && c.querySelector('.ch-drb'); if (bi && tg) bi.animate([{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0, offset: .86 }, { opacity: 0 }], { duration: dur, delay: st, fill: 'both' });   // le ballon lâche la carte au-dessus de la main
+    const st = (d + k * .25) * 1000, ent = s === 0 && !loc ? (CHU.dcx || []).find(x => x.id === id && x.s === 'w' && !x.on) : null;
+    if (ent) { ent.on = 1; ent.t = Date.now() + st + 6000; }
+    const cx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 14), cy = innerHeight * (s === 0 ? .45 : .3) - M.y;
+    const A = bal
+      ? [{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx * .5 - 30, cy * .5 - 60, .8, -8), opacity: 1, offset: .25 }, { transform: T(cx + 20, cy - 30, 1, 6), opacity: 1, offset: .52 }, { transform: T(cx - 15, cy - 10, 1, -5), opacity: 1, offset: .8 }, { transform: T(cx, cy, 1, 0), opacity: 1 }]
+      : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .3 }, { transform: T(cx, cy, 1, 0), opacity: 1 }];
+    const a1 = c.animate(A, { duration: bal ? 2000 : 1300, delay: st, easing: 'ease-in-out', fill: 'both' });
     setTimeout(() => { if (CUR === 'charge' && typeof SFX !== 'undefined') SFX.play('draw'); }, st + 80);
+    a1.onfinish = () => {
+      const bi = c.querySelector('.ch-drb'); if (bi) bi.animate([{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) translateY(-6em)' }], { duration: 600, fill: 'both' });   // le ballon lâche la carte
+      let tg = null, sc = .35, hc = null, oy = bal ? 7.5 * w / 15.6 : 0;
+      if (ent && CH && CUR === 'charge') {   // la main s'ouvre : la carte y entre, encore invisible, et la carte animée vise sa place
+        ent.s = 'i'; draw();
+        const stt = chDcState(CH); hc = [...SCREEN.querySelectorAll('.ch-hand .card.dcw[data-hi]')].find(e => stt[+e.dataset.hi] === 'i' && CH.p[0].hand[+e.dataset.hi] === id) || null;
+        if (hc) { const r = hc.getBoundingClientRect(); tg = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; sc = r.width / (w * 15 / 15.6); }
+      }
+      const ex = (tg ? tg.x : E.x) - M.x, ey = (tg ? tg.y : E.y) - M.y - (tg ? oy * sc : 0);
+      c.animate([{ transform: T(cx, cy, 1, 0), opacity: 1 }, { transform: T(ex, ey, sc, 0), opacity: tg ? 1 : 0 }], { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' }).onfinish = () => {
+        c.remove(); if (ent) { CHU.dcx = (CHU.dcx || []).filter(x => x !== ent); if (hc && hc.isConnected) hc.classList.remove('dcw'); else if (CUR === 'charge') draw(); }
+      };
+    };
   });
   return Math.min(1.6, .5 + n * .25);
 }
@@ -2155,7 +2171,7 @@ function chGhostPaint() {
 function chShowFx() {
   const S = CH; if (!S || !S.fx.length) return;
   let list = S.fx.splice(0);
-  if (S.ph === 'plan' && !CHU.endFx) list = list.filter(f => f.v === 'move');   // v268 : sauf les effets de fin de manche (CHU.endFx)   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
+  if (S.ph === 'plan' && !CHU.endFx) { list.forEach(f => { if (f.dc && f.v !== 'move') f.dc.forEach(id => { const L = CHU.dcx || [], k = L.findIndex(x => x.id === id && !x.on); if (k >= 0) L.splice(k, 1); }); }); list = list.filter(f => f.v === 'move'); }   // v311 : une carte reçue sans animation est tout de suite dans la main   // v268 : sauf les effets de fin de manche (CHU.endFx)   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
   if (!list.length) return;
   const flow = list.some(f => f.k === 'flow'), L = chFxLayer();
   let shots = 0, snd = ''; const heard = {}; const grp = {}; let endT = 0;   // v264 : quand la dernière animation de la série se termine (s)
