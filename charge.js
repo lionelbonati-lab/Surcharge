@@ -2148,7 +2148,7 @@ function chDrawShow(from, ids, s, d, op) {
     if (ent) chDrawDelay(Date.now() + st + (bal ? 2000 : arm ? 2100 : 1300) + 900);
     setTimeout(() => { if (CUR === 'charge' && typeof SFX !== 'undefined') SFX.play('draw'); }, st + 80);
     a1.onfinish = () => {
-      const bi = c.querySelector('.ch-drb'); if (bi) bi.animate([{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) translateY(-6em)' }], { duration: 600, fill: 'both' });   // le ballon lâche la carte
+      const bi = c.querySelector('.ch-drb'); if (bi && ent) bi.animate([{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) translateY(-6em)' }], { duration: 600, fill: 'both' });   // le ballon lâche la carte
       let tg = null, sc = .35, hc = null, oy = bal ? 10.25 * w / 15.6 : 0;
       if (ent && CH && CUR === 'charge') {   // la main s'ouvre : la carte y entre, encore invisible, et la carte animée vise sa place
         ent.s = 'i'; draw();
@@ -2156,7 +2156,7 @@ function chDrawShow(from, ids, s, d, op) {
         if (hc) { const r = hc.getBoundingClientRect(); tg = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; sc = r.width / (w * 15 / 15.6); }
       }
       const ex = (tg ? tg.x : E.x) - M.x, ey = (tg ? tg.y : E.y) - M.y - (tg ? oy * sc : 0);
-      c.animate([{ transform: T(cx, cy, 1, 0), opacity: 1 }, { transform: T(ex, ey, sc, 0), opacity: tg ? 1 : 0 }], { duration: 520, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' }).onfinish = () => {
+      c.animate(tg ? [{ transform: T(cx, cy, 1, 0), opacity: 1 }, { transform: T(ex, ey, sc, 0), opacity: 1 }] : [{ transform: T(cx, cy, 1, 0), opacity: 1 }, { transform: T(ex, ey, .4, 0), opacity: 1, offset: .85 }, { transform: T(ex, ey, .25, 0), opacity: 0 }], { duration: tg ? 520 : 1100, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' }).onfinish = () => {
         c.remove(); if (ent) { CHU.dcx = (CHU.dcx || []).filter(x => x !== ent); if (hc && hc.isConnected) hc.classList.remove('dcw'); else if (CUR === 'charge') draw(); }
       };
     };
@@ -2223,6 +2223,7 @@ function chShowFx() {
     f.hp = !!hp;
     if (f.k === 'in' && src && src !== host && !CH_RM && host.classList.contains('ch-t')) { f.flew = 1; d += chSumFly(L, src, host, d, f.s, f.j); shots++; }   // v277 (demande de l'utilisateur) : l'invoqué part de la case de son invocateur
     else if (f.v === 'nrgv') { if (src && !CH_RM) { d += chNrgFly(L, src, host, d); shots++; } v = 'nrg'; }   // v266 : Pot-de-vin
+    else if (f.dc && f.dc.length && !CH_RM) {}   // v315 (demande de l'utilisateur) : une carte reçue n'a pas de projectile vers le nom : on voit la carte (ou le ballon) elle-même
     else     if (src && src !== host && !CH_RM) { if (hp) d += hp(L, src, host, f, d) || 0.46; else chSprFly(L, src, host, (f.th && CH_THSPR[f.th]) || CH_VSPR[v] || 'commun23', d); if (!hp) d += 0.46; shots++; }   // v277 : un projectile dessiné
     else if (hp && !src && v !== 'land' && f.j >= 0 && !CH_RM) d += hp(L, host, host, f, d) || 0;   // v263 : un pouvoir qu'il lance sur lui-même
     const hs = v !== 'land' && f.h && ha && ha[f.h] && ha[f.h].snd;   // v263 : le son propre au pouvoir de ce héros, au moment de l'impact
@@ -2232,14 +2233,14 @@ function chShowFx() {
       delete CHU.gone[gk]; const hit = Date.now() + d * 1000; (CHU.ghosts = CHU.ghosts || []).push({ s: f.s, j: f.j, x: gx, hit, end: hit + 560 }); chGhostPaint();
     }
     const fnum = ((f.t || '').match(/[+\-−]?\d+/) || [''])[0];   // v276 (demande de l'utilisateur) : plus de mots (Gelé, Brûlé, Repoussé…), seulement les chiffres
-    if (f.k !== 'flow' && fnum) {
+    if (f.k !== 'flow' && fnum && !(f.dc && f.dc.length && !CH_RM)) {
       const x = document.createElement('i'); x.className = 'ch-fx k-' + f.k; x.textContent = fnum; x.style.animationDelay = d + 's';
       host.appendChild(x); setTimeout(() => x.remove(), (d + 1.8) * 1000);
     }
     const th = f.th && !CH_RM ? f.th : '';
     const lu = v === 'land' && ha && CH.p[f.s] && CH.p[f.s].b[f.j], hr = lu && ha[lu.id] && ha[lu.id].rv;   // v261 : la révélation propre au héros
     if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
-    else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
+    else if (v && !(th && f.k === 'sp') && !(f.dc && f.dc.length && !CH_RM)) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
     if (f.dc && f.dc.length && !CH_RM) d += chDrawShow(src && src !== host ? src : host, f.dc, f.s, d, f.op);   // v309 (demande de l'utilisateur) : on voit la carte reçue arriver dans la main
     if (f.mc && f.mc.length && !CH_RM) d += chMillShow(host, f.mc, d);   // v290 (demande de l'utilisateur) : on voit les cartes détruites du deck
