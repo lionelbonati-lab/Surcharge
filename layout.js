@@ -7,7 +7,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 323;
+const LAY_V = 324;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -483,3 +483,63 @@ SCR.hub = el => {
   setTimeout(() => { achCheck(); loginPop(); }, 500);
 };
 addEventListener('resize', () => { if (CUR === 'hub' && HUBW !== null && uiWide() !== HUBW) draw(); });
+
+/* ---------- v324 (l'utilisateur : « on ne doit pas défiler sur un écran, tout doit passer sur chaque écran sans défilement ») ----------
+   Après chaque dessin d'écran ou de fenêtre : si le contenu dépasse, la plus haute liste (au moins 5 éléments semblables, sur plusieurs
+   rangées) passe en pages (‹ › et glissement du doigt) ; ce qui dépasse encore est resserré (zoom) pour tenir en entier. */
+const FIT_PG = {}, FIT_OWN = ['charge', 'battle', 'hub', 'title'];
+const fitVis = c => !c.hidden && c.offsetHeight > 0 && !/^(fixed|absolute|sticky)$/.test(getComputedStyle(c).position) && !c.classList.contains('fitpg');
+function fitPage(box, root, key, extra) {
+  const H = box.clientHeight, kids = [...root.children].filter(fitVis);
+  const head = kids[0] && (/^(H1|H2)$/.test(kids[0].tagName) || kids[0].classList.contains('mhead')) ? kids.shift() : null;
+  const avail = H - (box.scrollHeight - root.getBoundingClientRect().height) - (head ? head.getBoundingClientRect().height : 0) - 60 - extra;
+  const flat = [], cont = [];
+  const add = (e, dep) => { const k = [...e.children].filter(fitVis);
+    if (dep < 3 && k.length >= 2 && e.getBoundingClientRect().height > avail * .8) { cont.push(e); k.forEach(c => add(c, dep + 1)); } else flat.push(e); };
+  kids.forEach(e => add(e, 0));
+  if (avail < 80 || flat.length < 2) return 0;
+  const R = flat.map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }), pg = [0];
+  let s = 0; for (let i = 1; i < flat.length; i++) if (R[i][1] - R[s][0] > avail) { if (/^H[2-4]$/.test(flat[i - 1].tagName) && i - 1 > s) i--; pg.push(i); s = i; }
+  if (pg.length < 2) return 0;
+  const N = pg.length, p = Math.max(0, Math.min(N - 1, FIT_PG[key] || 0)), a = pg[p], b = p + 1 < N ? pg[p + 1] : flat.length; FIT_PG[key] = p;
+  flat.forEach((e, i) => { if (i < a || i >= b) { e.hidden = true; e.dataset.fith = 1; } });
+  cont.reverse().forEach(c => { if (![...c.children].some(fitVis)) { c.hidden = true; c.dataset.fith = 1; } });
+  const g = document.createElement('div'); g.className = 'fitpg'; g.dataset.k = key;
+  g.innerHTML = `<button class="btn small alt" data-fp="-1"${p ? '' : ' disabled'}>‹</button><span>${p + 1} / ${N}</span><button class="btn small alt" data-fp="1"${p < N - 1 ? '' : ' disabled'}>›</button>`;
+  root.appendChild(g); root.dataset.fitk = key; return N;
+}
+const fitReset = box => { box.querySelectorAll('.fitpg').forEach(e => e.remove()); box.querySelectorAll('[data-fith]').forEach(e => { e.hidden = false; delete e.dataset.fith; }); };
+function fitBox(box, key) {
+  if (!box || !box.isConnected) return;
+  fitReset(box);
+  box.querySelectorAll('[data-fitz]').forEach(e => { e.style.zoom = ''; delete e.dataset.fitz; });
+  if (box.dataset.fitz) { box.style.zoom = ''; box.style.maxHeight = ''; delete box.dataset.fitz; }
+  const H = box.clientHeight; if (!H || box.scrollHeight <= H + 2) return;
+  const root = box.children.length === 1 ? box.firstElementChild : box;
+  const few = box.scrollHeight < H * 1.6 && root.querySelectorAll(".tile, .panel, .card, button").length <= 8;   // un menu de quelques grandes tuiles : resserré plutôt que coupé
+  if (box.scrollHeight - H > H * .3 && !few) {   // en pages ; recommencé avec moins de place tant que ça dépasse
+    let extra = 0; for (let t = 0; t < 4; t++) { if (!fitPage(box, root, key, extra)) break; const o = box.scrollHeight - box.clientHeight; if (o <= 2) break; fitReset(box); extra += o + 4; if (t === 3) fitPage(box, root, key, extra); }
+  }
+  if (box.scrollHeight > box.clientHeight + 2) {   // ce qui dépasse encore : resserré pour tenir
+    if (root === box) {   // une fenêtre : la fenêtre entière, sa hauteur maximale compensée
+      const z = Math.max(.5, box.clientHeight / box.scrollHeight); box.style.zoom = z.toFixed(3); box.style.maxHeight = (100 / z).toFixed(1) + '%'; box.dataset.fitz = 1;
+    } else { const c = root, z = Math.max(.5, box.clientHeight / box.scrollHeight); c.style.zoom = z.toFixed(3); c.dataset.fitz = 1;
+      if (box.scrollHeight > box.clientHeight + 2) c.style.zoom = Math.max(.45, z * box.clientHeight / box.scrollHeight).toFixed(3); }
+  }
+}
+let FIT_T = 0;
+function fitNow() {
+  if (!FIT_OWN.includes(CUR)) fitBox(SCREEN, CUR);
+  if (!MODAL.hidden) fitBox(MODAL.querySelector('.mbox'), 'm:' + ((MODAL.querySelector('h2') || {}).textContent || ''));
+}
+function fitSoon() { clearTimeout(FIT_T); FIT_T = setTimeout(fitNow, 40); }
+{ const d0 = draw; draw = function () { d0(); fitSoon(); }; }
+{ const o0 = openModal; openModal = function (h, n) { o0(h, n); fitSoon(); }; }
+addEventListener('resize', fitSoon);
+document.addEventListener('load', e => { if (e.target && e.target.tagName === 'IMG') fitSoon(); }, true);
+const fitGo = (k, d) => { FIT_PG[k] = (FIT_PG[k] || 0) + d; fitNow(); };
+document.addEventListener('click', e => { const b = e.target.closest('.fitpg [data-fp]'); if (!b) return; e.stopPropagation(); fitGo(b.parentNode.dataset.k, +b.dataset.fp); }, true);
+{ let sx = 0, sy = 0, sk = '';
+  document.addEventListener('touchstart', e => { const l = e.target.closest('[data-fitk]'); sk = l ? l.dataset.fitk : ''; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!sk) return; const t = e.changedTouches[0], dx = t.clientX - sx; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - sy) * 1.5) fitGo(sk, dx < 0 ? 1 : -1); sk = ''; }, { passive: true });
+}
