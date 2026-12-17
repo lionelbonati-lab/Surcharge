@@ -103,7 +103,7 @@ const ILLUS_CUT = {
   demolisseur: 'demolisseur-detoure.png',
   coeurgivre: 'coeurgivre-detoure.png',
   tacticien: 'tacticien-detoure.png',
-  clown: 'clown-detoure.png',
+  clown: 'clown-detoure.png', jongleur: 'jongleur-detoure.png', 'jongleur-variante': 'jongleur-variante-detoure.png',
   fondeuse: 'fondeuse-detoure.png',
   flammejumelle: 'flammejumelle-detoure.png',
   glaconfarceur: 'glaconfarceur-detoure.png',
@@ -152,7 +152,7 @@ const ILLUS_HEAD = {
   vestale: [0.540, 0.340, 1.20], 'vestale-variante': [0.540, 0.340, 1.20], polarite: [0.500, 0.190, 1.60], 'polarite-variante': [0.500, 0.190, 1.60],   // v258
   siphon: [0.500, 0.180, 1.70], 'siphon-variante': [0.500, 0.180, 1.70], sangsue: [0.460, 0.150, 1.60], 'sangsue-variante': [0.460, 0.150, 1.60],
   perenoel: [0.520, 0.230, 1.45], 'perenoel-variante': [0.520, 0.225, 1.45], cadeau: [0.500, 0.470, 1.15], 'cadeau-variante': [0.500, 0.470, 1.15],   // v257
-  clown: [0.580, 0.220, 1.30], 'clown-variante': [0.522, 0.218, 1.30], armurier: [0.500, 0.220, 1.25], 'armurier-variante': [0.500, 0.220, 1.25],
+  jongleur: [0.480, 0.240, 1.30], 'jongleur-variante': [0.476, 0.240, 1.30],   clown: [0.580, 0.220, 1.30], 'clown-variante': [0.522, 0.218, 1.30], armurier: [0.500, 0.220, 1.25], 'armurier-variante': [0.500, 0.220, 1.25],
   'farceuse-variante': [0.545, 0.098, 1.71], 'aurore-variante': [0.528, 0.094, 1.71], 'paratonnerre-variante': [0.580, 0.200, 1.85], 'generatrice-variante': [0.475, 0.160, 1.85], 'arcvolt-variante': [0.581, 0.160, 1.53],
   'foudroyeur-variante': [0.523, 0.147, 1.60], 'coursier-variante': [0.572, 0.141, 1.65], 'fusible-variante': [0.496, 0.104, 1.55], 'etincelante-variante': [0.547, 0.132, 1.85], 'voltige-variante': [0.593, 0.193, 1.54],
   'permafrost-variante': [0.514, 0.344, 1.35], 'coeurgivre-variante': [0.481, 0.146, 1.75], 'sorciereneige-variante': [0.517, 0.250, 1.75], 'patineuse-variante': [0.719, 0.267, 1.53],
