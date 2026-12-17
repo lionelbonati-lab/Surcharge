@@ -1092,6 +1092,8 @@ function chCond(S, pi, i, q) {
 const chFx = (S, s, j, k, t, v) => { if (S.sim) return; const su = S.src && S.p[S.src[0]] && S.p[S.src[0]].b[S.src[1]];
   if ((j === -1 || j === -2) && (k === 'chg' || k === 'drn') && su && su.id && !S.over && S.p[s]) { const n = parseInt(String(t).replace('−', '-'), 10); if (n) { const L = S.p[s].accl = S.p[s].accl || [[], []]; L[-1 - j].push([su.id, n]); } }   // v277 (demande de l'utilisateur) : d'où vient la réserve d'un accumulateur
   S.fx.push({ s, j, k, t, v: v || '', o: S.src && !(S.src[0] === s && S.src[1] === j) ? S.src.slice() : null, th: S.th || '', h: su && !su.sp && CARDS[su.id] && CARDS[su.id].type === 'hero' ? su.id : '' }); };   // h (v261) : le héros d'où part l'effet   // th (v189) : le thème du sort qui agit
+/* v309 (demande de l'utilisateur) : une carte que reçoit la main par un pouvoir se montre (dc). op : visible même chez l'adversaire (carte volée). */
+const chDc = (S, ids, op) => { if (S.sim || !ids.length) return; const lf = S.fx[S.fx.length - 1]; if (lf) { lf.dc = ids.slice(); if (op) lf.op = 1; } };
 
 /* Applique un effet. me : le héros qui le porte (null pour un sort ; il peut déjà avoir quitté le terrain). */
 function chDo(S, pi, i, e, me, src) {
@@ -1102,28 +1104,28 @@ function chDo(S, pi, i, e, me, src) {
     const p = S.p[pi], q = 1 - pi, n = e.n == null ? 1 : e.n;
     if (e.q && !CH_TQ[e.q] && !chCond(S, pi, i, e.q)) return;
     switch (e.a) {
-      case 'draw': case 'drawS': case 'drawH': { const h = p.hand.length; chDraw(S, p, n, e.a === 'drawS' ? 'S' : e.a === 'drawH' ? 'H' : undefined); const k = p.hand.length - h; if (k) chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); return; }
+      case 'draw': case 'drawS': case 'drawH': { const h = p.hand.length; chDraw(S, p, n, e.a === 'drawS' ? 'S' : e.a === 'drawH' ? 'H' : undefined); const k = p.hand.length - h; if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); } return; }
       case 'frc': case 'cst': case 'pacc': return;   // v232 : « En main » se joue au début de la manche (chMainTick) ; pacc se lit quand on vide un accumulateur
       case 'nrgv': { p.nx += n; S.p[q].nx -= n; const s0 = S.src; S.src = null; chFx(S, q, -7, 'dn', `${chMinus(n)} énergie`, 'nrg'); S.src = [q, -7]; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrgv'); S.src = s0; return; }   // v266 : l'énergie part de celui qui la perd vers celui qui la reçoit   // v232 : Pot-de-vin
       case 'nrg': p.nrg += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
       case 'nrg1': p.nx += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
       case 'nrgmax': p.nmax += n; chFx(S, pi, -7, 'up', `+${n} énergie`, 'nrg'); return;
-      case 'thf': { const o = S.p[q]; for (let k = 0; k < n && o.hand.length && p.hand.length < CH_HANDMAX; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; p.hand.push(id); chHMdel(o, id); } return; }
+      case 'thf': { const o = S.p[q], got = []; for (let k = 0; k < n && o.hand.length && p.hand.length < CH_HANDMAX; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; p.hand.push(id); chHMdel(o, id); got.push(id); } if (got.length) { chFx(S, pi, -9, 'up', `+${got.length} carte${got.length > 1 ? 's' : ''}`, 'cardin'); chDc(S, got, 1); } return; }
       /* Main et deck : les tiens (self) ou ceux de l'adversaire (foe). */
       case 'dis': { const s = e.t === 'self' ? pi : q, o = S.p[s]; let k = 0; for (; k < n && o.hand.length; k++) { const id = o.hand.splice(chRi(S, o.hand.length), 1)[0]; chHMdel(o, id); } if (k) chFx(S, s, -9, 'dn', `Défausse ${k}`); return; }
       case 'mill': { const s = e.t === 'self' ? pi : q, gone = S.p[s].deck.splice(0, n), k = gone.length; if (k) { chFx(S, s, -9, 'dn', `Deck ${chMinus(k)}`); const lf = S.fx[S.fx.length - 1]; if (lf) lf.mc = gone; } return; }   // v290 : les cartes détruites se montrent (mc)
-      case 'pick': { const o = S.p[q]; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
+      case 'pick': { const o = S.p[q], h = p.hand.length; let k = 0; for (; k < n && o.deck.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(o.deck.shift()); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); chFx(S, q, -9, 'dn', `Deck ${chMinus(k)}`); } return; }
       case 'hpow': case 'hcost': { const s = e.t === 'self' ? pi : q; chHMadd(S.p[s], e.a === 'hpow' ? 'f' : 'c', n, e.a === 'hpow'); chFx(S, s, -9, (e.a === 'hpow') === (n > 0) ? 'up' : 'dn', `${n > 0 ? '+' + n : chMinus(n)} ${e.a === 'hpow' ? 'force' : 'coût'} en main`); return; }
       case 'sum': chSummon(S, pi, i, e.t, n, e.n2, e.k); return;
       case 'gft': { const q = 1 - pi, em = chEmpty(S, q); if (!em.length || !CARDS[e.t]) return; const t = em[chRi(S, em.length)]; S.p[q].b[t] = chUnit(S, e.t, { tok: 1, f: 0 }); if (pi === 0 && typeof altOf === 'function' && altOf(p.b[i] ? p.b[i].id : '') >= 0) S.p[q].b[t].av = 1; chFx(S, q, t, 'in', 'Cadeau'); return; }   // v256
-      case 'bal': { let k = 0; for (; k < n && p.hand.length < CH_HANDMAX; k++) p.hand.push(CH_BAL[chRi(S, CH_BAL.length)]); if (k) chFx(S, pi, -9, 'up', `+${k} ballon${k > 1 ? 's' : ''}`, 'cardin'); return; }   // v251 : un ballon au hasard parmi les 6
+      case 'bal': { const h = p.hand.length; let k = 0; for (; k < n && p.hand.length < CH_HANDMAX; k++) p.hand.push(CH_BAL[chRi(S, CH_BAL.length)]); if (k) { chFx(S, pi, -9, 'up', `+${k} ballon${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); } return; }   // v251 : un ballon au hasard parmi les 6
       case 'bnk': {   // v251 : sa force (négative : elle retire de la charge) va dans son accumulateur le plus proche ; à égale distance, le moins chargé
         if (!chHero(p.b[i])) return;
         const v = chF(S, pi, i); if (!v) return;
         let a = chNear(i); if (a < 0) a = p.acc[0] <= p.acc[1] ? 0 : 1;
         p.acc[a] += v; chFx(S, pi, -1 - a, v < 0 ? 'drn' : 'chg', v < 0 ? chMinus(v) : '+' + v); return;
       }
-      case 'arm': { const L = CH_ARM.slice(); let k = 0; for (; k < n && L.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(L.splice(chRi(S, L.length), 1)[0]); if (k) chFx(S, pi, -9, 'up', `+${k} arme${k > 1 ? 's' : ''}`, 'cardin'); return; }   // v233 : armes différentes, tirées au hasard
+      case 'arm': { const L = CH_ARM.slice(), h = p.hand.length; let k = 0; for (; k < n && L.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(L.splice(chRi(S, L.length), 1)[0]); if (k) { chFx(S, pi, -9, 'up', `+${k} arme${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); } return; }   // v233 : armes différentes, tirées au hasard
       case 'holo': { const b = p.b, o = b[i], em = chEmpty(S, pi); if (!chHero(o) || !em.length) return; const t = em[chRi(S, em.length)], c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.fx = c.fx.filter(x => x.a !== 'holo'); b[t] = c; chFx(S, pi, t, 'in'); chJoin(S, pi, t, c); return; }   // v233 : la copie telle qu'il est à cet instant
       // v259 (idée de l'utilisateur) : Dame Miroir. Chaque héros adverse visé est copié tel quel (force du moment, pouvoirs) sur une case vide de ton camp, de préférence dans sa rangée.
       case 'mir': { const b = p.b; chTargets(S, pi, i, e).forEach(([s, j]) => { const o = S.p[s].b[j], t = j; if (s !== q || !chHero(o) || b[t]) return; const c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.frz = 0; c.brn = 0; c.fx = c.fx.filter(x => x.a !== 'mir'); b[t] = c; chFx(S, pi, t, 'in', 'Reflet'); c.fx.filter(x => x.w === 'arr').forEach(x => b[t] === c && chDo(S, pi, t, x, c)); if (b[t] === c) chJoin(S, pi, t, c);   /* v300 (demande de l'utilisateur) : le reflet va sur la case d'en face, seulement si elle est libre, et rejoue son Arrivée */ }); return; }
@@ -2081,6 +2083,26 @@ function chMillShow(host, ids, d) {
   });
   return Math.min(1.4, .4 + n * .2);
 }
+/* v309 : la carte reçue part du héros (ou du deck), se montre en grand, puis descend dans ta main ; chez l'adversaire elle reste de dos
+   (sauf une carte volée, déjà connue). Un ballon du Clown arrive accroché à un ballon (vfx/ballon.png), en se balançant. */
+function chDrawShow(from, ids, s, d, op) {
+  const M = chMid(from), n = ids.length, w = Math.min(130, (innerWidth - 40) / (n + .6)), loc = CHM && CHM.mode === 'local', hide = s !== 0 && !op && !loc;
+  const dest = s === 0 ? SCREEN.querySelector('.ch-hand') : SCREEN.querySelector('.ch-pl.foe'), E = dest ? chMid(dest) : M, fac = CH && CH.p[s] && FACTIONS[CH.p[s].fac] ? CH.p[s].fac : 'neutre';
+  ids.forEach((id, k) => {
+    const bal = CH_BAL.includes(id), c = document.createElement('div'); c.className = 'ch-mill ch-drs' + (bal ? ' bal' : ''); c.style.cssText = `left:${M.x}px;top:${M.y}px;--cs:${w / 15.6}px`;
+    c.innerHTML = (bal ? `<img class="ch-drb" src="vfx/ballon.png?v=1" alt="" style="--hu:${CH_BAL.indexOf(id) * 60}deg" onerror="this.remove()">` : '')
+      + (hide ? `<div class="ch-dbk" style="--bk:${FACTIONS[fac].c}">${typeof facLogo === 'function' ? facLogo(fac, 'ch-bkl') : ''}</div>` : chCardHTML(id, { alt: CH && chAlt(CH, s, id) }));
+    document.body.appendChild(c);
+    const cx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 14), cy = innerHeight * (s === 0 ? .5 : .3) - M.y, ex = E.x - M.x, ey = E.y - M.y, st = (d + k * .25) * 1000;
+    const T = (x, y, sc, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc}) rotate(${r}deg)`;
+    const kf = bal
+      ? [{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx * .5 - 30, cy * .5 - 60, .8, -8), opacity: 1, offset: .18 }, { transform: T(cx + 20, cy - 30, 1, 6), opacity: 1, offset: .38 }, { transform: T(cx - 15, cy - 10, 1, -5), opacity: 1, offset: .58 }, { transform: T(cx + 10, cy + 10, 1, 4), opacity: 1, offset: .72 }, { transform: T(ex, ey, .4, 0), opacity: 0 }]
+      : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .2 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .7 }, { transform: T(ex, ey, .35, 0), opacity: 0 }];
+    c.animate(kf, { duration: bal ? 2800 : 2000, delay: st, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+    setTimeout(() => { if (CUR === 'charge' && typeof SFX !== 'undefined') SFX.play('draw'); }, st + 80);
+  });
+  return Math.min(1.6, .5 + n * .25);
+}
 function chScoreFly(S) {
   if (CH !== S || CUR !== 'charge') return; const L = chFxLayer(); let k = 0;
   [0, 1].forEach(pi => {
@@ -2159,6 +2181,7 @@ function chShowFx() {
     if (hr) { hr(L, host, d); host.style.setProperty('--d', d + 's'); host.classList.add('land'); }
     else if (v && !(th && f.k === 'sp')) chVis(L, host, v, f, d);   // v189 : la pose d'un sort : son effet à lui
     if (th) chThVis(L, host, th, d, f.k === 'sp');
+    if (f.dc && f.dc.length && !CH_RM) d += chDrawShow(src && src !== host ? src : host, f.dc, f.s, d, f.op);   // v309 (demande de l'utilisateur) : on voit la carte reçue arriver dans la main
     if (f.mc && f.mc.length && !CH_RM) d += chMillShow(host, f.mc, d);   // v290 (demande de l'utilisateur) : on voit les cartes détruites du deck
     if (f.k === 'sp' && f.j >= 0 && host.querySelector('.ch-spa, .ch-spl')) chSpOut(host, f.s, f.j, d);
     else if (src && f.o && f.o[1] >= 0 && src.classList.contains('spl') && src.querySelector('.ch-spa, .ch-spl')) chSpOut(src, f.o[0], f.o[1], d);   // v288 : un sort qui agit depuis sa case (Pot-de-vin…) part aussi   // v287 : la carte du sort part avec son effet
