@@ -2133,7 +2133,7 @@ function chDrawShow(from, ids, s, d, op) {
   const T = (x, y, sc, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc}) rotate(${r}deg)`;
   ids.forEach((id, k) => {
     const bal = CH_BAL.includes(id), arm = !hide && CH_ARM.includes(id), c = document.createElement('div'); c.className = 'ch-mill ch-drs' + (bal ? ' bal' : ''); c.style.cssText = `left:${M.x}px;top:${M.y}px;--cs:${w / 15.6}px`;
-    c.innerHTML = (bal ? `<img class="ch-drb" src="vfx/ballon.png?v=1" alt="" style="--hu:${[0, 195, 55, 120, 320, 265][CH_BAL.indexOf(id)]}deg" onerror="this.remove()">` : '')
+    c.innerHTML = (bal ? `<img class="ch-drb${hide ? ' nt' : ''}" src="vfx/ballon.png?v=1" alt="" style="--hu:${hide ? 0 : [0, 195, 55, 120, 320, 265][CH_BAL.indexOf(id)]}deg" onerror="this.remove()">` : '')
       + (hide ? `<div class="ch-dbk" style="--bk:${FACTIONS[fac].c}">${typeof facLogo === 'function' ? facLogo(fac, 'ch-bkl') : ''}</div>` : arm ? chArmHTML(id) : chCardHTML(id, { alt: CH && chAlt(CH, s, id) }));
     document.body.appendChild(c);
     const st = (d + k * .25) * 1000, ent = s === 0 && !loc ? (CHU.dcx || []).find(x => x.id === id && x.s === 'w' && !x.on) : null;
