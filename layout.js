@@ -1,4 +1,7 @@
 'use strict';
+/* v327 (l'utilisateur : « sur certains écrans il y a encore des parties dessinées : recrée des scènes, on fera des images avec Kie ») :
+   les villes dessinées par le code (skyline) sont remplacées par les scènes Kie des chapitres (illus/actes/acte-N.jpg, 1 à 17). */
+skyline = act => act >= 1 && act <= 17 ? `illus/actes/acte-${act}.jpg` : 'illus/actes/ville.jpg';
 /* Surcharge — mise en page des menus (v174).
    Écran de chargement, barre de navigation du bas, accueil, choix du deck, collection (decks en haut, tri à gauche,
    filtres à droite), édition de deck (un appui : voir la carte ; un appui long : l'ajouter ou la retirer) et plein écran sur téléphone. */
@@ -7,7 +10,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 326;
+const LAY_V = 327;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -111,7 +114,7 @@ function hubFeats() {
   const hn = typeof hsNext === 'function' && hsNext();   // v218 : le récit du héros en cours
   if (hn) { const H = HS[hn.f], P = H.p[hn.k], rid = hsRecruit(hn.f, hn.k);
     L.push({ k: 'hstory', tag: 'Récit · ' + CHEFS[FACTIONS[hn.f].chef].n, t: H.t, d: `Partie ${hn.k + 1} sur ${HS_N} : ${CHEFS[P.foe].n}.${rid && !owned(rid) ? ` À gagner : ${CARDS[rid].name}.` : ''}`, b: hn.k ? 'Continuer' : 'Commencer', to: 'story', act: 'hsgo', f: hn.f, bg: skyline(1 + (hashStr(hn.f) + hn.k) % ACTS.length), art: `<div class="hx-fig">${figure(CHEFS[FACTIONS[hn.f].chef].art)}</div>` }); }
-  L.push({ k: 'patrol', tag: 'Patrouille de nuit', t: run ? 'Patrouille en cours' : 'La ronde de la nuit', d: run ? `${PAT_ACTS[run.act].n} · ${run.hp} PV. Reprends ta ronde là où tu l’as laissée.` : 'Traverse la ville de partie en partie, ramasse des reliques et tiens jusqu’au boss.', b: run ? 'Reprendre' : 'Partir', to: 'patrol', bg: skyline(9) });
+  L.push({ k: 'patrol', tag: 'Patrouille de nuit', t: run ? 'Patrouille en cours' : 'La ronde de la nuit', d: run ? `${PAT_ACTS[run.act].n} · ${run.hp} PV. Reprends ta ronde là où tu l’as laissée.` : 'Traverse la ville de partie en partie, ramasse des reliques et tiens jusqu’au boss.', b: run ? 'Reprendre' : 'Partir', to: 'patrol', bg: 'illus/actes/ville-toits.jpg' });
   if (trialOpen()) L.push({ k: 'trials', tag: 'Épreuves', t: 'Une épreuve par faction', d: `Des parties sans fin, de plus en plus dures : jusqu’où tiendras-tu ? ${OHM.trial} Ohms la partie.`, b: 'Voir', to: 'trials', bg: skyline(5) });
   if (META.done.s1) { const i = L.findIndex(x => x.k === 'hstory'), j = L.findIndex(x => x.k === 'story'); if (i > j && j >= 0) L.splice(j, 0, L.splice(i, 1)[0]); }   // le récit du héros passe avant la campagne
   return L;
@@ -390,7 +393,7 @@ Object.assign(ACT, {
   const urls = [chefImg].concat(typeof ILLUS_FOND !== 'undefined' ? Object.values(ILLUS_FOND).map(x => 'illus/' + x) : [])
     .concat(deckOf(META.fac || '').filter(id => CARDS[id] && CARDS[id].type === 'hero' && typeof ILLUS_CUT !== 'undefined' && ILLUS_CUT[id]).slice(0, 10).map(id => 'illus/' + ILLUS_CUT[id]))
     .filter(Boolean);
-  let bg = ''; try { bg = skyline(1 + Math.floor(Math.random() * 12)); } catch (e) {}
+  const bg = ['ville', 'ville-aube', 'ville-toits', 'acte-1', 'acte-2', 'acte-7'].map(x => `illus/actes/${x}.jpg`)[Math.floor(Math.random() * 6)];
   const el = document.createElement('div'); el.id = 'load'; el.style.setProperty('--hc', F.c);
   el.innerHTML = `<div class="ld-bg"${bg ? ` style="background-image:url('${bg}')"` : ''}></div><div class="ld-dots"></div>
     ${chefImg ? `<img class="ld-fig" src="${chefImg}" alt="">` : ''}
@@ -507,3 +510,21 @@ function fitSoon() { clearTimeout(FIT_T); FIT_T = setTimeout(fitNow, 40); }
 { const o0 = openModal; openModal = function (h, n) { o0(h, n); fitSoon(); }; }
 addEventListener('resize', fitSoon);
 document.addEventListener('load', e => { if (e.target && e.target.tagName === 'IMG') fitSoon(); }, true);
+
+/* v327 (l'utilisateur : « recentre le héros correctement sur les fonds ») : dans les cases des scènes (BD, avant-partie), chaque personnage
+   détouré est recentré d'après sa silhouette réelle (le centre de ses pixels visibles), mesurée une fois par image. */
+const FIG_CX = {};
+function figCenter(img) {
+  const ap = cx => { if (img.closest(".flip")) cx = 1 - cx; img.style.translate = `${((.5 - cx) * 100).toFixed(1)}% 0`; };
+  if (FIG_CX[img.src] != null) return ap(FIG_CX[img.src]);
+  try {
+    const w = 96, h = Math.max(1, Math.round(96 * img.naturalHeight / img.naturalWidth)), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data;
+    let s = 0, n = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = d[(y * w + x) * 4 + 3]; if (a > 60) { s += x; n++; } }
+    if (n) { FIG_CX[img.src] = (s / n + .5) / w; ap(FIG_CX[img.src]); }
+  } catch (e) {}
+}
+const figScan = () => document.querySelectorAll('.cpanel .fig.figimg, .talkfig .fig.figimg').forEach(i => { if (i.complete && i.naturalWidth) figCenter(i); });
+document.addEventListener('load', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('figimg') && t.closest('.cpanel, .talkfig')) figCenter(t); }, true);
+{ const d1 = draw; draw = function () { d1(); setTimeout(figScan, 30); }; }
+{ const o1 = openModal; openModal = function (h, n) { o1(h, n); setTimeout(figScan, 30); }; }

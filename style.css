@@ -3527,5 +3527,11 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-quil { position: absolute; height: auto; pointer-events: none; filter: drop-shadow(0 3px 4px #0008); }
 /* v326 (demande de l'utilisateur) : le décor du terrain de la partie derrière les personnages des scènes de l'histoire */
 .cpanel[data-tbg], .talkfig[data-tbg] { background: linear-gradient(180deg, #0000 50%, #0009), var(--tbg) center / cover no-repeat !important; }
-.cpanel.dark[data-tbg] { background: linear-gradient(#0004, #0008), var(--tbg) center / cover no-repeat !important; }
+.cpanel.dark[data-tbg] { background: linear-gradient(#0008, #000b), var(--tbg) center / cover no-repeat !important; }
 .cpanel.dark[data-tbg] .cfig.shadow { filter: brightness(0) drop-shadow(0 0 10px #ff4fd8) drop-shadow(0 0 3px #fff); }
+/* v327 (l'utilisateur : « recentre le héros correctement ») : sur un décor, le personnage est cadré tête en haut, la bulle passe en bas */
+.cpanel[data-tbg]:not(.dark):not(.wide) .cfig { top: 3%; bottom: auto; width: min(82%, 190px); }
+.cpanel[data-tbg]:not(.dark):not(.wide) .cbub { top: auto; bottom: 8px; }
+.cpanel[data-tbg]:not(.dark):not(.wide):has(.ccap.low) .cbub { bottom: 42px; }
+.cpanel[data-tbg]:not(.dark):not(.wide) .cbub::after { bottom: auto; top: -12px; border-top: 0; border-bottom: 12px solid var(--ink); }
+.cpanel.dark[data-tbg] .cfig { width: min(42%, 150px); }
