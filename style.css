@@ -3523,3 +3523,5 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-drp { position: absolute; inset: 0; }
 /* v317 (demande de l'utilisateur) : chez l'adversaire, un ballon neutre (sa couleur dirait lequel il a reçu) */
 .ch-drb.nt { filter: grayscale(1) brightness(1.45) drop-shadow(0 .4em .6em #0008); }
+/* v319 : les quilles du Jongleur */
+.ch-quil { position: absolute; height: auto; pointer-events: none; filter: drop-shadow(0 3px 4px #0008); }

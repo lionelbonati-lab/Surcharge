@@ -77,7 +77,7 @@ const CHX = {
   medecin: '2 3 2|fin cln adj', robomedic: '2 2 2|perm pow adj 1', brouilleur: '2 2 2|arr sil face', mercenaire: '3 7 1|arr nrg1 self -1',
   kamikaze: '3 2 1|arr kill face;arr kill self', ombre: '3 4 1|kw elus;fin pow self 1 ?alone', chasseurprime: '3 4 2|arr pow strong -3', spectre: '4 2 1|arr stl face 4',
   voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|kw vis;arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '3 4 1|spl pow self 2',
-  jongleur: '2 3 1|fin agen self',   // v314 (demande de l'utilisateur) : joue tout seul un ballon ou une arme de sa main
+  jongleur: '2 3 1|fin agen self',   // v314 (demande de l'utilisateur) : joue tout seul une carte générée de sa main
   colosse: '5 9 1|arr duel face', chasseuse: '5 4 2|arr kill strong 8', origine: '6 8 3|perm rng allies 1', firmament: '6 10 3|arr pow foes -2',
   eternite: '6 12 1|perm prot allies',
   // Psy : déplacer, endormir, renvoyer, posséder
@@ -245,7 +245,7 @@ const ALT_LV = 25, CHX2 = {
   voleuse: 'arr thf self 1;arr hpow foe -1', medecin: 'fin cln weakA;fin pow weakA 1', kamikaze: 'die kill face', colosse: 'arr duel strong', 
   ombre: 'kw elus;deb chg acc 1', robomedic: 'heal chg acc 1', chasseuse: 'arr kill weak 5;arr pow self 2', tacticien: 'kw vis;arr rng allies 1', 
   ouvrefaille: 'arr drawH self 1;arr hcost self -1', brouilleur: 'arr rng face -2', chasseurprime: 'fd chg acc 2', 
-  jongleur: 'arr arm self 1;fin agen self',   perenoel: 'arr draw self 2;arr gft cadeau', origine: 'arr rng allies 1;arr chg accs 1', firmament: 'arr pow weak -4;arr pow strong -4', 
+  jongleur: 'arr gen self 1;fin agen self',   perenoel: 'arr draw self 2;arr gft cadeau', origine: 'arr rng allies 1;arr chg accs 1', firmament: 'arr pow weak -4;arr pow strong -4', 
   eternite: 'perm prot self;fin pow allies 1', allumette: 'die brn face 2', cracheuse: 'arr brn faceN 1', brasero: 'deb brn burning 1', 
   boxeur: 'arr pow face -2;fbrn pow self 1', flambeur: 'arr pow self 4 ?behind', artificiere: 'fin brn rnd2 1', cendre: 'die brn row 2', 
   golem: 'kw imm;fbrn pow it -1', solaris: 'fin brn foes 1', feudejoie: 'arr brn row 1;perm pow self 1 xbrn', fondeuse: 'arr mill foe 3', 
@@ -393,7 +393,8 @@ function chPhrase(e, sp) {
     case 'rtd': return `renvoie ${T.o} dans le deck de son joueur${lim(e.n, pl)}`;
     case 'sum': { const c = CARDS[e.t], nm = c ? c.name : e.t; return `invoque ${n} ${n > 1 ? nm.replace(/^(\S+?)(eau)?(\b|$)/, (m, a, b) => a + (b ? 'eaux' : 's')) : nm}${e.n2 ? ` de ${e.n2} force` : ''}${e.k && CH_KW[e.k] ? ` avec ${CH_KW[e.k][0]}` : ''}`; }
     case 'rez': return e.t === 'dead' ? 'ramène en jeu ton dernier héros détruit' : `revient sur sa case${e.n ? ` avec ${e.n} force` : ''} (une fois)`;
-    case 'agen': return 'joue gratuitement, au hasard, un ballon ou une arme de ta main';
+    case 'agen': return 'joue gratuitement, au hasard, une carte générée de ta main';
+    case 'gen': return `ajoute ${n > 1 ? n + ' cartes générées' : 'une carte générée'} au hasard à ta main`;
     case 'arm': return `ajoute ${n > 1 ? n + ' armes' : 'une arme'} au hasard à ta main`;
     case 'bal': return `ajoute ${n > 1 ? n + ' ballons' : 'un ballon'} au hasard à ta main`;   // v251
     case 'gft': return 'offre un Cadeau de force 0 à l’adversaire, sur une de ses cases vides au hasard';   // v256
@@ -468,6 +469,8 @@ Object.assign(CHX, { marteau: '1|arr pow adjbest 2;arr shd adjbest', clous: '1|a
   gantelet: '1|arr frz face;arr pow adjbest 1', chalumeau: '1|arr brn face 2;arr pow face -1' });
 /* v251 (demande de l'utilisateur) : les 6 ballons du Clown Triste (rareté T). Un ballon coûte 1, et 0 si un héros adverse est brûlé (chCost). */
 const CH_BAL = ['ballonpetard', 'ballongivre', 'ballonpile', 'ballongonfle', 'balloncalin', 'ballonbrise'];
+/* v319 (demande de l'utilisateur) : les cartes générées (qu'on n'a pas dans son deck) : ballons et armes, plus celles à venir. Liste lue à l'exécution. */
+const CH_GEN = CH_BAL.concat(CH_ARM), chGen = id => CH_GEN.includes(id);
 Object.assign(CHX, { ballonpetard: '1|arr brn face 1', ballongivre: '1|arr frz face', ballonpile: '1|arr chg acc 2',
   ballongonfle: '1|arr pow adjbest 2', balloncalin: '1|arr shd adjbest', ballonbrise: '1|arr pow face -2' });
 const chBalFree = (S, pi) => chUnits(S, 1 - pi).some(o => o.u.brn > 0);
@@ -1128,7 +1131,8 @@ function chDo(S, pi, i, e, me, src) {
         let a = chNear(i); if (a < 0) a = p.acc[0] <= p.acc[1] ? 0 : 1;
         p.acc[a] += v; chFx(S, pi, -1 - a, v < 0 ? 'drn' : 'chg', v < 0 ? chMinus(v) : '+' + v); return;
       }
-      case 'agen': { const L = p.hand.map((x, hi) => hi).filter(hi => CH_BAL.includes(p.hand[hi]) || CH_ARM.includes(p.hand[hi])); if (!L.length) return; const hi = L[chRi(S, L.length)], s0 = S.src; p.nrg += chCost(S, pi, p.hand[hi]); chPlay(S, pi, hi, chRi(S, CHT.length)); S.src = s0; return; }   // v314 : le Jongleur, carte jouée sur une case au hasard, sans coût
+      case 'agen': { const L = p.hand.map((x, hi) => hi).filter(hi => chGen(p.hand[hi])); if (!L.length) return; const hi = L[chRi(S, L.length)], id = p.hand[hi], t = chRi(S, CHT.length), s0 = S.src; p.nrg += chCost(S, pi, id); chFx(S, pi, i, 'jg', '', 'jg'); const lf = !S.sim && S.fx[S.fx.length - 1]; if (lf && lf.v === 'jg') lf.jg = { id, sd: chSpFoe(id) ? 1 - pi : pi, t }; chPlay(S, pi, hi, t); S.src = s0; return; }
+      case 'gen': { const G = CH_GEN, h = p.hand.length; let k = 0; for (; k < n && p.hand.length < CH_HANDMAX; k++) p.hand.push(G[chRi(S, G.length)]); if (k) { chFx(S, pi, -9, 'up', `+${k} carte${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); } return; }   // v319 : une carte générée au hasard   // v314 : le Jongleur, carte jouée sur une case au hasard, sans coût
       case 'arm': { const L = CH_ARM.slice(), h = p.hand.length; let k = 0; for (; k < n && L.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(L.splice(chRi(S, L.length), 1)[0]); if (k) { chFx(S, pi, -9, 'up', `+${k} arme${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); } return; }   // v233 : armes différentes, tirées au hasard
       case 'holo': { const b = p.b, o = b[i], em = chEmpty(S, pi); if (!chHero(o) || !em.length) return; const t = em[chRi(S, em.length)], c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.fx = c.fx.filter(x => x.a !== 'holo'); b[t] = c; chFx(S, pi, t, 'in'); chJoin(S, pi, t, c); return; }   // v233 : la copie telle qu'il est à cet instant
       // v259 (idée de l'utilisateur) : Dame Miroir. Chaque héros adverse visé est copié tel quel (force du moment, pouvoirs) sur une case vide de ton camp, de préférence dans sa rangée.
@@ -2112,6 +2116,39 @@ function chMillShow(host, ids, d) {
   });
   return Math.min(1.4, .4 + n * .2);
 }
+/* v319 (demande de l'utilisateur) : le Jongleur jongle avec 3 quilles (vfx/quille.png) au-dessus de sa case ; la carte générée sort
+   de la main (de chez l'adversaire : son nom), l'une des quilles retombe dessus, puis la carte file sur sa case. Renvoie la durée (s). */
+function chJuggle(host, f, d) {
+  const J = f.jg; if (!J || !CARDS[J.id]) return 0;
+  const L = chFxLayer(), M = chMid(host), dest = chHostOf(J.sd, J.t), D = dest ? chMid(dest) : M;
+  const from = f.s === 0 ? SCREEN.querySelector('.ch-hand') : SCREEN.querySelector('.ch-pl.foe'), H = from ? chMid(from) : M;
+  const T0 = d * 1000, cyc = 700, pw = Math.max(26, M.w * .32), hh = M.w * 1.25, sx = M.w * .38;
+  const TT = (x, y, r, s) => `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${r}deg) scale(${s == null ? 1 : s})`;
+  const pins = [0, 1, 2].map(k => {
+    const e = document.createElement('img'); e.src = 'vfx/quille.png?v=1'; e.alt = ''; e.className = 'ch-quil'; e.onerror = () => e.remove();
+    e.style.cssText = `left:${M.x}px;top:${M.y - M.w * .2}px;width:${pw}px`; L.appendChild(e);
+    e.animate([{ transform: TT(sx, 0, 0), offset: 0 }, { transform: TT(0, -hh, 300), offset: .45 }, { transform: TT(-sx, 0, 540), offset: .8 }, { transform: TT(sx, 0, 720), offset: 1 }],
+      { duration: cyc, delay: T0 + k * cyc / 3, iterations: 2, fill: 'both', easing: 'linear' });
+    return e;
+  });
+  // la carte qui va être jouée monte de la main
+  const cw = Math.min(120, innerWidth * .22), C = { x: (M.x + D.x) / 2, y: Math.min(M.y, D.y) - M.w * .9 }, c = document.createElement('div');
+  c.className = 'ch-mill'; c.style.cssText = `left:${H.x}px;top:${H.y}px;--cs:${cw / 15.6}px`; c.innerHTML = chCardHTML(J.id); document.body.appendChild(c);
+  const tHit = T0 + 2 * cyc + 380, cx = C.x - H.x, cy = C.y - H.y, T = (x, y, s, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`;
+  c.animate([{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx, cy, 1, -4), opacity: 1, offset: .25 }, { transform: T(cx, cy, 1, -4), opacity: 1, offset: .74 },
+    { transform: T(cx, cy + 14, .94, 6), opacity: 1, offset: .79 }, { transform: T(cx, cy, 1, 0), opacity: 1, offset: .84 }, { transform: T(D.x - H.x, D.y - H.y, .25, 0), opacity: 0 }],
+    { duration: tHit - T0 - 200 + 900, delay: T0 + 200, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+  // la première quille quitte la cascade et retombe sur la carte ; les deux autres disparaissent
+  const p0 = pins[0], ox = M.x + sx, oy = M.y - M.w * .2;
+  setTimeout(() => {
+    if (!p0.isConnected) return; p0.getAnimations().forEach(a => a.cancel());
+    p0.animate([{ transform: TT(sx, 0, 0) }, { transform: TT((C.x - ox) * .5 + sx * .5, Math.min(0, C.y - oy) - hh * .8, 400), offset: .5 }, { transform: TT(C.x - ox + sx, C.y - oy - cw * .55, 760), opacity: 1, offset: .9 }, { transform: TT(C.x - ox + sx + 20, C.y - oy - cw * .8, 820, .8), opacity: 0 }],
+      { duration: 420 + 140, easing: 'ease-in', fill: 'both' }).onfinish = () => p0.remove();
+  }, T0 + 2 * cyc - 40);
+  pins.slice(1).forEach((e, k) => setTimeout(() => { if (e.isConnected) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'both' }).onfinish = () => e.remove(); }, T0 + 2 * cyc + (k + 1) * cyc / 3));
+  setTimeout(() => { if (!c.isConnected) return; const h = document.createElement('i'); h.style.cssText = `position:fixed;left:${C.x - cw / 2}px;top:${C.y - cw * .9}px;width:${cw}px;height:${cw}px`; document.body.appendChild(h); chSpr(L, h, 'commun21', 0, .9); setTimeout(() => h.remove(), 50); }, tHit);
+  return (tHit - T0 + 700) / 1000;
+}
 /* v309-v311 : la carte reçue part du héros (ou du deck) et se montre en grand. La tienne descend ensuite dans la main : elle n'y est pas
    avant (pas de trou), la main s'ouvre quand elle descend, et elle se pose à sa place. Chez l'adversaire elle part de dos vers son nom
    (sauf une carte volée, déjà connue). Un ballon du Clown arrive accroché à un ballon (vfx/ballon.png), en se balançant, et le lâche au-dessus de la main. */
@@ -2208,14 +2245,16 @@ function chShowFx() {
   if (S.ph === 'plan' && !CHU.endFx) { list.forEach(f => { if (f.dc && f.v !== 'move') f.dc.forEach(id => { const L = CHU.dcx || [], k = L.findIndex(x => x.id === id && !x.on); if (k >= 0) L.splice(k, 1); }); }); list = list.filter(f => f.v === 'move'); }   // v311 : une carte reçue sans animation est tout de suite dans la main   // v268 : sauf les effets de fin de manche (CHU.endFx)   // v190 : pendant la préparation, rien n'agit encore (seul un héros Mobile se déplace)
   if (!list.length) return;
   const flow = list.some(f => f.k === 'flow'), L = chFxLayer();
-  let shots = 0, snd = ''; const heard = {}; const grp = {}; let endT = 0;   // v264 : quand la dernière animation de la série se termine (s)
+  let shots = 0, snd = ''; const heard = {}; const grp = {}; let endT = 0; let jgX = 0;   // v264 : quand la dernière animation de la série se termine (s)
   // v207 : à la révélation, la carte se retourne d'abord (0,6 s) ; ses effets ne partent qu'ensuite, pour qu'on les voie.
   const rv0 = S.ph === 'rev' && CHU.flip && Date.now() - CHU.flip.t < 300 && !CH_RM ? 0.6 : 0;
   list.forEach((f, k) => {
     if (f.j === -8) { chAmbBurst(); return; }
+    if (f.v === 'jg') { if (!CH_RM) { const host = chHostOf(f.s, f.j), t = host ? chJuggle(host, f, Math.min(k, 6) * 0.06 + jgX) : 0; jgX += t; endT = Math.max(endT, jgX); } return; }   // v319 : le Jongleur jongle ; la suite attend
     const host = chHostOf(f.s, f.j); if (!host) return;
     let v = f.v || (f.j === -9 ? (f.k === 'up' ? 'cardin' : 'cardout') : CH_VIS[f.k]) || '', src = f.o ? chHostOf(f.o[0], f.o[1]) : null;
     let d = f.k === 'flow' ? Math.min(shots, 14) * 0.05 : Math.min(k, 6) * 0.06 + (flow ? 0.75 : 0);
+    d += jgX;
     if (CHU.endFx) { const gk2 = (f.h || '') + '@' + (f.o ? f.o.join(':') : f.s + ':' + f.j); if (!(gk2 in grp)) grp[gk2] = Object.keys(grp).length; d += Math.min(grp[gk2], 6) * .8; }   // v268 : fin de manche, un héros après l'autre
     if (rv0 && !(k === 0 && (f.k === 'in' || f.k === 'sp'))) d += rv0 + Math.min(k, 6) * 0.06;   // les effets s'enchaînent un peu plus espacés
     // v190 : l'effet part de la case du sort (ou du héros) vers sa cible : un héros, un accumulateur, ta jauge d'énergie, ta main
