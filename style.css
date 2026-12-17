@@ -3515,3 +3515,5 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .ch-dbk .ch-bkl { width: 60%; height: auto; }
 .ch-drs.bal { padding-top: 15em; }
 .ch-drb { position: absolute; left: 50%; top: 0; width: 13em; transform: translateX(-50%); filter: hue-rotate(var(--hu, 0deg)) drop-shadow(0 .4em .6em #0008); pointer-events: none; }
+.ch-hand .card.dcw { animation: chDcIn .2s ease-out both; animation-delay: var(--dw, 0ms); }
+@keyframes chDcIn { 0% { opacity: 0; } 100% { opacity: 1; } }

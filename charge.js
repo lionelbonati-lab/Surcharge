@@ -1759,7 +1759,8 @@ function chBoardHTML(S, s, pv) {
 }
 function chHandHTML(S) {
   const p = S.p[0], my = chMy(S), dw = chDrawMark(S);
-  return p.hand.map((id, hi) => chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
+  const now = Date.now(), wt = id => (CHU.dcw && CHU.dcw[id] > now ? CHU.dcw[id] - now : 0);   // v309 : une carte reçue par un pouvoir attend que son animation arrive
+  return p.hand.map((id, hi) => chCardHTML(id, { alt: chAlt(S, 0, id), act: 'chcard', attr: ` data-hi="${hi}"${wt(id) ? ` style="--dw:${wt(id)}ms"` : dw[hi] ? ` data-dd="${dw[hi]}"` : ''}`, cost: chCost(S, 0, id), f: chHandF(S, 0, id), r: chHandR(S, 0, id), cls: (CHU.sel === hi ? 'sel' : '') + (!my || chCost(S, 0, id) > p.nrg ? ' no' : '') + (wt(id) ? ' dcw' : dw[hi] ? ' drw' : '') })).join('') || '<p class="muted ch-empty">Plus de cartes en main.</p>';
 }
 /* v212 (demande de l'utilisateur) : animation de pioche. Une carte qui arrive dans la main (main de départ, pioche de chaque manche,
    effet qui pioche) part du deck (en haut, sous ton nom) et vient se poser dans la main. Une carte reprise du terrain n'est pas une pioche.
@@ -2093,12 +2094,21 @@ function chDrawShow(from, ids, s, d, op) {
     c.innerHTML = (bal ? `<img class="ch-drb" src="vfx/ballon.png?v=1" alt="" style="--hu:${CH_BAL.indexOf(id) * 60}deg" onerror="this.remove()">` : '')
       + (hide ? `<div class="ch-dbk" style="--bk:${FACTIONS[fac].c}">${typeof facLogo === 'function' ? facLogo(fac, 'ch-bkl') : ''}</div>` : chCardHTML(id, { alt: CH && chAlt(CH, s, id) }));
     document.body.appendChild(c);
-    const cx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 14), cy = innerHeight * (s === 0 ? .5 : .3) - M.y, ex = E.x - M.x, ey = E.y - M.y, st = (d + k * .25) * 1000;
+    const st = (d + k * .25) * 1000, dur = bal ? 2800 : 2000, mine = s === 0 && !loc;
+    // v309 : ta carte vise sa place exacte dans la main, et la carte de la main reste cachée jusqu'à son arrivée
+    let tg = null, sc1 = .35;
+    if (mine) {
+      const at = Date.now() + st + dur; (CHU.dcw = CHU.dcw || {})[id] = Math.max(CHU.dcw[id] || 0, at);
+      const hc = [...SCREEN.querySelectorAll('.ch-hand .card[data-hi]')].filter(e => CH.p[0].hand[+e.dataset.hi] === id && !e.classList.contains('dcw')).pop();
+      if (hc) { const r = hc.getBoundingClientRect(); tg = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; sc1 = r.width / (w * 15 / 15.6); hc.classList.remove('drw'); hc.classList.add('dcw'); hc.style.setProperty('--dw', (at - Date.now()) + 'ms'); }
+    }
+    const cx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 14), cy = innerHeight * (s === 0 ? .5 : .3) - M.y, ex = (tg ? tg.x : E.x) - M.x, ey = (tg ? tg.y : E.y) - M.y, eo = tg ? 1 : 0;
     const T = (x, y, sc, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc}) rotate(${r}deg)`;
     const kf = bal
-      ? [{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx * .5 - 30, cy * .5 - 60, .8, -8), opacity: 1, offset: .18 }, { transform: T(cx + 20, cy - 30, 1, 6), opacity: 1, offset: .38 }, { transform: T(cx - 15, cy - 10, 1, -5), opacity: 1, offset: .58 }, { transform: T(cx + 10, cy + 10, 1, 4), opacity: 1, offset: .72 }, { transform: T(ex, ey, .4, 0), opacity: 0 }]
-      : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .2 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .7 }, { transform: T(ex, ey, .35, 0), opacity: 0 }];
-    c.animate(kf, { duration: bal ? 2800 : 2000, delay: st, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+      ? [{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx * .5 - 30, cy * .5 - 60, .8, -8), opacity: 1, offset: .18 }, { transform: T(cx + 20, cy - 30, 1, 6), opacity: 1, offset: .38 }, { transform: T(cx - 15, cy - 10, 1, -5), opacity: 1, offset: .58 }, { transform: T(cx + 10, cy + 10, 1, 4), opacity: 1, offset: .72 }, { transform: T(ex, ey - (tg ? 7.5 * w / 15.6 * sc1 : 0), tg ? sc1 : .4, 0), opacity: eo }]
+      : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .2 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .7 }, { transform: T(ex, ey, tg ? sc1 : .35, 0), opacity: eo }];
+    c.animate(kf, { duration: dur, delay: st, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+    const bi = bal && c.querySelector('.ch-drb'); if (bi && tg) bi.animate([{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0, offset: .86 }, { opacity: 0 }], { duration: dur, delay: st, fill: 'both' });   // le ballon lâche la carte au-dessus de la main
     setTimeout(() => { if (CUR === 'charge' && typeof SFX !== 'undefined') SFX.play('draw'); }, st + 80);
   });
   return Math.min(1.6, .5 + n * .25);
