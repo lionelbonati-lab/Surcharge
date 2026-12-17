@@ -2096,26 +2096,40 @@ function chMillShow(host, ids, d) {
 /* v309-v311 : la carte reçue part du héros (ou du deck) et se montre en grand. La tienne descend ensuite dans la main : elle n'y est pas
    avant (pas de trou), la main s'ouvre quand elle descend, et elle se pose à sa place. Chez l'adversaire elle part de dos vers son nom
    (sauf une carte volée, déjà connue). Un ballon du Clown arrive accroché à un ballon (vfx/ballon.png), en se balançant, et le lâche au-dessus de la main. */
+/* v312 (demande de l'utilisateur) : une arme de l'Armurier se construit au centre de l'écran : ses 4 morceaux arrivent de partout
+   devant un engrenage qui tourne, des étincelles de soudure jaillissent à chaque morceau posé, puis elle descend dans la main. */
+const chArmHTML = id => `<div class="ch-dra">${[0, 1, 2, 3].map(k => `<div class="ch-drp" style="clip-path:inset(${k * 25}% 0 ${75 - k * 25}% 0)">${chCardHTML(id)}</div>`).join('')}</div>`;
+function chArmBuild(c, st, w, x, y) {
+  const P = [[-1.6, -.9, -40], [1.7, -.3, 35], [-1.5, .4, 30], [1.4, 1, -45]], L = chFxLayer();
+  const at = (t, name, k) => setTimeout(() => { if (!c.isConnected) return; const h = document.createElement('i'); h.style.cssText = `position:fixed;left:${x - w / 2 + (k == null ? 0 : (k % 2 ? 1 : -1) * w * .5)}px;top:${y - w / 2 + (k == null ? 0 : (k - 1.5) * w * .34)}px;width:${w}px;height:${w}px`; document.body.appendChild(h); chSpr(L, h, name, 0, k == null ? 1.6 : .7); setTimeout(() => h.remove(), 50); }, t);
+  c.querySelectorAll('.ch-drp').forEach((p, k) => {
+    p.animate([{ transform: `translate(${P[k][0] * w}px, ${P[k][1] * w}px) rotate(${P[k][2]}deg)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: st + 350 + k * 220, easing: 'cubic-bezier(.3, 0, .2, 1.25)', fill: 'both' });
+    at(st + 350 + k * 220 + 520, 'acier3', k);
+  });
+  at(st + 150, 'acier4');
+}
 function chDrawShow(from, ids, s, d, op) {
   const M = chMid(from), n = ids.length, w = Math.min(130, (innerWidth - 40) / (n + .6)), loc = CHM && CHM.mode === 'local', hide = s !== 0 && !op && !loc;
   const dest = s === 0 ? SCREEN.querySelector('.ch-hand') : SCREEN.querySelector('.ch-pl.foe'), E = dest ? chMid(dest) : M, fac = CH && CH.p[s] && FACTIONS[CH.p[s].fac] ? CH.p[s].fac : 'neutre';
   const T = (x, y, sc, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc}) rotate(${r}deg)`;
   ids.forEach((id, k) => {
-    const bal = CH_BAL.includes(id), c = document.createElement('div'); c.className = 'ch-mill ch-drs' + (bal ? ' bal' : ''); c.style.cssText = `left:${M.x}px;top:${M.y}px;--cs:${w / 15.6}px`;
-    c.innerHTML = (bal ? `<img class="ch-drb" src="vfx/ballon.png?v=1" alt="" style="--hu:${CH_BAL.indexOf(id) * 60}deg" onerror="this.remove()">` : '')
-      + (hide ? `<div class="ch-dbk" style="--bk:${FACTIONS[fac].c}">${typeof facLogo === 'function' ? facLogo(fac, 'ch-bkl') : ''}</div>` : chCardHTML(id, { alt: CH && chAlt(CH, s, id) }));
+    const bal = CH_BAL.includes(id), arm = !hide && CH_ARM.includes(id), c = document.createElement('div'); c.className = 'ch-mill ch-drs' + (bal ? ' bal' : ''); c.style.cssText = `left:${M.x}px;top:${M.y}px;--cs:${w / 15.6}px`;
+    c.innerHTML = (bal ? `<img class="ch-drb" src="vfx/ballon.png?v=1" alt="" style="--hu:${[0, 195, 55, 120, 320, 265][CH_BAL.indexOf(id)]}deg" onerror="this.remove()">` : '')
+      + (hide ? `<div class="ch-dbk" style="--bk:${FACTIONS[fac].c}">${typeof facLogo === 'function' ? facLogo(fac, 'ch-bkl') : ''}</div>` : arm ? chArmHTML(id) : chCardHTML(id, { alt: CH && chAlt(CH, s, id) }));
     document.body.appendChild(c);
     const st = (d + k * .25) * 1000, ent = s === 0 && !loc ? (CHU.dcx || []).find(x => x.id === id && x.s === 'w' && !x.on) : null;
     if (ent) { ent.on = 1; ent.t = Date.now() + st + 6000; }
     const cx = innerWidth / 2 - M.x + (k - (n - 1) / 2) * (w + 14), cy = innerHeight * (s === 0 ? .45 : .3) - M.y;
     const A = bal
       ? [{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx * .5 - 30, cy * .5 - 60, .8, -8), opacity: 1, offset: .25 }, { transform: T(cx + 20, cy - 30, 1, 6), opacity: 1, offset: .52 }, { transform: T(cx - 15, cy - 10, 1, -5), opacity: 1, offset: .8 }, { transform: T(cx, cy, 1, 0), opacity: 1 }]
+      : arm ? [{ transform: T(cx, cy, 1, 0), opacity: 1 }, { transform: T(cx, cy, 1, 0), opacity: 1 }]
       : [{ transform: T(0, 0, .2, 0), opacity: 0 }, { transform: T(cx, cy, 1, 2), opacity: 1, offset: .3 }, { transform: T(cx, cy, 1, 0), opacity: 1 }];
-    const a1 = c.animate(A, { duration: bal ? 2000 : 1300, delay: st, easing: 'ease-in-out', fill: 'both' });
+    if (arm) chArmBuild(c, st, w, M.x + cx, M.y + cy);
+    const a1 = c.animate(A, { duration: bal ? 2000 : arm ? 2100 : 1300, delay: st, easing: 'ease-in-out', fill: 'both' });
     setTimeout(() => { if (CUR === 'charge' && typeof SFX !== 'undefined') SFX.play('draw'); }, st + 80);
     a1.onfinish = () => {
       const bi = c.querySelector('.ch-drb'); if (bi) bi.animate([{ opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translateX(-50%) translateY(-6em)' }], { duration: 600, fill: 'both' });   // le ballon lâche la carte
-      let tg = null, sc = .35, hc = null, oy = bal ? 7.5 * w / 15.6 : 0;
+      let tg = null, sc = .35, hc = null, oy = bal ? 10.25 * w / 15.6 : 0;
       if (ent && CH && CUR === 'charge') {   // la main s'ouvre : la carte y entre, encore invisible, et la carte animée vise sa place
         ent.s = 'i'; draw();
         const stt = chDcState(CH); hc = [...SCREEN.querySelectorAll('.ch-hand .card.dcw[data-hi]')].find(e => stt[+e.dataset.hi] === 'i' && CH.p[0].hand[+e.dataset.hi] === id) || null;
