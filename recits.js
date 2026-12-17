@@ -334,8 +334,8 @@ ACT.hfight = el => {
     ${k % 4 === 0 ? `<p class="narr hsn hsci"><b>Chapitre ${ci + 1} · ${C.n}.</b> ${C.intro}</p>` : ''}
     <p class="narr hsn">${P.pre}</p>
     <div class="comic hscene">
-      <div class="cpanel"><div class="cfig">${figure(foe.art)}</div><div class="cbub">${P.say}</div><span class="ccap low">${esc(foe.n)}</span></div>
-      <div class="cpanel me"><div class="cfig flip">${figure(me.art)}</div><div class="cbub">${P.me}</div><span class="ccap low">${esc(me.n)}</span></div>
+      <div class="cpanel"${tbg(P.terr)}><div class="cfig">${figure(foe.art)}</div><div class="cbub">${P.say}</div><span class="ccap low">${esc(foe.n)}</span></div>
+      <div class="cpanel me"${tbg(P.terr)}><div class="cfig flip">${figure(me.art)}</div><div class="cbub">${P.me}</div><span class="ccap low">${esc(me.n)}</span></div>
     </div>
     <div class="sheet"><div class="sh-info">
       <p>Faction : <b>${FACTIONS[P.of].n}</b> · IA : <b>${T.ai === 1 ? 'prudente' : 'normale'}</b>${terr ? ` · Terrain : <b>${terr.n}</b>` : ''}${F.art ? ' · avec un artéfact' : ''}${T.a0 ? ` · ${T.a0} charge${T.a0 > 1 ? 's' : ''} d’avance sur chaque accumulateur` : ''}.</p>

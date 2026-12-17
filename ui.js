@@ -610,14 +610,18 @@ SCR.hub = el => {
 const RETORTS = ['« Pas dans ma ville. »', '« Tu as choisi le mauvais quartier. »', '« On va voir qui tombe en premier. »', '« Range tes jouets, ça va mal finir. »',
   '« J’ai connu pire. Beaucoup pire. »', '« Mes héros sont prêts. Et toi ? »', '« Encore un qui se croit plus fort que l’Onde… »', '« Tu parles trop. »',
   '« Néo-Lutèce a des défenseurs. Tu vas les rencontrer. »', '« Je compte jusqu’à trois. Non, en fait, je ne compte pas. »', '« Personne ne touche à mes amis. »', '« Ce soir, c’est toi qui finis à la une. »'];
+/* v326 (l'utilisateur : « les méchants et les héros apparaissent devant un fond uni ; mets en fond les images des terrains de la partie ») :
+   le décor dessiné du terrain (illus/terrains/<terrain>-p.jpg) derrière les personnages des scènes de l'histoire. */
+const tbg = t => typeof CH_TIMG !== 'undefined' && CH_TIMG[t] ? ` data-tbg style="--tbg:url('illus/terrains/${t}-p.jpg${CH_TIMG_V[t + '-p'] ? '?' + CH_TIMG_V[t + '-p'] : ''}')"` : '';
+const storyTerr = s => s && typeof STORY_TE !== 'undefined' && STORY_TE[s.id] ? STORY_TE[s.id].split(' ')[0] : '';
 function comicHTML(ch) {
   const a = ACTS[ch - 1], list = STORY.filter(s => s.ch === ch), first = list[0], boss = list.find(s => s.boss) || list[list.length - 1];
   const me = CHEFS[FACTIONS[META.fac].chef], v = CHEFS[first.chef], b = CHEFS[boss.chef];
   return `<div class="comic">
     <div class="cpanel wide" style="background-image:url('${skyline(ch)}')"><span class="ccap">Chapitre ${ch} · ${a.n}</span><span class="ccap low">${a.intro}</span></div>
-    <div class="cpanel"><div class="cfig">${figure(v.art)}</div><div class="cbub">${first.say}</div></div>
-    <div class="cpanel me"><div class="cfig flip">${figure(me.art)}</div><div class="cbub">${RETORTS[(ch * 7 + list.length) % RETORTS.length]}</div><span class="ccap low">${me.n}</span></div>
-    <div class="cpanel dark"><div class="cfig shadow">${figure(b.art)}</div><span class="ccap low">Et dans l’ombre, ${b.n} attend son heure…</span></div>
+    <div class="cpanel"${tbg(storyTerr(first))}><div class="cfig">${figure(v.art)}</div><div class="cbub">${first.say}</div></div>
+    <div class="cpanel me"${tbg(storyTerr(first))}><div class="cfig flip">${figure(me.art)}</div><div class="cbub">${RETORTS[(ch * 7 + list.length) % RETORTS.length]}</div><span class="ccap low">${me.n}</span></div>
+    <div class="cpanel dark"${tbg(storyTerr(boss))}><div class="cfig shadow">${figure(b.art)}</div><span class="ccap low">Et dans l’ombre, ${b.n} attend son heure…</span></div>
   </div>`;
 }
 ACT.comic = el => {

@@ -48,9 +48,10 @@ async function kickoff() {
   await after();
 }
 /* Grand portrait d'un chef avec sa bulle, façon case de BD. */
-function talkHTML(art, name, say, right) {
-  if (!say) return `<div class="talk solo${right ? ' r' : ''}"><div class="talkfig">${figure(art)}</div><b class="talkname">${esc(name)}</b></div>`;   // v194 : sans dialogue hors histoire
-  return `<div class="talk${right ? ' r' : ''}"><div class="talkfig">${figure(art)}</div><div class="sbub"><b>${esc(name)}</b>${say}</div></div>`;
+function talkHTML(art, name, say, right, terr) {   // v326 : terr, le décor du terrain derrière le personnage
+  const bg = terr && typeof tbg === 'function' ? tbg(terr) : '';
+  if (!say) return `<div class="talk solo${right ? ' r' : ''}"><div class="talkfig"${bg}>${figure(art)}</div><b class="talkname">${esc(name)}</b></div>`;   // v194 : sans dialogue hors histoire
+  return `<div class="talk${right ? ' r' : ''}"><div class="talkfig"${bg}>${figure(art)}</div><div class="sbub"><b>${esc(name)}</b>${say}</div></div>`;
 }
 ACT.fight = el => {
   const s = STORY.find(x => x.id === el.dataset.id);
@@ -60,7 +61,7 @@ ACT.fight = el => {
   // v177 : ce qui compte en mode Charge : la faction de son deck, le niveau de l'IA, ses cartes les plus chères.
   const ofac = typeof chFacOf === 'function' ? chFacOf(s.chef, s.deck) : ch.f, top = soloTop(s.deck);
   openModal(`${mhead(esc(ch.n))}
-    ${talkHTML(ch.art, ch.n, s.say)}
+    ${talkHTML(ch.art, ch.n, s.say, 0, storyTerr(s))}
     <div class="sheet">
     <div class="sh-info">
       <p>${FACTIONS[ofac] ? `Faction : <b>${FACTIONS[ofac].n}</b> · ` : ''}IA : <b>${s.ch === 1 ? 'Recrue' : 'Vétéran'}</b>${STORY_TE[s.id] && CH_TERR[STORY_TE[s.id].split(' ')[0]] ? ` · Terrain : <b>${CH_TERR[STORY_TE[s.id].split(' ')[0]].n}</b>` : ''}${s.art ? ' · avec un artéfact' : ''}.</p>
