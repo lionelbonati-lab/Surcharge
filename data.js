@@ -352,6 +352,18 @@ const STORY = [
   { id: 's11', ch: 3, chef: 'executeur', hp: 100, lv: 13, plv: 2, say: '« La sentence est déjà rendue. »', deck: D('voyou*2 coursier*2 sniper*2 foudroyeur*2 tempete*2 chimere*2 titan zenith mecha*2 grenade*2 spectre*2'), rw: { b: 1, sh: 80 } },
   { id: 's12', ch: 3, chef: 'entropie', hp: 140, lv: 16, plv: 2, boss: 1, say: '« Tout s’éteint. Même toi. »', deck: D('voyou*2 recrue*2 morphee atlas zenith baronr titan*2 hypno*2 tempete*2 fossoyeur*2 chimere*2 grenade*2'), rw: { b: 3, sh: 200 } },
 ];
+/* v323 (demande de l'utilisateur) : le terrain et l'événement de manche 4 de chaque partie de l'Histoire, choisis d'après le chapitre et l'adversaire. */
+const STORY_TE = {
+  s1: 'gare renforts', s2: 'raffinerie canicule', s3: 'bunker projecteurs', s4: 'pont debris', s5: 'marche marche', s6: 'labo brouillard', s7: 'ruelle sursaut', s8: 'stade projecteurs',
+  s9: 'bunker alerte', s10: 'metro brouillard', s11: 'toits debris', s12: 'antenne panne', s13: 'raffinerie canicule', s14: 'pont brouillard', s15: 'tempete canicule', s16: 'gare panne',
+  s17: 'stade projecteurs', s18: 'stade alerte', s19: 'stade surtension', s20: 'stade panne', s21: 'jardin brouillard', s22: 'jardin adrenaline', s23: 'jardin renforts', s24: 'jardin alerte',
+  s25: 'toits projecteurs', s26: 'toits alerte', s27: 'tempete surtension', s28: 'toits champ', s29: 'metro renforts', s30: 'labo brouillard', s31: 'metro panne', s32: 'labo renforts',
+  s33: 'antenne brouillard', s34: 'antenne surtension', s35: 'tempete alerte', s36: 'bunker debris', s37: 'tempete canicule', s38: 'raffinerie debris', s39: 'tempete brouillard', s40: 'bunker sursaut',
+  s41: 'labo panne', s42: 'bunker brouillard', s43: 'labo projecteurs', s44: 'labo champ', s45: 'centrale surtension', s46: 'pont champ', s47: 'raffinerie canicule', s48: 'ruelle renforts',
+  s49: 'centrale alerte', s50: 'marche sursaut', s51: 'metro panne', s52: 'centrale brouillard', s53: 'antenne champ', s54: 'antenne surtension', s55: 'antenne sursaut', s56: 'toits debris',
+  s57: 'centrale adrenaline', s58: 'ruelle debris', s59: 'antenne panne', s60: 'centrale surtension', s61: 'ruelle renforts', s62: 'jardin alerte', s63: 'raffinerie champ', s64: 'labo sursaut',
+  s65: 'pont marche', s66: 'toits debris', s67: 'pont brouillard', s68: 'antenne projecteurs',
+};
 const CHEF_HP = 80;
 
 /* ---------- Quêtes : Volts (XP d'entraînement), boosters, niveaux de pouvoir des chefs ---------- */

@@ -13,6 +13,19 @@ const HS_TIER = [1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6];
 const HS_N = 12;
 /* Une partie : adversaire (CHEFS), faction de son deck, terrain (CH_TERR), narration, réplique, réponse du héros, fin. */
 const hsP = (foe, of, terr, pre, say, me, end) => ({ foe, of, terr, pre, say, me, end });
+/* v323 (demande de l'utilisateur : « les terrains en histoire ne doivent pas être aléatoires mais correspondre à l'histoire, idem pour
+   l'événement de manche 4 ») : l'événement de chaque partie des récits, choisi d'après sa scène (le terrain est déjà dans hsP). */
+const HS_EV = {
+  foudre: 'surtension projecteurs marche surtension renforts panne surtension panne projecteurs debris alerte surtension',
+  acier: 'projecteurs marche canicule debris projecteurs projecteurs debris projecteurs renforts debris champ sursaut',
+  psy: 'brouillard panne brouillard panne marche canicule brouillard adrenaline brouillard alerte brouillard panne',
+  neon: 'renforts projecteurs panne projecteurs panne renforts marche alerte projecteurs surtension brouillard panne',
+  brasier: 'canicule surtension canicule debris canicule adrenaline canicule debris canicule surtension debris canicule',
+  givre: 'brouillard canicule renforts brouillard projecteurs champ panne brouillard surtension renforts debris panne',
+  meute: 'alerte marche brouillard adrenaline renforts adrenaline sursaut renforts alerte projecteurs surtension renforts',
+  celeste: 'brouillard brouillard sursaut projecteurs brouillard adrenaline panne projecteurs champ sursaut brouillard panne',
+};
+const hsEv = (f, k) => (HS_EV[f] || '').split(' ')[k] || undefined;
 const HS = {
   foudre: {
     t: 'Plus vite que l’orage',
@@ -339,7 +352,7 @@ ACT.hgo = el => {
   if (!deckOk(f)) { closeModal(); needDeck(f); go('deck', f); return; }
   const P = H.p[k], foe = CHEFS[P.foe], F = hsFoe(f, k), T = DUEL_T[HS_TIER[k] - 1];
   startBattle({
-    mode: 'story', me: 0, terr: P.terr,
+    mode: 'story', me: 0, terr: P.terr, ev: hsEv(f, k),
     info: { kind: 'story', hs: f, hk: k, fac: f, deck: deckOf(f).slice(), oppLv: T.lv, act: 1 + Math.floor(k / 4), title: foe.n + ' !', color: FACTIONS[f].c },
     sides: [mySide(f, false), { name: foe.n, chefId: P.foe, fac: P.of, ai: F.ai, deck: F.deck.slice(), art: F.art, a0: F.a0, lo: mkLoadout(F.deck, () => T.lv, null, false, aiItOf(T.lv, F.ai)) }],
   });

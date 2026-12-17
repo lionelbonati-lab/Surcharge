@@ -63,7 +63,7 @@ ACT.fight = el => {
     ${talkHTML(ch.art, ch.n, s.say)}
     <div class="sheet">
     <div class="sh-info">
-      <p>${FACTIONS[ofac] ? `Faction : <b>${FACTIONS[ofac].n}</b> · ` : ''}IA : <b>${s.ch === 1 ? 'Recrue' : 'Vétéran'}</b>${s.art ? ' · avec un artéfact' : ''}.</p>
+      <p>${FACTIONS[ofac] ? `Faction : <b>${FACTIONS[ofac].n}</b> · ` : ''}IA : <b>${s.ch === 1 ? 'Recrue' : 'Vétéran'}</b>${STORY_TE[s.id] && CH_TERR[STORY_TE[s.id].split(' ')[0]] ? ` · Terrain : <b>${CH_TERR[STORY_TE[s.id].split(' ')[0]].n}</b>` : ''}${s.art ? ' · avec un artéfact' : ''}.</p>
       <div class="row"><span class="lbl">Ses cartes fortes</span>${top}</div>
       <div class="row"><span class="lbl">Ta faction</span>${facs().map(f => `<button class="pill${META.fac === f ? ' on' : ''}" data-act="prefac" data-f="${f}" data-id="${s.id}" style="--tc:${FACTIONS[f].c}">${FACTIONS[f].n}</button>`).join('')}</div>
       <p class="muted">Récompense : ${META.done[s.id] ? Math.round(s.rw.sh / 4) + ' Volts (déjà battu)' : `${s.rw.sh} Volts et ${s.rw.b} booster${s.rw.b > 1 ? 's' : ''}`}.</p>
@@ -75,7 +75,7 @@ ACT.gostory = el => {
   if (!s || !needDeck(f)) return;
   const ch = CHEFS[s.chef];
   startBattle({
-    mode: 'story', me: 0, first: s.id === 's1' ? 0 : undefined,
+    mode: 'story', me: 0, first: s.id === 's1' ? 0 : undefined, terr: (STORY_TE[s.id] || '').split(' ')[0] || undefined, ev: (STORY_TE[s.id] || '').split(' ')[1] || undefined,
     info: { kind: 'story', sid: s.id, fac: f, deck: deckOf(f).slice(), oppLv: s.lv, act: s.ch, title: ch.n + ' !', color: '#e8392f' },
     sides: [mySide(f, false), { name: ch.n, chefId: s.chef, plv: s.plv, hp: s.hp, ai: s.ch === 1 ? 1 : 2, deck: s.deck.slice(), lo: mkLoadout(s.deck, () => s.lv, null, false, aiItOf(s.lv, s.ch === 1 ? 1 : 2)), art: s.art || '', fb: '' }],
   });
