@@ -77,6 +77,7 @@ const CHX = {
   medecin: '2 3 2|fin cln adj', robomedic: '2 2 2|perm pow adj 1', brouilleur: '2 2 2|arr sil face', mercenaire: '3 7 1|arr nrg1 self -1',
   kamikaze: '3 2 1|arr kill face;arr kill self', ombre: '3 4 1|kw elus;fin pow self 1 ?alone', chasseurprime: '3 4 2|arr pow strong -3', spectre: '4 2 1|arr stl face 4',
   voleuse: '4 4 2|arr thf self 1;arr dis foe 1', tacticien: '4 3 2|kw vis;arr prc foes 1', ouvrefaille: '4 2 2|arr port self', chimere: '3 4 1|spl pow self 2',
+  jongleur: '2 3 1|fin agen self',   // v314 (demande de l'utilisateur) : joue tout seul un ballon ou une arme de sa main
   colosse: '5 9 1|arr duel face', chasseuse: '5 4 2|arr kill strong 8', origine: '6 8 3|perm rng allies 1', firmament: '6 10 3|arr pow foes -2',
   eternite: '6 12 1|perm prot allies',
   // Psy : déplacer, endormir, renvoyer, posséder
@@ -244,7 +245,7 @@ const ALT_LV = 25, CHX2 = {
   voleuse: 'arr thf self 1;arr hpow foe -1', medecin: 'fin cln weakA;fin pow weakA 1', kamikaze: 'die kill face', colosse: 'arr duel strong', 
   ombre: 'kw elus;deb chg acc 1', robomedic: 'heal chg acc 1', chasseuse: 'arr kill weak 5;arr pow self 2', tacticien: 'kw vis;arr rng allies 1', 
   ouvrefaille: 'arr drawH self 1;arr hcost self -1', brouilleur: 'arr rng face -2', chasseurprime: 'fd chg acc 2', 
-  perenoel: 'arr draw self 2;arr gft cadeau', origine: 'arr rng allies 1;arr chg accs 1', firmament: 'arr pow weak -4;arr pow strong -4', 
+  jongleur: 'arr arm self 1;fin agen self',   perenoel: 'arr draw self 2;arr gft cadeau', origine: 'arr rng allies 1;arr chg accs 1', firmament: 'arr pow weak -4;arr pow strong -4', 
   eternite: 'perm prot self;fin pow allies 1', allumette: 'die brn face 2', cracheuse: 'arr brn faceN 1', brasero: 'deb brn burning 1', 
   boxeur: 'arr pow face -2;fbrn pow self 1', flambeur: 'arr pow self 4 ?behind', artificiere: 'fin brn rnd2 1', cendre: 'die brn row 2', 
   golem: 'kw imm;fbrn pow it -1', solaris: 'fin brn foes 1', feudejoie: 'arr brn row 1;perm pow self 1 xbrn', fondeuse: 'arr mill foe 3', 
@@ -392,6 +393,7 @@ function chPhrase(e, sp) {
     case 'rtd': return `renvoie ${T.o} dans le deck de son joueur${lim(e.n, pl)}`;
     case 'sum': { const c = CARDS[e.t], nm = c ? c.name : e.t; return `invoque ${n} ${n > 1 ? nm.replace(/^(\S+?)(eau)?(\b|$)/, (m, a, b) => a + (b ? 'eaux' : 's')) : nm}${e.n2 ? ` de ${e.n2} force` : ''}${e.k && CH_KW[e.k] ? ` avec ${CH_KW[e.k][0]}` : ''}`; }
     case 'rez': return e.t === 'dead' ? 'ramène en jeu ton dernier héros détruit' : `revient sur sa case${e.n ? ` avec ${e.n} force` : ''} (une fois)`;
+    case 'agen': return 'joue gratuitement, au hasard, un ballon ou une arme de ta main';
     case 'arm': return `ajoute ${n > 1 ? n + ' armes' : 'une arme'} au hasard à ta main`;
     case 'bal': return `ajoute ${n > 1 ? n + ' ballons' : 'un ballon'} au hasard à ta main`;   // v251
     case 'gft': return 'offre un Cadeau de force 0 à l’adversaire, sur une de ses cases vides au hasard';   // v256
@@ -1126,6 +1128,7 @@ function chDo(S, pi, i, e, me, src) {
         let a = chNear(i); if (a < 0) a = p.acc[0] <= p.acc[1] ? 0 : 1;
         p.acc[a] += v; chFx(S, pi, -1 - a, v < 0 ? 'drn' : 'chg', v < 0 ? chMinus(v) : '+' + v); return;
       }
+      case 'agen': { const L = p.hand.map((x, hi) => hi).filter(hi => CH_BAL.includes(p.hand[hi]) || CH_ARM.includes(p.hand[hi])); if (!L.length) return; const hi = L[chRi(S, L.length)], s0 = S.src; p.nrg += chCost(S, pi, p.hand[hi]); chPlay(S, pi, hi, chRi(S, CHT.length)); S.src = s0; return; }   // v314 : le Jongleur, carte jouée sur une case au hasard, sans coût
       case 'arm': { const L = CH_ARM.slice(), h = p.hand.length; let k = 0; for (; k < n && L.length && p.hand.length < CH_HANDMAX; k++) p.hand.push(L.splice(chRi(S, L.length), 1)[0]); if (k) { chFx(S, pi, -9, 'up', `+${k} arme${k > 1 ? 's' : ''}`, 'cardin'); chDc(S, p.hand.slice(h)); } return; }   // v233 : armes différentes, tirées au hasard
       case 'holo': { const b = p.b, o = b[i], em = chEmpty(S, pi); if (!chHero(o) || !em.length) return; const t = em[chRi(S, em.length)], c = JSON.parse(JSON.stringify(o)); c.uid = ++S.uid; c.tok = 1; c.mv = 0; c.fx = c.fx.filter(x => x.a !== 'holo'); b[t] = c; chFx(S, pi, t, 'in'); chJoin(S, pi, t, c); return; }   // v233 : la copie telle qu'il est à cet instant
       // v259 (idée de l'utilisateur) : Dame Miroir. Chaque héros adverse visé est copié tel quel (force du moment, pouvoirs) sur une case vide de ton camp, de préférence dans sa rangée.

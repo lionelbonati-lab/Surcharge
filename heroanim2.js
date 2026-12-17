@@ -279,7 +279,7 @@
     reveur: '#c9b8ff #ffd21f ☁ bubbles swarm magic 1.05', sibylle: '#b98cff #ffd21f ♦ orbit orb magic .8', psyche: '#ff4fa3 #b98cff ◉ spiral zig warble 1.4',
     tisseuse: '#b98cff #ffffff ✶ orbit chain magic .7', neant: '#16131f #b98cff ● spiral wave gulp .5', sangsue: '#8a1f3a #ff4fa3 ◉ bubbles beam gulp .8',
     // Neutres
-    medecin: '#46e07a #ffffff ✚ bubbles orb heal .9', robomedic: '#6ef3ff #46e07a ✚ glitch orb heal 1.3', brouilleur: '#8d99ae #ff3ad6 ≈ glitch wave glitch .75',
+    medecin: '#46e07a #ffffff ✚ bubbles orb heal .9', jongleur: '#ffd21f #e8392f ✦ bubbles lob spring 1.1', robomedic: '#6ef3ff #46e07a ✚ glitch orb heal 1.3', brouilleur: '#8d99ae #ff3ad6 ≈ glitch wave glitch .75',
     mercenaire: '#ffd21f #5d6778 $ stamp swarm coin 1.2', kamikaze: '#e8392f #ffd21f ✹ burst dash boom .8', ombre: '#16131f #b98cff ● smoke dash swish .7',
     chasseurprime: '#ffd21f #e8392f $ orbit beam laser 1.1', spectre: '#c9b8ff #ffffff ~ smoke zig warble .5', voleuse: '#8a3ffc #b98cff ◇ smoke swarm magic .95',
     tacticien: '#6ef3ff #ffffff ⊕ orbit chain tick 1', ouvrefaille: '#b98cff #6ef3ff ◎ orbit wave magic .45', chimere: '#ff4fa3 #39ff9a ? spiral orb warble 1.6',

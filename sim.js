@@ -15,7 +15,7 @@ const SPEED_BY = {
   9: 'insomnie pyro guirlande glitch faucon coureuse firmament',
   8: 'coursier voltige zenith apprentie hackeuse sniper recordwoman cupidon somnambule artificiere hologramme exorciste louveteau archange pirate hyene mentaliste hacktiviste chacal',
   7: 'etincelle foudroyeur forgeron marchand oracle cauchemar miroir morphee drone spectre aurore receleur apex allumette lutin flash psyche ombre brumeuse amplificateur cameleon arcvolt etincelante binaire',
-  6: 'enclume hypno fossoyeur essaim voleuse fusible farceuse clown reveur matrice cracheuse cendre patineuse cryo phenix generatrice brouilleur alpha chamane tempestaire tisseuse sibylle valkyrie chasseurprime tonnerre neant',
+  6: 'enclume hypno fossoyeur essaim voleuse fusible farceuse clown jongleur reveur matrice cracheuse cendre patineuse cryo phenix generatrice brouilleur alpha chamane tempestaire tisseuse sibylle valkyrie chasseurprime tonnerre neant',
   5: 'tempete medic voyou casseur mercenaire poisson boxeur flambeur braise solaris flocon dameblanche medecin kamikaze feudejoie fondeuse flammejumelle coeurgivre petard glaconfarceur supernova riveteuse salamandre robomedic chasseuse tacticien loupgris seraphin cracheur jugement magnetar pyromane lycan volcanis',
   4: 'dynamo ohm mecha baronr chimere coach paratonnerre demolisseur armurier bucheron yeti ameardente tigredents fenrir lumiere ferrailleur soudeuse lamegivre hiverneur zeroabs behemoth astreaube origine',
   3: 'titan reinehiver sorciereneige ours novice pretresse oracleaube reineglace',
