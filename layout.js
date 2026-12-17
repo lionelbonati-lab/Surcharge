@@ -10,7 +10,7 @@ ICONS.gear = 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-
 ICONS.funnel = 'M2.5 3.5h19l-7.3 8.8v6.4l-4.4 2.3v-8.7z';
 ICONS.sort = { s: 'M4 6h10M4 12h7M4 18h4M18 4v16m0 0-3.5-3.5M18 20l3.5-3.5' };
 ICONS.menu = { s: 'M4 6h16M4 12h16M4 18h16' };
-const LAY_V = 327;
+const LAY_V = 328;
 
 /* ---------- Plein écran : sur téléphone, les barres du système se cachent pendant le jeu ; un glissement depuis le bord les fait revenir un instant. ---------- */
 const FSC = { last: 0 };
@@ -156,7 +156,7 @@ ACT.hubf = el => { HUBF = +el.dataset.f; SFX.play('click'); draw(); };
 })();
 /* L'équipement : l'Armurerie (v177 : l'Atelier et les objets de héros sont mis de côté ; la page reste, sans lien). */
 SCR.team = el => {
-  el.innerHTML = `<div class="page"><h2 class="caption">Équipement</h2><div class="tiles modes">
+  el.innerHTML = `<div class="page"><div class="tiles modes">
     ${hubTile('armory', 'shield', 'Armurerie', `${arkKinds()} / ${Object.keys(ARTS).length * RAR_ORD.length} artéfacts · bonus de faction`)}
   </div></div>`;
 };
@@ -524,7 +524,7 @@ function figCenter(img) {
     if (n) { FIG_CX[img.src] = (s / n + .5) / w; ap(FIG_CX[img.src]); }
   } catch (e) {}
 }
-const figScan = () => document.querySelectorAll('.cpanel .fig.figimg, .talkfig .fig.figimg').forEach(i => { if (i.complete && i.naturalWidth) figCenter(i); });
-document.addEventListener('load', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('figimg') && t.closest('.cpanel, .talkfig')) figCenter(t); }, true);
+const figScan = () => document.querySelectorAll('.cpanel .fig.figimg, .talkfig .fig.figimg, .si-fig .fig.figimg').forEach(i => { if (i.complete && i.naturalWidth) figCenter(i); });
+document.addEventListener('load', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('figimg') && t.closest('.cpanel, .talkfig, .si-fig')) figCenter(t); }, true);
 { const d1 = draw; draw = function () { d1(); setTimeout(figScan, 30); }; }
 { const o1 = openModal; openModal = function (h, n) { o1(h, n); setTimeout(figScan, 30); }; }

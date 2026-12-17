@@ -51,7 +51,7 @@ async function kickoff() {
 function talkHTML(art, name, say, right, terr) {   // v326 : terr, le décor du terrain derrière le personnage
   const bg = terr && typeof tbg === 'function' ? tbg(terr) : '';
   if (!say) return `<div class="talk solo${right ? ' r' : ''}"><div class="talkfig"${bg}>${figure(art)}</div><b class="talkname">${esc(name)}</b></div>`;   // v194 : sans dialogue hors histoire
-  return `<div class="talk${right ? ' r' : ''}"><div class="talkfig"${bg}>${figure(art)}</div><div class="sbub"><b>${esc(name)}</b>${say}</div></div>`;
+  return `<div class="talk${right ? ' r' : ''}"><div class="talkfig"${bg}>${figure(art)}</div><div class="sbub">${name ? `<b>${esc(name)}</b>` : ""}${say}</div></div>`;
 }
 ACT.fight = el => {
   const s = STORY.find(x => x.id === el.dataset.id);
@@ -61,7 +61,7 @@ ACT.fight = el => {
   // v177 : ce qui compte en mode Charge : la faction de son deck, le niveau de l'IA, ses cartes les plus chères.
   const ofac = typeof chFacOf === 'function' ? chFacOf(s.chef, s.deck) : ch.f, top = soloTop(s.deck);
   openModal(`${mhead(esc(ch.n))}
-    ${talkHTML(ch.art, ch.n, s.say, 0, storyTerr(s))}
+    ${talkHTML(ch.art, "", s.say, 0, storyTerr(s))}
     <div class="sheet">
     <div class="sh-info">
       <p>${FACTIONS[ofac] ? `Faction : <b>${FACTIONS[ofac].n}</b> · ` : ''}IA : <b>${s.ch === 1 ? 'Recrue' : 'Vétéran'}</b>${STORY_TE[s.id] && CH_TERR[STORY_TE[s.id].split(' ')[0]] ? ` · Terrain : <b>${CH_TERR[STORY_TE[s.id].split(' ')[0]].n}</b>` : ''}${s.art ? ' · avec un artéfact' : ''}.</p>
@@ -74,6 +74,43 @@ ACT.prefac = el => { META.fac = el.dataset.f; save(); drawHud(); ACT.fight(el); 
 ACT.gostory = el => {
   const s = STORY.find(x => x.id === el.dataset.id), f = META.fac;
   if (!s || !needDeck(f)) return;
+  closeModal(); storyIntro(s, f, () => storyLaunch(s, f));
+};
+/* v328 (l'utilisateur : « pour l'histoire, crée une animation d'introduction pour amener la partie ») : avant chaque partie de
+   l'histoire, le décor du terrain plein écran, le méchant arrive d'un côté, le héros de l'autre avec sa réplique, puis les deux
+   s'élancent l'un vers l'autre et la partie commence. Environ 4 s ; toucher l'écran passe l'animation. */
+function storyIntro(s, f, done) {
+  const ch = CHEFS[s.chef], me = CHEFS[FACTIONS[f].chef], a = ACTS[s.ch - 1], terr = storyTerr(s);
+  const bg = terr && typeof CH_TIMG !== 'undefined' && CH_TIMG[terr] ? `illus/scenes/${terr}-p.jpg` : `illus/actes/acte-${s.ch}.jpg`;
+  const list = STORY.filter(x => x.ch === s.ch), k = list.indexOf(s), rt = typeof RETORTS !== 'undefined' ? RETORTS[(s.ch * 5 + k * 3) % RETORTS.length] : '';
+  const o = document.createElement('div'); o.className = 'sintro';
+  o.innerHTML = `<div class="si-bg" style="background-image:url('${bg}')"></div><div class="si-shade"></div>
+    <div class="si-cap"><small>Chapitre ${s.ch} · ${esc(a.n)}</small><b>${s.boss ? 'Boss · ' : ''}${terr && CH_TERR[terr] ? esc(CH_TERR[terr].n) : ''}</b></div>
+    <div class="si-fig si-foe">${figure(ch.art)}<span class="si-name">${esc(ch.n)}</span></div>
+    <div class="si-fig si-me flip">${figure(me.art)}<span class="si-name">${esc(me.n)}</span></div>
+    ${rt ? `<div class="si-bub">${rt}</div>` : ''}`;
+  document.body.appendChild(o);
+  let end = false; const fin = () => { if (end) return; end = true; o.remove(); done(); };
+  o.addEventListener('pointerdown', fin); setTimeout(fin, 6500);   // filet : si les animations ne tournent pas (onglet caché), la partie démarre quand même
+  const W = innerWidth > innerHeight, q = s => o.querySelector(s), A = (s, kf, op) => q(s) && q(s).animate(kf, Object.assign({ fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)' }, op));
+  o.querySelectorAll('.si-fig img.figimg').forEach(i => { if (i.complete && i.naturalWidth) figCenter(i); });
+  A('.si-bg', [{ opacity: 0, transform: 'scale(1.18)' }, { opacity: 1, transform: 'scale(1.06)', offset: .2 }, { opacity: 1, transform: 'scale(1)' }], { duration: 4200, easing: 'linear' });
+  A('.si-cap', [{ opacity: 0, transform: 'translateY(-40px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: 150 });
+  A('.si-foe', [{ opacity: 0, transform: 'translateX(70%) scale(.9)', filter: 'brightness(0)' }, { opacity: 1, transform: 'none', filter: 'brightness(0)', offset: .55 }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 900, delay: 450 });
+  A('.si-foe .si-name', [{ opacity: 0, translate: '30px 0' }, { opacity: 1, translate: '0 0' }], { duration: 350, delay: 1250 });
+  A('.si-me', [{ opacity: 0, transform: 'translateX(-70%) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 1700 });
+  A('.si-me .si-name', [{ opacity: 0, translate: '-30px 0' }, { opacity: 1, translate: '0 0' }], { duration: 350, delay: 2200 });
+  A('.si-bub', [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.06)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 2250 });
+  const lean = W ? 14 : 10;
+  A('.si-foe', [{ transform: 'none' }, { transform: `translateX(${lean}%) scale(.97)`, offset: .35 }, { transform: `translateX(-${lean * 2}%) scale(1.08)` }], { duration: 520, delay: 3350, fill: 'forwards' });
+  A('.si-me', [{ transform: 'none' }, { transform: `translateX(-${lean}%) scale(.97)`, offset: .35 }, { transform: `translateX(${lean * 2}%) scale(1.08)` }], { duration: 520, delay: 3350, fill: 'forwards' });
+  A('.si-bub', [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 3300, fill: 'forwards' });
+  const sh = o.animate([{ transform: 'none' }, { transform: 'translate(-6px,4px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'none' }], { duration: 240, delay: 3780 });
+  o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 3950, fill: 'forwards' }).onfinish = fin;
+  const snd = (k, t) => o.animate([{}, {}], { duration: t }).onfinish = () => { if (!end) SFX.play(k); };
+  snd('whoosh', 450); snd('reveal', 1250); snd('whoosh', 1700); snd('boom', 3780);
+}
+function storyLaunch(s, f) {
   const ch = CHEFS[s.chef];
   startBattle({
     mode: 'story', me: 0, first: s.id === 's1' ? 0 : undefined, terr: (STORY_TE[s.id] || '').split(' ')[0] || undefined, ev: (STORY_TE[s.id] || '').split(' ')[1] || undefined,

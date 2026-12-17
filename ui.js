@@ -580,7 +580,7 @@ SCR.team = el => {
 };
 SCR.rewards = el => {
   const S = SEASONS[seasonIdx()], qr = qready();
-  el.innerHTML = `<div class="page"><h2 class="caption">Récompenses</h2><div class="tiles modes">
+  el.innerHTML = `<div class="page"><div class="tiles modes">
     ${hubTile('quests', 'target', 'Quêtes', 'Volts et boosters', qr || '')}
     ${hubTile('season', 'hourglass', 'Saison', `${S.n} · ${monthName(S.key)}`, META.seas[S.key] ? '' : S.cards.length)}
     ${typeof rkTile === 'function' ? rkTile() : ''}
@@ -618,7 +618,7 @@ function comicHTML(ch) {
   const a = ACTS[ch - 1], list = STORY.filter(s => s.ch === ch), first = list[0], boss = list.find(s => s.boss) || list[list.length - 1];
   const me = CHEFS[FACTIONS[META.fac].chef], v = CHEFS[first.chef], b = CHEFS[boss.chef];
   return `<div class="comic">
-    <div class="cpanel wide" style="background-image:url('${skyline(ch)}')"><span class="ccap">Chapitre ${ch} · ${a.n}</span><span class="ccap low">${a.intro}</span></div>
+    <div class="cpanel wide" style="background-image:url('${skyline(ch)}')"><span class="ccap">${a.n}</span><span class="ccap low">${a.intro}</span></div>
     <div class="cpanel"${tbg(storyTerr(first))}><div class="cfig">${figure(v.art)}</div><div class="cbub">${first.say}</div></div>
     <div class="cpanel me"${tbg(storyTerr(first))}><div class="cfig flip">${figure(me.art)}</div><div class="cbub">${RETORTS[(ch * 7 + list.length) % RETORTS.length]}</div><span class="ccap low">${me.n}</span></div>
     <div class="cpanel dark"${tbg(storyTerr(boss))}><div class="cfig shadow">${figure(b.art)}</div><span class="ccap low">Et dans l’ombre, ${b.n} attend son heure…</span></div>
@@ -660,25 +660,25 @@ SCR.duel = el => {
   el.innerHTML = `<div class="page">
     <h2 class="caption">Duel <small class="muted dfac">Tu joues ${FACTIONS[META.fac].n}</small></h2>
     <div class="filters dtabs">${tabs}</div>
-    ${tab === 'ai' ? `<div class="panel duelbox"><h3>Contre l’IA</h3>
+    ${tab === 'ai' ? `<div class="panel duelbox">
       <div class="row"><span class="lbl">Adversaire</span>${fb(DU.ai, 'duai', true)}</div>
       ${typeof DUEL_T !== 'undefined' ? (() => { const top = duelTop(), t = duelPal(), T = DUEL_T[t - 1];
         return `<div class="row wrap"><span class="lbl">Palier</span>${DUEL_T.map((x, k) => k < top ? `<button class="pill${k + 1 === t ? ' on' : ''}" data-act="dupal" data-f="${k + 1}" title="${x.n}">${k + 1}</button>` : `<button class="pill" disabled aria-disabled="true" title="${x.n} : gagne le palier ${k} pour l’ouvrir">${icon('lock')}${k + 1}</button>`).join('')}</div>
       <p class="muted">Palier ${t} · <b>${T.n}</b> : IA ${T.ai === 1 ? 'prudente' : 'normale'}, cartes adverses jusqu’à la rareté ${RAR[T.rar].n.toLowerCase()}${T.art ? `, chef adverse avec un artéfact ${RAR[T.art].n.toLowerCase()}` : ''}${T.a0 ? `, ${T.a0} charge${T.a0 > 1 ? 's' : ''} d’avance sur chacun de ses accumulateurs` : ''}. Victoire : ${8 + 4 * t} Volts${t === top && t < DUEL_T.length ? ' et le palier suivant' : ''}.</p>`; })() : ''}
 
       <button class="btn primary" data-act="playai">Jouer</button></div>` : ''}
-    ${tab === 'net' ? `<div class="panel duelbox"><h3>En ligne</h3>
+    ${tab === 'net' ? `<div class="panel duelbox">
       ${typeof rkDuelHTML === 'function' ? rkDuelHTML() : ''}
       <div class="row"><button class="btn primary" data-act="netrnd">Adversaire au hasard</button></div>
       <p class="muted">${ONLINE.web ? 'Ou joue contre un ami : crée une partie et donne-lui le code ; il ouvre le jeu sur son appareil, n’importe où, et saisit le code.' : 'Au hasard : un joueur qui a ouvert cette page et cherche aussi un adversaire. Ou joue contre un ami : crée une partie et donne-lui le code. Il doit avoir ouvert cette page avec un compte invité par toi, via le bouton Partager, avec le droit d’interagir.'}</p>
       <div class="row"><button class="btn" data-act="nethost">Créer une partie</button>
       <span class="lbl">ou</span><input id="code" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.code)}"><button class="btn" data-act="netjoin">Rejoindre</button></div></div>` : ''}
-    ${tab === 'coop' ? `<div class="panel duelbox"><h3>Coopération en ligne</h3>
+    ${tab === 'coop' ? `<div class="panel duelbox">
       <div class="row"><button class="btn primary" data-act="coprnd">Coéquipier au hasard</button></div>
       <p class="muted">Ou joue avec un ami : crée une partie et donne-lui le code.</p>
       <div class="row"><button class="btn" data-act="cophost">Créer une partie</button>
       <span class="lbl">ou</span><input id="ccode" class="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie à rejoindre" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(DU.ccode || '')}"><button class="btn" data-act="copjoin">Rejoindre</button></div></div>` : ''}
-    ${tab === 'loc' ? `<div class="panel duelbox"><h3>À deux sur cet appareil</h3>
+    ${tab === 'loc' ? `<div class="panel duelbox">
       <p>Chacun prépare sa manche à son tour, sans regarder celle de l’autre : l’appareil passe de main en main, puis les cartes se révèlent. Le joueur 1 joue ${FACTIONS[META.fac].n}.</p>
       <div class="row"><span class="lbl">Joueur 2</span>${fb(DU.p2, 'dup2', false)}</div>
       <button class="btn primary" data-act="playlocal">Jouer à deux</button></div>` : ''}

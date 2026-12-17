@@ -357,7 +357,7 @@ function patLobby(el, P) {
       <div class="panel pbox daily" style="--hc:${FACTIONS[df].c}">
         <h3>Patrouille du jour</h3>
         <p>Même ville pour tout le monde aujourd’hui : <b>${FACTIONS[df].n}</b>, Alerte 1. Un seul essai.</p>
-        ${dd ? `<p class="pdone">Ton score du jour : <b>${dd.s}</b> (${dd.fl} étapes${dd.won ? ', patrouille réussie' : ''}). Reviens demain !</p>` : '<button class="btn primary big" data-act="patdaily">Lancer la Patrouille du jour</button>'}
+        ${dd ? `<p class="pdone">Ton score du jour : <b>${dd.s}</b> (${dd.fl} étapes${dd.won ? ', patrouille réussie' : ''}). Reviens demain !</p>` : '<button class="btn primary big" data-act="patdaily">Lancer</button>'}
         <h4>Classement du jour</h4>${lbHTML(day)}
       </div>
     </div>
@@ -434,7 +434,7 @@ function restHTML(run) {
 }
 function eventHTML(run, ev) {
   const who = CHEFS[ev.who] || CHEFS.fulgur;
-  return `${mhead(ev.n)}${talkHTML(who.art, ev.n, ev.t)}
+  return `${mhead(ev.n)}${talkHTML(who.art, '', ev.t)}
     <div class="impgrid">${ev.ch.map((c, j) => `<button class="impcard" data-act="patev" data-j="${j}"><b>${c[0]}</b><span>${c[1]}</span></button>`).join('')}</div>`;
 }
 /* Ouvre une étape sans combat (événement, marchand, planque) ou lance le combat. */

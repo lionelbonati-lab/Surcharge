@@ -3535,3 +3535,25 @@ svg.itart svg.cut { width: 98px !important; height: 98px !important; }
 .cpanel[data-tbg]:not(.dark):not(.wide):has(.ccap.low) .cbub { bottom: 42px; }
 .cpanel[data-tbg]:not(.dark):not(.wide) .cbub::after { bottom: auto; top: -12px; border-top: 0; border-bottom: 12px solid var(--ink); }
 .cpanel.dark[data-tbg] .cfig { width: min(42%, 150px); }
+/* v328 : animation d'introduction des parties de l'histoire */
+.sintro { position: fixed; inset: 0; z-index: 9000; overflow: hidden; background: #0b0a12; cursor: pointer; }
+.si-bg { position: absolute; inset: -2%; background: center / cover no-repeat; }
+.si-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #000a 0, #0000 22%, #0000 55%, #000c 100%); }
+.si-cap { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 0; right: 0; text-align: center; color: #fff; text-shadow: 2px 2px 0 #000; }
+.si-cap small { display: block; font-family: Bangers, sans-serif; letter-spacing: 1px; font-size: 1.05rem; color: #ffd21f; }
+.si-cap b { display: block; font-family: Bangers, sans-serif; letter-spacing: 1.5px; font-weight: 400; font-size: 2rem; }
+.si-fig { position: absolute; width: min(58vw, 46vh, 420px); }
+.si-fig .fig { width: 100%; height: auto; display: block; filter: drop-shadow(4px 4px 0 #000a) drop-shadow(0 0 14px #0008); }
+.si-foe { right: -4%; top: 15%; }
+.si-me { left: -4%; bottom: 3%; }
+.si-me .fig { transform: scaleX(-1); }
+.si-name { position: absolute; left: 50%; transform: translateX(-50%); bottom: 4%; white-space: nowrap; background: #ffd21f; color: var(--ink, #16131f); border: 3px solid var(--ink, #16131f); box-shadow: 3px 3px 0 var(--ink, #16131f); padding: 2px 12px; font-family: Bangers, sans-serif; letter-spacing: 1px; font-size: 1.35rem; }
+.si-foe .si-name { background: #e8392f; color: #fff; }
+.si-bub { position: absolute; left: 44%; right: 4%; bottom: 30%; background: #fff; border: 3px solid var(--ink, #16131f); border-radius: 16px; padding: 8px 12px; font-weight: 700; font-size: 1.02rem; line-height: 1.25; box-shadow: 3px 3px 0 var(--ink, #16131f); transform-origin: 0 100%; }
+.si-bub::after { content: ""; position: absolute; left: 14px; bottom: -14px; border: 8px solid transparent; border-top: 14px solid var(--ink, #16131f); border-bottom: 0; }
+@media (orientation: landscape) {
+  .si-fig { width: min(34vw, 62vh, 460px); }
+  .si-foe { right: 8%; top: auto; bottom: 0; }
+  .si-me { left: 8%; bottom: 0; }
+  .si-bub { left: 30%; right: auto; width: min(30vw, 360px); bottom: 52%; }
+}
