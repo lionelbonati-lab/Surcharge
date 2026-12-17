@@ -2131,22 +2131,24 @@ function chJuggle(host, f, d) {
       { duration: cyc, delay: T0 + k * cyc / 3, iterations: 2, fill: 'both', easing: 'linear' });
     return e;
   });
-  // la carte qui va être jouée monte de la main
-  const cw = Math.min(120, innerWidth * .22), C = { x: (M.x + D.x) / 2, y: Math.min(M.y, D.y) - M.w * .9 }, c = document.createElement('div');
+  // v321 (l'utilisateur : « la quille ne va pas du tout sur la carte qui doit être posée ») : la carte va au-dessus de sa case et y attend ;
+  // la quille quitte la cascade, retombe en plein sur elle, puis la carte se pose dans la case.
+  const cw = Math.min(110, innerWidth * .2), c = document.createElement('div');
   c.className = 'ch-mill'; c.style.cssText = `left:${H.x}px;top:${H.y}px;--cs:${cw / 15.6}px`; c.innerHTML = chCardHTML(J.id); document.body.appendChild(c);
-  const tHit = T0 + 2 * cyc + 380, cx = C.x - H.x, cy = C.y - H.y, T = (x, y, s, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`;
-  c.animate([{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(cx, cy, 1, -4), opacity: 1, offset: .25 }, { transform: T(cx, cy, 1, -4), opacity: 1, offset: .74 },
-    { transform: T(cx, cy + 14, .94, 6), opacity: 1, offset: .79 }, { transform: T(cx, cy, 1, 0), opacity: 1, offset: .84 }, { transform: T(D.x - H.x, D.y - H.y, .25, 0), opacity: 0 }],
-    { duration: tHit - T0 - 200 + 900, delay: T0 + 200, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
-  // la première quille quitte la cascade et retombe sur la carte ; les deux autres disparaissent
-  const p0 = pins[0], ox = M.x + sx, oy = M.y - M.w * .2;
+  const tHit = T0 + 2 * cyc + 520, dx = D.x - H.x, dy = D.y - H.y, T = (x, y, s, r) => `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`;
+  const dur = tHit - T0 + 700, at = ms => (ms - T0) / dur;
+  c.animate([{ transform: T(0, 0, .3, 0), opacity: 0 }, { transform: T(dx, dy, 1, -4), opacity: 1, offset: at(T0 + 700) }, { transform: T(dx, dy, 1, -4), opacity: 1, offset: at(tHit) },
+    { transform: T(dx, dy + 12, .9, 5), opacity: 1, offset: at(tHit + 120) }, { transform: T(dx, dy, 1, 0), opacity: 1, offset: at(tHit + 300) }, { transform: T(dx, dy, .3, 0), opacity: 0 }],
+    { duration: dur, delay: T0, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove();
+  // la première quille quitte la cascade et retombe en plein sur la carte ; les deux autres disparaissent
+  const p0 = pins[0], bx = M.x, by = M.y - M.w * .2, ex = D.x - bx, ey = D.y - by, pk = Math.max(40 - by, Math.min(0, ey) - hh);
   setTimeout(() => {
     if (!p0.isConnected) return; p0.getAnimations().forEach(a => a.cancel());
-    p0.animate([{ transform: TT(sx, 0, 0) }, { transform: TT((C.x - ox) * .5 + sx * .5, Math.min(0, C.y - oy) - hh * .8, 400), offset: .5 }, { transform: TT(C.x - ox + sx, C.y - oy - cw * .55, 760), opacity: 1, offset: .9 }, { transform: TT(C.x - ox + sx + 20, C.y - oy - cw * .8, 820, .8), opacity: 0 }],
-      { duration: 420 + 140, easing: 'ease-in', fill: 'both' }).onfinish = () => p0.remove();
+    p0.animate([{ transform: TT(sx, 0, 0) }, { transform: TT((sx + ex) / 2, pk, 300), offset: .45 }, { transform: TT(ex, ey, 700), opacity: 1, offset: .88 }, { transform: TT(ex + 24, ey - 30, 790, .85), opacity: 0 }],
+      { duration: tHit - (T0 + 2 * cyc - 40) + 90, easing: 'cubic-bezier(.3,0,.7,1)', fill: 'both' }).onfinish = () => p0.remove();
   }, T0 + 2 * cyc - 40);
   pins.slice(1).forEach((e, k) => setTimeout(() => { if (e.isConnected) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'both' }).onfinish = () => e.remove(); }, T0 + 2 * cyc + (k + 1) * cyc / 3));
-  setTimeout(() => { if (!c.isConnected) return; const h = document.createElement('i'); h.style.cssText = `position:fixed;left:${C.x - cw / 2}px;top:${C.y - cw * .9}px;width:${cw}px;height:${cw}px`; document.body.appendChild(h); chSpr(L, h, 'commun21', 0, .9); setTimeout(() => h.remove(), 50); }, tHit);
+  setTimeout(() => { if (!c.isConnected) return; const h = document.createElement('i'); h.style.cssText = `position:fixed;left:${D.x - cw / 2}px;top:${D.y - cw / 2}px;width:${cw}px;height:${cw}px`; document.body.appendChild(h); chSpr(L, h, 'commun21', 0, .9); setTimeout(() => h.remove(), 50); }, tHit);
   return (tHit - T0 + 700) / 1000;
 }
 /* v309-v311 : la carte reçue part du héros (ou du deck) et se montre en grand. La tienne descend ensuite dans la main : elle n'y est pas
