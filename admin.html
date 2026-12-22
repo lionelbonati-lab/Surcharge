@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Surcharge — Codes promo</title>
+<meta name="theme-color" content="#16131f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #16131f; --nuit: #221d33; --bord: #3a3356; --papier: #f6efdc; --jaune: #ffd21f; --rouge: #e8392f; --vert: #2fa866; --texte: #f4f1e8; --gris: #b3adc4; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { color-scheme: dark; }
+body { min-height: 100vh; background: var(--ink) radial-gradient(#2a2440 1.2px, transparent 1.3px) 0 0 / 16px 16px; color: var(--texte); font: 500 18px/1.35 'Barlow Condensed', 'Arial Narrow', sans-serif; padding: 0 16px 60px; }
+.large { max-width: 1180px; margin: 0 auto; }
+h1, h2, .btn { font-family: Bangers, 'Barlow Condensed', cursive; font-weight: 400; letter-spacing: .03em; }
+h1 { font-size: clamp(34px, 6vw, 48px); line-height: 1.05; color: var(--jaune); text-shadow: 3px 3px 0 #000; }
+h2 { font-size: 26px; line-height: 1.1; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 18px 0 14px; }
+header .fin { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--gris); }
+.cols { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.carte { color-scheme: light; background: var(--papier); color: var(--ink); border: 3px solid #000; border-radius: 8px; box-shadow: 5px 5px 0 #000; padding: 16px; }
+.pile { display: grid; gap: 14px; }
+.btn { font-size: 20px; line-height: 1; min-height: 42px; padding: 9px 16px 8px; border: 2.5px solid #000; border-radius: 7px; background: #fff; color: var(--ink); box-shadow: 3px 3px 0 #000; cursor: pointer; }
+.btn:hover { filter: brightness(.95); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.pr { background: var(--rouge); color: #fff; }
+.btn.pt { font: 600 16px/1 'Barlow Condensed', sans-serif; letter-spacing: 0; min-height: 36px; padding: 7px 11px; box-shadow: 2px 2px 0 #000; }
+.btn.danger { background: var(--rouge); color: #fff; }
+:focus-visible { outline: 3px solid #4aa8ff; outline-offset: 2px; }
+.rang { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label.ch, .bloc { display: grid; gap: 4px; }
+label.ch > span, .bloc > .t { font-weight: 700; font-size: 16px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 12px; }
+input:not([type=checkbox]), select { width: 100%; min-height: 42px; padding: 6px 10px; border: 2.5px solid #000; border-radius: 7px; background: #fff; color: var(--ink); font: 600 18px 'Barlow Condensed', sans-serif; color-scheme: light; }
+#f-code { font: 700 24px "Barlow Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.coche { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; min-height: 34px; }
+.coche input { width: 21px; height: 21px; accent-color: var(--rouge); }
+.pince { border: 2px solid #000; border-radius: 99px; background: #fff; color: var(--ink); font: 600 16px 'Barlow Condensed', sans-serif; padding: 4px 12px; min-height: 34px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.pince i, .ligne i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #000; flex: none; }
+.pince[aria-pressed=true] { background: var(--jaune); }
+.ch-l { max-height: 268px; overflow-y: auto; border: 2.5px solid #000; border-radius: 7px; background: #fff; }
+.ligne { width: 100%; display: flex; gap: 9px; align-items: center; padding: 7px 10px; border: 0; border-bottom: 1px solid #ddd4bd; background: none; color: var(--ink); font: 600 17px 'Barlow Condensed', sans-serif; text-align: left; cursor: pointer; }
+.ligne:last-child { border-bottom: 0; }
+.ligne:hover { background: #fff6cf; }
+.ligne[aria-pressed=true] { background: var(--jaune); }
+.ligne small { margin-left: auto; color: #5d5670; font-size: 15px; text-align: right; }
+.zero { border: 2.5px solid var(--rouge); border-radius: 7px; padding: 8px 12px; }
+.msg { padding: 9px 12px; border: 2.5px solid #000; border-radius: 7px; background: var(--jaune); color: var(--ink); font-weight: 600; }
+.msg.ko { background: var(--rouge); color: #fff; }
+.code { font-weight: 700; font-size: 26px; letter-spacing: .06em; line-height: 1.05; overflow-wrap: anywhere; }
+.etat { font-weight: 700; font-size: 15px; padding: 2px 9px; border-radius: 99px; background: var(--vert); color: #fff; }
+.etat.off { background: #8c8796; }
+.mots { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.mots li { background: #e9dfc4; border-radius: 5px; padding: 2px 8px; font-weight: 600; font-size: 16px; }
+.mots li.z { background: var(--rouge); color: #fff; }
+.petit { color: #5d5670; font-size: 16px; }
+.vide { color: var(--gris); padding: 18px 0; }
+ol { padding-left: 24px; display: grid; gap: 8px; }
+.uid { font: 600 17px/1.3 Consolas, monospace; background: #fff; border: 2.5px solid #000; border-radius: 7px; padding: 8px 10px; overflow-wrap: anywhere; user-select: all; }
+</style>
+</head>
+<body>
+<div class="large">
+  <header>
+    <h1>Codes promo</h1>
+    <div class="fin" id="compte" hidden><span id="nom"></span><button class="btn pt" id="b-sortir" type="button">Se déconnecter</button></div>
+  </header>
+
+  <p id="attente" class="vide">Chargement…</p>
+
+  <section id="entree" class="carte pile" style="max-width: 460px" hidden>
+    <h2>Réservé à l’administrateur</h2>
+    <p class="msg ko" id="e-msg" role="alert" hidden></p>
+    <div><button class="btn pr" id="b-entrer" type="button">Se connecter avec Google</button></div>
+  </section>
+
+  <section id="refus" class="carte pile" style="max-width: 640px" hidden>
+    <h2>Ce compte n’est pas encore administrateur</h2>
+    <div class="uid" id="uid"></div>
+    <div><button class="btn pt" id="b-uid" type="button">Copier l’identifiant</button></div>
+    <ol>
+      <li>Dans Firebase, ouvre Realtime Database, onglet Règles, colle le contenu de <b>docs/regles-firebase.json</b>, puis Publier.</li>
+      <li>Onglet Données : ajoute à la racine la clé <b>admins</b>, et dedans cet identifiant avec la valeur <b>true</b>.</li>
+      <li>Reviens ici.</li>
+    </ol>
+    <div><button class="btn pr" id="b-revoir" type="button">Vérifier</button></div>
+  </section>
+
+  <main id="console" class="cols" hidden>
+    <form id="form" class="carte pile" autocomplete="off">
+      <h2 id="f-titre">Nouveau code</h2>
+      <div class="bloc"><span class="t">Modèles</span><div class="rang" id="modeles"></div></div>
+      <label class="ch"><span>Code</span><input id="f-code" maxlength="20" placeholder="NOEL2026" spellcheck="false"></label>
+      <div class="rang"><button class="btn pt" id="b-hasard" type="button">Code au hasard</button></div>
+
+      <label class="coche zero"><input type="checkbox" id="f-zero"> Recommencer le jeu à zéro</label>
+
+      <div class="grille">
+        <label class="ch"><span>Volts</span><input id="f-sh" type="number" min="0" max="1000000" inputmode="numeric" placeholder="0"></label>
+        <label class="ch"><span>Ohms</span><input id="f-oh" type="number" min="0" max="1000" inputmode="numeric" placeholder="0"></label>
+        <label class="ch"><span>Boosters</span><input id="f-bo" type="number" min="0" max="1000" inputmode="numeric" placeholder="0"></label>
+      </div>
+
+      <div class="bloc"><span class="t">Cartes</span>
+        <label class="coche"><input type="checkbox" id="f-tout"> Toute la collection</label>
+        <div class="pile" id="choix" style="gap: 8px">
+          <input id="q" type="search" placeholder="Chercher une carte" aria-label="Chercher une carte">
+          <div class="grille">
+            <select id="q-fac" aria-label="Faction"></select>
+            <select id="q-rar" aria-label="Rareté"></select>
+          </div>
+          <div class="ch-l" id="liste" role="group" aria-label="Cartes"></div>
+          <div class="rang" id="prises"></div>
+        </div>
+      </div>
+      <div class="bloc" id="bl-facs"><span class="t">Toutes les cartes d’une faction</span><div class="rang" id="facs"></div></div>
+      <div class="bloc" id="bl-rec"><span class="t">Factions à recruter</span><div class="rang" id="rec"></div></div>
+      <label class="ch" id="bl-fi"><span>Finition des héros donnés</span><select id="f-fi"><option value="0">Normale</option><option value="1">Hors-cadre</option><option value="2">Variante</option><option value="3">Hors-cadre et Variante</option></select></label>
+
+      <div class="bloc"><span class="t">Artéfacts</span>
+        <div class="grille"><select id="a-id" aria-label="Artéfact"></select><select id="a-rar" aria-label="Rareté de l’artéfact"></select><button class="btn pt" id="b-art" type="button">Ajouter</button></div>
+        <div class="rang" id="arts"></div>
+      </div>
+
+      <div class="grille">
+        <label class="ch"><span>Valable jusqu’au</span><input id="f-fin" type="date"></label>
+        <label class="ch"><span>Utilisations au total</span><input id="f-max" type="number" min="1" max="1000000" inputmode="numeric" placeholder="Sans limite"></label>
+      </div>
+      <label class="coche"><input type="checkbox" id="f-rep"> Réutilisable par la même personne</label>
+      <label class="ch"><span>Note privée</span><input id="f-note" maxlength="120" placeholder="Pour qui, pourquoi"></label>
+
+      <p class="msg" id="f-msg" role="status" hidden></p>
+      <div class="rang"><button class="btn pr" id="b-garder" type="submit">Créer le code</button><button class="btn" id="b-annuler" type="button" hidden>Annuler</button></div>
+    </form>
+
+    <section class="pile">
+      <div class="rang"><h2>Tes codes</h2><button class="btn pt" id="b-lire" type="button" style="margin-left: auto">Actualiser</button></div>
+      <p class="msg ko" id="l-msg" role="alert" hidden></p>
+      <div class="pile" id="codes"></div>
+    </section>
+  </main>
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="admin-cartes.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
