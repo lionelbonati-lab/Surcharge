@@ -1,0 +1,102 @@
+@font-face { font-family: Bangers; src: url(fonts/Bangers-Regular.ttf); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 500; src: url(fonts/BarlowCondensed-Medium.ttf); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 700; src: url(fonts/BarlowCondensed-Bold.ttf); font-display: swap; }
+
+:root {
+  --encre: #16131f; --nuit: #211c33; --papier: #f4ecd8; --jaune: #ffd21f; --rouge: #e8392f; --gris: #b9b2cc;
+  --rail: clamp(34px, 6vw, 92px);
+  --marge: clamp(18px, 5vw, 72px);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { background: var(--encre); color: var(--papier); font: 500 clamp(19px, 1.1vw + 14px, 23px)/1.4 Barlow, "Arial Narrow", sans-serif; overflow-x: hidden; }
+img { display: block; max-width: 100%; height: auto; }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 4px; border-radius: 4px; }
+h1, h2, h3, .marque, .accu, .etat, dt { font-family: Bangers, Impact, sans-serif; font-weight: 400; letter-spacing: .02em; }
+h2 { font-size: clamp(38px, 5.4vw, 76px); line-height: 1; text-wrap: balance; }
+h3 { font-size: clamp(25px, 2vw, 32px); line-height: 1.05; }
+.saut { position: absolute; left: -999px; } .saut:focus { left: 12px; top: 12px; z-index: 9; background: var(--jaune); color: var(--encre); padding: 8px 14px; }
+
+.haut { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 10px var(--marge); background: linear-gradient(#16131fee, #16131f00); }
+.marque { display: flex; align-items: center; gap: 10px; font-size: 26px; text-decoration: none; }
+.haut nav { display: flex; gap: clamp(12px, 2.4vw, 34px); font-weight: 700; }
+.haut nav a { text-decoration: none; padding: 6px 0; border-bottom: 3px solid transparent; }
+.haut nav a:hover { border-color: var(--jaune); }
+
+main { position: relative; }
+/* le câble, du titre au bas de la page */
+.cable { position: absolute; z-index: 1; left: calc(var(--rail) / 2 - 3px); top: 0; bottom: 0; width: 7px; background: #0c0a13; border-radius: 4px; box-shadow: 0 0 0 2px #35304a; }
+.cable i { position: absolute; inset: 0; border-radius: 4px; background: var(--jaune); box-shadow: 0 0 14px 2px #ffd21f88; transform: scaleY(0); transform-origin: top; }
+.accu { position: absolute; z-index: 2; left: calc(var(--rail) / 2); top: clamp(64px, 9vw, 120px); translate: -50% 0; display: grid; place-items: center;
+  width: clamp(42px, 5vw, 72px); aspect-ratio: 1; border-radius: 50%; background: #14111c; color: #8b849f; border: 4px solid #4a4460; font-size: clamp(21px, 2.3vw, 34px); padding-top: .08em;
+  transition: color .35s, border-color .35s, box-shadow .35s; }
+.accu.on { color: #fff; border-color: var(--jaune); box-shadow: 0 0 26px #ffd21f99; }
+section { position: relative; padding: clamp(64px, 9vw, 120px) var(--marge) clamp(48px, 7vw, 96px) calc(var(--rail) + 22px); }
+
+/* l'accueil */
+.une { min-height: min(100svh, 980px); padding-bottom: 0; display: grid; align-items: end; overflow: hidden;
+  background: linear-gradient(#16131f66 0, #16131f00 30%, #16131f 97%), url(img/fond-toits.webp) center 30% / cover; }
+.troupe { position: absolute; inset: 0; }
+.troupe::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(#16131f00 66%, #16131fd9 82%, #16131f 96%); }
+.troupe img { position: absolute; bottom: 15%; width: auto; filter: drop-shadow(0 18px 14px #0009); }
+.troupe .h1 { height: 50%; left: 9%; bottom: 20%; } .troupe .h2 { height: 61%; left: 22%; }
+.troupe .h3 { height: 78%; left: 50%; translate: -50% 0; bottom: 13%; z-index: 1; }
+.troupe .h4 { height: 61%; right: 20%; } .troupe .h5 { height: 57%; right: 4%; bottom: 23%; }
+.titre { position: relative; z-index: 3; padding: 0 0 clamp(34px, 5vh, 60px); display: grid; justify-items: start; gap: 14px; }
+h1 { font-size: clamp(76px, 17.5vw, 270px); line-height: .82; color: var(--jaune); -webkit-text-stroke: clamp(5px, .9vw, 14px) var(--encre); paint-order: stroke fill;
+  text-shadow: clamp(4px, .6vw, 9px) clamp(5px, .75vw, 11px) 0 var(--encre); rotate: -2deg; margin-left: -.03em; }
+.titre p { font-size: clamp(21px, 2vw, 29px); max-width: 27em; line-height: 1.25; }
+.titre .etat { background: var(--papier); color: var(--encre); font-size: clamp(22px, 2vw, 28px); padding: 9px 20px 6px; border: 4px solid var(--encre); border-radius: 14px; box-shadow: 0 0 0 3px var(--papier); margin: 6px 3px 0; }
+
+/* une partie */
+.temps { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); gap: clamp(20px, 4vw, 70px); margin-top: clamp(28px, 4vw, 56px); }
+.temps li { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; }
+.temps img { width: 100%; border: 6px solid #07060b; border-radius: 30px; box-shadow: 0 0 0 2px #4a4460, 0 24px 40px #0008; margin-bottom: 14px; }
+.temps li:nth-child(2) { translate: 0 34px; } .temps li:nth-child(3) { translate: 0 68px; }
+.partie { padding-bottom: calc(clamp(48px, 7vw, 96px) + 68px); }
+.temps h3 { color: var(--jaune); }
+
+/* les factions, une planche de bande dessinée */
+.factions { background: var(--papier); color: var(--encre); }
+.planche { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: clamp(28px, 4vw, 52px); }
+.planche li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 3 / 4; overflow: hidden; border: 5px solid var(--encre); border-radius: 6px;
+  background: radial-gradient(circle at 50% 40%, #fff8 0, #fff0 58%), repeating-conic-gradient(from 0deg at 50% 40%, color-mix(in oklab, var(--c), #fff 18%) 0 7deg, var(--c) 7deg 14deg); }
+.planche img { position: absolute; left: 50%; top: 5%; height: 86%; width: auto; max-width: none; translate: -50% 0; transition: scale .3s cubic-bezier(.2, .9, .3, 1.2); transform-origin: 50% 80%; }
+.planche li:hover img { scale: 1.06; }
+.planche h3, .planche p { position: relative; background: var(--papier); padding: 0 12px; }
+.planche h3 { padding-top: 9px; border-top: 5px solid var(--encre); }
+.planche p { padding-bottom: 10px; line-height: 1.18; font-size: .92em; min-height: 3.1em; }
+
+/* les terrains */
+.terrains { padding-right: 0; background: var(--nuit); }
+.rue { display: flex; gap: 18px; margin-top: clamp(24px, 3.5vw, 46px); padding: 4px var(--marge) 20px 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-color: var(--jaune) #35304a; }
+.rue li { flex: 0 0 min(66vw, 270px); scroll-snap-align: start; }
+.rue img { width: 100%; border: 4px solid var(--encre); border-radius: 8px; margin-bottom: 12px; }
+.rue p { color: var(--gris); }
+
+/* jouer */
+.jouer { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+.jouer img { border: 8px solid #07060b; border-radius: 14px; box-shadow: 0 0 0 2px #4a4460, 0 26px 50px #0009; aspect-ratio: 16 / 13; object-fit: cover; object-position: 50% 45%; width: 100%; }
+.jouer p { margin: 18px 0 28px; max-width: 26em; }
+dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 3px solid #4a4460; max-width: 26em; }
+dt { font-size: 30px; } dd { margin: 0; color: var(--jaune); font-weight: 700; }
+footer { padding: 26px var(--marge) 34px calc(var(--rail) + 22px); color: var(--gris); border-top: 3px solid #35304a; }
+
+@media (max-width: 900px) {
+  .planche { grid-template-columns: repeat(2, 1fr); }
+  .jouer { grid-template-columns: 1fr; }
+  .troupe .h1, .troupe .h5 { display: none; }
+  .troupe .h2 { left: 4%; height: 46%; bottom: 31%; } .troupe .h4 { right: 1%; height: 46%; bottom: 31%; } .troupe .h3 { height: 60%; bottom: 25%; }
+}
+@media (max-width: 640px) {
+  .haut nav a:nth-child(-n+3) { display: none; }
+  .temps { grid-template-columns: 1fr; gap: 40px; } .temps li, .temps li:nth-child(n) { translate: 0; }
+  .temps img { max-width: 270px; } .partie { padding-bottom: 60px; }
+  .planche { gap: 10px; } .planche li { aspect-ratio: auto; border-width: 4px; padding-top: 158px; justify-content: flex-start; } .planche p { flex: 1; } .planche h3, .planche p { padding-inline: 8px; } .planche h3 { font-size: 22px; } .planche p { min-height: 4.4em; font-size: 17px; }
+  .planche img { height: 200px; top: 8px; }
+  .troupe .h2 { left: -12%; height: 40%; } .troupe .h4 { right: -14%; height: 40%; } .troupe .h3 { height: 50%; bottom: 30%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

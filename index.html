@@ -2,69 +2,131 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Surcharge</title>
-<meta name="claude:search" content="Surcharge est un jeu de cartes et de deck-building de super-héros, en français, jouable dans le navigateur sur téléphone et ordinateur. Huit factions (Survoltés, Garde d'Acier, Cercle Onirique, Incendiaires, Front Polaire, Syndicat Néon, Meute Sauvage, Ordre de l’Aube), chacune avec son chef, son bonus de faction et un artéfact à équiper. Les cartes sont des héros (force et portée) ou des sorts, en six raretés : commun, rare, épique, légendaire, mythique, céleste. Mode Charge : chaque camp a onze cases en hexagones et deux accumulateurs ; les deux joueurs préparent chaque manche en même temps, posent leurs héros et leurs sorts sur leurs propres cases, puis les cartes se révèlent. Après six manches, un seul décompte : chaque accumulateur reçoit la force des héros qui l'atteignent, et la plus grosse charge totale gagne. Effets d'arrivée, permanents et de fin de manche ; Bouclier, gel, brûlure, silence, héros Mobiles. Terrains tirés au hasard. Mode histoire en dix-sept chapitres et soixante-huit parties, avec une planche de BD par chapitre ; épreuves de faction rejouables à l'infini, plus dures à chaque cycle ; patrouille de nuit (roguelite avec implants) ; costumes de héros à débloquer ; factions à recruter, mode automatique, sauvegarde en ligne avec un code, quêtes, boosters, saison mensuelle avec de nouvelles cartes par faction, partie contre l'IA, en ligne avec un code ou à deux sur le même appareil. Habillage bande dessinée.">
-
-<meta name="theme-color" content="#ffd21f">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surcharge, le jeu de cartes de super-héros</title>
+<meta name="description" content="Pose tes héros, charge tes quatre accumulateurs, gagnes-en plus que l’adversaire. Huit factions, 232 cartes, 22 terrains.">
+<meta property="og:title" content="Surcharge">
+<meta property="og:description" content="Pose tes héros, charge tes accumulateurs, gagnes-en plus que l’adversaire.">
+<meta property="og:image" content="https://lionelbonati-lab.github.io/Surcharge/img/partage.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#16131f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=328">
-<link rel="stylesheet" href="gear.css?v=328">
-<link rel="stylesheet" href="rangs.css?v=328">
-<link rel="stylesheet" href="mise.css?v=328">
+<link rel="stylesheet" href="vitrine.css">
 </head>
 <body>
-<div id="app">
-  <header id="hud" hidden></header>
-  <main id="screen"></main>
-  <div id="splash" hidden></div>
-  <div id="modal" hidden></div>
-</div>
-<div id="fx" aria-hidden="true"></div>
-<script src="art.js?v=328"></script>
-<script src="art2.js?v=328"></script>
-<script src="illus.js?v=328"></script>
-<script src="data.js?v=328"></script>
-<script src="faclogo.js?v=328"></script>
-<script src="core.js?v=328"></script>
-<script src="content.js?v=328"></script>
-<script src="content2.js?v=328"></script>
-<script src="content3.js?v=328"></script>
-<script src="content4.js?v=328"></script>
-<script src="content5.js?v=328"></script>
-<script src="content6.js?v=328"></script>
-<script src="powers.js?v=328"></script>
-<script src="powers-psy.js?v=328"></script>
-<script src="powers-neon.js?v=328"></script>
-<script src="powers-brasier.js?v=328"></script>
-<script src="powers-givre.js?v=328"></script>
-<script src="items.js?v=328"></script>
-<script src="items2.js?v=328"></script>
-<script src="aigear.js?v=328"></script>
-<script src="firebase-config.js?v=328"></script>
-<script src="net-firebase.js?v=328"></script>
-<script src="ui.js?v=328"></script>
-<script src="gear.js?v=328"></script>
-<script src="itemart.js?v=328"></script>
-<script src="itemart2.js?v=328"></script>
-<script src="battle.js?v=328"></script>
-<script src="vic.js?v=328"></script>
-<script src="terrain.js?v=328"></script>
-<script src="sim.js?v=328"></script>
-<script src="trials.js?v=328"></script>
-<script src="patrol.js?v=328"></script>
-<script src="recits.js?v=328"></script>
-<script src="charge.js?v=328"></script>
-<script src="heroanim.js?v=328"></script>
-<script src="heroanim2.js?v=328"></script>
-<script src="chnet.js?v=328"></script>
-<script src="enigmes.js?v=328"></script>
-<script src="defi.js?v=328"></script>
-<script src="layout.js?v=328"></script>
-<script src="rangs.js?v=328"></script>
-<script src="mise.js?v=328"></script>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<header class="haut">
+  <a class="marque" href="#accueil"><img src="icon.svg" alt="" width="36" height="36">Surcharge</a>
+  <nav aria-label="Sections">
+    <a href="#partie">La partie</a>
+    <a href="#factions">Factions</a>
+    <a href="#terrains">Terrains</a>
+    <a href="#jouer">Jouer</a>
+  </nav>
+</header>
+
+<main id="contenu">
+<div class="cable" aria-hidden="true"><i></i></div>
+
+<section class="une" id="accueil">
+  <div class="troupe" aria-hidden="true">
+    <img class="h1" src="img/yeti.webp" alt="" width="506" height="730">
+    <img class="h2" src="img/volcanis.webp" alt="" width="599" height="900">
+    <img class="h3" src="img/tonnerre.webp" alt="" width="607" height="900">
+    <img class="h4" src="img/magnetar.webp" alt="" width="628" height="900">
+    <img class="h5" src="img/archange.webp" alt="" width="640" height="880">
+  </div>
+  <div class="titre">
+    <h1>Surcharge</h1>
+    <p>Pose tes héros. Charge tes quatre accumulateurs. Gagnes-en plus que l’adversaire.</p>
+    <p class="etat">Bientôt sur Android</p>
+  </div>
+</section>
+
+<section class="partie" id="partie">
+  <span class="accu" aria-hidden="true">6</span>
+  <h2>Une partie, six manches</h2>
+  <ol class="temps">
+    <li>
+      <img src="img/partie-stade.webp" alt="Le plateau au stade : cinq héros des Survoltés face au Syndicat Néon, quatre accumulateurs par camp." width="540" height="1170" loading="lazy">
+      <h3>Prépare</h3>
+      <p>Les deux camps posent leurs cartes en même temps, sans voir celles d’en face.</p>
+    </li>
+    <li>
+      <img src="img/partie-revele.webp" alt="La carte Arc-Volt se retourne au milieu du plateau." width="540" height="1170" loading="lazy">
+      <h3>Révèle</h3>
+      <p>Les cartes se retournent une à une et les pouvoirs s’enchaînent.</p>
+    </li>
+    <li>
+      <img src="img/partie-surcharge.webp" alt="La carte Arc-Volt en grand, surchargée d’un niveau : sa force retirée passe à quatre." width="540" height="1170" loading="lazy">
+      <h3>Surcharge</h3>
+      <p>L’énergie qui te reste fait grandir un pouvoir, jusqu’à trois fois.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="factions" id="factions">
+  <span class="accu" aria-hidden="true">8</span>
+  <h2>Choisis ton camp</h2>
+  <ul class="planche">
+    <li style="--c:#ffd21f"><img src="img/chef-fulgur.webp" alt="Fulgur" width="511" height="760" loading="lazy"><h3>Les Survoltés</h3><p>Toujours en mouvement : chaque déplacement rapporte.</p></li>
+    <li style="--c:#ff8a3d"><img src="img/chef-rempart.webp" alt="Rempart" width="512" height="760" loading="lazy"><h3>La Garde d’Acier</h3><p>Des Boucliers, et la force qu’on en tire.</p></li>
+    <li style="--c:#b98cff"><img src="img/chef-onirys.webp" alt="Onirys" width="496" height="760" loading="lazy"><h3>Le Cercle Onirique</h3><p>Repousser, endormir, tourmenter.</p></li>
+    <li style="--c:#ff4fa3"><img src="img/chef-reine.webp" alt="La Reine Néon" width="501" height="760" loading="lazy"><h3>Le Syndicat Néon</h3><p>Ce qu’il te vole le renforce.</p></li>
+    <li style="--c:#ff5a36"><img src="img/chef-cendra.webp" alt="Cendra" width="505" height="760" loading="lazy"><h3>Les Incendiaires</h3><p>Une brûlure s’entretient, puis s’attise.</p></li>
+    <li style="--c:#5ad1ff"><img src="img/chef-boreal.webp" alt="Boréal" width="513" height="760" loading="lazy"><h3>Le Front Polaire</h3><p>Geler d’abord, frapper ensuite.</p></li>
+    <li style="--c:#c98a4b"><img src="img/chef-croc.webp" alt="Croc" width="479" height="760" loading="lazy"><h3>La Meute Sauvage</h3><p>Le nombre, et des petits qui grandissent.</p></li>
+    <li style="--c:#a9e4ff"><img src="img/chef-aurore.webp" alt="Aurore" width="505" height="760" loading="lazy"><h3>L’Ordre de l’Aube</h3><p>Chaque soin, chaque sort rend plus fort.</p></li>
+  </ul>
+</section>
+
+<section class="terrains" id="terrains">
+  <span class="accu" aria-hidden="true">22</span>
+  <h2>22 terrains, une règle chacun</h2>
+  <ul class="rue" tabindex="0" aria-label="Les 22 terrains">
+    <li><img src="img/t-stade.webp" alt="" width="480" height="652" loading="lazy"><h3>Stade de Néo-Lutèce</h3><p>À la fin de chaque manche, les héros chargent déjà leurs accumulateurs.</p></li>
+    <li><img src="img/t-metro.webp" alt="" width="480" height="652" loading="lazy"><h3>Métro abandonné</h3><p>Les héros à 1 ou 2 énergie ont +2 force.</p></li>
+    <li><img src="img/t-ruelle.webp" alt="" width="480" height="652" loading="lazy"><h3>Ruelle des Néons</h3><p>Les héros de la rangée du milieu ont +2 force.</p></li>
+    <li><img src="img/t-desert.webp" alt="" width="480" height="652" loading="lazy"><h3>Désert</h3><p>La partie dure 7 manches.</p></li>
+    <li><img src="img/t-marche.webp" alt="" width="480" height="652" loading="lazy"><h3>Marché couvert</h3><p>Chaque camp commence avec 2 cartes de plus en main.</p></li>
+    <li><img src="img/t-faille.webp" alt="" width="480" height="652" loading="lazy"><h3>Faille polaire</h3><p>À la fin de chaque manche, les héros sont Gelés sur la glace, brûlent sur la lave et tombent dans la brèche.</p></li>
+    <li><img src="img/t-pont.webp" alt="" width="480" height="652" loading="lazy"><h3>Pont suspendu</h3><p>Les héros collés à un accumulateur ont +2 force.</p></li>
+    <li><img src="img/t-station.webp" alt="" width="480" height="652" loading="lazy"><h3>Station orbitale</h3><p>À la fin de chaque manche, chaque héros dérive au hasard sur une case voisine : cela compte comme un déplacement. Mobile ne marche pas.</p></li>
+    <li><img src="img/t-songes.webp" alt="" width="480" height="652" loading="lazy"><h3>Théâtre des songes</h3><p>À la fin de chaque manche, le héros éveillé le plus fort de chaque camp s’endort.</p></li>
+    <li><img src="img/t-tour.webp" alt="" width="480" height="652" loading="lazy"><h3>Tour foudroyée</h3><p>Une seule tour par camp, au milieu, remplace les accumulateurs. La plus chargée gagne.</p></li>
+    <li><img src="img/t-jardin.webp" alt="" width="480" height="652" loading="lazy"><h3>Jardin suspendu</h3><p>À la fin de chaque manche, chaque héros gagne 1 force.</p></li>
+    <li><img src="img/t-manoir.webp" alt="" width="480" height="652" loading="lazy"><h3>Manoir hanté</h3><p>À la fin de chaque manche, un héros au hasard de chaque camp devient Tourmenté.</p></li>
+    <li><img src="img/t-tempete.webp" alt="" width="480" height="652" loading="lazy"><h3>Tempête magnétique</h3><p>Les sorts coûtent 1 énergie de moins.</p></li>
+    <li><img src="img/t-casse.webp" alt="" width="480" height="652" loading="lazy"><h3>Casse magnétique</h3><p>Aucun héros ne peut changer de case. Les héros Mobiles ont +2 force.</p></li>
+    <li><img src="img/t-labo.webp" alt="" width="480" height="652" loading="lazy"><h3>Laboratoire secret</h3><p>Les héros à 5 énergie ou plus ont +3 force.</p></li>
+    <li><img src="img/t-raffinerie.webp" alt="" width="480" height="652" loading="lazy"><h3>Raffinerie en feu</h3><p>À la fin de chaque manche, chaque héros perd 1 force.</p></li>
+    <li><img src="img/t-gare.webp" alt="" width="480" height="652" loading="lazy"><h3>Gare de triage</h3><p>Tous les héros sont Mobiles : chacun peut changer de case une fois par manche.</p></li>
+    <li><img src="img/t-antenne.webp" alt="" width="480" height="652" loading="lazy"><h3>Grande Antenne</h3><p>Chaque camp pioche 2 cartes par manche au lieu d’une.</p></li>
+    <li><img src="img/t-bunker.webp" alt="" width="480" height="652" loading="lazy"><h3>Bunker</h3><p>Les héros arrivent avec un Bouclier.</p></li>
+    <li><img src="img/t-sourde.webp" alt="" width="480" height="652" loading="lazy"><h3>Chambre sourde</h3><p>Les effets Permanent et Fin de manche ne marchent pas.</p></li>
+    <li><img src="img/t-centrale.webp" alt="" width="480" height="652" loading="lazy"><h3>Centrale électrique</h3><p>+1 énergie à chaque manche, pour les deux camps.</p></li>
+    <li><img src="img/t-toits.webp" alt="" width="480" height="652" loading="lazy"><h3>Toits de Néo-Lutèce</h3><p>Tous les héros ont +1 portée.</p></li>
+  </ul>
+</section>
+
+<section class="jouer" id="jouer">
+  <span class="accu" aria-hidden="true">4</span>
+  <div>
+    <h2>Dans la poche, puis en grand</h2>
+    <p>Une histoire en 22 chapitres, des patrouilles de nuit, des énigmes et plus de 230 cartes à réunir.</p>
+    <dl>
+      <div><dt>Android</dt><dd>Bientôt</dd></div>
+      <div><dt>Ordinateur</dt><dd>En préparation</dd></div>
+    </dl>
+  </div>
+  <img src="img/partie-large.webp" alt="La même partie au stade, sur un écran large." width="1080" height="1181" loading="lazy">
+</section>
+</main>
+
+<footer>
+  <p>© 2026 Surcharge</p>
+</footer>
+<script src="vitrine.js"></script>
 </body>
 </html>
