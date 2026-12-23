@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surcharge, le jeu de cartes de super-héros</title>
-<meta name="description" content="Pose tes héros, charge tes quatre accumulateurs, gagnes-en plus que l’adversaire. Huit factions, 232 cartes, 22 terrains.">
+<meta name="description" content="Pose tes héros, charge tes quatre accumulateurs, gagnes-en plus que l’adversaire. Huit factions, 232 cartes, 22 terrains, 22 événements.">
 <meta property="og:title" content="Surcharge">
 <meta property="og:description" content="Pose tes héros, charge tes accumulateurs, gagnes-en plus que l’adversaire.">
 <meta property="og:image" content="https://lionelbonati-lab.github.io/Surcharge/img/partage.jpg">
@@ -22,6 +22,7 @@
     <a href="#partie">La partie</a>
     <a href="#factions">Factions</a>
     <a href="#terrains">Terrains</a>
+    <a href="#evenements">Événements</a>
     <a href="#jouer">Jouer</a>
   </nav>
 </header>
@@ -110,8 +111,40 @@
   </ul>
 </section>
 
-<section class="jouer" id="jouer">
+<section class="evenements" id="evenements">
   <span class="accu" aria-hidden="true">4</span>
+  <h2>Manche 4 : tout peut basculer</h2>
+  <p class="chapo">Un événement parmi 22 s’abat sur les deux camps.</p>
+  <ul class="chocs">
+    <li><img src="img/e-champ.webp" alt="Un dôme d’hexagones lumineux couvre le terrain du stade et protège les dix héros." width="540" height="733" loading="lazy"><h3>Champ de force</h3><p>Chaque héros en jeu reçoit un Bouclier.</p></li>
+    <li><img src="img/e-eboulement.webp" alt="Des rochers tombent sur le pont, vers les deux rangées menacées, allumées en orange." width="540" height="733" loading="lazy"><h3>Éboulement</h3><p>À la fin de la manche 4, des rochers écrasent la même rangée dans les deux camps. On ne peut plus rien y poser.</p></li>
+    <li><img src="img/e-projecteurs.webp" alt="Trois projecteurs balaient les héros dans le jardin." width="540" height="733" loading="lazy"><h3>Projecteurs</h3><p>Jusqu’à la fin de la partie, tous les héros ont +1 portée.</p></li>
+    <li><img src="img/e-brouillard.webp" alt="Des nappes de brume passent entre les héros sur les toits." width="540" height="733" loading="lazy"><h3>Brouillard</h3><p>Jusqu’à la fin de la partie, tous les héros ont −1 portée, sans descendre sous 1.</p></li>
+  </ul>
+  <ul class="autres">
+    <li><h3>Renforts</h3><p>Chaque camp pioche 2 cartes tout de suite.</p></li>
+    <li><h3>Silence radio</h3><p>Tous les héros en jeu sont réduits au silence.</p></li>
+    <li><h3>Pluie de débris</h3><p>Le héros le plus fort de chaque camp perd 3 force.</p></li>
+    <li><h3>Canicule</h3><p>À la fin de chaque manche, chaque héros perd 1 force.</p></li>
+    <li><h3>Adrénaline</h3><p>À la fin de chaque manche, chaque héros gagne 1 force.</p></li>
+    <li><h3>Marché noir</h3><p>Jusqu’à la fin de la partie, les héros coûtent 1 énergie de moins.</p></li>
+    <li><h3>Reflet</h3><p>Chaque camp reçoit en main une copie du héros adverse le plus fort.</p></li>
+    <li><h3>Sursaut</h3><p>Le camp mené gagne 2 énergie pour cette manche. À égalité, les deux.</p></li>
+    <li><h3>Correspondance</h3><p>Dans chaque camp, les rangées avant et arrière échangent leur place.</p></li>
+    <li><h3>Grand froid</h3><p>À la fin de chaque manche, le héros le plus fort de chaque camp est Gelé.</p></li>
+    <li><h3>Terminus</h3><p>Le héros le plus faible de chaque camp retourne dans la main de son camp.</p></li>
+    <li><h3>Surtension</h3><p>Jusqu’à la fin de la partie, chaque camp a 1 énergie de plus à chaque manche.</p></li>
+    <li><h3>Écho</h3><p>Jusqu’à la fin de la partie, les pouvoirs d’Arrivée se déclenchent deux fois.</p></li>
+    <li><h3>Panne de courant</h3><p>Jusqu’à la fin de la partie, chaque camp a 1 énergie de moins à chaque manche.</p></li>
+    <li><h3>Inversion des pôles</h3><p>Dans chaque camp, le héros le plus fort et le plus faible échangent leur force.</p></li>
+    <li><h3>Alerte générale</h3><p>Tous les héros deviennent Mobiles : chacun peut changer de case une fois par manche.</p></li>
+    <li><h3>Retour de flamme</h3><p>Jusqu’à la fin de la partie, chaque héros posé brûle le héros adverse le plus proche.</p></li>
+    <li><h3>Marée haute</h3><p>Jusqu’à la fin de la partie, les héros de la rangée arrière de chaque camp ont −2 force.</p></li>
+  </ul>
+</section>
+
+<section class="jouer" id="jouer">
+  <span class="accu" aria-hidden="true">22</span>
   <div>
     <h2>Dans la poche, puis en grand</h2>
     <p>Une histoire en 22 chapitres, des patrouilles de nuit, des énigmes et plus de 230 cartes à réunir.</p>
